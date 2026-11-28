@@ -58,6 +58,7 @@ import { DataPageLayout } from "~/routes/_app/data/-components/data-page-layout"
 import { LineMedia, LineSubtitle } from "~/routes/_app/data/-components/lines/line-identity";
 import { cn } from "~/utils/cn";
 import { BitmapEditorDialog } from "./bitmap-editor";
+import { DimensionsDialog } from "./dimensions-dialog";
 import {
 	ALL_FONTS,
 	type AllowedFont,
@@ -112,6 +113,7 @@ const formSchema = z
 		directionId: z.string().nullable(),
 		/** Matrix of the girouette when it isn't one this form derives on its own. */
 		dimensions: dimensionsSchema.nullable(),
+		width: z.number().int().positive().nullable(),
 		destinations: z.array(z.string()),
 		routeNumber: z.object({
 			mode: paneModeSchema,
@@ -216,6 +218,7 @@ const defaultValues = (girouette?: Girouette, duplicate = false): FormValues => 
 		return {
 			directionId: null,
 			dimensions: null,
+			width: null,
 			destinations: [],
 			routeNumber: {
 				mode: "text",
@@ -242,6 +245,7 @@ const defaultValues = (girouette?: Girouette, duplicate = false): FormValues => 
 		// Kept verbatim when the girouette doesn't use one of the two matrices this
 		// form knows how to derive, so that editing it doesn't resize the panel.
 		dimensions: d.dimensions != null && !isDerivedDimensions(d.dimensions) ? d.dimensions : null,
+		width: d.width ?? null,
 		destinations: duplicate ? [] : girouette.destinations,
 		routeNumber: {
 			mode: d.routeNumber?.bitmap !== undefined ? "bitmap" : "text",
@@ -342,6 +346,7 @@ function formToGirouetteInput(values: FormValues, enabled = true): GirouetteInpu
 
 	const data: GirouetteData = {
 		dimensions: girouetteDimensions(routeNumberShape, values.dimensions),
+		width: values.width ?? undefined,
 		ledColor: "WHITE",
 		routeNumber:
 			routeNumberMode === "bitmap"
@@ -632,6 +637,15 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 			title={m.line_girouettes_page_title({ lineNumber: line.number, networkName: network.name })}
 		>
 			<NoIndex />
+			<DimensionsDialog
+				current={previewDimensions}
+				isCustom={customDimensions !== null}
+				width={watchedValues.width ?? null}
+				onChange={(size) => {
+					form.setValue("dimensions", size.dimensions, { shouldDirty: true });
+					form.setValue("width", size.width, { shouldDirty: true });
+				}}
+			/>
 			<div className="sticky top-14 z-10 bg-background pb-3 border-b flex flex-col gap-2">
 				<p className="text-sm font-semibold pt-1">{m.line_girouettes_form_preview_title()}</p>
 				<div className="flex items-center gap-1.5 overflow-x-auto">
@@ -639,7 +653,7 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 						className="border border-[#444444]"
 						onPageIndexChange={setPreviewPageIndex}
 						pageIndex={autoPages ? undefined : previewPageIndex}
-						width={Math.min(width - 92, 512)}
+						width={watchedValues.width ?? Math.min(width - 92, 512)}
 						{...previewData}
 					/>
 					<div className="flex shrink-0 items-center gap-1">
