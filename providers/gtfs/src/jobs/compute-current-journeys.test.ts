@@ -394,6 +394,34 @@ describe("computeVehicleJourneys (arrivée au terminus)", () => {
 		expect(after.journeys.map((journey) => journey.journeyRef)).toEqual(["network:ServiceJourney:t2"]);
 	});
 
+	it("publie en avant-départ la course suivante d'un roulement entamé, dès le démarrage", async () => {
+		const source = blockSource();
+		source.gtfs!.journeys.delete(`${DATE}-t1`);
+
+		const { journeys } = await cycleAt(source, "08:21:00");
+
+		expect(journeys.map((journey) => journey.journeyRef)).toEqual(["network:ServiceJourney:t2"]);
+		expect(journeys[0]?.calls?.map((call) => call.stopName)).toEqual(["C", "B", "A"]);
+		expect(journeys[0]?.position).toMatchObject({ latitude: 0, longitude: 0.02 });
+	});
+
+	it("ne publie pas la première course d'un roulement avant son heure", async () => {
+		expect((await cycleAt(blockSource(), "07:50:00")).journeys).toHaveLength(0);
+	});
+
+	it("laisse la course en cours du roulement passer avant la course attendue", async () => {
+		const { journeys } = await cycleAt(blockSource(), "08:10:00");
+		expect(journeys.map((journey) => journey.journeyRef)).toEqual(["network:ServiceJourney:t1"]);
+	});
+
+	it("ne publie pas en avant-départ un roulement dont le véhicule vient d'être suivi en GPS", async () => {
+		const source = blockSource();
+		source.gtfs!.journeys.get(`${DATE}-t1`)!.lastVehiclePositionAtMs =
+			Temporal.Instant.from("2026-05-18T08:19:00Z").epochMilliseconds;
+
+		expect((await cycleAt(source, "08:21:00")).journeys).toHaveLength(0);
+	});
+
 	it("ne republie pas une course encore suivie par une position GPS", async () => {
 		const source = scheduledSource();
 

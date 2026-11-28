@@ -12,6 +12,7 @@ import {
 import { match, P } from "ts-pattern";
 import { createPlainDate, getEpochMsFromSecs } from "../cache/temporal-cache.js";
 import { downloadGtfsRt } from "../download/download-gtfs-rt.js";
+import { createBlockLayoverResolver } from "../model/block-layovers.js";
 import { type Gtfs, getJourneyKey } from "../model/gtfs.js";
 import type { TripDescriptor, TripUpdate, VehicleDescriptor, VehiclePosition } from "../model/gtfs-rt.js";
 import type { Journey, JourneyCall } from "../model/journey.js";
@@ -932,6 +933,28 @@ export async function computeVehicleJourneys(
 				block: string | undefined;
 				vehicleJourney: VehicleJourney;
 			}[] = [];
+			const awaitingJourneys: {
+				key: string;
+				journeyKey: string;
+				journey: Journey;
+				block: string;
+				vehicleJourney: VehicleJourney;
+			}[] = [];
+
+			const gtfs = source.gtfs;
+			const findBlockPredecessor = createBlockLayoverResolver(gtfs, nowMs, (date, trip) =>
+				canceledJourneyKeys.has(getJourneyKey(date, trip.id)),
+			);
+			const awaitsBlockDeparture = (journey: Journey) => {
+				const previousTrip = findBlockPredecessor(journey);
+				if (previousTrip === undefined) return false;
+				const lastVehiclePositionAtMs = gtfs.journeys.get(
+					getJourneyKey(journey.date, previousTrip.id),
+				)?.lastVehiclePositionAtMs;
+				return (
+					lastVehiclePositionAtMs === undefined || nowMs - lastVehiclePositionAtMs >= VEHICLE_POSITION_RETENTION_MS
+				);
+			};
 
 			for (const [journeyKey, journey] of source.gtfs.journeys) {
 				if (deadline.due()) await deadline.pause();
@@ -940,7 +963,11 @@ export async function computeVehicleJourneys(
 				if (journey.trip.block !== undefined && handledBlockIds.has(journey.trip.block)) continue;
 				// Avant tout le reste : réseau, clé et filtres de la configuration ne valent d'être calculés
 				// que pour les courses en circulation, une poignée parmi celles de la journée.
-				if (isOutsidePublicationWindow(journey, nowMs, source.options.getAheadTime?.(journey) ?? 0, graceMs)) continue;
+				let awaitsDeparture = false;
+				if (isOutsidePublicationWindow(journey, nowMs, source.options.getAheadTime?.(journey) ?? 0, graceMs)) {
+					if (!awaitsBlockDeparture(journey)) continue;
+					awaitsDeparture = true;
+				}
 
 				const vehicleDescriptor = journey.vehicleDescriptor;
 
@@ -965,7 +992,12 @@ export async function computeVehicleJourneys(
 
 				if (activeJourneys.has(key)) continue;
 
-				const calls = getCalls(journey, now, source.options.getAheadTime, graceMs);
+				const calls = getCalls(
+					journey,
+					now,
+					awaitsDeparture ? () => Number.POSITIVE_INFINITY : source.options.getAheadTime,
+					graceMs,
+				);
 				if (calls === undefined || calls.length === 0) continue;
 
 				// getCalls renvoie toujours un suffixe des calls : son dernier élément est le terminus.
@@ -988,7 +1020,7 @@ export async function computeVehicleJourneys(
 				// publier la course sous une nouvelle clé ferait apparaître un marqueur fantôme.
 				if (hasEnded && journey.lastPublishedKey !== undefined && journey.lastPublishedKey !== key) continue;
 
-				if (journey.trip.block !== undefined && !hasEnded) {
+				if (journey.trip.block !== undefined && !hasEnded && !awaitsDeparture) {
 					handledBlockIds.add(journey.trip.block);
 				}
 
@@ -1025,12 +1057,22 @@ export async function computeVehicleJourneys(
 				if (publication.accepts(vehicleJourney)) {
 					if (hasEnded) {
 						endedJourneys.push({ key, journeyKey, block: journey.trip.block, vehicleJourney });
+					} else if (awaitsDeparture) {
+						awaitingJourneys.push({ key, journeyKey, journey, block: journey.trip.block!, vehicleJourney });
 					} else {
 						activeJourneys.set(key, vehicleJourney);
 						computedJourneyPublications.set(key, journeyKey);
 						journey.lastPublishedKey = key;
 					}
 				}
+			}
+
+			for (const { key, journeyKey, journey, block, vehicleJourney } of awaitingJourneys) {
+				if (activeJourneys.has(key) || handledBlockIds.has(block)) continue;
+				handledBlockIds.add(block);
+				activeJourneys.set(key, vehicleJourney);
+				computedJourneyPublications.set(key, journeyKey);
+				journey.lastPublishedKey = key;
 			}
 
 			// Une course active occupe toujours la place en priorité sur une publication finale.
