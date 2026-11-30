@@ -16,6 +16,8 @@ const STOP_PASS_TOLERANCE_M = 10;
 const STOP_LOCATION_TOLERANCE_M = 50;
 
 export class Shape {
+	#unitsPerMeter: number | undefined;
+
 	constructor(
 		readonly id: string,
 		private readonly points: Float64Array,
@@ -38,6 +40,24 @@ export class Shape {
 
 	getPointDistanceTraveled(index: number) {
 		return this.points[index * 3 + 2];
+	}
+
+	get unitsPerMeter() {
+		if (this.#unitsPerMeter !== undefined) return this.#unitsPerMeter;
+
+		let meters = 0;
+		for (let i = 1; i < this.length; i++) {
+			meters += getDistance(
+				this.getPointLatitude(i - 1),
+				this.getPointLongitude(i - 1),
+				this.getPointLatitude(i),
+				this.getPointLongitude(i),
+			);
+		}
+		const units = (this.getPointDistanceTraveled(this.length - 1) ?? 0) - (this.getPointDistanceTraveled(0) ?? 0);
+		const ratio = units / meters;
+		this.#unitsPerMeter = this.recalculatedDistances || !Number.isFinite(ratio) || ratio <= 0 ? 1 : ratio;
+		return this.#unitsPerMeter;
 	}
 
 	getPoint(index: number): [number, number] {

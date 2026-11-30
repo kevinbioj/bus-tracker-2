@@ -80,7 +80,7 @@ export function stackStoppedPositions(
 
 			// Avant le début du tracé (véhicules en attente au départ), l'interpolation prolonge son
 			// premier segment : la file reste alignée sur la voie d'où part la course.
-			const distanceTraveled = position.distanceTraveled - rank * QUEUE_SPACING_METERS;
+			const distanceTraveled = position.distanceTraveled - rank * QUEUE_SPACING_METERS * shape.unitsPerMeter;
 			const point = shape.interpolateAt(distanceTraveled);
 			if (point === undefined) continue;
 
