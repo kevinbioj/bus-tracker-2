@@ -162,9 +162,9 @@ function statusOfB(result: Awaited<ReturnType<typeof computeVehicleJourneys>>) {
  * Deux courses d'un même roulement, sans descripteur véhicule : elles partagent donc la clé de
  * publication `ServiceBlock`. Ordre d'insertion défavorable — la course qui se termine d'abord.
  *
- * t1 : A 8:00 → B 8:10 → C 8:20   |   t2 : C 8:22 → B 8:32 → A 8:42
+ * t1 : A 8:00 → B 8:10 → C 8:20   |   t2 : C 8:22 → B 8:32 → A 8:42 (décalée de `layoverSecs`)
  */
-function blockSource(options?: Partial<SourceOptions>) {
+function blockSource(options?: Partial<SourceOptions>, layoverSecs = 2 * 60) {
 	const agency = new Agency("agency", "Agency", "UTC");
 	const route = new Route("line:1", agency, "1", "BUS");
 	const service = new Service("service", [true, true, true, true, true, true, true]);
@@ -174,9 +174,9 @@ function blockSource(options?: Partial<SourceOptions>) {
 		8 * 3600,
 		8 * 3600 + 10 * 60,
 		8 * 3600 + 20 * 60,
-		8 * 3600 + 22 * 60,
-		8 * 3600 + 32 * 60,
-		8 * 3600 + 42 * 60,
+		8 * 3600 + 20 * 60 + layoverSecs,
+		8 * 3600 + 30 * 60 + layoverSecs,
+		8 * 3600 + 40 * 60 + layoverSecs,
 	];
 	const store = StopTimeStore.fromStops(
 		[stops[0]!, stops[1]!, stops[2]!, stops[2]!, stops[1]!, stops[0]!],
@@ -420,6 +420,22 @@ describe("computeVehicleJourneys (arrivée au terminus)", () => {
 			Temporal.Instant.from("2026-05-18T08:19:00Z").epochMilliseconds;
 
 		expect((await cycleAt(source, "08:21:00")).journeys).toHaveLength(0);
+	});
+
+	it("ne publie pas en avant-départ la course suivante d'un roulement après une pause d'une heure", async () => {
+		const source = blockSource(undefined, 3600);
+		source.gtfs!.journeys.delete(`${DATE}-t1`);
+
+		expect((await cycleAt(source, "08:21:00")).journeys).toHaveLength(0);
+	});
+
+	it("s'en remet à getAheadTime pour la course suivante d'un roulement après une pause d'une heure", async () => {
+		const source = blockSource({ getAheadTime: () => 600 }, 3600);
+		source.gtfs!.journeys.delete(`${DATE}-t1`);
+
+		expect((await cycleAt(source, "09:05:00")).journeys).toHaveLength(0);
+		const { journeys } = await cycleAt(source, "09:11:00");
+		expect(journeys.map((journey) => journey.journeyRef)).toEqual(["network:ServiceJourney:t2"]);
 	});
 
 	it("ne republie pas une course encore suivie par une position GPS", async () => {

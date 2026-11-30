@@ -4,6 +4,8 @@ import type { Gtfs } from "./gtfs.js";
 import type { Journey } from "./journey.js";
 import type { Trip } from "./trip.js";
 
+const MAX_LAYOVER_SECS = 3600;
+
 const blockTripsByGtfs = new WeakMap<Gtfs, Map<string, Trip[]>>();
 
 function getBlockTrips(gtfs: Gtfs) {
@@ -40,6 +42,7 @@ export function createBlockLayoverResolver(
 			}
 			if (previousTrip === undefined) return;
 			if (isCanceled(date, trip)) continue;
+			if (trip.firstDepartureSecs - previousTrip.lastArrivalSecs >= MAX_LAYOVER_SECS) return;
 			return { previousTrip, nextTrip: trip };
 		}
 	};
