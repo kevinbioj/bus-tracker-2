@@ -243,7 +243,8 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 				render={
 					<InformationChip
 						aria-label={`${m.marker_popup_voiture_number()} ${journey.voitureNumber}`}
-						className={neutralChipClasses}
+						className={clsx("cursor-default", neutralChipClasses)}
+						interactive={false}
 						label={m.marker_chip_voiture_number({ number: journey.voitureNumber })}
 					/>
 				}
@@ -260,7 +261,8 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 				render={
 					<InformationChip
 						aria-label={`${m.marker_popup_mission_code()} ${journey.missionCode}`}
-						className={clsx("font-mono", neutralChipClasses)}
+						className={clsx("cursor-default font-mono", neutralChipClasses)}
+						interactive={false}
 						label={journey.missionCode}
 					/>
 				}
