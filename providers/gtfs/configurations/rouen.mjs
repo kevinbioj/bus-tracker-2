@@ -20,6 +20,17 @@ const POTENTIALLY_CANCELLABLE_ROUTES = [
 	"90", "91", "92", "93", "94", "95", "01", "02", "03", "04", "05", "07", "08", "10", "11", "15", "20", "22", "41", "43", "98",
 ];
 
+const TAE_VOITURE_PREFIX_2_LINE = new Map([
+	["1", "A"],
+	["2", "B"],
+	["3", "C"],
+	["4", "F9"],
+	["6", "F"],
+	["7", "G"],
+	["9", "I"],
+	["8", "SCO"],
+]);
+
 const isPotentiallyCanceled = ({ journey, nowMs }) => {
 	// Seules certaines lignes sont éligibles à cette "auto-détection"
 	if (!POTENTIALLY_CANCELLABLE_ROUTES.includes(stripAgencyPrefix(journey?.trip.route.id))) return false;
@@ -81,17 +92,23 @@ const sources = [
 
 			// Lignes Transdev Rouen hors Calypso
 			if (operator === "TCAR" && journey.trip.route.id !== "99") {
-				return number.slice(2);
+				return `${number.slice(0, 2)}-${number.slice(2)}`;
 			}
 
 			// Lignes TAE
 			if (operator === "TAE") {
-				return number;
+				const lineCode = TAE_VOITURE_PREFIX_2_LINE.get(number.at(0));
+				if (lineCode === undefined) {
+					return number;
+				}
+
+				return `${lineCode}-${number.slice(1).padStart(2, "0")}`;
 			}
 
 			// Lignes TNI (sous-traitance comprise)
-			if (operator === "TNI") {
-				return number.split("-")[1];
+			if (operator === "TNI" && number.includes("-")) {
+				const [lineCode, voitureCode] = number.split("-");
+				return `${lineCode}-${voitureCode.padStart(2, "0")}`;
 			}
 		},
 		getDestination: (journey, vehicle) => {
