@@ -72,22 +72,17 @@ const sources = [
 			return "TCAR";
 		},
 		getVehicleRef: (vehicle) => (vehicle !== undefined ? stripAgencyPrefix(vehicle.id) : undefined),
-		getDestination: (journey, vehicle) =>
-			vehicle?.label ?? journey?.calls?.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		isValidJourney: (vehicleJourney) => {
-			// Les premiers shifts métro sont graphiqués à tort sur le jour N-1
-			if (vehicleJourney.line?.ref === "ASTUCE:Line:90") {
-				const aimedTime = vehicleJourney.calls?.[0]?.aimedTime
-					? Temporal.Instant.from(vehicleJourney.calls[0].aimedTime).toZonedDateTimeISO("Europe/Paris")
-					: undefined;
-
-				// courses >= 00:00 + < 04:00 non affectées
-				if (aimedTime !== undefined && aimedTime.hour >= 4) {
-					vehicleJourney.serviceDate = aimedTime.toPlainDate();
-				}
+		getDestination: (journey, vehicle) => {
+			if (vehicle?.label) {
+				return vehicle.label;
 			}
 
-			return true;
+			const lastServedCall = journey?.calls.findLast((call) => call.status !== "SKIPPED");
+			if (lastServedCall && lastServedCall.stop.name === "Boulingrin") {
+				return lastServedCall.stop.platformCode
+					? `${lastServedCall.stop.name} ${lastServedCall.stop.platformCode}`
+					: lastServedCall.stop.name;
+			}
 		},
 		mapLineRef: stripAgencyPrefix,
 		isPotentiallyCanceled,
