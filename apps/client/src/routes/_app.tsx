@@ -13,7 +13,9 @@ function AppLayout() {
 		<>
 			<NavigationBar />
 			<LoadingIndicator />
-			<Outlet />
+			<div className="pt-(--header-height) pr-(--safe-right) pl-(--safe-left)">
+				<Outlet />
+			</div>
 			<WelcomeBack />
 		</>
 	);

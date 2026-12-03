@@ -93,8 +93,8 @@ export function FilterModuleLinesList({
 	const loading = isLoading || isPlaceholderData;
 
 	return (
-		<div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-none">
-			<SheetHeader className="sticky top-0 z-10 shrink-0 gap-0 border-b bg-popover p-0 text-popover-foreground">
+		<div className="flex min-h-0 flex-1 flex-col">
+			<SheetHeader className="shrink-0 gap-0 border-b bg-popover p-0 text-popover-foreground">
 				<div className={cn("flex items-center gap-2 py-1.5 pr-1.5", onBack ? "pl-1.5" : "pl-3")}>
 					{onBack && (
 						<Button
@@ -141,27 +141,29 @@ export function FilterModuleLinesList({
 					/>
 				</div>
 			</SheetHeader>
-			{loading ? (
-				<div className="flex flex-col gap-1 px-2 pt-8">
-					{Array.from({ length: 10 }).map((_, index) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: safe here
-						<Skeleton className="h-12 w-full shrink-0 rounded-lg" key={index} />
-					))}
-				</div>
-			) : (
-				<div className="pt-1">
-					<LinesInnerList
-						favoriteLines={favoriteLines}
-						runningLines={runningLines}
-						nonRunningLines={nonRunningLines}
-						searchResults={searchResults}
-						favoriteLineIds={favoriteLineIds}
-						onLineSelect={onLineChange}
-						toggleFavoriteLineId={toggleFavoriteLine}
-						scrollRef={scrollRef}
-					/>
-				</div>
-			)}
+			<div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+				{loading ? (
+					<div className="flex flex-col gap-1 px-2 pt-8">
+						{Array.from({ length: 10 }).map((_, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: safe here
+							<Skeleton className="h-12 w-full shrink-0 rounded-lg" key={index} />
+						))}
+					</div>
+				) : (
+					<div className="pt-1">
+						<LinesInnerList
+							favoriteLines={favoriteLines}
+							runningLines={runningLines}
+							nonRunningLines={nonRunningLines}
+							searchResults={searchResults}
+							favoriteLineIds={favoriteLineIds}
+							onLineSelect={onLineChange}
+							toggleFavoriteLineId={toggleFavoriteLine}
+							scrollRef={scrollRef}
+						/>
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

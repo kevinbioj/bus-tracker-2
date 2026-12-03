@@ -106,8 +106,8 @@ export function FilterModuleNetworkList({
 	};
 
 	return (
-		<div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-none">
-			<SheetHeader className="sticky top-0 z-10 shrink-0 gap-0 border-b bg-popover p-0 text-popover-foreground">
+		<div className="flex min-h-0 flex-1 flex-col">
+			<SheetHeader className="shrink-0 gap-0 border-b bg-popover p-0 text-popover-foreground">
 				<div className={cn("flex items-center gap-2 py-1.5 pr-1.5", selectedRegion ? "pl-1.5" : "pl-3")}>
 					{selectedRegion ? (
 						<Button
@@ -142,15 +142,17 @@ export function FilterModuleNetworkList({
 					/>
 				</div>
 			</SheetHeader>
-			<div className="pt-1">
-				<NetworkInnerList
-					view={view}
-					favoriteNetworkIds={favoriteNetworkIds}
-					onNetworkSelect={onNetworkSelect}
-					onRegionSelect={(region) => onRegionKeyChange(region.key)}
-					toggleFavoriteNetworkId={(network) => toggleFavoriteNetworkId(network.id)}
-					scrollRef={scrollRef}
-				/>
+			<div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+				<div className="pt-1">
+					<NetworkInnerList
+						view={view}
+						favoriteNetworkIds={favoriteNetworkIds}
+						onNetworkSelect={onNetworkSelect}
+						onRegionSelect={(region) => onRegionKeyChange(region.key)}
+						toggleFavoriteNetworkId={(network) => toggleFavoriteNetworkId(network.id)}
+						scrollRef={scrollRef}
+					/>
+				</div>
 			</div>
 		</div>
 	);

@@ -40,7 +40,7 @@ export function PurpleScreenOfDeath({ error }: { error?: unknown }) {
 	return (
 		<div className="bg-branding text-branding-foreground h-dvh">
 			<NoIndex />
-			<header className="h-16 p-3 flex justify-center items-center gap-3">
+			<header className="h-[calc(4rem+env(safe-area-inset-top))] p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex justify-center items-center gap-3">
 				<img className="h-full" src="/logo-header.svg?v=2" alt="" />
 				<span className="text-center font-bold text-3xl select-none hover:cursor-default">Bus Tracker</span>
 			</header>

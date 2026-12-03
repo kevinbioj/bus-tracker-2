@@ -4,7 +4,7 @@ import LoadingBar, { type LoadingBarRef } from "react-top-loading-bar";
 
 // Paramètres d'état d'interface, sans chargement associé : la carte y écrit le marqueur
 // ou l'arrêt sélectionnés (véhicule fixé, arrêt ouvert).
-const IGNORED_SEARCH_PARAMS = ["marker-id", "stop-ref", "stop-point"];
+const IGNORED_SEARCH_PARAMS = ["marker-id", "stop-ref", "stop-point", "nearby"];
 
 function stripIgnoredSearchParams(searchStr: string) {
 	const searchParams = new URLSearchParams(searchStr);

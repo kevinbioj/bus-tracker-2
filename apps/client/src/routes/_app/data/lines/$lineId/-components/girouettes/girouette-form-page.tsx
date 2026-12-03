@@ -646,7 +646,7 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 					form.setValue("width", size.width, { shouldDirty: true });
 				}}
 			/>
-			<div className="sticky top-14 z-10 bg-background pb-3 border-b flex flex-col gap-2">
+			<div className="sticky top-(--header-height) z-10 bg-background pb-3 border-b flex flex-col gap-2">
 				<p className="text-sm font-semibold pt-1">{m.line_girouettes_form_preview_title()}</p>
 				<div className="flex items-center gap-1.5 overflow-x-auto">
 					<GirouettePreview

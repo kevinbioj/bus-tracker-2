@@ -2,6 +2,7 @@ import type { StopCallDirection } from "@bus-tracker/contracts";
 import { clsx } from "clsx";
 import dayjs from "dayjs";
 import { InfoIcon, LocateIcon, Rss, XIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import type { Line } from "~/api/networks";
 import type { StopDeparture } from "~/api/stops";
@@ -313,6 +314,7 @@ type DeparturesListProps = {
 	touch?: boolean;
 	/** Classes de la zone défilante. */
 	scrollClassName: string;
+	scrollResetKey?: unknown;
 	onLocate?: (journeyId: string) => void;
 };
 
@@ -324,8 +326,15 @@ export function DeparturesList({
 	messages,
 	touch,
 	scrollClassName,
+	scrollResetKey,
 	onLocate,
 }: Readonly<DeparturesListProps>) {
+	const scrollRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (scrollResetKey === undefined) return;
+		scrollRef.current?.scrollTo({ top: 0 });
+	}, [scrollResetKey]);
+
 	const message = isError
 		? messages.error
 		: isLoading
@@ -351,7 +360,7 @@ export function DeparturesList({
 	// La zone défilante ne porte pas la marge intérieure : posée sur la liste qu'elle contient, elle
 	// reste entre le contenu et la barre de défilement, contre laquelle l'heure viendrait sinon se coller.
 	return (
-		<div className={clsx("overflow-y-auto overscroll-contain", scrollClassName)}>
+		<div className={clsx("overflow-y-auto overscroll-contain", scrollClassName)} ref={scrollRef}>
 			<ul className={clsx("divide-y py-0.5", touch ? "px-2" : "px-1")}>
 				{rows.map(({ departure, line, label, wheelchairStatus, relocated, stopLabel, key }) => (
 					<DepartureRow

@@ -21,5 +21,5 @@ export function PeriodNavigator({ children, className, next, previous, sticky }:
 
 	if (!sticky) return content;
 
-	return <section className="sticky top-14 z-10 bg-background pt-1 pb-1">{content}</section>;
+	return <section className="sticky top-(--header-height) z-10 bg-background pt-1 pb-1">{content}</section>;
 }

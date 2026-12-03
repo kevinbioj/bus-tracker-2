@@ -5,6 +5,7 @@ import "./polyfills.js";
 import "./setup-paraglide";
 import "./setup-dayjs";
 import "./utils/pwa-install";
+import "./utils/cutout-side";
 
 import { loadPostHog } from "./utils/posthog";
 

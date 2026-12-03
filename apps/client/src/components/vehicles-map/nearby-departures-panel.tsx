@@ -27,6 +27,7 @@ import { getLocale } from "~/paraglide/runtime";
 const RESUBSCRIBE_DISTANCE_M = 50;
 const LABELS_REFRESH_INTERVAL_MS = 5_000;
 const EARTH_RADIUS_M = 6_371_000;
+const CROSSHAIR_CLEARANCE_PX = 16;
 
 function distanceMeters(from: NearbyPosition, to: NearbyPosition) {
 	const toRadians = Math.PI / 180;
@@ -47,20 +48,20 @@ function formatDistance(meters: number) {
 	}).format(kilometers ? meters / 1_000 : Math.round(meters / 10) * 10);
 }
 
-function crosshairPointOf(map: MaplibreMap, bottomInset: number): NearbyPosition {
+function crosshairPointOf(map: MaplibreMap, bottomInset: number, rightInset: number): NearbyPosition {
 	const { clientWidth, clientHeight } = map.getContainer();
-	const { lng, lat } = map.unproject([clientWidth / 2, (clientHeight - bottomInset) / 2]);
+	const { lng, lat } = map.unproject([(clientWidth - rightInset) / 2, (clientHeight - bottomInset) / 2]);
 	return { latitude: lat, longitude: lng };
 }
 
-function useCrosshairPoint(map: MaplibreMap, bottomInset: number) {
+function useCrosshairPoint(map: MaplibreMap, bottomInset: number, rightInset: number) {
 	const [crosshairPoint, setCrosshairPoint] = useState<NearbyPosition | null>(null);
 	const [movedByUser, setMovedByUser] = useState(false);
 
 	useEffect(() => {
 		let gesture = false;
 		const update = () => {
-			setCrosshairPoint(crosshairPointOf(map, bottomInset));
+			setCrosshairPoint(crosshairPointOf(map, bottomInset, rightInset));
 			if (gesture) setMovedByUser(true);
 			gesture = false;
 		};
@@ -75,18 +76,18 @@ function useCrosshairPoint(map: MaplibreMap, bottomInset: number) {
 			map.off("moveend", update);
 			map.off("movestart", onMoveStart);
 		};
-	}, [map, bottomInset]);
+	}, [map, bottomInset, rightInset]);
 
 	useEffect(() => onUserLocationTrackingStart(map, () => setMovedByUser(false)), [map]);
 
 	return { crosshairPoint, movedByUser };
 }
 
-function useNearbyDepartures(bottomInset: number) {
+function useNearbyDepartures(bottomInset: number, rightInset = 0) {
 	const map = useMap();
 	const geolocation = useUserGeolocation(map);
 	const [displayMode] = useNextCallsDisplayMode();
-	const { crosshairPoint, movedByUser } = useCrosshairPoint(map, bottomInset);
+	const { crosshairPoint, movedByUser } = useCrosshairPoint(map, bottomInset, rightInset);
 
 	useEffect(() => watchUserPosition(map), [map]);
 
@@ -132,7 +133,9 @@ function useNearbyDepartures(bottomInset: number) {
 		};
 	}, [connected, watchedPosition]);
 
-	const { data, isError, isPending } = useQuery(GetNearbyDeparturesQuery(watchedPosition, realtime));
+	const { data, isError, isPending, isPlaceholderData } = useQuery(GetNearbyDeparturesQuery(watchedPosition, realtime));
+	const listPositionRef = useRef(watchedPosition);
+	if (!isPlaceholderData) listPositionRef.current = watchedPosition;
 	const departures = data?.departures ?? [];
 
 	const networkIds = [
@@ -184,6 +187,7 @@ function useNearbyDepartures(bottomInset: number) {
 	return {
 		aroundCrosshair,
 		located: watchedPosition !== null,
+		listPosition: listPositionRef.current,
 		rows: displayedRows,
 		isError: isError && displayedRows.length === 0,
 		isLoading: displayedRows.length === 0 && (isPending || areLinesPending),
@@ -192,7 +196,7 @@ function useNearbyDepartures(bottomInset: number) {
 
 type NearbyDeparturesState = ReturnType<typeof useNearbyDepartures>;
 
-function MapCrosshair({ bottomInset }: Readonly<{ bottomInset: number }>) {
+function MapCrosshair({ bottomInset, rightInset = 0 }: Readonly<{ bottomInset: number; rightInset?: number }>) {
 	const map = useMap();
 	const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
@@ -209,8 +213,8 @@ function MapCrosshair({ bottomInset }: Readonly<{ bottomInset: number }>) {
 		createPortal(
 			<div
 				aria-hidden="true"
-				className="absolute left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500/80 dark:bg-neutral-300/80"
-				style={{ top: `calc((100% - ${bottomInset}px) / 2)` }}
+				className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500/80 dark:bg-neutral-300/80"
+				style={{ left: `calc((100% - ${rightInset}px) / 2)`, top: `calc((100% - ${bottomInset}px) / 2)` }}
 			/>,
 			container,
 		)
@@ -241,7 +245,7 @@ function NearbyDeparturesHeader({ touch = false, close }: Readonly<{ touch?: boo
 }
 
 function NearbyDeparturesBody({
-	state: { located, rows, isError, isLoading },
+	state: { located, listPosition, rows, isError, isLoading },
 	touch,
 	scrollClassName,
 }: Readonly<{
@@ -270,16 +274,47 @@ function NearbyDeparturesBody({
 			}}
 			rows={rows}
 			scrollClassName={scrollClassName}
+			scrollResetKey={listPosition}
 			touch={touch}
 		/>
 	);
+}
+
+function coveredWidthOf(map: MaplibreMap, element: HTMLElement) {
+	const mapRect = map.getContainer().getBoundingClientRect();
+	const rect = element.getBoundingClientRect();
+	const centerX = mapRect.left + mapRect.width / 2;
+	const centerY = mapRect.top + mapRect.height / 2;
+	const covered =
+		rect.left - CROSSHAIR_CLEARANCE_PX <= centerX &&
+		rect.right + CROSSHAIR_CLEARANCE_PX >= centerX &&
+		rect.top - CROSSHAIR_CLEARANCE_PX <= centerY &&
+		rect.bottom + CROSSHAIR_CLEARANCE_PX >= centerY;
+	return covered ? Math.round(Math.max(0, mapRect.right - rect.left)) : 0;
 }
 
 function NearbyDeparturesControl() {
 	const map = useMap();
 	const containerRef = useRef(document.createElement("div"));
 	const { closeNearby } = useStopSelection();
-	const state = useNearbyDepartures(0);
+	const [rightInset, setRightInset] = useState(0);
+	const state = useNearbyDepartures(0, rightInset);
+
+	useEffect(() => {
+		const container = containerRef.current;
+		const mapContainer = map.getContainer();
+		const observer = new ResizeObserver((entries) => {
+			const coveredWidth = coveredWidthOf(map, container);
+			if (entries.some(({ target }) => target === mapContainer)) {
+				setRightInset(coveredWidth);
+			} else {
+				setRightInset((rightInset) => Math.max(rightInset, coveredWidth));
+			}
+		});
+		observer.observe(container);
+		observer.observe(mapContainer);
+		return () => observer.disconnect();
+	}, [map]);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -304,7 +339,7 @@ function NearbyDeparturesControl() {
 
 	return (
 		<>
-			{state.aroundCrosshair && <MapCrosshair bottomInset={0} />}
+			{state.aroundCrosshair && <MapCrosshair bottomInset={0} rightInset={rightInset} />}
 			{createPortal(
 				<div className="w-96 max-w-[calc(100dvw-20px)] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10">
 					<NearbyDeparturesHeader

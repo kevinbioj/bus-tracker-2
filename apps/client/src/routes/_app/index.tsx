@@ -112,10 +112,10 @@ function MapPage() {
 					{head.breadcrumb !== undefined && <BreadcrumbJsonLd items={head.breadcrumb} />}
 				</>
 			)}
-			<style>{` body { background-color: var(--color-branding); } `}</style>
-			<main>
+			<style>{` html, body { overscroll-behavior: none; } body { background-color: var(--color-branding); } `}</style>
+			<main className="fixed inset-x-0 top-(--header-height) bottom-0">
 				<h1 className="sr-only">{head?.heading ?? m.map_page_heading()}</h1>
-				<VehiclesMap className="h-[calc(100dvh-56px)]" />
+				<VehiclesMap className="h-full" />
 				{head?.canonicalPath === "/" && <PopularNetworksNav />}
 			</main>
 		</>

@@ -49,7 +49,7 @@ export function NetworkLines({ networkId }: Readonly<NetworkLinesProps>) {
 
 	return (
 		<div>
-			<div className="sticky top-14 z-10 bg-background py-2" ref={stickyRef}>
+			<div className="sticky top-(--header-height) z-10 bg-background py-2" ref={stickyRef}>
 				<div className="relative">
 					<SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
 					<Input

@@ -10,6 +10,21 @@
 	z-index: 1;
 }
 
+.maplibregl-ctrl-top-left,
+.maplibregl-ctrl-bottom-left {
+	left: var(--safe-left);
+}
+
+.maplibregl-ctrl-top-right,
+.maplibregl-ctrl-bottom-right {
+	right: var(--safe-right);
+}
+
+.maplibregl-ctrl-bottom-left,
+.maplibregl-ctrl-bottom-right {
+	bottom: env(safe-area-inset-bottom);
+}
+
 .maplibregl-zooming-map .maplibregl-popup,
 .maplibregl-zooming-map .maplibregl-popup-content {
 	/* biome-ignore lint/complexity/noImportantStyles: need to */

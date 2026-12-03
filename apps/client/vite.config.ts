@@ -43,7 +43,7 @@ export default defineConfig({
 				description: "Localisez vos trains, bus, tramways, métros et bateaux dans toute la France grâce à Bus Tracker",
 				background_color: BRANDING_COLOR,
 				theme_color: BRANDING_COLOR,
-				display: "fullscreen",
+				display: "standalone",
 				start_url: "/",
 				icons: [
 					{

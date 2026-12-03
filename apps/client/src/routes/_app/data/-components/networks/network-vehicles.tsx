@@ -203,7 +203,7 @@ export function NetworkVehicles({ networkId }: NetworkVehiclesProps) {
 
 	return (
 		<div>
-			<div className="sticky top-14 bg-background z-10 pt-2" ref={stickyRef}>
+			<div className="sticky top-(--header-height) bg-background z-10 pt-2" ref={stickyRef}>
 				<div
 					className={cn(
 						"hidden gap-2 sm:grid sm:gap-1",

@@ -88,6 +88,17 @@
 
 :root {
 	color-scheme: light dark;
+	--header-height: calc(3.5rem + env(safe-area-inset-top));
+	--safe-left: env(safe-area-inset-left);
+	--safe-right: env(safe-area-inset-right);
+}
+
+:root[data-cutout-side="left"] {
+	--safe-right: 0px;
+}
+
+:root[data-cutout-side="right"] {
+	--safe-left: 0px;
 }
 
 :root,

@@ -22,7 +22,7 @@ export function NavigationBar() {
 	const pathname = useLocation({ select: (state) => state.pathname });
 
 	return (
-		<header className="bg-branding text-branding-foreground sticky top-0 z-10">
+		<header className="bg-branding text-branding-foreground fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)]">
 			<div className="h-14 px-3 py-1 flex gap-3 lg:gap-6 items-center">
 				<div className="h-full flex gap-2 items-center">
 					<img className="h-full" src="/logo-header.svg?v=2" alt="" />

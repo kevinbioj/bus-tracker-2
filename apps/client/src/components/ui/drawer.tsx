@@ -52,7 +52,7 @@ export function DrawerContent({
 				<DrawerPrimitive.Popup
 					data-slot="drawer-content"
 					className={cn(
-						"pointer-events-auto flex max-h-[85dvh] w-full flex-col rounded-t-xl border-t bg-popover bg-clip-padding pb-[env(safe-area-inset-bottom)] text-sm text-popover-foreground shadow-lg outline-none",
+						"pointer-events-auto relative flex max-h-[85dvh] w-full flex-col rounded-t-xl after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-popover border-t bg-popover bg-clip-padding pb-[env(safe-area-inset-bottom)] text-sm text-popover-foreground shadow-lg outline-none",
 						"translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] transition-transform duration-200 ease-out data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:duration-0 data-swiping:select-none",
 						className,
 					)}

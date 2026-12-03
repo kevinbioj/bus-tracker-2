@@ -116,7 +116,7 @@ export function SettingsPopoverControl({ children }: Readonly<{ children: ReactN
 				/>
 				<PopoverContent
 					align="start"
-					className="max-h-(--available-height) w-84 max-w-(--available-width) gap-0 overflow-hidden p-0 font-sans"
+					className="max-h-[calc(var(--available-height)-env(safe-area-inset-bottom))] w-84 max-w-(--available-width) gap-0 overflow-hidden p-0 font-sans"
 					collisionAvoidance={{ side: "none", align: "none" }}
 					side="left"
 					sideOffset={8}
