@@ -107,6 +107,7 @@ async function handleNetworkJourneys(networkRef: string, vehicleJourneys: Vehicl
 			journeyRef: vehicleJourney.journeyRef,
 			vehicle: undefined,
 			missionCode: vehicleJourney.missionCode,
+			voitureNumber: vehicleJourney.voitureNumber,
 			wheelchairAccessible: vehicleJourney.wheelchairAccessible,
 			bikesAllowed: vehicleJourney.bikesAllowed,
 			serviceDate: vehicleJourney.serviceDate,

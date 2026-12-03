@@ -111,6 +111,7 @@ export const vehicleJourneySchema = type({
 	"isAdded?": "boolean",
 	// Code mission (Transilien notamment), affiché en lieu et place du numéro de véhicule.
 	"missionCode?": "string",
+	"voitureNumber?": "string",
 	// Accessibilité de la course en fauteuil roulant (`wheelchair_accessible`). Absent : inconnue.
 	"wheelchairAccessible?": "boolean",
 	// Acceptation des vélos à bord (`bikes_allowed`). Absent : inconnue.

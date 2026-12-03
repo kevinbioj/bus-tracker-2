@@ -57,6 +57,7 @@ export function storeJourneys(journeys: DisposeableVehicleJourney[]) {
 		journey.destination = strings.intern(journey.destination);
 		journey.serviceDate = strings.intern(journey.serviceDate);
 		journey.missionCode = strings.intern(journey.missionCode);
+		journey.voitureNumber = strings.intern(journey.voitureNumber);
 		journey.position.type = strings.intern(journey.position.type);
 		for (const call of journey.calls ?? []) {
 			call.stopRef = strings.intern(call.stopRef);

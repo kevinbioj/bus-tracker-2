@@ -66,6 +66,7 @@ export type DisposeableVehicleJourney = {
 		usbPorts?: boolean;
 	};
 	missionCode?: string;
+	voitureNumber?: string;
 	/** Accessibilité de la course en fauteuil roulant. Absent : inconnue. */
 	wheelchairAccessible?: boolean;
 	/** Acceptation des vélos à bord. Absent : inconnue. */

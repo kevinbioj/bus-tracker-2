@@ -237,8 +237,38 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 	) : undefined;
 
 	// En principe exclusif du numéro de véhicule ; s'ils coexistent, le code mission vient après.
+	const voitureNumberChip = journey.voitureNumber ? (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<InformationChip
+						aria-label={`${m.marker_popup_voiture_number()} ${journey.voitureNumber}`}
+						className={neutralChipClasses}
+						label={m.marker_chip_voiture_number({ number: journey.voitureNumber })}
+					/>
+				}
+			/>
+			<TooltipContent className="shadow-xl" side="top" sideOffset={2}>
+				{m.marker_popup_voiture_number()}
+			</TooltipContent>
+		</Tooltip>
+	) : undefined;
+
 	const missionCodeChip = journey.missionCode ? (
-		<InformationChip className={clsx("font-mono", neutralChipClasses)} label={journey.missionCode} />
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<InformationChip
+						aria-label={`${m.marker_popup_mission_code()} ${journey.missionCode}`}
+						className={clsx("font-mono", neutralChipClasses)}
+						label={journey.missionCode}
+					/>
+				}
+			/>
+			<TooltipContent className="shadow-xl" side="top" sideOffset={2}>
+				{m.marker_popup_mission_code()}
+			</TooltipContent>
+		</Tooltip>
 	) : undefined;
 
 	const positionInformation = useMemo(() => positionIconDetails[getVehicleJourneyPositionType(journey)], [journey]);
@@ -571,6 +601,7 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 							) : (
 								vehicleChip
 							))}
+						{voitureNumberChip}
 						{missionCodeChip}
 					</>
 				}

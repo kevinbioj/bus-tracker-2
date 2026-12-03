@@ -14,6 +14,7 @@ export type DisposeableVehicleJourney = Pick<
 	| "isAdded"
 	| "journeyRef"
 	| "missionCode"
+	| "voitureNumber"
 	| "wheelchairAccessible"
 	| "bikesAllowed"
 	| "serviceDate"

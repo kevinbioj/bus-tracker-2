@@ -72,6 +72,28 @@ const sources = [
 			return "TCAR";
 		},
 		getVehicleRef: (vehicle) => (vehicle !== undefined ? stripAgencyPrefix(vehicle.id) : undefined),
+		getVoitureNumber: (journey) => {
+			if (journey?.trip.block === undefined) {
+				return;
+			}
+
+			const [operator, number] = journey.trip.block.split(':');
+			
+			// Lignes Transdev Rouen hors Calypso
+			if (operator === 'TCAR' && journey.trip.route.id !== '99') {
+				return number.slice(2);
+			}
+
+			// Lignes TAE
+			if (operator === 'TAE') {
+				return number;
+			}
+
+			// Lignes TNI (sous-traitance comprise)
+			if (operator === 'TNI') {
+				return number.split('-')[1];
+			}
+		},
 		getDestination: (journey, vehicle) => {
 			if (vehicle?.label) {
 				return vehicle.label;

@@ -800,6 +800,7 @@ export async function computeVehicleJourneys(
 					(unknownTripCalls !== undefined ? getCurrentCallHeadsign(unknownTripCalls, now) : undefined) ??
 					unknownTripCalls?.findLast((call) => call.status !== "SKIPPED")?.stop.name,
 				missionCode: source.options.getMissionCode?.(journey, vehiclePosition.vehicle) ?? undefined,
+				voitureNumber: source.options.getVoitureNumber?.(journey, vehiclePosition.vehicle) ?? undefined,
 				wheelchairAccessible: getWheelchairAccessible(
 					journey?.trip,
 					vehiclePosition.vehicle,
@@ -896,6 +897,7 @@ export async function computeVehicleJourneys(
 						(candidateJourney !== undefined ? getCurrentCallHeadsign(candidateJourney.calls, now) : undefined) ??
 						candidate?.trip.headsign,
 					missionCode: source.options.getMissionCode?.(candidateJourney, vehicleDescriptor) ?? undefined,
+					voitureNumber: source.options.getVoitureNumber?.(candidateJourney, vehicleDescriptor) ?? undefined,
 					// La course candidate n'est qu'un rapprochement de tracé : seul le véhicule renseigne ici.
 					wheelchairAccessible: getWheelchairAccessible(undefined, vehicleDescriptor),
 					calls: calls.map((call, index) =>
@@ -1036,6 +1038,7 @@ export async function computeVehicleJourneys(
 						getCurrentCallHeadsign(journey.calls, now) ??
 						journey.trip.headsign,
 					missionCode: source.options.getMissionCode?.(journey, vehicleDescriptor) ?? undefined,
+					voitureNumber: source.options.getVoitureNumber?.(journey, vehicleDescriptor) ?? undefined,
 					wheelchairAccessible: getWheelchairAccessible(journey.trip, vehicleDescriptor),
 					bikesAllowed: journey.trip.bikesAllowed,
 					calls: calls.map((call, index) =>
