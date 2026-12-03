@@ -107,35 +107,6 @@ const sources = [
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
-		id: "aura-38",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ISERE&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
-		getNetworkRef: () => "AURA-38",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
-	},
-	{
-		id: "aura-73",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=SAVOIE&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=SAVOIE&dataFormat=GTFS-RT",
-			"https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=SAVOIE&dataFormat=GTFS-RT",
-		],
-		getNetworkRef: () => "AURA-73",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
-	},
-	{
 		id: "bourg-en-bresse",
 		staticResourceHref:
 			"https://transport.data.gouv.fr/resources/84267/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -155,6 +126,99 @@ const sources = [
 		mode: "NO-TU",
 		getNetworkRef: () => "CHABANNES",
 		getVehicleRef: (vehicle) => vehicle?.label,
+	},
+	{
+		id: "cars-region-allier",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ALLIER&dataFormat=gtfs",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ALLIER&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			{
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ALLIER&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				pollMs: 120_000,
+			},
+		],
+		getNetworkRef: () => "AURA-03",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
+	},
+	{
+		id: "cars-region-ardeche",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ARDECHE&dataFormat=gtfs",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ARDECHE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			{
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ARDECHE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				pollMs: 120_000,
+			},
+		],
+		getNetworkRef: () => "AURA-07",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
+	},
+	{
+		id: "cars-region-isere",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ISERE&dataFormat=gtfs",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			{
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				pollMs: 120_000,
+			},
+		],
+		getNetworkRef: () => "AURA-38",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
+	},
+	{
+		id: "cars-region-puy-dome",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=PUY-DE-DOME&dataFormat=gtfs",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=PUY-DE-DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			{
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=PUY-DE-DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				pollMs: 120_000,
+			},
+		],
+		getNetworkRef: () => "AURA-63",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
+	},
+	{
+		id: "cars-region-savoie",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=SAVOIE&dataFormat=GTFS",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=SAVOIE&dataFormat=GTFS-RT",
+			"https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=SAVOIE&dataFormat=GTFS-RT",
+		],
+		getNetworkRef: () => "AURA-73",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
+	},
+	{
+		id: "cars-region-transaltitude",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=TRANSALTITUDE&dataFormat=gtfs",
+		realtimeResourceHrefs: [
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			{
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				pollMs: 120_000,
+			},
+		],
+		getNetworkRef: () => "TRANSALTITUDE",
+		getAheadTime: () => 5 * 60,
+		mapLineRef: (lineRef) => lineRef.split(":")[2],
+		mapStopRef: (stopRef) => stopRef.split(":")[3],
+		mapTripRef: (tripRef) => tripRef.split(":")[2],
 	},
 	{
 		id: "chambery",
