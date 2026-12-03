@@ -89,6 +89,12 @@ const sources = [
 		excludeScheduled: true,
 		getNetworkRef: () => "CAP-COTENTIN",
 		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
+		getVoitureNumber: (journey) => {
+			const block = journey?.trip.block;
+			if (block === undefined) return;
+			if (block.length === 4) return block;
+			return block.slice(-2).padStart(2, "0");
+		},
 		getDestination: (journey) =>
 			journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name ?? "Destination inconnue",
 	},
