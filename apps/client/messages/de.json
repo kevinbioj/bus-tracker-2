@@ -225,7 +225,7 @@
 	"map_vehicle_history_label": "Verlauf von Fahrzeug Nr. {number} anzeigen",
 	"marker_popup_mission_code": "Missionscode",
 	"marker_popup_voiture_number": "Kursnummer",
-	"marker_chip_voiture_number": "V.{number}",
+	"marker_chip_voiture_number": "{number}",
 	"marker_popup_vehicle": "Fahrzeug Nr. {number}",
 	"marker_popup_towards": "nach {destination}",
 	"marker_route_number_filter": "Nur Linie {lineNumber} anzeigen",

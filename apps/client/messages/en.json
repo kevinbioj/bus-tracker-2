@@ -216,7 +216,7 @@
 	"map_vehicle_history_label": "View the history of vehicle no. {number}",
 	"marker_popup_mission_code": "Mission code",
 	"marker_popup_voiture_number": "Run number",
-	"marker_chip_voiture_number": "V.{number}",
+	"marker_chip_voiture_number": "{number}",
 	"marker_popup_vehicle": "Vehicle no. {number}",
 	"marker_popup_towards": "to {destination}",
 	"marker_route_number_filter": "Show only line {lineNumber}",
