@@ -457,6 +457,8 @@
 	"settings_contribution_section": "Mitwirkungsbereich",
 	"settings_display_next_calls_description": "Die nächsten Haltestellen anzeigen (falls verfügbar).",
 	"settings_display_next_calls_label": "Nächste Abfahrten",
+	"settings_show_voiture_number_description": "Die Kursnummer der Fahrt anzeigen (falls verfügbar).",
+	"settings_show_voiture_number_label": "Kursnummer",
 	"settings_displayed_countries_description": "Die Länder auswählen, deren Fahrzeuge auf der Karte und in den Daten angezeigt werden.",
 	"settings_displayed_countries_empty": "Kein Land gefunden.",
 	"settings_displayed_countries_label": "Anzuzeigende Länder",

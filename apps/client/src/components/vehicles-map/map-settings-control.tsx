@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import {
 	BugIcon,
 	BusIcon,
+	ClipboardListIcon,
 	HashIcon,
 	HistoryIcon,
 	ListOrderedIcon,
@@ -111,6 +112,7 @@ export function MapSettingsControl() {
 	const [showStops, setShowStops] = useShowStops();
 	const [stopLinesDisplayMode, setStopLinesDisplayMode] = useStopLinesDisplayMode();
 	const [displayNextCalls, setDisplayNextCalls] = useDisplayNextCalls();
+	const [showVoitureNumber, setShowVoitureNumber] = useLocalStorage("show-voiture-number", false);
 	const [showWheelchairAccessibility, setShowWheelchairAccessibility] = useShowWheelchairAccessibility();
 	const [showBikesAllowed, setShowBikesAllowed] = useShowBikesAllowed();
 	const [showDebugInfo, setShowDebugInfo] = useLocalStorage("show-debug-info", false);
@@ -214,6 +216,13 @@ export function MapSettingsControl() {
 					onCheckedChange={setDisplayNextCalls}
 				/>
 				<RecordedTimeDisplayChoice icon={<HistoryIcon className={settingIconClasses} />} />
+				<SettingToggle
+					checked={showVoitureNumber}
+					description={m.settings_show_voiture_number_description()}
+					icon={<ClipboardListIcon className={settingIconClasses} />}
+					label={m.settings_show_voiture_number_label()}
+					onCheckedChange={setShowVoitureNumber}
+				/>
 			</SettingSection>
 
 			<SettingSection title={m.settings_accessibility_section()}>

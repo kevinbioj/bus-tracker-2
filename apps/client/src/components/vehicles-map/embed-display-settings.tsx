@@ -26,8 +26,8 @@ const applicationSettings: {
 } = {
 	nextCallsDisplayMode: { storageKey: "next-calls-display-mode", defaultValue: "absolute" },
 	displayAbsoluteRecordedTime: { storageKey: "display-absolute-time", defaultValue: false },
-	showWheelchairAccessibility: { storageKey: "show-wheelchair-accessibility", defaultValue: false },
-	showBikesAllowed: { storageKey: "show-bikes-allowed", defaultValue: false },
+	showWheelchairAccessibility: { storageKey: "show-wheelchair-accessibility", defaultValue: true },
+	showBikesAllowed: { storageKey: "show-bikes-allowed", defaultValue: true },
 };
 
 const EmbedDisplaySettingsContext = createContext<EmbedDisplaySettings | null>(null);

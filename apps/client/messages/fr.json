@@ -448,6 +448,8 @@
 	"settings_contribution_section": "Espace contribution",
 	"settings_display_next_calls_description": "Afficher les arrêts suivants (si disponibles).",
 	"settings_display_next_calls_label": "Prochains passages",
+	"settings_show_voiture_number_description": "Afficher le numéro de voiture de la course (si disponible).",
+	"settings_show_voiture_number_label": "Numéro de voiture",
 	"settings_displayed_countries_description": "Choisir les pays dont les véhicules sont affichés sur la carte et dans les données.",
 	"settings_displayed_countries_empty": "Aucun pays trouvé.",
 	"settings_displayed_countries_label": "Pays à afficher",

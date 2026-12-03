@@ -8,6 +8,7 @@ import { ClockIcon, SatelliteDishIcon, TriangleAlertIcon, UsbIcon } from "lucide
 import { useSnackbar } from "notistack";
 import { useMemo, useState } from "react";
 import { match } from "ts-pattern";
+import { useLocalStorage } from "usehooks-ts";
 
 import { GetNetworkQuery } from "~/api/networks";
 import { sendRealtimeMessage, useRealtimeAvailable } from "~/api/realtime";
@@ -144,6 +145,7 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 	const [displayAbsoluteTime] = useDisplayAbsoluteRecordedTime();
 	const [showWheelchairAccessibility] = useShowWheelchairAccessibility();
 	const [showBikesAllowed] = useShowBikesAllowed();
+	const [showVoitureNumber] = useLocalStorage("show-voiture-number", false);
 	const [openedDialog, setOpenedDialog] = useState<InformationDialog | null>(null);
 	const airConditioningFeatureEnabled = useAirConditioningFeature();
 	const queryClient = useQueryClient();
@@ -237,23 +239,24 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 	) : undefined;
 
 	// En principe exclusif du numéro de véhicule ; s'ils coexistent, le code mission vient après.
-	const voitureNumberChip = journey.voitureNumber ? (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<InformationChip
-						aria-label={`${m.marker_popup_voiture_number()} ${journey.voitureNumber}`}
-						className={clsx("cursor-default", neutralChipClasses)}
-						interactive={false}
-						label={m.marker_chip_voiture_number({ number: journey.voitureNumber })}
-					/>
-				}
-			/>
-			<TooltipContent className="shadow-xl" side="top" sideOffset={2}>
-				{m.marker_popup_voiture_number()}
-			</TooltipContent>
-		</Tooltip>
-	) : undefined;
+	const voitureNumberChip =
+		showVoitureNumber && journey.voitureNumber ? (
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<InformationChip
+							aria-label={`${m.marker_popup_voiture_number()} ${journey.voitureNumber}`}
+							className={clsx("cursor-default", neutralChipClasses)}
+							interactive={false}
+							label={m.marker_chip_voiture_number({ number: journey.voitureNumber })}
+						/>
+					}
+				/>
+				<TooltipContent className="shadow-xl" side="top" sideOffset={2}>
+					{m.marker_popup_voiture_number()}
+				</TooltipContent>
+			</Tooltip>
+		) : undefined;
 
 	const missionCodeChip = journey.missionCode ? (
 		<Tooltip>
