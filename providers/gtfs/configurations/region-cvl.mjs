@@ -31,16 +31,14 @@ const sources = [
 		id: "chartres",
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/8d4c3e5c-1702-4649-b47a-b16c6016dcc6",
 		realtimeResourceHrefs: [
-			"https://gtfs.bus-tracker.fr/gtfs-rt/chartres/trip-updates",
-			"https://gtfs.bus-tracker.fr/gtfs-rt/chartres/vehicle-positions",
+			"https://navineo.filibus.sae-chartres.ovh:4435/ProfilGtfsRt2_0RSProducer-FILIBUS/VehiclePosition.pb",
+			"https://navineo.filibus.sae-chartres.ovh:4435/ProfilGtfsRt2_0RSProducer-FILIBUS/TripUpdate.pb",
+			"https://navineo.filibus.sae-chartres.ovh:4435/ProfilGtfsRt2_0RSProducer-FILIBUS/Alert.pb",
 		],
 		mode: "NO-TU",
 		getNetworkRef: () => "CHARTRES",
-		getVehicleRef: (vehicle) => vehicle?.id,
-		getDestination: (journey, vehicle) =>
-			vehicle?.label ??
-			journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name ??
-			journey?.trip.headsign,
+		getDestination: (journey) =>
+			journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name ?? journey?.trip.headsign,
 	},
 	{
 		id: "chateauroux",
@@ -180,7 +178,7 @@ const sources = [
 /** @type {import('../src/configuration/configuration.ts').Configuration} */
 const configuration = {
 	id: "cvl",
-	computeDelayMs: 30_000,
+	computeDelayMs: 20_000,
 	sources,
 };
 
