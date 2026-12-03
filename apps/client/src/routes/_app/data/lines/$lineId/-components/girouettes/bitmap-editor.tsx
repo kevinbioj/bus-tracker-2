@@ -3,7 +3,10 @@ import {
 	ClipboardPasteIcon,
 	CopyIcon,
 	EraserIcon,
+	ImageDownIcon,
+	ImageUpIcon,
 	MinusIcon,
+	MousePointerClickIcon,
 	PencilIcon,
 	RedoIcon,
 	RotateCcwSquareIcon,
@@ -40,10 +43,12 @@ import {
 	type GirouetteBitmap,
 	type LedColor,
 	resizeBitmap,
+	resolveColor,
 } from "~/components/vehicles-map/vehicles-markers/popup/girouette-bitmap";
 import * as m from "~/paraglide/messages";
 import { cn } from "~/utils/cn";
 import { ALL_FONTS, type AllowedFont, DEFAULT_FONT_VARIANT, FONT_HEIGHTS, getFontLabel } from "./font-config";
+import { exportImage, importImage } from "./image-import";
 
 /**
  * What a gesture on the surface does: outline a region to copy from, paint, or
@@ -297,10 +302,13 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 	const [stampFont, setStampFont] = useState<AllowedFont>(DEFAULT_FONT_VARIANT);
 	const [stampSpacing, setStampSpacing] = useState(1);
 
+	const [importError, setImportError] = useState<string | null>(null);
+
 	const surfaceRef = useRef<HTMLDivElement>(null);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	// A block held by the pointer is dismissed by Escape or by a click anywhere but
-	// the drawing surface, which is why it needs no instructions of its own on screen.
+	// the drawing surface.
 	useEffect(() => {
 		if (stamp === null) return;
 
@@ -411,6 +419,46 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 		if (clipboard === null) return;
 		setStamp({ ...clipboard, inheritColor: false });
 		setStampPosition(null);
+	};
+
+	const handleImportFile = async (file: File) => {
+		const result = await importImage(file, width, height, swatches);
+		if (result.status !== "ok") {
+			setImportError(
+				result.status === "too-large"
+					? m.line_girouettes_form_bitmap_import_too_large({
+							imageWidth: result.width,
+							imageHeight: result.height,
+							width,
+							height,
+						})
+					: result.status === "empty"
+						? m.line_girouettes_form_bitmap_import_empty()
+						: m.line_girouettes_form_bitmap_import_unreadable(),
+			);
+			return;
+		}
+
+		setImportError(null);
+		const imported = result.grid;
+		const cells = imported.flatMap((row, y) => row.map((cellColor, x) => ({ x, y, color: cellColor })));
+		if (imported.length === height && imported[0]?.length === width) {
+			commit(cells);
+			return;
+		}
+		setStamp({ width: imported[0]?.length ?? 0, height: imported.length, cells, inheritColor: false });
+		setStampPosition(null);
+	};
+
+	const handleExport = async () => {
+		const blob = await exportImage(grid, (entry) => resolveColor(entry, ledColor));
+		if (blob === null) return;
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `girouette-${width}x${height}.png`;
+		link.click();
+		URL.revokeObjectURL(url);
 	};
 
 	const cellFromEvent = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -607,6 +655,40 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 					</Button>
 				</div>
 
+				<div className="flex items-center gap-1">
+					<Button
+						type="button"
+						variant="outline"
+						size="icon-sm"
+						title={m.line_girouettes_form_bitmap_import()}
+						aria-label={m.line_girouettes_form_bitmap_import()}
+						onClick={() => fileInputRef.current?.click()}
+					>
+						<ImageUpIcon />
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						size="icon-sm"
+						title={m.line_girouettes_form_bitmap_export()}
+						aria-label={m.line_girouettes_form_bitmap_export()}
+						onClick={handleExport}
+					>
+						<ImageDownIcon />
+					</Button>
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept="image/png,image/bmp,image/gif,image/webp,.bmp"
+						hidden
+						onChange={(event) => {
+							const file = event.target.files?.[0];
+							event.target.value = "";
+							if (file !== undefined) handleImportFile(file);
+						}}
+					/>
+				</div>
+
 				{/* Only the painting mode lays down shapes; the group keeps its place in
 				    the other two so that the toolbar never jumps around. */}
 				<div className={cn("ml-auto flex items-center gap-1", mode !== "draw" && "opacity-0")} inert={mode !== "draw"}>
@@ -686,6 +768,22 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 					{m.line_girouettes_form_bitmap_size({ width, height })}
 				</span>
 			</div>
+
+			{importError !== null && (
+				<p className="text-xs text-destructive" role="alert">
+					{importError}
+				</p>
+			)}
+
+			{stamp !== null && (
+				<p
+					className="flex items-center gap-2 rounded-md border border-dashed border-foreground/30 px-2 py-1 text-xs text-muted-foreground"
+					role="status"
+				>
+					<MousePointerClickIcon className="size-4 shrink-0" />
+					{m.line_girouettes_form_bitmap_place_hint()}
+				</p>
+			)}
 
 			{/* Shrunk to the surface, so that the panel never shows black bands around it. */}
 			<div className="mx-auto w-fit bg-[#1D1D1B] p-2" ref={surfaceRef}>
