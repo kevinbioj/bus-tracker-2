@@ -77,21 +77,21 @@ const sources = [
 				return;
 			}
 
-			const [operator, number] = journey.trip.block.split(':');
-			
+			const [operator, number] = journey.trip.block.split(":");
+
 			// Lignes Transdev Rouen hors Calypso
-			if (operator === 'TCAR' && journey.trip.route.id !== '99') {
+			if (operator === "TCAR" && journey.trip.route.id !== "99") {
 				return number.slice(2);
 			}
 
 			// Lignes TAE
-			if (operator === 'TAE') {
+			if (operator === "TAE") {
 				return number;
 			}
 
 			// Lignes TNI (sous-traitance comprise)
-			if (operator === 'TNI') {
-				return number.split('-')[1];
+			if (operator === "TNI") {
+				return number.split("-")[1];
 			}
 		},
 		getDestination: (journey, vehicle) => {
