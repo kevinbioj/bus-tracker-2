@@ -180,11 +180,11 @@ const sources = [
 	},
 	{
 		id: "cars-region-puy-dome",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=PUY-DE-DOME&dataFormat=gtfs",
+		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=PUY_DE_DOME&dataFormat=gtfs",
 		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=PUY-DE-DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=PUY_DE_DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
 			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=PUY-DE-DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
+				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=PUY_DE_DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
 				pollMs: 120_000,
 			},
 		],
