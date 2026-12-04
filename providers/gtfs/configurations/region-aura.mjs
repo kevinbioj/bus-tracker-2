@@ -153,6 +153,9 @@ const sources = [
 				pollMs: 120_000,
 			},
 		],
+		gtfsOptions: {
+			filterTrips: (trip) => trip.route.name !== "E18",
+		},
 		getNetworkRef: () => "AURA-07",
 		getAheadTime: () => 5 * 60,
 		mapLineRef: (lineRef) => lineRef.split(":")[2],
@@ -206,7 +209,8 @@ const sources = [
 	},
 	{
 		id: "cars-region-transaltitude",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=TRANSALTITUDE&dataFormat=gtfs",
+		staticResourceHref:
+			"https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=TRANSALTITUDE&dataFormat=gtfs",
 		realtimeResourceHrefs: [
 			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
 			{
