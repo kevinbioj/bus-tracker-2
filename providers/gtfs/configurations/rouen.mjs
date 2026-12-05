@@ -117,8 +117,8 @@ const sources = [
 			}
 
 			const lastServedCall = journey?.calls.findLast((call) => call.status !== "SKIPPED");
-			if (lastServedCall && lastServedCall.stop.name === "Boulingrin") {
-				return lastServedCall.stop.platformCode
+			if (lastServedCall) {
+				return lastServedCall.stop.platformCode && lastServedCall.stop.name === "Boulingrin"
 					? `${lastServedCall.stop.name} ${lastServedCall.stop.platformCode}`
 					: lastServedCall.stop.name;
 			}
