@@ -1,3 +1,5 @@
+const tripIdPattern = /^\d+_[^_]+_(\d{3})\d{5}$/;
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
@@ -22,6 +24,11 @@ const sources = [
 			const number = vehicle?.id.split(":")[1];
 			if (number?.startsWith("UNKNOWN_")) return undefined;
 			return number;
+		},
+		getVoitureNumber: (journey) => {
+			const match = journey?.trip.id.match(tripIdPattern);
+			if (!match) return;
+			return String(Number(match[1])).padStart(2, "0");
 		},
 	},
 ];
