@@ -638,7 +638,7 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 		>
 			<NoIndex />
 			<DimensionsDialog
-				current={previewDimensions}
+				current={customDimensions ?? DEFAULT_DIMENSIONS}
 				isCustom={customDimensions !== null}
 				width={watchedValues.width ?? null}
 				onChange={(size) => {
@@ -850,7 +850,7 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 						</div>
 					</FormSection>
 
-					<FormSection title={m.line_girouettes_form_route_number_title()}>
+					<FormSection disabled={!isRouteNumberDrawable} title={m.line_girouettes_form_route_number_title()}>
 						<div className="flex flex-col gap-4">
 							{/* Same header bar as a destination page, so that both panes are
 							    switched between text and drawing the same way. */}
@@ -1059,13 +1059,21 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 
 type FormSectionProps = {
 	children: ReactNode;
+	disabled?: boolean;
 	title: string;
 };
 
 /** Bordered section whose title sits within the top border, fieldset/legend style. */
-function FormSection({ children, title }: Readonly<FormSectionProps>) {
+function FormSection({ children, disabled = false, title }: Readonly<FormSectionProps>) {
 	return (
-		<fieldset className="min-w-0 rounded-xl border border-foreground/15 bg-card px-3 pt-2 pb-3">
+		<fieldset
+			className={cn(
+				"min-w-0 rounded-xl border border-foreground/15 bg-card px-3 pt-2 pb-3",
+				disabled && "opacity-50 select-none",
+			)}
+			disabled={disabled}
+			inert={disabled}
+		>
 			<legend className="cn-font-heading mx-1 px-1.5 text-sm font-medium">{title}</legend>
 			{children}
 		</fieldset>
