@@ -23,6 +23,7 @@ services:
 
   database:
     image: postgres:19.0-alpine
+    user: "1001:1001"
     command:
       - postgres
       - -c
@@ -52,6 +53,10 @@ services:
 
   redis:
     image: redis:8.12.1-alpine
+    entrypoint:
+      - sh
+      - -c
+      - chown -R 1001:1001 /data && exec setpriv --reuid 1001 --regid 1001 --clear-groups docker-entrypoint.sh redis-server
     ports:
       - target: 6379
         published: 6379
@@ -62,6 +67,7 @@ services:
 
   server:
     image: ghcr.io/kevinbioj/bus-tracker-2/server:sha-${GITHUB_SHA}
+    user: "1001:1001"
     environment:
       - PG_HOST=database
       - PG_PORT=5432
@@ -118,6 +124,7 @@ services:
 
   client:
     image: ghcr.io/kevinbioj/bus-tracker-2/client:sha-${GITHUB_SHA}
+    user: "1001:1001"
     deploy:
       labels:
         - "traefik.enable=true"
