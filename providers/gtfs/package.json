@@ -11,25 +11,25 @@
 		"test:watch": "vitest --exclude dist"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"@types/papaparse": "^5.5.2",
 		"@types/yauzl": "^3.4.0",
 		"tsx": "^4.23.15",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@bus-tracker/contracts": "workspace:*",
 		"@bus-tracker/monitoring": "workspace:*",
 		"@bus-tracker/redis": "workspace:*",
-		"arktype": "^2.2.10",
+		"arktype": "^3.0.4",
 		"croner": "^11.0.1",
 		"dotenv": "^18.0.10",
 		"fast-xml-parser": "^5.12.1",
 		"gtfs-realtime-bindings": "^3.0.0",
 		"p-limit": "^7.3.3",
 		"papaparse": "^5.7.1",
-		"redis": "^6.3.1",
+		"redis": "^6.4.0",
 		"ts-pattern": "^5.9.2",
 		"yauzl": "^3.4.0"
 	}

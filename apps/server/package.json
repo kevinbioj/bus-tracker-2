@@ -15,14 +15,14 @@
 		"migrations:push": "drizzle-kit push"
 	},
 	"devDependencies": {
-		"@inlang/paraglide-js": "^3.2.2",
-		"@inlang/plugin-message-format": "^4.6.0",
-		"@posthog/cli": "^0.20.1",
-		"@types/node": "^26.6.6",
+		"@inlang/paraglide-js": "^3.5.0",
+		"@inlang/plugin-message-format": "^4.6.3",
+		"@posthog/cli": "^0.20.2",
+		"@types/node": "^26.6.11",
 		"@types/ws": "^8.18.2",
 		"drizzle-kit": "^0.31.11",
 		"typescript": "^7.0.2",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@bus-tracker/contracts": "workspace:*",
@@ -30,14 +30,14 @@
 		"@hono/node-server": "^2.1.11",
 		"@modelcontextprotocol/hono": "^2.0.2",
 		"@modelcontextprotocol/server": "^2.4.0",
-		"@posthog/mcp": "1.6.0",
-		"arktype": "^2.2.10",
+		"@posthog/mcp": "1.13.0",
+		"arktype": "^3.0.4",
 		"drizzle-orm": "^0.45.4",
-		"hono": "^4.13.19",
-		"postgres": "^4.1.1",
-		"posthog-node": "^6.0.5",
+		"hono": "^4.13.23",
+		"postgres": "^4.2.0",
+		"posthog-node": "^6.7.0",
 		"ts-pattern": "^5.9.2",
-		"ws": "^8.23.0",
+		"ws": "^8.23.1",
 		"zod": "^4.6.7"
 	}
 }
