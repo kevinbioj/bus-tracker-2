@@ -324,6 +324,9 @@ importers:
       '@types/leaflet':
         specifier: ^1.9.23
         version: 1.9.23
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3

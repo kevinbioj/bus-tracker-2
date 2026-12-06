@@ -20,6 +20,7 @@
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/router-plugin": "^1.170.0",
 		"@types/leaflet": "^1.9.23",
+		"@types/node": "^26.6.11",
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"@vite-pwa/assets-generator": "^2.0.0",
