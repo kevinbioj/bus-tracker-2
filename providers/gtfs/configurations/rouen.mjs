@@ -15,11 +15,6 @@ const UNHONORED_DEPARTED_SINCE_MS = 5 * 60 * 1000;
 /** Âge maximal d'une position GPS reçue pour retenir un véhicule comme attitré à la course. */
 const ASSIGNED_VEHICLE_MAX_POSITION_AGE_MS = 5 * 60 * 1000;
 
-// biome-ignore format: keep it one-liner is good
-const POTENTIALLY_CANCELLABLE_ROUTES = [
-	"90", "91", "92", "93", "94", "95", "01", "02", "03", "04", "05", "07", "08", "10", "11", "15", "20", "22", "41", "43", "98",
-];
-
 const TAE_VOITURE_PREFIX_2_LINE = new Map([
 	["1", "A"],
 	["2", "B"],
@@ -33,7 +28,7 @@ const TAE_VOITURE_PREFIX_2_LINE = new Map([
 
 const isPotentiallyCanceled = ({ journey, nowMs }) => {
 	// Seules certaines lignes sont éligibles à cette "auto-détection"
-	if (['TCAR', 'TAE'].every((prefix) => !journey.trip.block?.startsWith(prefix))) return false;
+	if (["TCAR", "TAE"].every((prefix) => !journey.trip.block?.startsWith(prefix))) return false;
 
 	// Un véhicule est attitré à la course (descripteur temps réel, ou position GPS récente) :
 	// elle est honorée.
