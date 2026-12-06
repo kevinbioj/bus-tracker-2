@@ -1063,7 +1063,7 @@ export function BitmapEditorDialog({ className, title, ...editorProps }: Readonl
 					</p>
 				)}
 
-				<BitmapEditor className="min-h-0 overflow-y-auto" {...editorProps} />
+				<BitmapEditor className="min-h-0 overflow-y-auto overscroll-contain" {...editorProps} />
 
 				<DialogFooter>
 					<Button type="button" variant="outline" onClick={cancel}>

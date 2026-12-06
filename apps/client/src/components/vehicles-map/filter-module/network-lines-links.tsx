@@ -73,7 +73,7 @@ export function NetworkLinesPanel({
 		<nav
 			aria-label={getNetworkLabel(network)}
 			className={cn(
-				"absolute top-full left-0 z-10 mt-2 max-h-[50dvh] w-64 max-w-[50vw] overflow-y-auto rounded-lg bg-card p-1.5 text-card-foreground shadow-md ring-2 ring-card",
+				"absolute top-full left-0 z-10 mt-2 max-h-[50dvh] w-64 max-w-[50vw] overflow-y-auto overscroll-contain rounded-lg bg-card p-1.5 text-card-foreground shadow-md ring-2 ring-card",
 				!open && "hidden",
 			)}
 			id={id}

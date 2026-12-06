@@ -39,7 +39,7 @@ export function NetworkDataSourcesDialog({ networkId }: Readonly<NetworkDataSour
 				<DialogHeader className="pr-8">
 					<DialogTitle>{m.network_data_sources_title()}</DialogTitle>
 				</DialogHeader>
-				<div className="space-y-2 overflow-y-auto">
+				<div className="space-y-2 overflow-y-auto overscroll-contain">
 					{dataSources.map((dataSource) => (
 						<DataSourceItem dataSource={dataSource} key={dataSource.id} />
 					))}

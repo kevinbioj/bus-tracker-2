@@ -154,6 +154,7 @@ export function Tour({ backdrop, busy, doneLabel, index, steps, onDecline, onNex
 
 	return (
 		<>
+			<style>{` html, body { overscroll-behavior: none; } `}</style>
 			{backdrop !== undefined && <Backdrop bounds={backdrop} target={spotlight} />}
 			{step.inertSpotlight && spotlight instanceof HTMLElement && <Inert target={spotlight} />}
 			{highlight !== undefined && !concealed && <HighlightRing target={highlight} />}

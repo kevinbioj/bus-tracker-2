@@ -134,7 +134,7 @@ export function SettingsPopoverControl({ children }: Readonly<{ children: ReactN
 							<XIcon className="size-4" />
 						</Button>
 					</div>
-					<div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">{children}</div>
+					<div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3">{children}</div>
 				</PopoverContent>
 			</Popover>,
 			controlRef,

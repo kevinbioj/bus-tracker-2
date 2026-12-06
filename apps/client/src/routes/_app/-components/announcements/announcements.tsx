@@ -89,7 +89,7 @@ export function Announcements() {
 					</div>
 				) : (
 					<AccordionPrimitive.Root
-						className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3"
+						className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3"
 						multiple
 						onValueChange={(ids) => trackAnnouncementsRead(ids as number[])}
 					>

@@ -106,7 +106,7 @@ export function DisplayedCountriesSetting() {
 						</div>
 					) : null}
 					{/* Liste bornée en hauteur : le réglage garde la même taille quel que soit le nombre de pays. */}
-					<div className="max-h-56 overflow-y-auto p-1">
+					<div className="max-h-56 overflow-y-auto overscroll-contain p-1">
 						{matchingCountries.length === 0 ? (
 							<p className="px-2 py-4 text-center text-sm text-muted-foreground">
 								{m.settings_displayed_countries_empty()}

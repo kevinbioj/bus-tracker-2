@@ -35,7 +35,7 @@ export function Settings() {
 						}
 					/>
 				</div>
-				<div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
+				<div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3">
 					<SettingSection title={m.settings_general_section()}>
 						<LanguageSetting />
 						<DisplayedCountriesSetting />

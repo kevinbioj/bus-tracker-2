@@ -165,7 +165,7 @@ export function VehicleCharacteristicsEdit({ open, onOpenChange, vehicle }: Read
 				</DialogHeader>
 				<Form {...form}>
 					<form className="flex min-h-0 flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-						<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">
+						<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
 							<FormField
 								control={form.control}
 								name="number"

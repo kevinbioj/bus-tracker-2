@@ -781,7 +781,7 @@ export function GirouetteFormPage({ lineId, girouetteId, duplicateFromId }: Read
 											placeholder={m.line_girouettes_form_destination_placeholder()}
 										/>
 										{suggestionsOpen && destinationSuggestions.length > 0 && (
-											<ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-background shadow-md">
+											<ul className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto overscroll-contain rounded-md border bg-background shadow-md">
 												{destinationSuggestions.map((destination) => (
 													<li key={destination}>
 														<button

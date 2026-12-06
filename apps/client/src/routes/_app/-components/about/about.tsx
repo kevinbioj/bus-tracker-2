@@ -130,7 +130,7 @@ export function About() {
 						}
 					/>
 				</div>
-				<div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
+				<div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-3">
 					<div className="flex items-center gap-4 rounded-lg bg-branding/5 p-4 ring-1 ring-branding/15 dark:bg-branding/15 dark:ring-branding/30">
 						<img alt="" className="size-14 shrink-0 drop-shadow-md" src="/logo.svg" />
 						<div className="grid min-w-0 gap-1">
