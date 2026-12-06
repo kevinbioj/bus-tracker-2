@@ -162,7 +162,7 @@ const sources = [
 		id: "laval",
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
-		realtimeResourceHrefs: [],
+		realtimeResourceHrefs: ["https://notify.ratpdev.com/api/networks/RD%20LAVAL/alerts/gtfsrt"],
 		getNetworkRef: () => "LAVAL",
 	},
 	{
