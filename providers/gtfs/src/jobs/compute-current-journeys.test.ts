@@ -245,7 +245,7 @@ describe("computeVehicleJourneys", () => {
 		expect(paths).toEqual({});
 		expect(journeys).toHaveLength(1);
 		expect(journeys[0]).toMatchObject({
-			id: "network::VehicleTracking:vehicle:1",
+			id: "network::VehicleTracking:vehiclex1",
 			position: {
 				latitude: 0.01,
 				longitude: 0.01,
@@ -253,7 +253,7 @@ describe("computeVehicleJourneys", () => {
 				type: "COMPUTED",
 			},
 			line: {
-				ref: "network:Line:line:1",
+				ref: "network:Line:linex1",
 				number: "1",
 				type: "BUS",
 			},
@@ -470,7 +470,7 @@ describe("computeVehicleJourneys (arrivée au terminus)", () => {
 		});
 
 		const tracked = await cycleAt(source, "08:19:45", { tripUpdates: [tripUpdate("08:19:45", true)] });
-		expect(tracked.journeys.map((journey) => journey.id)).toEqual(["network::VehicleTracking:vehicle:1"]);
+		expect(tracked.journeys.map((journey) => journey.id)).toEqual(["network::VehicleTracking:vehiclex1"]);
 
 		// Le TripUpdate reste dans le flux sans descripteur : le véhicule a pris sa course suivante.
 		expect((await cycleAt(source, "08:20:15", { tripUpdates: [tripUpdate("08:20:15", false)] })).journeys).toHaveLength(
@@ -1027,9 +1027,9 @@ describe("computeVehicleJourneys (dessertes déviées)", () => {
 			resources: detourResources(),
 		});
 
-		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shape:detour");
+		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shapexdetour");
 		expect(Object.keys(paths)).toEqual([
-			"network:RoutePath:test:shape:detour",
+			"network:RoutePath:test:shapexdetour",
 			"network:CancelledPath:test:original:2026-05-18",
 		]);
 	});
@@ -1066,7 +1066,7 @@ describe("computeVehicleJourneys (dessertes déviées)", () => {
 		});
 
 		expect(journeys[0]?.cancelledPathRef).toBeUndefined();
-		expect(Object.keys(paths)).toEqual(["network:RoutePath:test:shape:original"]);
+		expect(Object.keys(paths)).toEqual(["network:RoutePath:test:shapexoriginal"]);
 	});
 
 	it("rétablit la desserte théorique dès que la déviation quitte le flux", async () => {
@@ -1279,7 +1279,7 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 		const { journeys } = await cycleAt(source, "08:05:00", { tripUpdates: [newTripUpdate()] });
 
 		expect(journeys).toHaveLength(1);
-		expect(journeys[0]?.id).toBe("network::VehicleTracking:vehicle:9");
+		expect(journeys[0]?.id).toBe("network::VehicleTracking:vehiclex9");
 		expect(journeys[0]?.pathRef).toBeUndefined();
 		expect(journeys[0]?.calls?.map((call) => `${call.stopName}:${call.callStatus}`)).toEqual([
 			"Replacement:UNSCHEDULED",
@@ -1295,8 +1295,8 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 			resources: detourResources(),
 		});
 
-		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shape:detour");
-		expect(Object.keys(paths)).toEqual(["network:RoutePath:test:shape:detour"]);
+		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shapexdetour");
+		expect(Object.keys(paths)).toEqual(["network:RoutePath:test:shapexdetour"]);
 		expect(journeys[0]?.position.atStop).toBe(false);
 		expect(journeys[0]?.position.distanceTraveled).toBeGreaterThan(0);
 	});
@@ -1316,7 +1316,7 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 			],
 		});
 
-		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shape:original");
+		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shapexoriginal");
 	});
 
 	it("n'affiche pas une course ADDED que la configuration n'a pas réclamée", async () => {
@@ -1341,7 +1341,7 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 		});
 
 		expect(journeys[0]?.destination).toBe("Renfort");
-		expect(journeys[0]?.journeyRef).toBe("network:ServiceJourney:renfort:12");
+		expect(journeys[0]?.journeyRef).toBe("network:ServiceJourney:renfortx12");
 		expect(journeys[0]?.serviceDate).toBe("2026-05-18");
 	});
 
@@ -1393,7 +1393,7 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 		const { journeys } = await cycleAt(source, "08:21:00", { tripUpdates });
 
 		expect(journeys).toHaveLength(1);
-		expect(journeys[0]?.journeyRef).toBe("network:ServiceJourney:1:A");
+		expect(journeys[0]?.journeyRef).toBe("network:ServiceJourney:1xA");
 		expect(journeys[0]?.calls?.map((call) => call.stopName)).toEqual(["C", "B", "A"]);
 	});
 

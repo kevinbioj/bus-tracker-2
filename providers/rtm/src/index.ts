@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import type { VehicleJourney } from "@bus-tracker/contracts";
+import { toLineRef, toVehicleRef, toVehicleTrackingId, type VehicleJourney } from "@bus-tracker/contracts";
 import { initMonitoring } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 import { match, P } from "ts-pattern";
@@ -63,9 +63,9 @@ while (true) {
 			const destination = line?.LineName.split(" - ")[vehicle.Direction === "1" ? 1 : 0];
 
 			return {
-				id: `RTM:${operatorRef}:VehicleTracking:${vehicleRef}`,
+				id: toVehicleTrackingId("RTM", operatorRef, String(vehicleRef)),
 				line: {
-					ref: `RTM:Line:${lineRef}`,
+					ref: toLineRef("RTM", String(lineRef)),
 					number: line?.LineNumber ?? "?",
 					type: match(line?.Color)
 						.with("Metro", () => "SUBWAY" as const)
@@ -87,7 +87,7 @@ while (true) {
 				},
 				networkRef: "RTM",
 				operatorRef,
-				vehicleRef: `RTM:${operatorRef}:Vehicle:${+vehicleRef!.slice(3)}`,
+				vehicleRef: toVehicleRef("RTM", operatorRef, String(+vehicleRef!.slice(3))),
 				updatedAt: recordedAt.toInstant().toString(),
 			};
 		});

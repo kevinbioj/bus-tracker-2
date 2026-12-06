@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import type { VehicleJourney } from "@bus-tracker/contracts";
+import { toLineRef, toRefPart, toVehicleRef, toVehicleTrackingId, type VehicleJourney } from "@bus-tracker/contracts";
 import { captureException, initMonitoring } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 import dayjs from "dayjs";
@@ -13,7 +13,9 @@ dayjs.extend(customParseFormatPlugin);
 dayjs.extend(timezonePlugin);
 dayjs.extend(utcPlugin);
 
-const { NETWORK_REF, HAWK_ID, INFO_TOKEN, OPERATOR_REF } = process.env;
+const { HAWK_ID, INFO_TOKEN } = process.env;
+const NETWORK_REF = process.env.NETWORK_REF && toRefPart(process.env.NETWORK_REF);
+const OPERATOR_REF = process.env.OPERATOR_REF && toRefPart(process.env.OPERATOR_REF);
 
 if (NETWORK_REF === undefined || HAWK_ID === undefined || INFO_TOKEN === undefined) {
 	throw new Error("NETWORK_REF, HAWK_ID and INFO_TOKEN environment variables must be defined");
@@ -77,9 +79,9 @@ while (true) {
 		if (Date.now() - lastPositionAtDate.getTime() > 10 * 60_000) return [];
 
 		return {
-			id: `${NETWORK_REF}:${OPERATOR_REF ?? ""}:VehicleTracking:${vehicle.ParcNumber}`,
+			id: toVehicleTrackingId(NETWORK_REF, OPERATOR_REF, vehicle.ParcNumber),
 			line: {
-				ref: `${NETWORK_REF}:Line:${line ?? "?"}`,
+				ref: toLineRef(NETWORK_REF, line ?? "?"),
 				number: line ?? "?",
 				type: "BUS",
 				color: "FFFFFF",
@@ -97,7 +99,7 @@ while (true) {
 			},
 			networkRef: NETWORK_REF,
 			operatorRef: OPERATOR_REF,
-			vehicleRef: `${NETWORK_REF}:${OPERATOR_REF ?? ""}:Vehicle:${vehicle.ParcNumber}`,
+			vehicleRef: toVehicleRef(NETWORK_REF, OPERATOR_REF, vehicle.ParcNumber),
 			updatedAt: now.toString(),
 		} satisfies VehicleJourney;
 	});

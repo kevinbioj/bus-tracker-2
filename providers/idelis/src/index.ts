@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import type { VehicleJourney } from "@bus-tracker/contracts";
+import { toLineRef, toVehicleRef, toVehicleTrackingId, type VehicleJourney } from "@bus-tracker/contracts";
 import { initMonitoring } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 
@@ -37,9 +37,9 @@ while (true) {
 				const delay = Temporal.Duration.from(vehicle.Delay);
 
 				return {
-					id: `IDELIS::VehicleTracking:${vehicle.vehicle}`,
+					id: toVehicleTrackingId("IDELIS", undefined, vehicle.vehicle),
 					line: {
-						ref: `IDELIS:Line:${line.id}`,
+						ref: toLineRef("IDELIS", line.id),
 						number: line.name,
 						type: "BUS",
 						color: line.color,
@@ -74,7 +74,7 @@ while (true) {
 						};
 					}),
 					networkRef: "IDELIS",
-					vehicleRef: `IDELIS::Vehicle:${vehicle.vehicle}`,
+					vehicleRef: toVehicleRef("IDELIS", undefined, vehicle.vehicle),
 					updatedAt: recordedAt.toInstant().toString(),
 				} satisfies VehicleJourney;
 			});

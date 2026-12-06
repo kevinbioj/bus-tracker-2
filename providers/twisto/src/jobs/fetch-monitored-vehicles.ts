@@ -1,4 +1,10 @@
-import type { VehicleJourney, VehicleJourneyCall } from "@bus-tracker/contracts";
+import {
+	toLineRef,
+	toVehicleRef,
+	toVehicleTrackingId,
+	type VehicleJourney,
+	type VehicleJourneyCall,
+} from "@bus-tracker/contracts";
 import { captureException } from "@bus-tracker/monitoring";
 
 import { siriEndpoint } from "../config.js";
@@ -142,9 +148,9 @@ export async function fetchMonitoredVehicles(lineRefs: string[]) {
 		];
 
 		vehicleJourneys.push({
-			id: `TWISTO::VehicleTracking:${vehicleNumber}`,
+			id: toVehicleTrackingId("TWISTO", undefined, vehicleNumber),
 			line: {
-				ref: `TWISTO:Line:${vehicle.MonitoredVehicleJourney.PublishedLineName}`,
+				ref: toLineRef("TWISTO", vehicle.MonitoredVehicleJourney.PublishedLineName),
 				number: vehicle.MonitoredVehicleJourney.PublishedLineName.toString(),
 				type: vehicle.MonitoredVehicleJourney.VehicleMode === "tram" ? "TRAMWAY" : "BUS",
 			},
@@ -161,7 +167,7 @@ export async function fetchMonitoredVehicles(lineRefs: string[]) {
 			},
 			journeyRef: vehicle.MonitoredVehicleJourney.VehicleJourneyName,
 			networkRef: "TWISTO",
-			vehicleRef: `TWISTO::Vehicle:${vehicleNumber}`,
+			vehicleRef: toVehicleRef("TWISTO", undefined, vehicleNumber),
 			serviceDate: Temporal.Now.plainDateISO().toString(),
 			updatedAt: recordedAt.toInstant().toString(),
 		});

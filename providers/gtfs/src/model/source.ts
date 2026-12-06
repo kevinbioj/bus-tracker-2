@@ -7,6 +7,7 @@ import {
 	type PassedCallDetection,
 	type StopDeparture,
 	toLineRef,
+	toRefPart,
 	toServiceJourneyRef,
 	toStopPointRef,
 	type VehicleJourney,
@@ -51,6 +52,9 @@ export type RealtimeResource = {
 	/** Intervalle de polling minimal en ms. Si absent, le flux est re-téléchargé à chaque cycle. */
 	pollMs?: number;
 };
+
+const toConfiguredRefPart = <T extends string | undefined>(ref: T) =>
+	(typeof ref === "string" ? toRefPart(ref) : ref) as T;
 
 export type SourceOptions = {
 	// --- Data provisioning
@@ -259,11 +263,20 @@ export class Source {
 	readonly staticAuth: SourceAuth | undefined;
 	readonly realtimeAuth: SourceAuth | undefined;
 	readonly log: Logger;
+	readonly options: SourceOptions;
 
 	constructor(
 		readonly id: string,
-		readonly options: SourceOptions,
+		options: SourceOptions,
 	) {
+		const { getNetworkRef, getOperatorRef } = options;
+		this.options = {
+			...options,
+			getNetworkRef: (...args) => toConfiguredRefPart(getNetworkRef(...args)),
+			...(getOperatorRef !== undefined && {
+				getOperatorRef: (...args) => toConfiguredRefPart(getOperatorRef(...args)),
+			}),
+		};
 		this.realtimeResources = (options.realtimeResourceHrefs ?? []).map((resource) =>
 			typeof resource === "string" ? { href: resource } : resource,
 		);

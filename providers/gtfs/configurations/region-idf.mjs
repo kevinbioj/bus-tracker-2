@@ -184,7 +184,7 @@ const sources = [
 		maxVehiclePositionAgeMs: 10 * 60_000,
 		mode: "NO-TU",
 		excludeScheduled: true,
-		getNetworkRef: () => "IDFM:1088",
+		getNetworkRef: () => "IDFMx1088",
 		getVehicleRef: (vehicle) =>
 			vehicle
 				? gpsoZenbusIdToVehicleLabel.get(
@@ -202,7 +202,7 @@ const sources = [
 		maxVehiclePositionAgeMs: 10 * 60_000,
 		mode: "NO-TU",
 		excludeScheduled: true,
-		getNetworkRef: () => "IDFM:885",
+		getNetworkRef: () => "IDFMx885",
 		getVehicleRef: (vehicle) =>
 			vehicle
 				? saclayZenbusIdToVehicleLabel.get(
@@ -230,7 +230,7 @@ const sources = [
 		mode: "NO-TU",
 		excludeScheduled: true,
 		mapLineRef: (lineRef) => `KEOLIS-PH48_${lineRef}`,
-		getNetworkRef: () => "IDFM:1054",
+		getNetworkRef: () => "IDFMx1054",
 		getOperatorRef: () => "KEOLIS-PH48",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -242,7 +242,7 @@ const sources = [
 		mode: "NO-TU",
 		excludeScheduled: true,
 		mapLineRef: (lineRef) => `KSOE_${lineRef}`,
-		getNetworkRef: () => "IDFM:1051",
+		getNetworkRef: () => "IDFMx1051",
 		getOperatorRef: () => "KSOE",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -253,7 +253,7 @@ const sources = [
 		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/Transdev-Cr92/gtfs-rt"],
 		mode: "NO-TU",
 		excludeScheduled: true,
-		getNetworkRef: () => "IDFM:1064",
+		getNetworkRef: () => "IDFMx1064",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 ];

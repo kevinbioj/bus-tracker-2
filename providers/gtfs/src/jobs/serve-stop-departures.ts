@@ -6,12 +6,14 @@ import {
 	type StopDeparturesRequest,
 	stopDeparturesRequestChannel,
 	stopDeparturesRequestSchema,
+	toRefPart,
 } from "@bus-tracker/contracts";
 import { captureException } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 import { ArkErrors } from "arktype";
 
 import type { Source } from "../model/source.js";
+import type { StopArea } from "../model/stop-area.js";
 import { providerLog } from "../utils/logger.js";
 import { computeStopDepartures } from "./compute-stop-departures.js";
 
@@ -26,6 +28,18 @@ const DEFAULT_REQUEST_TTL_MS = 2_000;
 
 type PendingRequest = { request: StopDeparturesRequest; requestIds: string[]; expiresAt: number };
 
+const areaIdsByRefPart = new WeakMap<Map<string, StopArea>, Map<string, string>>();
+
+function areaIdOf(stopAreas: Map<string, StopArea> | undefined, refPart: string) {
+	if (stopAreas === undefined) return;
+	let areaIds = areaIdsByRefPart.get(stopAreas);
+	if (areaIds === undefined) {
+		areaIds = new Map(stopAreas.keys().map((id) => [toRefPart(id), id]));
+		areaIdsByRefPart.set(stopAreas, areaIds);
+	}
+	return areaIds.get(refPart);
+}
+
 /**
  * Retrouve la source qui détient une station et l'identifiant de celle-ci. La référence publiée est
  * de la forme `${networkRef}:StopArea:${areaId}` ; son réseau ne désigne pas la source — une source
@@ -33,17 +47,14 @@ type PendingRequest = { request: StopDeparturesRequest; requestIds: string[]; ex
  * connaît la station répond.
  */
 function locateStopArea(sources: Source[], stopAreaRef: string, sourceId?: string) {
-	const areaId = localIdOf(stopAreaRef, "StopArea");
-	if (areaId === undefined) return;
+	const refPart = localIdOf(stopAreaRef, "StopArea");
+	if (refPart === undefined) return;
 
-	const knows = (source: Source) => source.gtfs?.stopAreas.has(areaId) === true || source.realtimeStopAreas.has(areaId);
-
-	const source =
-		sourceId !== undefined
-			? sources.find((candidate) => candidate.id === sourceId && knows(candidate))
-			: sources.find(knows);
-
-	return source !== undefined ? { source, areaId } : undefined;
+	const candidates = sourceId !== undefined ? sources.filter((candidate) => candidate.id === sourceId) : sources;
+	for (const source of candidates) {
+		const areaId = areaIdOf(source.realtimeStopAreas, refPart) ?? areaIdOf(source.gtfs?.stopAreas, refPart);
+		if (areaId !== undefined) return { source, areaId };
+	}
 }
 
 /**

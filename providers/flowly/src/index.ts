@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import type { VehicleJourney } from "@bus-tracker/contracts";
+import { toLineRef, toRefPart, toVehicleRef, toVehicleTrackingId, type VehicleJourney } from "@bus-tracker/contracts";
 import { captureException, initMonitoring } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 
@@ -15,7 +15,8 @@ await redis.connect();
 console.log(`► Connected! Journeys will be published into '${channel}'.`);
 console.log();
 
-const [, , flowlyId, networkRef] = process.argv;
+const [, , flowlyId, rawNetworkRef] = process.argv;
+const networkRef = rawNetworkRef && toRefPart(rawNetworkRef);
 
 initMonitoring(`processor-flowly:${flowlyId}`);
 
@@ -75,9 +76,9 @@ while (true) {
 			.replace(/<br.*/, "");
 
 		return {
-			id: `${networkRef}::VehicleTracking:${vehicleId}`,
+			id: toVehicleTrackingId(networkRef!, undefined, vehicleId),
 			line: {
-				ref: `${networkRef}:Line:${lineName ?? "?"}`,
+				ref: toLineRef(networkRef!, lineName ?? "?"),
 				number: lineName ?? "?",
 				type: "BUS",
 				color: lineColors[0]?.toUpperCase() ?? "FFFFFF",
@@ -93,7 +94,7 @@ while (true) {
 				recordedAt: now.toZonedDateTimeISO("Europe/Paris").toString({ timeZoneName: "never" }),
 			},
 			networkRef: networkRef!,
-			vehicleRef: `${networkRef}::Vehicle:${vehicleId}`,
+			vehicleRef: toVehicleRef(networkRef!, undefined, vehicleId),
 			updatedAt: now.toString(),
 		} satisfies VehicleJourney;
 	});

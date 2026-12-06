@@ -199,16 +199,16 @@ describe("buildServiceAlerts", () => {
 			NOW,
 		);
 
-		expect(alert?.informedEntities).toEqual([{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCAR:MARTA1" }]);
+		expect(alert?.informedEntities).toEqual([{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCARxMARTA1" }]);
 	});
 
 	it("désigne une station et chacun de ses quais", () => {
 		const [alert] = buildServiceAlerts(makeSource(), [makeAlert({ informedEntity: [{ stopId: "TCAR:MARTA" }] })], NOW);
 
 		expect(alert?.informedEntities).toEqual([
-			{ networkRef: "ASTUCE", stopAreaRef: "ASTUCE:StopArea:TCAR:MARTA" },
-			{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCAR:MARTA1" },
-			{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCAR:MARTA2" },
+			{ networkRef: "ASTUCE", stopAreaRef: "ASTUCE:StopArea:TCARxMARTA" },
+			{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCARxMARTA1" },
+			{ networkRef: "ASTUCE", stopRef: "ASTUCE:StopPoint:TCARxMARTA2" },
 		]);
 	});
 
@@ -220,7 +220,7 @@ describe("buildServiceAlerts", () => {
 		);
 
 		expect(alert?.informedEntities).toEqual([
-			{ networkRef: "ASTUCE", lineRef: "ASTUCE:Line:15", stopRef: "ASTUCE:StopPoint:TCAR:MARTA2" },
+			{ networkRef: "ASTUCE", lineRef: "ASTUCE:Line:15", stopRef: "ASTUCE:StopPoint:TCARxMARTA2" },
 		]);
 	});
 
@@ -232,7 +232,7 @@ describe("buildServiceAlerts", () => {
 		);
 
 		expect(alert?.informedEntities).toEqual([
-			{ networkRef: "ASTUCE", journeyRef: "ASTUCE:ServiceJourney:TCAR:aller", serviceDate: "2026-05-18" },
+			{ networkRef: "ASTUCE", journeyRef: "ASTUCE:ServiceJourney:TCARxaller", serviceDate: "2026-05-18" },
 		]);
 	});
 
@@ -255,7 +255,7 @@ describe("buildServiceAlerts", () => {
 		);
 
 		expect(tcar?.informedEntities).toEqual([{ networkRef: "ASTUCE", lineRef: "ASTUCE:Line:15" }]);
-		expect(tni?.informedEntities).toEqual([{ networkRef: "ASTUCE", lineRef: "ASTUCE:Line:TNI:30" }]);
+		expect(tni?.informedEntities).toEqual([{ networkRef: "ASTUCE", lineRef: "ASTUCE:Line:TNIx30" }]);
 	});
 
 	it("désigne le seul réseau d'une agence parmi ceux de la source", () => {

@@ -142,7 +142,7 @@ describe("computeStopDepartures", () => {
 			"network:StopPoint:mairie-b",
 		]);
 		expect(departures.map((departure) => departure.platformName)).toEqual(["A", "B"]);
-		expect(departures[0]!.lineRef).toBe("network:Line:line:1");
+		expect(departures[0]!.lineRef).toBe("network:Line:linex1");
 		expect(departures[0]!.destination).toBe("Terminus");
 		// Mairie est le premier arrêt de chaque course : ce sont des départs de terminus.
 		expect(departures.every((departure) => departure.origin)).toBe(true);
@@ -333,7 +333,7 @@ describe("computeStopDepartures", () => {
 		const { departures } = computeStopDepartures(source, "mairie-a", MONDAY_MORNING);
 
 		expect(departures[0]!.stopRef).toBe("network:StopPoint:S-mairie-a");
-		expect(departures[0]!.lineRef).toBe("network:Line:L-line:1");
+		expect(departures[0]!.lineRef).toBe("network:Line:L-linex1");
 	});
 
 	it("présente la destination résolue par getDestination, véhicule compris", () => {
@@ -400,8 +400,8 @@ describe("computeStopDepartures", () => {
 		const onLines = (lineRefs: string[]) =>
 			computeStopDepartures(makeSource(), "mairie-a", MONDAY_MORNING, { lineRefs }).departures;
 
-		expect(onLines(["network:Line:line:1"])).toHaveLength(2);
-		expect(onLines(["network:Line:line:2"])).toHaveLength(0);
+		expect(onLines(["network:Line:linex1"])).toHaveLength(2);
+		expect(onLines(["network:Line:linex2"])).toHaveLength(0);
 	});
 
 	it("présente au tableau du quai désigné par le temps réel la course qui dessert la zone d'arrêt", () => {
@@ -691,8 +691,8 @@ describe("computeStopDepartures", () => {
 		const { departures } = computeStopDepartures(source, "mairie-a", MONDAY_MORNING);
 
 		expect(departures.map(({ stopRef, lineRef }) => [stopRef, lineRef])).toEqual([
-			["network-a:StopPoint:mairie-a", "network-a:Line:line:1"],
-			["network-b:StopPoint:mairie-b", "network-b:Line:line:1"],
+			["network-a:StopPoint:mairie-a", "network-a:Line:linex1"],
+			["network-b:StopPoint:mairie-b", "network-b:Line:linex1"],
 		]);
 
 		// Un quai se désigne sous la référence de n'importe lequel de ses réseaux.

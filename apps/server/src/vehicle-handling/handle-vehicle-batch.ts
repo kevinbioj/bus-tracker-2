@@ -1,5 +1,8 @@
 import {
+	normalizeLineRef,
+	normalizeVehicleRef,
 	toPublishedJourneyId,
+	toRefPart,
 	type VehicleJourney,
 	type VehicleJourneyLine,
 	vehicleNumberOf,
@@ -43,10 +46,23 @@ export function keepLatestJourneys(entries: (VehicleJourney | string)[]) {
 	return { journeys, withdrawnJourneyIds };
 }
 
+function normalizeJourneyRefs(vehicleJourney: VehicleJourney): VehicleJourney {
+	const { line, networkRef, vehicleRef } = vehicleJourney;
+	return {
+		...vehicleJourney,
+		networkRef: toRefPart(networkRef),
+		...(line !== undefined && { line: { ...line, ref: normalizeLineRef(line.ref) } }),
+		...(vehicleRef !== undefined && { vehicleRef: normalizeVehicleRef(vehicleRef, networkRef) }),
+	};
+}
+
 export async function handleVehicleBatch(vehicleJourneys: VehicleJourney[]) {
 	const now = Temporal.Now.instant();
 
-	const vehicleJourneysByNetwork = Map.groupBy(vehicleJourneys, (vehicleJourney) => vehicleJourney.networkRef);
+	const vehicleJourneysByNetwork = Map.groupBy(
+		vehicleJourneys.map(normalizeJourneyRefs),
+		(vehicleJourney) => vehicleJourney.networkRef,
+	);
 
 	// Un réseau en échec n'emporte que ses propres courses : sans cela, une seule erreur (une ligne
 	// impossible à importer, par exemple) viderait la carte de tous les réseaux du lot.

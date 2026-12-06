@@ -6,6 +6,7 @@ import {
 	type StopCallDirection,
 	type StopDeparture,
 	toPublishedJourneyId,
+	toRefPart,
 } from "@bus-tracker/contracts";
 
 import { getEpochMsFromSecs } from "../cache/temporal-cache.js";
@@ -184,7 +185,7 @@ export function computeStopDepartures(
 			? new Set(lineRefs.map((lineRef) => localIdOf(lineRef, "Line")))
 			: undefined;
 	const isOtherLine = (trip: Trip) =>
-		onlyRouteRefs !== undefined && !onlyRouteRefs.has(source.lineRefIdOf(trip.route.id));
+		onlyRouteRefs !== undefined && !onlyRouteRefs.has(toRefPart(source.lineRefIdOf(trip.route.id)));
 	// Le réseau est celui de chaque course : une station peut être desservie par plusieurs.
 	const networkOf = source.createNetworkResolver();
 
@@ -193,7 +194,11 @@ export function computeStopDepartures(
 	const onlyStopRefId = onlyStopRef !== undefined ? localIdOf(onlyStopRef, "StopPoint") : undefined;
 	const onlyStopIds =
 		onlyStopRef !== undefined
-			? new Set(stopArea.stops.filter((stop) => source.stopRefIdOf(stop.id) === onlyStopRefId).map((stop) => stop.id))
+			? new Set(
+					stopArea.stops
+						.filter((stop) => toRefPart(source.stopRefIdOf(stop.id)) === onlyStopRefId)
+						.map((stop) => stop.id),
+				)
 			: undefined;
 	if (onlyStopIds !== undefined && onlyStopIds.size === 0) return { departures: [], excludedJourneys: [] };
 
