@@ -1,6 +1,14 @@
 services:
   database:
     image: postgres:18.7-alpine
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - track_io_timing=on
     environment:
       POSTGRES_USER: bustracker
       POSTGRES_PASSWORD: QsPkHJ0696UDf6UX

@@ -23,6 +23,18 @@ services:
 
   database:
     image: postgres:18.7-alpine
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - track_io_timing=on
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=8GB
     environment:
       - "POSTGRES_USER=bustracker"
       - "POSTGRES_PASSWORD_FILE=/run/secrets/database_password"
@@ -36,6 +48,7 @@ services:
       - database_password
     volumes:
       - database_data:/var/lib/postgresql
+    stop_grace_period: 60s
 
   redis:
     image: redis:8.12.1-alpine

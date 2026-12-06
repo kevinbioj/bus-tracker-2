@@ -351,6 +351,13 @@
 			"when": 1796576888038,
 			"tag": "0049_escape_ref_separators",
 			"breakpoints": true
+		},
+		{
+			"idx": 50,
+			"version": "7",
+			"when": 1796581356655,
+			"tag": "0050_pg_stat_statements",
+			"breakpoints": true
 		}
 	]
 }
