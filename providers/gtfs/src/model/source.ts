@@ -17,6 +17,7 @@ import type { RealtimeFeedContents } from "../download/download-gtfs-rt.js";
 import { type ImportGtfsOptions, importGtfs } from "../import/import-gtfs.js";
 import type { SourceAuth } from "../utils/auth.js";
 import { fetchFreshness, type ResourceFreshness } from "../utils/fetch-freshness.js";
+import type { BearingTrack } from "../utils/infer-bearing.js";
 import { createLogger, type Logger } from "../utils/logger.js";
 import { createStopWatch } from "../utils/stop-watch.js";
 import { type Gtfs, getJourneyKey } from "./gtfs.js";
@@ -245,6 +246,7 @@ export class Source {
 	 */
 	canceledJourneyKeys = new Set<string>();
 	computedJourneyPublications = new Map<string, string>();
+	bearingTracks = new Map<string, BearingTrack>();
 	/**
 	 * Arrêts créés à la volée par le flux temps réel et desservis par une course déviée : ils
 	 * n'existent dans aucun fichier du GTFS statique, mais un voyageur doit pouvoir les trouver sur la

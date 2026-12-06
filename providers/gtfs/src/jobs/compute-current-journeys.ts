@@ -27,6 +27,7 @@ import { fastFormatISO, formatCallTime, getTimeZoneOffsetMs } from "../utils/for
 import { isValidCoordinates } from "../utils/group-by-proximity.js";
 import { parseGtfsTime } from "../utils/gtfs-time.js";
 import { guessStartDate } from "../utils/guess-start-date.js";
+import { advanceBearingTrack, type BearingTrack, inferBearing } from "../utils/infer-bearing.js";
 import { toJourneyDirection } from "../utils/journey-direction.js";
 import { scatterOverlappingPositions } from "../utils/scatter-overlapping-positions.js";
 import { stackStoppedPositions } from "../utils/stack-stopped-positions.js";
@@ -551,6 +552,7 @@ export async function computeVehicleJourneys(
 		const handledBlockIds = new Set<string>();
 		const canceledJourneyKeys = new Set<string>();
 		const computedJourneyPublications = new Map<string, string>();
+		const bearingTracks = new Map<string, BearingTrack>();
 		const canceledTripCandidates: TripShapeMatchCandidate[] = [];
 		const addedTrips: AddedTripPublication[] = [];
 		const tripUpdateTtlMs = source.options.tripUpdateTtlMs ?? DEFAULT_TRIP_UPDATE_TTL_MS;
@@ -773,6 +775,13 @@ export async function computeVehicleJourneys(
 			const timeZone = journey?.trip.route.agency.timeZone ?? "Europe/Paris";
 			const offsetMs = getTimeZoneOffsetMs(timeZone, now.epochMilliseconds);
 
+			let bearing = vehiclePosition.position.bearing;
+			if (bearing === undefined) {
+				const track = advanceBearingTrack(source.bearingTracks.get(key), vehiclePosition.position);
+				bearingTracks.set(key, track);
+				bearing = inferBearing(vehiclePosition.position, journey?.shape, track);
+			}
+
 			const vehicleJourney: VehicleJourney = {
 				id: key,
 				line: publication.line(networkRef, journey?.trip.route, vehiclePosition.trip?.routeId),
@@ -810,7 +819,7 @@ export async function computeVehicleJourneys(
 				position: {
 					latitude: vehiclePosition.position.latitude,
 					longitude: vehiclePosition.position.longitude,
-					bearing: vehiclePosition.position.bearing,
+					bearing,
 					atStop: vehiclePosition.currentStatus === "STOPPED_AT",
 					type: "GPS",
 					recordedAt: fastFormatISO(vehiclePosition.timestamp * 1000, offsetMs),
@@ -1120,6 +1129,7 @@ export async function computeVehicleJourneys(
 		// publié et l'affichage date toujours du dernier succès : la fenêtre doit remonter jusqu'à lui.
 		source.lastComputeAtMs = nowMs;
 		source.computedJourneyPublications = computedJourneyPublications;
+		source.bearingTracks = bearingTracks;
 
 		const journeys = Array.from(activeJourneys.values());
 
