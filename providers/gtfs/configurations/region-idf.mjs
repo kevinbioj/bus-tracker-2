@@ -1,15 +1,6 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { pysae } from "./shared/pysae.mjs";
+import { nthIndexOf } from "./shared/refs.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const gpsoZenbusIdToVehicleLabel = new Map([
 	["887490002", "0066"],
@@ -178,12 +169,7 @@ const sources = [
 	},
 	{
 		id: "gpso",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=gpso-rt",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=gpso-rt"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("gpso-rt"),
 		getNetworkRef: () => "IDFMx1088",
 		getVehicleRef: (vehicle) =>
 			vehicle
@@ -191,17 +177,10 @@ const sources = [
 						vehicle.id.slice(nthIndexOf(vehicle.id, ":", 2) + 1, nthIndexOf(vehicle.id, ":", 3)),
 					)
 				: undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "saclay",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=caee",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=caee"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("caee"),
 		getNetworkRef: () => "IDFMx885",
 		getVehicleRef: (vehicle) =>
 			vehicle
@@ -209,52 +188,30 @@ const sources = [
 						vehicle.id.slice(nthIndexOf(vehicle.id, ":", 2) + 1, nthIndexOf(vehicle.id, ":", 3)),
 					)
 				: undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "clichy",
-		staticResourceHref: "https://pysae.com/api/v2/groups/clichy/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/clichy/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("clichy"),
 		getNetworkRef: () => "CLICHY",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "houilles",
-		staticResourceHref: "https://pysae.com/api/v2/groups/keolis-ph48/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/keolis-ph48/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("keolis-ph48"),
 		mapLineRef: (lineRef) => `KEOLIS-PH48_${lineRef}`,
 		getNetworkRef: () => "IDFMx1054",
 		getOperatorRef: () => "KEOLIS-PH48",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "keolis-seine-oise-est",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/keolis-seine-oise-est-8Bw7/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/keolis-seine-oise-est-8Bw7/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("keolis-seine-oise-est-8Bw7"),
 		mapLineRef: (lineRef) => `KSOE_${lineRef}`,
 		getNetworkRef: () => "IDFMx1051",
 		getOperatorRef: () => "KSOE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "transdev-vallee-sud",
-		staticResourceHref: "https://pysae.com/api/v2/groups/Transdev-Cr92/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/Transdev-Cr92/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("Transdev-Cr92"),
 		getNetworkRef: () => "IDFMx1064",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 ];
 

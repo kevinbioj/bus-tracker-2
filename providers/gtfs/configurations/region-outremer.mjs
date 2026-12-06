@@ -1,4 +1,5 @@
-import { isPysaeStale } from "./shared/staleness.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -54,13 +55,8 @@ const sources = [
 	},
 	{
 		id: "974-car-jaune",
-		staticResourceHref: "https://pysae.com/api/v2/groups/car-jaune/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/car-jaune/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("car-jaune"),
 		getNetworkRef: () => "CAR-JAUNE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "974-citalis",
@@ -70,13 +66,10 @@ const sources = [
 	},
 	{
 		id: "974-karouest",
-		staticResourceHref: "https://pysae.com/api/v2/groups/semto-2/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/semto-2/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("semto-2"),
+		excludeScheduled: false,
 		getNetworkRef: () => "KAROUEST",
-		getDestination: (journey) => journey?.calls?.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		getVehicleRef: (vehicle) => vehicle?.label,
+		getDestination: lastServedStopName,
 	},
 ];
 

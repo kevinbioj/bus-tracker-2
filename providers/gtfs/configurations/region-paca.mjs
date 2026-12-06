@@ -1,15 +1,8 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { detachHubupServiceTrips } from "./shared/hubup.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { netexLineRef } from "./shared/refs.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -43,24 +36,16 @@ const sources = [
 	},
 	{
 		id: "cavaillon",
-		staticResourceHref: "https://pysae.com/api/v2/groups/cavaillon/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/cavaillon/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("cavaillon"),
 		getNetworkRef: () => "CAVAILLON",
-		getVehicleRef: (vehicle) => vehicle?.label,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
+		mapLineRef: netexLineRef,
 	},
 	{
 		id: "coeur-var",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/lr-coeurduvar/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/lr-coeurduvar/gtfs-rt"],
+		...pysae("lr-coeurduvar"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
-		mode: "NO-TU",
 		getNetworkRef: () => "COEUR-VAR",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "digne-les-bains",
@@ -68,17 +53,12 @@ const sources = [
 		realtimeResourceHrefs: [],
 		gtfsOptions: { computeShapeDistTraveled: "always" },
 		getNetworkRef: () => "DIGNE-LES-BAINS",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "draguignan",
-		staticResourceHref: "https://pysae.com/api/v2/groups/draguignan/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/draguignan/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("draguignan"),
 		getNetworkRef: () => "DRAGUIGNAN",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "durance-luberon-verdon",
@@ -89,13 +69,10 @@ const sources = [
 	},
 	{
 		id: "esterel",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/agglobus-cavem/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/agglobus-cavem/gtfs-rt"],
+		...pysae("agglobus-cavem"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
-		mode: "NO-TU",
 		getNetworkRef: () => "ESTEREL",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "gap",
@@ -103,27 +80,15 @@ const sources = [
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/cagtd/realtime"],
 		gtfsOptions: { computeShapeDistTraveled: "always" },
 		mode: "NO-TU",
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "GAP",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "mende",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=MAX",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=MAX"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
+		...zenbus("MAX"),
+		excludeScheduled: false,
 		getNetworkRef: () => "MENDE",
-		getVehicleRef: () => undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "menton",
@@ -164,13 +129,8 @@ const sources = [
 	},
 	{
 		id: "pays-ecrins",
-		staticResourceHref: "https://pysae.com/api/v4/groups/pays-des-ecrins/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v4/groups/pays-des-ecrins/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("pays-des-ecrins"),
 		getNetworkRef: () => "PAYS-ECRINS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "serre-poncon",
@@ -208,7 +168,7 @@ const sources = [
 		stopArrivals: true,
 		getNetworkRef: () => "SNCF-15",
 		getVehicleRef: (_, journey) => journey?.trip.id.split("@")[0],
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		mapLineRef: (lineRef) => `TRSI_${lineRef}`,
 		mapTripUpdate: (tripUpdate) => {
 			tripUpdate.vehicle = undefined;

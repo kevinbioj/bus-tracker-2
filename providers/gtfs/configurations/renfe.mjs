@@ -1,3 +1,5 @@
+import { lastServedStopName } from "./shared/journey.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
@@ -13,7 +15,7 @@ const sources = [
 		stopArrivals: true,
 		getAheadTime: () => 10 * 60,
 		getNetworkRef: (journey) => (journey?.trip.route.name === "AVE INT" ? "RENFE-FR" : "RENFE-ES"),
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: (_, journey) => journey?.trip.shortName,
 	},
 ];

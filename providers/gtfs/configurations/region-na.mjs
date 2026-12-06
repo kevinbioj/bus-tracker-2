@@ -1,15 +1,7 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { nthIndexOf } from "./shared/refs.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const d30bdxZenbusVehiclesMap = new Map([
 	["zenbus:Vehicle:4861307275706368:LOC", "166033"],
@@ -37,34 +29,22 @@ const rrtlAgenciesToNetwork = new Map([
 const sources = [
 	{
 		id: "30direct-bordeaux",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=bordeaux-navettes-aeroport",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=bordeaux-navettes-aeroport"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...zenbus("bordeaux-navettes-aeroport"),
 		mapVehiclePosition: (vehicle) =>
 			Temporal.Now.instant()
 				.since(Temporal.Instant.fromEpochMilliseconds(vehicle.timestamp * 1000))
 				.total("minutes") < 60
 				? vehicle
 				: undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 		getNetworkRef: () => "30D-BORDEAUX",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: (vehicle) => (vehicle?.id ? d30bdxZenbusVehiclesMap.get(vehicle.id) : undefined),
 	},
 	{
 		id: "agen",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/agen/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/agen/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("agen"),
 		getNetworkRef: () => "TEMPOBUS",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		getVehicleRef: (vehicle) => vehicle?.label,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "angouleme",
@@ -96,13 +76,10 @@ const sources = [
 	},
 	{
 		id: "calibus",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/calibus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/calibus/gtfs-rt"],
+		...pysae("calibus"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
-		mode: "NO-TU",
 		getNetworkRef: () => "CALIBUS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "la-rochelle",
@@ -131,25 +108,15 @@ const sources = [
 	},
 	{
 		id: "na-19-transdevlr19",
-		staticResourceHref: "https://pysae.com/api/v2/groups/transdev-lignes-regulieres-correze/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/transdev-lignes-regulieres-correze/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("transdev-lignes-regulieres-correze"),
 		getNetworkRef: () => "NA-19",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "na-79",
-		staticResourceHref: "https://pysae.com/api/v2/groups/deux-sevres/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/deux-sevres/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("deux-sevres"),
 		getAheadTime: () => 5 * 60,
 		getNetworkRef: () => "NA-79",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "niort",
@@ -168,13 +135,8 @@ const sources = [
 	},
 	{
 		id: "niort-int",
-		staticResourceHref: "https://pysae.com/api/v2/groups/tanlib/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/tanlib/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("tanlib"),
 		getNetworkRef: () => "NIORT",
-		getVehicleRef: (vehicle) => vehicle?.label,
 		mapLineRef: (lineRef) => `INT-${lineRef}`,
 	},
 	{
@@ -188,16 +150,10 @@ const sources = [
 	},
 	{
 		id: "respire",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=iledere75923021",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=iledere75923021"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
+		...zenbus("iledere75923021"),
+		excludeScheduled: false,
 		getNetworkRef: () => "RESPIRE",
-		getVehicleRef: () => undefined,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "rrtl",
@@ -209,20 +165,12 @@ const sources = [
 		mode: "NO-TU",
 		getNetworkRef: (journey) => rrtlAgenciesToNetwork.get(journey?.trip.route.agency.id),
 		getVehicleRef: (vehicle) => vehicle?.label,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "saintes",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=buss-cdasaintes",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=buss-cdasaintes"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...zenbus("buss-cdasaintes"),
 		getNetworkRef: () => "SAINTES",
-		getVehicleRef: () => undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 ];
 

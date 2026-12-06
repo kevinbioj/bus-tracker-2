@@ -1,15 +1,5 @@
-import { isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { lastServedStopName } from "./shared/journey.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const nantesExcludedLines = [
 	"27",
@@ -147,7 +137,7 @@ const sources = [
 		excludeScheduled: (trip) => nantesExcludedLines.includes(trip.route.name),
 		getNetworkRef: () => "NAOLIB",
 		getVehicleRef: () => undefined,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		isValidJourney: (journey) => !nantesExcludedLines.includes(journey.line?.number),
 		mapLineRef: (lineRef) => lineRef.slice(lineRef.lastIndexOf(":") + 1),
 		mapStopRef: (stopRef) => stopRef.slice(stopRef.lastIndexOf(":") + 1),
@@ -160,16 +150,11 @@ const sources = [
 	},
 	{
 		id: "nantes-zenbus",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=tan",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=tan"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
+		...zenbus("tan"),
+		excludeScheduled: false,
 		getNetworkRef: () => "NAOLIB",
 		getVehicleRef: (vehicle) => (vehicle ? nantesZenbusVehicleIdToLabel.get(vehicle.id) : undefined),
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
+		getDestination: lastServedStopName,
 	},
 ];
 

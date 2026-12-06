@@ -1,26 +1,19 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
+import { detachHubupServiceTrips } from "./shared/hubup.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "airbus-nantes",
-		staticResourceHref: "https://pysae.com/api/v2/groups/airbus-nantes/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/airbus-nantes/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("airbus-nantes"),
 		getNetworkRef: () => "AIRBUS-NTE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "airbus-st-nazaire",
-		staticResourceHref: "https://pysae.com/api/v2/groups/airbus-st-nazaire/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/airbus-st-nazaire/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("airbus-st-nazaire"),
 		getNetworkRef: () => "AIRBUS-SNR",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "aleop",
@@ -100,21 +93,12 @@ const sources = [
 					"Tbus",
 				].includes(trip.route.id),
 		},
-		mapVehiclePosition: (vehicle) => {
-			if (Number.isNaN(+vehicle.vehicle.id)) {
-				return [];
-			}
-			return vehicle;
-		},
+		mapVehiclePosition: (vehicle) => (Number.isNaN(+vehicle.vehicle.id) ? undefined : vehicle),
 		getNetworkRef: () => "IRIGO",
 	},
 	{
 		id: "angers-sub",
-		staticResourceHref: "https://pysae.com/api/v2/groups/irigo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/irigo/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("irigo"),
 		getNetworkRef: () => "IRIGO",
 		getVehicleRef: (descriptor) => {
 			if (Number.isNaN(+descriptor?.label?.trim())) return undefined;
@@ -123,13 +107,8 @@ const sources = [
 	},
 	{
 		id: "brevibus",
-		staticResourceHref: "https://pysae.com/api/v2/groups/brevibus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/brevibus/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("brevibus"),
 		getNetworkRef: () => "BREVIBUS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "cbus",
@@ -137,13 +116,7 @@ const sources = [
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/cbus/realtime"],
 		mode: "NO-TU",
 		excludeScheduled: true,
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "CBUS",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -162,13 +135,8 @@ const sources = [
 	},
 	{
 		id: "fontelys",
-		staticResourceHref: "https://pysae.com/api/v2/groups/sovetours-navettes-fontelys/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/sovetours-navettes-fontelys/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("sovetours-navettes-fontelys"),
 		getNetworkRef: () => "FONTELYS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "guerande",
@@ -182,23 +150,13 @@ const sources = [
 	},
 	{
 		id: "heoh",
-		staticResourceHref: "https://pysae.com/api/v2/groups/heoh/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/heoh/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("heoh"),
 		getNetworkRef: () => "HEOH",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "illygo",
-		staticResourceHref: "https://pysae.com/api/v2/groups/illygo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/illygo/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("illygo"),
 		getNetworkRef: () => "ILLYGO",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "laval",
@@ -209,24 +167,13 @@ const sources = [
 	},
 	{
 		id: "maybus",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=maybus",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=maybus"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("maybus"),
 		getNetworkRef: () => "MAYBUS",
-		getVehicleRef: () => undefined,
 	},
 	{
 		id: "pornic-agglo",
-		staticResourceHref: "https://pysae.com/api/v2/groups/navettes_pornicagglo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/navettes_pornicagglo/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("navettes_pornicagglo"),
 		getNetworkRef: () => "PORNIC-AGGLO",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "reso",
@@ -234,13 +181,7 @@ const sources = [
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/reso/realtime"],
 		mode: "NO-TU",
 		excludeScheduled: true,
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "RESO",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -252,16 +193,10 @@ const sources = [
 			{ href: "https://proxy.transport.data.gouv.fr/resource/la-roche-sur-yon-ct-gtfs-rt-alerts", pollMs: 120_000 },
 		],
 		mode: "NO-TU",
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "IMPULSYON",
 		getVehicleRef: (vehicle) => vehicle?.label,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "saint-nazaire",
@@ -279,13 +214,8 @@ const sources = [
 	},
 	{
 		id: "yole",
-		staticResourceHref: "https://pysae.com/api/v2/groups/challans/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/challans/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("challans"),
 		getNetworkRef: () => "YOLE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 ];
 

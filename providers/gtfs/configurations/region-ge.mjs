@@ -1,4 +1,4 @@
-import { isPysaeStale } from "./shared/staleness.mjs";
+import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -35,33 +35,18 @@ const sources = [
 	},
 	{
 		id: "fluo68",
-		staticResourceHref: "https://pysae.com/api/v2/groups/fluo68-transdev/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/fluo68-transdev/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("fluo68-transdev"),
 		getNetworkRef: () => "FLUO-68",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "luneville",
-		staticResourceHref: "https://pysae.com/api/v2/groups/luneo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/luneo/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("luneo"),
 		getNetworkRef: () => "LUNEO",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "thionville",
-		staticResourceHref: "https://pysae.com/api/v2/groups/smitu/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/smitu/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("smitu"),
 		getNetworkRef: () => "CITELINE",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	{
 		id: "metz",
@@ -105,11 +90,7 @@ const sources = [
 	},
 	{
 		id: "reims-express",
-		staticResourceHref: "https://pysae.com/api/v2/groups/transdev-4k4N/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/transdev-4k4N/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("transdev-4k4N"),
 		getNetworkRef: () => "GRM",
 		getVehicleRef: (vehicle) => {
 			if (vehicle?.label === "newVehicle") return;

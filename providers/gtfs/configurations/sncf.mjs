@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { lastServedStopName } from "./shared/journey.mjs";
 
 export const GTFS_RT_TRIP_UPDATES_URL = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates";
 export const SIRI_LITE_ESTIMATED_TIMETABLE_URL =
@@ -234,7 +235,7 @@ const sources = [
 		getVehicleRef: (_, journey) => journey?.trip.headsign,
 		hasRealVehicles: false,
 		stopArrivals: true,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		mapStopRef: (stopRef) => {
 			if (stopRef.startsWith("StopArea:OCE")) {
 				return stopRef.slice("StopArea:OCE".length);

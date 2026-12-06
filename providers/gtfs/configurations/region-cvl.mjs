@@ -1,4 +1,5 @@
-import { isPysaeStale } from "./shared/staleness.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -13,7 +14,7 @@ const sources = [
 		mode: "NO-TU",
 		getNetworkRef: () => "AZALYS",
 		getVehicleRef: (vehicle) => vehicle?.label,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "bourges",
@@ -101,37 +102,29 @@ const sources = [
 	},
 	{
 		id: "remi-28",
-		staticResourceHref: "https://pysae.com/api/v2/groups/eure-et-loir-mobilite/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/eure-et-loir-mobilite/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("eure-et-loir-mobilite"),
+		excludeScheduled: false,
 		getNetworkRef: () => "REMI-28",
 		getVehicleRef: (vehicle) => +vehicle?.label || undefined,
 	},
 	{
 		id: "remi-37",
-		staticResourceHref: "https://pysae.com/api/v2/groups/remi-37/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/remi-37/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("remi-37"),
+		excludeScheduled: false,
 		getNetworkRef: () => "REMI-37",
 		getVehicleRef: (vehicle) => +vehicle?.label || undefined,
 	},
 	{
 		id: "remi-41",
-		staticResourceHref: "https://pysae.com/api/v2/groups/remi-41/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/remi-41/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("remi-41"),
+		excludeScheduled: false,
 		getNetworkRef: () => "REMI-41",
 		getVehicleRef: (vehicle) => +vehicle?.label || undefined,
 	},
 	{
 		id: "remi-45",
-		staticResourceHref: "https://pysae.com/api/v2/groups/remi-45/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/remi-45/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("remi-45"),
+		excludeScheduled: false,
 		getNetworkRef: () => "REMI-45",
 		getVehicleRef: (vehicle) => +vehicle?.label || undefined,
 	},
@@ -152,13 +145,8 @@ const sources = [
 	},
 	{
 		id: "vendome",
-		staticResourceHref: "https://pysae.com/api/v2/groups/vendome/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/vendome/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("vendome"),
 		getNetworkRef: () => "MOVE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "vierzon",

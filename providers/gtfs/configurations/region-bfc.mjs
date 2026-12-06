@@ -1,4 +1,5 @@
-import { isPysaeStale } from "./shared/staleness.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -32,13 +33,8 @@ const sources = [
 	},
 	{
 		id: "coeur-de-loire",
-		staticResourceHref: "https://pysae.com/api/v2/groups/coeur-de-loire/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/coeur-de-loire/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("coeur-de-loire"),
 		getNetworkRef: () => "COEUR-LOIRE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "dijon",
@@ -100,7 +96,7 @@ const sources = [
 		mode: "NO-TU",
 		mapLineRef: (lineRef) => lineRef.split("-")[0],
 		getNetworkRef: () => "MACON",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{

@@ -1,17 +1,10 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
+import { detachHubupServiceTrips } from "./shared/hubup.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { netexLineRef, netexStopRef, netexTripRef, nthIndexOf } from "./shared/refs.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const semoPositions = new Map();
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
 
 const linePrefixToNetworkRef = new Map([
 	["1", "NOMAD-14"], // 1XX -> Calvados
@@ -55,9 +48,9 @@ const sources = [
 			const routeId = tripDescriptor?.routeId ?? journey?.trip.route.id;
 			return lineIdsToNetworkRef.get(routeId.split(":")[2]) ?? "NOMAD";
 		},
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 		mapTripUpdate: (tripUpdate) => (tripUpdate.vehicle ? tripUpdate : undefined),
 	},
 	//- LiA
@@ -82,13 +75,8 @@ const sources = [
 	//- Cap Cotentin
 	{
 		id: "cap-cotentin",
-		staticResourceHref: "https://pysae.com/api/v2/groups/transdev-cotentin/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/transdev-cotentin/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("transdev-cotentin"),
 		getNetworkRef: () => "CAP-COTENTIN",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 		getVoitureNumber: (journey) => {
 			const block = journey?.trip.block;
 			if (block === undefined) return;
@@ -137,10 +125,10 @@ const sources = [
 			return vehiclePosition;
 		},
 		getNetworkRef: () => "SEMO",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
+		getDestination: lastServedStopName,
 	},
 	//- Transurbain
 	{
@@ -164,9 +152,9 @@ const sources = [
 		},
 		getNetworkRef: () => "TRANSURBAIN",
 		getVehicleRef: (vehicleDescriptor) => vehicleDescriptor?.id.padStart(2, "0"),
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- DeepMob
 	{
@@ -241,55 +229,32 @@ const sources = [
 	//- SNgo! (navette Giverny)
 	{
 		id: "sngo-giverny",
-		staticResourceHref: "https://pysae.com/api/v2/groups/SNGO-Giverny/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/SNGO-Giverny/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("SNGO-Giverny"),
 		getNetworkRef: () => "SNGO",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	//- Astrobus
 	{
 		id: "astrobus",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=astrobus",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=astrobus"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
+		...zenbus("astrobus"),
 		mode: "VP-ONLY",
-		excludeScheduled: true,
 		getNetworkRef: () => "ASTROBUS",
-		getVehicleRef: () => undefined,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
+		getDestination: lastServedStopName,
 	},
 	//- RezoBus
 	{
 		id: "rezobus",
-		staticResourceHref: "https://pysae.com/api/v2/groups/caux-seine-agglo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/caux-seine-agglo/gtfs-rt"],
+		...pysae("caux-seine-agglo"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "if-missing" },
-		mode: "NO-TU",
 		getNetworkRef: () => "REZOBUS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 		getDestination: (journey) =>
 			journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name ?? journey?.trip.headsign,
 	},
 	//- Neva
 	{
 		id: "neva",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=granville",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=granville"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("granville"),
 		getNetworkRef: () => "NEVA",
-		getVehicleRef: () => undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	//- Ficibus
 	{
@@ -303,9 +268,9 @@ const sources = [
 		getNetworkRef: () => "FICIBUS",
 		getVehicleRef: (vehicle) => vehicle?.id,
 		getDestination: (journey, vehicle) => vehicle?.label ?? journey?.trip.headsign,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- Némus
 	{
@@ -321,49 +286,27 @@ const sources = [
 	//- MOCA
 	{
 		id: "moca",
-		staticResourceHref: "https://pysae.com/api/v2/groups/moca/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/moca/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("moca"),
 		getNetworkRef: () => "MOCA",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	//- Hobus
 	{
 		id: "hobus",
-		staticResourceHref: "https://pysae.com/api/v2/groups/hobus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/hobus/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("hobus"),
 		getNetworkRef: () => "HOBUS",
-		getVehicleRef: (descriptor) => descriptor?.label ?? undefined,
 	},
 	//- Bybus
 	{
 		id: "bybus",
-		staticResourceHref: "https://pysae.com/api/v2/groups/keolis-bayeux/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/keolis-bayeux/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("keolis-bayeux"),
 		getNetworkRef: () => "BYBUS",
-		getVehicleRef: (vehicle) => vehicle.label ?? undefined,
 	},
 	//- i'Bus
 	{
 		id: "ibus",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=bernay",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=bernay"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("bernay"),
 		getNetworkRef: () => "IBUS",
 		getVehicleRef: () => "227033",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	//- Slambus
 	{
@@ -397,13 +340,7 @@ const sources = [
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/ccyn/realtime"],
 		excludeScheduled: true,
 		mode: "NO-TU",
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|MISC|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "VIKIBUS",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -426,7 +363,7 @@ const sources = [
 					excludeScheduled: true,
 					mode: "NO-TU",
 					getNetworkRef: () => "ALTOBUS",
-					getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+					getDestination: lastServedStopName,
 					getVehicleRef: (vehicle) => vehicle?.id,
 				},
 			]
@@ -470,9 +407,9 @@ const sources = [
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/bccfa3f2-ef45-4b9e-9586-7e117286bc60",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "ARGENTAN-BUS",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- Cosibus
 	{
@@ -480,9 +417,9 @@ const sources = [
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/ff3d0940-f19a-4981-b4b1-6ddbc9c6018f",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "COSIBUS",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- Amibus
 	{
@@ -490,29 +427,24 @@ const sources = [
 		staticResourceHref: "https://gtfs.bus-tracker.fr/vire-normandie.zip",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "AMIBUS-VIRE",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- LeBus (Pont-Audemer)
 	{
 		id: "lebus",
 		staticResourceHref: "https://gtfs.bus-tracker.fr/pontaudemer.zip",
 		getNetworkRef: () => "LEBUS",
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
-		mapTripRef: (tripRef) => tripRef.slice(nthIndexOf(tripRef, ":", 2) + 1, nthIndexOf(tripRef, ":", 3)),
+		mapLineRef: netexLineRef,
+		mapStopRef: netexStopRef,
+		mapTripRef: netexTripRef,
 	},
 	//- Paluel navettes
 	{
 		id: "paluel-navettes",
-		staticResourceHref: "https://pysae.com/api/v2/groups/keolis-navettes-paluel/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/keolis-navettes-paluel/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("keolis-navettes-paluel"),
 		getNetworkRef: () => "PALUEL-NAVETTES",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	//- Bacs 76
 	{

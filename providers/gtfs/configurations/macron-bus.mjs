@@ -1,3 +1,5 @@
+import { lastServedStopName } from "./shared/journey.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
@@ -8,7 +10,7 @@ const sources = [
 		mode: "NO-TU",
 		gtfsOptions: { ignoreBlocks: true },
 		getNetworkRef: () => "FLIXBUS",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: () => undefined,
 		isValidJourney: (vehicleJourney) => vehicleJourney.line !== undefined,
 	},

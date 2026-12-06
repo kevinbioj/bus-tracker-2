@@ -1,4 +1,5 @@
-import { isPysaeStale } from "./shared/staleness.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
 
 const bibusLastRecordedPositions = new Map();
 
@@ -38,11 +39,10 @@ const sources = [
 	},
 	{
 		id: "breizhgo-rp",
-		staticResourceHref: "https://pysae.com/api/v2/groups/breizhgo-lrr/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/breizhgo-lrr/gtfs-rt"],
+		...pysae("breizhgo-lrr"),
+		mode: "ALL",
+		excludeScheduled: false,
 		getNetworkRef: () => "BREIZHGO",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	{
 		id: "brest",
@@ -99,7 +99,7 @@ const sources = [
 			"https://proxy.transport.data.gouv.fr/resource/surf-fougeres-gtfs-rt-vehicle-position",
 		],
 		excludeScheduled: true,
-		mode: "NO-TU,",
+		mode: "NO-TU",
 		getNetworkRef: () => "SURF",
 	},
 	{
@@ -115,12 +115,9 @@ const sources = [
 	},
 	{
 		id: "landerneau",
-		staticResourceHref: "https://pysae.com/api/v4/groups/ar-bus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v4/groups/ar-bus/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("ar-bus"),
+		excludeScheduled: false,
 		getNetworkRef: () => "LANDERNEAU",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "lorient",
@@ -130,7 +127,7 @@ const sources = [
 			{ href: "https://proxy.transport.data.gouv.fr/resource/ctrl-lorient-gtfs-rt-alerts", pollMs: 120_000 },
 		],
 		getNetworkRef: () => "IZILO",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	{
@@ -147,24 +144,18 @@ const sources = [
 	},
 	{
 		id: "pontivy",
-		staticResourceHref: "https://pysae.com/api/v2/groups/pondibus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/pondibus/gtfs-rt"],
+		...pysae("pondibus"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
-		mode: "NO-TU",
 		getNetworkRef: () => "PONTIVY",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		getVehicleRef: (vehicle) => vehicle?.label,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "quiberon",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/glazgo/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/glazgo/gtfs-rt"],
+		...pysae("glazgo"),
+		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
-		mode: "NO-TU",
 		getNetworkRef: () => "QUIBERON",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "quimper",
@@ -185,17 +176,14 @@ const sources = [
 	},
 	{
 		id: "quimperle",
-		staticResourceHref: "https://pysae.com/api/v2/groups/quimperle/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: [
-			"https://pysae.com/api/v2/groups/quimperle/gtfs-rt",
-			{
-				href: "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
-				pollMs: 120_000,
-			},
-		],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("quimperle", {
+			additionalRealtimeResourceHrefs: [
+				{
+					href: "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
+					pollMs: 120_000,
+				},
+			],
+		}),
 		getNetworkRef: () => "TBK",
 		mapLineRef: (lineRef) => lineRef.split("-")[0],
 		// Le flux d'alertes ne vient pas de Pysae : ses lignes n'ont pas le suffixe -652 du GTFS.
@@ -206,7 +194,6 @@ const sources = [
 
 			return alert;
 		},
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "rennes",

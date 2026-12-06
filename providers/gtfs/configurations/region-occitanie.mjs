@@ -1,15 +1,6 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const agdeZenbusVehicles = new Map([
 	["zenbus:Vehicle:338850002:LOC", "109335"],
@@ -29,26 +20,15 @@ const agdeZenbusVehicles = new Map([
 const sources = [
 	{
 		id: "airbus-tlz",
-		staticResourceHref: "https://pysae.com/api/v2/groups/airbus-toulouse/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/airbus-toulouse/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("airbus-toulouse"),
 		getNetworkRef: () => "AIRBUS-TLZ",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	{
 		id: "agde",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=agdecapbus68429531",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=agdecapbus68429531"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
+		...zenbus("agdecapbus68429531"),
 		mode: "VP-ONLY",
-		excludeScheduled: true,
 		getNetworkRef: () => "CAPBUS",
 		getVehicleRef: (vehicle) => (vehicle?.id ? agdeZenbusVehicles.get(vehicle.id) : undefined),
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "ales",
@@ -75,16 +55,8 @@ const sources = [
 	},
 	{
 		id: "auch",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=auch-alliance",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=auch-alliance"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...zenbus("auch-alliance"),
 		getNetworkRef: () => "AUCH",
-		getVehicleRef: () => undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "bagnols-sur-ceze",
@@ -96,7 +68,7 @@ const sources = [
 		mode: "NO-TU",
 		getNetworkRef: () => "BAGNOLS-SUR-CEZE",
 		getVehicleRef: (vehicle) => vehicle?.label,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "beziers",
@@ -116,13 +88,9 @@ const sources = [
 	},
 	{
 		id: "castres",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=castreslignesurbaines",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=castreslignesurbaines"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
+		...zenbus("castreslignesurbaines"),
+		excludeScheduled: false,
 		getNetworkRef: () => "LIBELLUS",
-		getVehicleRef: () => undefined,
 	},
 	{
 		id: "lio-global",

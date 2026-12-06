@@ -1,4 +1,19 @@
-import { isZenbusStale } from "./shared/staleness.mjs";
+import { detachHubupServiceTrips } from "./shared/hubup.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
+
+const oise = (provider) => ({
+	staticResourceHref: `https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=${provider}&dataFormat=GTFS`,
+	realtimeResourceHrefs: [
+		`https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=${provider}&dataFormat=GTFS-RT`,
+		`https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=${provider}&dataFormat=GTFS-RT`,
+	],
+	excludeScheduled: true,
+	mode: "NO-TU",
+	getNetworkRef: () => "OISE",
+	getOperatorRef: () => provider,
+	getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+});
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -44,19 +59,14 @@ const sources = [
 			},
 		],
 		getNetworkRef: () => "MARINEO",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "calais",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=sitac-calais-rt",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=sitac-calais-rt"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		excludeScheduled: true,
+		...zenbus("sitac-calais-rt"),
 		mode: "VP-ONLY",
 		getNetworkRef: () => "SITAC",
-		getVehicleRef: () => undefined,
 	},
 	{
 		id: "clermont",
@@ -82,13 +92,7 @@ const sources = [
 			importAllStops: true,
 		},
 		mode: "NO-TU",
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "HOP-BUS",
 		getVehicleRef: (vehicle) => vehicle?.label,
 	},
@@ -141,55 +145,19 @@ const sources = [
 	},
 	{
 		id: "oise-trio1",
-		staticResourceHref: "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TRIO1&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TRIO1&dataFormat=GTFS-RT",
-			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TRIO1&dataFormat=GTFS-RT",
-		],
-		excludeScheduled: true,
-		mode: "NO-TU",
-		getNetworkRef: () => "OISE",
-		getOperatorRef: () => "TRIO1",
-		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+		...oise("TRIO1"),
 	},
 	{
 		id: "oise-ko2",
-		staticResourceHref: "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=KO2&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=KO2&dataFormat=GTFS-RT",
-			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=KO2&dataFormat=GTFS-RT",
-		],
-		excludeScheduled: true,
-		mode: "NO-TU",
-		getNetworkRef: () => "OISE",
-		getOperatorRef: () => "KO2",
-		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+		...oise("KO2"),
 	},
 	{
 		id: "oise-trio3",
-		staticResourceHref: "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TRIO3&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TRIO3&dataFormat=GTFS-RT",
-			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TRIO3&dataFormat=GTFS-RT",
-		],
-		excludeScheduled: true,
-		mode: "NO-TU",
-		getNetworkRef: () => "OISE",
-		getOperatorRef: () => "TRIO3",
-		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+		...oise("TRIO3"),
 	},
 	{
 		id: "oise-rio4",
-		staticResourceHref: "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=RIO4&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=RIO4&dataFormat=GTFS-RT",
-			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=RIO4&dataFormat=GTFS-RT",
-		],
-		excludeScheduled: true,
-		mode: "NO-TU",
-		getNetworkRef: () => "OISE",
-		getOperatorRef: () => "RIO4",
-		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+		...oise("RIO4"),
 	},
 	{
 		id: "saint-omer",

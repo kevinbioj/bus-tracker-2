@@ -1,15 +1,7 @@
-import { isPysaeStale, isZenbusStale } from "./shared/staleness.mjs";
-
-function nthIndexOf(input, pattern, n) {
-	const length = input.length;
-	let i = -1;
-	let j = n;
-	while (j-- && i++ < length) {
-		i = input.indexOf(pattern, i);
-		if (i < 0) break;
-	}
-	return i;
-}
+import { detachHubupServiceTrips } from "./shared/hubup.mjs";
+import { lastServedStopName } from "./shared/journey.mjs";
+import { pysae } from "./shared/pysae.mjs";
+import { zenbus } from "./shared/zenbus.mjs";
 
 const clermontInterurbainLines = [
 	"36", // E5
@@ -51,6 +43,22 @@ const clermontInterurbainLines = [
 	"L52", // 430
 ];
 
+const carsRegion = (provider, networkRef) => ({
+	staticResourceHref: `https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=${provider}&dataFormat=gtfs`,
+	realtimeResourceHrefs: [
+		`https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=${provider}&dataFormat=GTFS-RT&dataProfil=OPENDATA`,
+		{
+			href: `https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=${provider}&dataFormat=GTFS-RT&dataProfil=OPENDATA`,
+			pollMs: 120_000,
+		},
+	],
+	getNetworkRef: () => networkRef,
+	getAheadTime: () => 5 * 60,
+	mapLineRef: (lineRef) => lineRef.split(":")[2],
+	mapStopRef: (stopRef) => stopRef.split(":")[3],
+	mapTripRef: (tripRef) => tripRef.split(":")[2],
+});
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
@@ -65,13 +73,7 @@ const sources = [
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/aubenas?apiKey=6527571c533049035b6a0d41252853243b1f2a68",
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/toutenbus/realtime"],
 		mode: "NO-TU",
-		mapVehiclePosition: (vehicle) => {
-			if (/(?:DM|\d{6})-.+/.test(vehicle.trip?.routeId)) {
-				vehicle.trip = undefined;
-			}
-
-			return vehicle;
-		},
+		mapVehiclePosition: detachHubupServiceTrips,
 		getNetworkRef: () => "AUBENAS",
 	},
 	{
@@ -99,12 +101,9 @@ const sources = [
 	},
 	{
 		id: "aura-express-x73",
-		staticResourceHref: "https://pysae.com/api/v2/groups/x73/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/x73/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("x73"),
+		excludeScheduled: false,
 		getNetworkRef: () => "AURA-EXPRESS",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "bourg-en-bresse",
@@ -129,100 +128,30 @@ const sources = [
 	},
 	{
 		id: "cars-region-allier",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ALLIER&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ALLIER&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ALLIER&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
-		getNetworkRef: () => "AURA-03",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
+		...carsRegion("ALLIER", "AURA-03"),
 	},
 	{
 		id: "cars-region-ardeche",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ARDECHE&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ARDECHE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ARDECHE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
+		...carsRegion("ARDECHE", "AURA-07"),
 		gtfsOptions: {
 			filterTrips: (trip) => trip.route.name !== "E18",
 		},
-		getNetworkRef: () => "AURA-07",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
 	},
 	{
 		id: "cars-region-isere",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=ISERE&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=ISERE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
-		getNetworkRef: () => "AURA-38",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
+		...carsRegion("ISERE", "AURA-38"),
 	},
 	{
 		id: "cars-region-puy-dome",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=PUY_DE_DOME&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=PUY_DE_DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=PUY_DE_DOME&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
-		getNetworkRef: () => "AURA-63",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
+		...carsRegion("PUY_DE_DOME", "AURA-63"),
 	},
 	{
 		id: "cars-region-savoie",
-		staticResourceHref: "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=SAVOIE&dataFormat=GTFS",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=SAVOIE&dataFormat=GTFS-RT",
-			"https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=SAVOIE&dataFormat=GTFS-RT",
-		],
-		getNetworkRef: () => "AURA-73",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
+		...carsRegion("SAVOIE", "AURA-73"),
 	},
 	{
 		id: "cars-region-transaltitude",
-		staticResourceHref:
-			"https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=TRANSALTITUDE&dataFormat=gtfs",
-		realtimeResourceHrefs: [
-			"https://api.oura3.cityway.fr/dataflow/horaire-tr/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-			{
-				href: "https://api.oura3.cityway.fr/dataflow/info-transport/download?provider=TRANSALTITUDE&dataFormat=GTFS-RT&dataProfil=OPENDATA",
-				pollMs: 120_000,
-			},
-		],
-		getNetworkRef: () => "TRANSALTITUDE",
-		getAheadTime: () => 5 * 60,
-		mapLineRef: (lineRef) => lineRef.split(":")[2],
-		mapStopRef: (stopRef) => stopRef.split(":")[3],
-		mapTripRef: (tripRef) => tripRef.split(":")[2],
+		...carsRegion("TRANSALTITUDE", "TRANSALTITUDE"),
 	},
 	{
 		id: "chambery",
@@ -240,14 +169,9 @@ const sources = [
 	},
 	{
 		id: "chamonix",
-		staticResourceHref: "https://pysae.com/api/v2/groups/chamonix-bus/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/chamonix-bus/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("chamonix-bus"),
 		getNetworkRef: () => "CHAMONIX",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "clermont-f",
@@ -334,15 +258,9 @@ const sources = [
 	},
 	{
 		id: "issoire",
-		staticResourceHref: "https://zenbus.net/gtfs/static/download.zip?dataset=agglopaysdissoire",
-		isStaticResourceStale: isZenbusStale,
-		realtimeResourceHrefs: ["https://zenbus.net/gtfs/rt/poll.proto?dataset=agglopaysdissoire"],
-		maxVehiclePositionAgeMs: 10 * 60_000,
-		mode: "NO-TU",
+		...zenbus("agglopaysdissoire"),
+		excludeScheduled: false,
 		getNetworkRef: () => "ISSOIRE",
-		getVehicleRef: () => undefined,
-		mapLineRef: (lineRef) => lineRef.slice(nthIndexOf(lineRef, ":", 2) + 1, nthIndexOf(lineRef, ":", 3)),
-		mapStopRef: (stopRef) => stopRef.slice(nthIndexOf(stopRef, ":", 3) + 1, nthIndexOf(stopRef, ":", 4)),
 	},
 	{
 		id: "montbrison",
@@ -393,34 +311,21 @@ const sources = [
 	},
 	{
 		id: "morzine-avoriaz",
-		staticResourceHref: "https://pysae.com/api/v2/groups/skibus_morzine-avoriaz/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/skibus_morzine-avoriaz/gtfs-rt"],
-		mode: "NO-TU",
+		...pysae("skibus_morzine-avoriaz"),
+		excludeScheduled: false,
 		getNetworkRef: () => "MORZINE-AVORIAZ",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
-		getVehicleRef: (vehicle) => vehicle?.label,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "moulins",
-		staticResourceHref: "https://api.pysae.com/api/v4/groups/moulins/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://api.pysae.com/api/v4/groups/moulins/gtfs-rt"],
-		mode: "NO-TU",
-		excludeScheduled: true,
+		...pysae("moulins"),
 		getNetworkRef: () => "MOULINS",
-		getVehicleRef: (vehicle) => vehicle?.label,
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 	},
 	{
 		id: "porte-isere",
-		staticResourceHref: "https://pysae.com/api/v2/groups/keolis-9cc4/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/keolis-9cc4/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("keolis-9cc4"),
 		getNetworkRef: () => "RUBAN",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 		getDestination: (journey) => journey?.trip?.headsign?.replace(`LIGNE ${journey?.trip?.route.name} - `, ""),
 	},
 	{
@@ -462,13 +367,8 @@ const sources = [
 	},
 	{
 		id: "st-die-des-vosges",
-		staticResourceHref: "https://pysae.com/api/v2/groups/saint-die-des-vosges/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/saint-die-des-vosges/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("saint-die-des-vosges"),
 		getNetworkRef: () => "ST-DIE-DES-VOSGES",
-		getVehicleRef: (vehicle) => vehicle?.label ?? undefined,
 	},
 	{
 		id: "st-etienne",
@@ -483,7 +383,7 @@ const sources = [
 		],
 		mode: "NO-TU",
 		getNetworkRef: () => "STAS",
-		getDestination: (journey) => journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name,
+		getDestination: lastServedStopName,
 		// Le flux d'alertes désigne lignes et arrêts par leur identifiant NeTEx (STAS:Line:50).
 		mapAlert: (alert) => {
 			for (const entity of alert.informedEntity ?? []) {
@@ -507,13 +407,8 @@ const sources = [
 	},
 	{
 		id: "valloire",
-		staticResourceHref: "https://pysae.com/api/v2/groups/valloire/gtfs/pub",
-		isStaticResourceStale: isPysaeStale,
-		realtimeResourceHrefs: ["https://pysae.com/api/v2/groups/valloire/gtfs-rt"],
-		excludeScheduled: true,
-		mode: "NO-TU",
+		...pysae("valloire"),
 		getNetworkRef: () => "VALLOIRE",
-		getVehicleRef: (vehicle) => vehicle?.label,
 	},
 	{
 		id: "vichy",
