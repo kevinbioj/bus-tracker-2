@@ -119,6 +119,7 @@
 		0 4px 6px -1px rgb(0 0 0 / 0.1),
 		0 2px 4px -2px rgb(0 0 0 / 0.1);
 
+	/* biome-ignore lint/style/noDescendingSpecificity: boutons distincts de ceux rendus aux utilitaires plus haut */
 	& button {
 		width: 36px;
 		height: 36px;
@@ -159,6 +160,7 @@
 			0 4px 6px -1px rgb(0 0 0 / 0.3),
 			0 2px 4px -2px rgb(0 0 0 / 0.3);
 
+		/* biome-ignore lint/style/noDescendingSpecificity: propriété différente de celle de l'état actif */
 		& button + button {
 			border-top-color: var(--border);
 		}
