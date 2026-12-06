@@ -4,10 +4,10 @@ import { nthIndexOf } from "./shared/refs.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
 const d30bdxZenbusVehiclesMap = new Map([
-	["zenbus:Vehicle:4861307275706368:LOC", "166033"],
-	["zenbus:Vehicle:4805196849872896:LOC", "196030"],
-	["zenbus:Vehicle:4874152314929152:LOC", "256001"],
-	["zenbus:Vehicle:4810821377982464:LOC", "256002"],
+	["4861307275706368", "166033"],
+	["4805196849872896", "196030"],
+	["4874152314929152", "256001"],
+	["4810821377982464", "256002"],
 ]);
 
 const rrtlAgenciesToNetwork = new Map([
@@ -29,7 +29,7 @@ const rrtlAgenciesToNetwork = new Map([
 const sources = [
 	{
 		id: "30direct-bordeaux",
-		...zenbus("bordeaux-navettes-aeroport"),
+		...zenbus("bordeaux-navettes-aeroport", { vehicles: d30bdxZenbusVehiclesMap }),
 		mapVehiclePosition: (vehicle) =>
 			Temporal.Now.instant()
 				.since(Temporal.Instant.fromEpochMilliseconds(vehicle.timestamp * 1000))
@@ -38,7 +38,6 @@ const sources = [
 				: undefined,
 		getNetworkRef: () => "30D-BORDEAUX",
 		getDestination: lastServedStopName,
-		getVehicleRef: (vehicle) => (vehicle?.id ? d30bdxZenbusVehiclesMap.get(vehicle.id) : undefined),
 	},
 	{
 		id: "agen",

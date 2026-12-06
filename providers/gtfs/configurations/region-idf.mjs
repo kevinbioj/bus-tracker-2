@@ -1,5 +1,4 @@
 import { pysae } from "./shared/pysae.mjs";
-import { nthIndexOf } from "./shared/refs.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
 const gpsoZenbusIdToVehicleLabel = new Map([
@@ -55,8 +54,6 @@ const gpsoZenbusIdToVehicleLabel = new Map([
 	["4841829722750976", "ELEC7"],
 	["5383910245531648", "ELEC8"],
 ]);
-
-const saclayZenbusIdToVehicleLabel = new Map();
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
@@ -169,25 +166,13 @@ const sources = [
 	},
 	{
 		id: "gpso",
-		...zenbus("gpso-rt"),
+		...zenbus("gpso-rt", { vehicles: gpsoZenbusIdToVehicleLabel }),
 		getNetworkRef: () => "IDFMx1088",
-		getVehicleRef: (vehicle) =>
-			vehicle
-				? gpsoZenbusIdToVehicleLabel.get(
-						vehicle.id.slice(nthIndexOf(vehicle.id, ":", 2) + 1, nthIndexOf(vehicle.id, ":", 3)),
-					)
-				: undefined,
 	},
 	{
 		id: "saclay",
 		...zenbus("caee"),
 		getNetworkRef: () => "IDFMx885",
-		getVehicleRef: (vehicle) =>
-			vehicle
-				? saclayZenbusIdToVehicleLabel.get(
-						vehicle.id.slice(nthIndexOf(vehicle.id, ":", 2) + 1, nthIndexOf(vehicle.id, ":", 3)),
-					)
-				: undefined,
 	},
 	{
 		id: "clichy",

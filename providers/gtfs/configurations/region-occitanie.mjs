@@ -3,17 +3,17 @@ import { pysae } from "./shared/pysae.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
 const agdeZenbusVehicles = new Map([
-	["zenbus:Vehicle:338850002:LOC", "109335"],
-	["zenbus:Vehicle:316640004:LOC", "109334"],
-	["zenbus:Vehicle:308550002:LOC", "109337"],
-	["zenbus:Vehicle:318570002:LOC", "123036"],
-	["zenbus:Vehicle:308550002:LOC", "153065"],
-	["zenbus:Vehicle:302650002:LOC", "177017"],
-	["zenbus:Vehicle:302660001:LOC", "189115"],
-	["zenbus:Vehicle:338850001:LOC", "207014"],
-	["zenbus:Vehicle:314610001:LOC", "207015"],
-	["zenbus:Vehicle:322530001:LOC", "207017"],
-	["zenbus:Vehicle:298720001:LOC", "207018"],
+	["338850002", "109335"],
+	["316640004", "109334"],
+	["308550002", "109337"],
+	["318570002", "123036"],
+	["308550002", "153065"],
+	["302650002", "177017"],
+	["302660001", "189115"],
+	["338850001", "207014"],
+	["314610001", "207015"],
+	["322530001", "207017"],
+	["298720001", "207018"],
 ]);
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
@@ -25,10 +25,9 @@ const sources = [
 	},
 	{
 		id: "agde",
-		...zenbus("agdecapbus68429531"),
+		...zenbus("agdecapbus68429531", { vehicles: agdeZenbusVehicles }),
 		mode: "VP-ONLY",
 		getNetworkRef: () => "CAPBUS",
-		getVehicleRef: (vehicle) => (vehicle?.id ? agdeZenbusVehicles.get(vehicle.id) : undefined),
 	},
 	{
 		id: "ales",
