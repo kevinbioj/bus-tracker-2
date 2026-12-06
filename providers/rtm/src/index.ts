@@ -4,8 +4,8 @@ import { initMonitoring } from "@bus-tracker/monitoring";
 import { createRedisClient } from "@bus-tracker/redis";
 import { match, P } from "ts-pattern";
 
-import { REFRESH_INTERVAL } from "./config.js";
-import { getLines, getVehicles, type Line } from "./data.js";
+import { LINES_REFRESH_INTERVAL, POLL_INTERVAL } from "./config.js";
+import { getLastUpdate, getLines, getVehicles, type Line } from "./data.js";
 
 initMonitoring("processor-rtm");
 
@@ -18,40 +18,54 @@ console.log();
 
 let lines: Line[] = [];
 let linesUpdatedAt: number | undefined;
+let lastUpdate: number | undefined;
 
 while (true) {
 	const then = Date.now();
+	await tick();
+	await setTimeout(Math.max(0, POLL_INTERVAL - (Date.now() - then)));
+}
 
-	if (linesUpdatedAt === undefined || then - linesUpdatedAt > 3_600_000) {
+async function tick() {
+	if (linesUpdatedAt === undefined || Date.now() - linesUpdatedAt > LINES_REFRESH_INTERVAL) {
 		console.log("► Updating lines list.");
 
 		try {
 			lines = await getLines();
 			linesUpdatedAt = Date.now();
-
-			const waitingTime = Math.max(10_000, REFRESH_INTERVAL / 2 - (Date.now() - then));
-			console.log(`✓ Updated list with ${lines.length} lines! Waiting for ${waitingTime}ms.`);
-			await setTimeout(waitingTime);
+			console.log(`✓ Updated list with ${lines.length} lines!`);
 		} catch (e) {
-			const waitingTime = Math.max(10_000, REFRESH_INTERVAL / 2 - (Date.now() - then));
-			console.error(`✘ Failed to update lines list! Waiting for ${waitingTime}ms.`, e);
-			await setTimeout(waitingTime);
+			console.error("✘ Failed to update lines list!", e);
+			if (lines.length === 0) return;
 		}
-
-		continue;
 	}
 
 	if (!redis.isReady) {
-		const waitingTime = Math.max(10_000, REFRESH_INTERVAL - (Date.now() - then));
-		console.warn(`✘ Redis is unavailable, skipping cycle! Waiting for ${waitingTime}ms.`);
-		await setTimeout(waitingTime);
-		continue;
+		console.warn("✘ Redis is unavailable, skipping cycle!");
+		return;
 	}
 
-	console.log("► Fetching vehicles list.");
+	let currentUpdate: number;
+	try {
+		currentUpdate = await getLastUpdate();
+	} catch (e) {
+		console.error("✘ Failed to fetch last update!", e);
+		return;
+	}
+
+	if (currentUpdate === lastUpdate) return;
+
+	const then = Date.now();
+	const recordedAt = Temporal.Instant.fromEpochMilliseconds(currentUpdate)
+		.toZonedDateTimeISO("UTC")
+		.toPlainDateTime()
+		.toZonedDateTime("Europe/Paris");
+	console.log(
+		`► New data recorded at ${recordedAt.toPlainTime().toString({ smallestUnit: "second" })}, fetching vehicles list.`,
+	);
 
 	try {
-		const { recordedAt, vehicles } = await getVehicles(lines.map(({ LineId }) => LineId));
+		const vehicles = await getVehicles(lines.map(({ LineId }) => LineId));
 
 		const vehicleJourneys: VehicleJourney[] = vehicles.map((vehicle) => {
 			const lineRef = vehicle.Line.split(":")[2];
@@ -93,15 +107,10 @@ while (true) {
 		});
 
 		await redis.publish(channel, JSON.stringify(vehicleJourneys));
+		lastUpdate = currentUpdate;
 
-		const waitingTime = Math.max(10_000, REFRESH_INTERVAL - (Date.now() - then));
-		console.log(
-			`✓ Published ${vehicleJourneys.length} vehicles in ${Date.now() - then}ms! Waiting for ${waitingTime}ms.`,
-		);
-		await setTimeout(waitingTime);
+		console.log(`✓ Published ${vehicleJourneys.length} vehicles in ${Date.now() - then}ms!`);
 	} catch (e) {
-		const waitingTime = Math.max(10_000, REFRESH_INTERVAL - (Date.now() - then));
-		console.error(`✘ Failed to fetch vehicles! Waiting for ${waitingTime}ms.`, e);
-		await setTimeout(waitingTime);
+		console.error("✘ Failed to fetch vehicles!", e);
 	}
 }

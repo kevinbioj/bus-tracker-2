@@ -31,6 +31,18 @@ export type Vehicle = {
 
 const vehiclesEndpoint = atob("aHR0cHM6Ly9jYXJ0ZS1pbnRlcmFjdGl2ZS5ydG0uZnIvV1Mvc2lyaS9WZWhpY2xlcw==");
 
+export async function getLastUpdate() {
+	const response = await fetch(`${vehiclesEndpoint}/LastUpdate?d=${Date.now()}`, {
+		signal: AbortSignal.timeout(10_000),
+	});
+
+	if (!response.ok) throw new Error(`Failed to fetch last update from API (HTTP ${response.status})`);
+
+	const lastUpdate = (await response.json()) as number;
+	if (!Number.isSafeInteger(lastUpdate)) throw new Error(`Unexpected last update value: ${lastUpdate}`);
+	return lastUpdate;
+}
+
 export async function getVehicles(lines: string[]) {
 	const response = await fetch(`${vehiclesEndpoint}?lines=${lines.join(";")}&d=${Date.now()}`, {
 		signal: AbortSignal.timeout(10_000),
@@ -38,11 +50,5 @@ export async function getVehicles(lines: string[]) {
 
 	if (!response.ok) throw new Error(`Failed to fetch vehicles from API (HTTP ${response.status})`);
 
-	const vehicles = (await response.json()) as Vehicle[];
-	return {
-		recordedAt: Temporal.Instant.fromEpochMilliseconds(
-			new Date(response.headers.get("Date")!).getTime(),
-		).toZonedDateTimeISO("Europe/Paris"),
-		vehicles,
-	};
+	return (await response.json()) as Vehicle[];
 }
