@@ -33,7 +33,7 @@ const TAE_VOITURE_PREFIX_2_LINE = new Map([
 
 const isPotentiallyCanceled = ({ journey, nowMs }) => {
 	// Seules certaines lignes sont éligibles à cette "auto-détection"
-	if (!POTENTIALLY_CANCELLABLE_ROUTES.includes(stripAgencyPrefix(journey?.trip.route.id))) return false;
+	if (['TCAR', 'TAE'].every((prefix) => !journey.trip.block?.startsWith(prefix))) return false;
 
 	// Un véhicule est attitré à la course (descripteur temps réel, ou position GPS récente) :
 	// elle est honorée.
