@@ -54,7 +54,7 @@ export type RealtimeResource = {
 	pollMs?: number;
 };
 
-const toConfiguredRefPart = <T extends string | undefined>(ref: T) =>
+const toConfiguredRefPart = <T extends string | null | undefined>(ref: T) =>
 	(typeof ref === "string" ? toRefPart(ref) : ref) as T;
 
 export type SourceOptions = {
@@ -115,7 +115,7 @@ export type SourceOptions = {
 	 * qui la décrit, lorsqu'il y en a un : il porte ce que le flux dit de la course, au-delà du GTFS
 	 * statique (route d'une course inconnue, par exemple).
 	 */
-	getNetworkRef: (journey?: Journey, vehicle?: VehicleDescriptor, trip?: TripDescriptor) => string;
+	getNetworkRef: (journey?: Journey, vehicle?: VehicleDescriptor, trip?: TripDescriptor) => string | null | undefined;
 	getOperatorRef?: (journey?: Journey, vehicle?: VehicleDescriptor) => string | undefined;
 	getVehicleRef?: (vehicle?: VehicleDescriptor, journey?: Journey) => string | undefined;
 	hasRealVehicles?: boolean;

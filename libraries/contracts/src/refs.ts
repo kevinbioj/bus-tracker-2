@@ -11,7 +11,7 @@ export type RefKind = "Line" | "StopPoint" | "StopArea" | "ServiceJourney";
 const SEPARATOR = ":";
 const SEPARATOR_REPLACEMENT = "x";
 
-export const toRefPart = (value: string) => value.replaceAll(SEPARATOR, SEPARATOR_REPLACEMENT);
+export const toRefPart = (value: string) => String(value).replaceAll(SEPARATOR, SEPARATOR_REPLACEMENT);
 
 const joinRef = (...parts: string[]) => parts.map(toRefPart).join(SEPARATOR);
 

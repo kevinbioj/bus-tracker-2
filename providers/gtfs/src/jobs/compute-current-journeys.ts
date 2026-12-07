@@ -754,6 +754,7 @@ export async function computeVehicleJourneys(
 				continue;
 
 			const networkRef = source.options.getNetworkRef(journey, vehiclePosition.vehicle, vehiclePosition.trip);
+			if (networkRef == null) continue;
 			const operatorRef = source.options.getOperatorRef?.(journey, vehiclePosition.vehicle);
 
 			// Course inconnue du GTFS statique : sa desserte n'est connue que de son TripUpdate.
@@ -868,6 +869,7 @@ export async function computeVehicleJourneys(
 					(tripUpdate.trip.routeId !== undefined ? source.gtfs.routes.get(tripUpdate.trip.routeId) : undefined);
 
 				const networkRef = source.options.getNetworkRef(candidateJourney, vehicleDescriptor, tripUpdate.trip);
+				if (networkRef == null) continue;
 				const operatorRef = source.options.getOperatorRef?.(candidateJourney, vehicleDescriptor);
 
 				// `trip_properties.trip_id` nomme la course supplémentaire ; le descripteur ne porte que
@@ -983,6 +985,7 @@ export async function computeVehicleJourneys(
 				const vehicleDescriptor = journey.vehicleDescriptor;
 
 				const networkRef = source.options.getNetworkRef(journey, vehicleDescriptor, journey.tripDescriptor);
+				if (networkRef == null) continue;
 				const operatorRef = source.options.getOperatorRef?.(journey, vehicleDescriptor);
 
 				if (journey.hasRealtime()) {
