@@ -17,7 +17,8 @@ import { LineVehiclesTimeline } from "~/routes/_app/data/-components/lines/line-
 import { PeriodNavigator } from "~/routes/_app/data/-components/period-navigator";
 import { ViewOnMapButton } from "~/routes/_app/data/-components/view-on-map-button";
 import { cn } from "~/utils/cn";
-import { getNetworkLabel } from "~/utils/network-seo";
+import { getNetworkLabel, isActiveLine } from "~/utils/network-seo";
+import { dayjsTz } from "~/utils/timezone";
 import { getLineVehicleAssignmentsDate } from "./-vehicle-assignments-date";
 
 const parseMonth = (input: Dayjs, validMonths: string[]) => {
@@ -36,6 +37,7 @@ export function LinePage() {
 	const { data: network } = useSuspenseQuery(GetNetworkQuery(line.networkId, true));
 	const { editor } = useEditor();
 
+	const isActive = isActiveLine(line);
 	const isNetworkEditor = editor?.allowedNetworks.includes(line.networkId);
 	const lineLabel = getLineLabel(line);
 	const networkLabel = getNetworkLabel(network);
@@ -70,16 +72,18 @@ export function LinePage() {
 	return (
 		<DataPageLayout
 			actions={
-				<>
-					<ViewOnMapButton search={{ "line-id": line.id }} />
-					{isNetworkEditor && (
-						<DataPageAction
-							icon={RectangleEllipsisIcon}
-							label={m.network_lines_girouettes_action()}
-							link={<Link params={{ lineId }} to="/data/lines/$lineId/girouettes" />}
-						/>
-					)}
-				</>
+				isActive ? (
+					<>
+						<ViewOnMapButton search={{ "line-id": line.id }} />
+						{isNetworkEditor && (
+							<DataPageAction
+								icon={RectangleEllipsisIcon}
+								label={m.network_lines_girouettes_action()}
+								link={<Link params={{ lineId }} to="/data/lines/$lineId/girouettes" />}
+							/>
+						)}
+					</>
+				) : undefined
 			}
 			back={{
 				label: m.data_back_to_network({ networkName: network.name }),
@@ -88,16 +92,24 @@ export function LinePage() {
 				),
 			}}
 			heading={getLineLabel(line)}
-			media={<LineMedia line={line} />}
+			media={<LineMedia archived={!isActive} line={line} />}
 			subtitle={
-				<Link
-					className={subtitleLinkClassName}
-					params={{ networkId: String(network.id) }}
-					search={{ tab: "lines" }}
-					to="/data/networks/$networkId"
-				>
-					{network.name}
-				</Link>
+				<>
+					<Link
+						className={subtitleLinkClassName}
+						params={{ networkId: String(network.id) }}
+						search={{ tab: "lines" }}
+						to="/data/networks/$networkId"
+					>
+						{network.name}
+					</Link>
+					{line.archivedAt !== null && !isActive && (
+						<>
+							{" · "}
+							{m.network_line_archived_at({ date: dayjsTz(line.archivedAt, network.timezone).format("L") })}
+						</>
+					)}
+				</>
 			}
 			description={m.page_description_line({ lineLabel, network: networkLabel })}
 			title={m.page_title_line_data({ lineLabel, network: networkLabel })}

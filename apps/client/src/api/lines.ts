@@ -15,7 +15,7 @@ export type Line = {
 	color: string;
 	textColor: string;
 	type: VehicleJourneyLineType | null;
-	archivedAt: string;
+	archivedAt: string | null;
 	activeMonths: string[];
 	latestServiceDate: string | null;
 };

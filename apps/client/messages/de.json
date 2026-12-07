@@ -84,6 +84,8 @@
 	"networks_list_search_results": "Suchergebnisse",
 	"networks_list_title": "Netzdaten",
 	"network_lines_label": "Linie {lineNumber}",
+	"network_lines_archived_toggle": "Archivierte Linien anzeigen",
+	"network_line_archived_at": "Archiviert am {date}",
 	"network_lines_search_placeholder": "Linie suchen…",
 	"network_lines_search_empty": "Keine Linie entspricht dieser Suche.",
 	"network_lines_search_count": [

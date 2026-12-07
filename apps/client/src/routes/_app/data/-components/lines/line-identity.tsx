@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 
 import type { Line } from "~/api/lines";
 import type { Network } from "~/api/networks";
@@ -37,28 +38,33 @@ export function LineSubtitle({ line, network }: Readonly<LineSubtitleProps>) {
 
 type LineMediaProps = {
 	line: LineIdentity & { cartridgeHref: string | null; color: string | null; textColor: string | null };
+	archived?: boolean;
 };
 
-export function LineMedia({ line }: Readonly<LineMediaProps>) {
-	if (line.cartridgeHref) {
-		return (
-			<img alt="" className="h-10 max-w-16 shrink-0 object-contain sm:h-12 sm:max-w-24" src={line.cartridgeHref} />
-		);
-	}
+const archivedMediaStyle: CSSProperties = {
+	maskImage: "repeating-linear-gradient(-45deg, #000 0 5px, rgb(0 0 0 / 0.35) 5px 10px)",
+};
 
-	return (
+export function LineMedia({ line, archived = false }: Readonly<LineMediaProps>) {
+	return line.cartridgeHref ? (
+		<img
+			alt=""
+			className="h-10 max-w-16 shrink-0 object-contain sm:h-12 sm:max-w-24"
+			src={line.cartridgeHref}
+			style={archived ? archivedMediaStyle : undefined}
+		/>
+	) : (
 		<span
 			aria-hidden="true"
 			className="flex h-10 max-w-24 min-w-10 shrink-0 items-center justify-center rounded-md border bg-muted px-2 text-lg font-bold sm:h-12 sm:min-w-12"
-			style={
-				line.color
-					? {
-							backgroundColor: `#${line.color}`,
-							borderColor: `#${line.color}`,
-							color: line.textColor ? `#${line.textColor}` : undefined,
-						}
-					: undefined
-			}
+			style={{
+				...(line.color && {
+					backgroundColor: `#${line.color}`,
+					borderColor: `#${line.color}`,
+					color: line.textColor ? `#${line.textColor}` : undefined,
+				}),
+				...(archived && archivedMediaStyle),
+			}}
 		>
 			<span className="truncate">{line.girouetteNumber ?? line.number}</span>
 		</span>
