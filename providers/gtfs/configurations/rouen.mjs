@@ -53,9 +53,28 @@ const sources = [
 		mode: "NO-TU",
 		passedCallDetection: "VEHICLE",
 		gtfsOptions: {
-			filterTrips: (trip) => {
-				if (trip.route.id === "TCAR:99") trip.block = "CALYPSO";
-				return true;
+			postLoad: (resource) => {
+				const metroRoute = resource.routes.get("TCAR:90");
+				if (metroRoute !== undefined) {
+					metroRoute.type = "SUBWAY";
+				}
+
+				const calypsoRoute = resource.routes.get("TCAR:99");
+				for (const calypsoTrip of resource.trips.values()) {
+					if (calypsoTrip.route !== calypsoRoute) {
+						continue;
+					}
+
+					calypsoTrip.block = "TCAR:99-01";
+				}
+
+				for (const stop of resource.stops.values()) {
+					if (["Boulingrin", "Gare Routière"].includes(stop.name)) {
+						continue;
+					}
+
+					stop.platformCode = undefined;
+				}
 			},
 		},
 		getAheadTime: (journey) => {
