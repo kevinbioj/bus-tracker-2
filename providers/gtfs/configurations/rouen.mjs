@@ -1,3 +1,5 @@
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
+
 // const tcarSchedulableLineIds = ["06", "45", "46", "47", "48", "49", "50", "60", "89"];
 // biome-ignore format: keep it one-liner is good
 const tniOperatedLineIds = ['06', '13', '14', '27', '28', '33', '35', '36', '37', '38', '42', '44', '45', '46', '47', '48', '49', '50', '51', '60', '89'];
@@ -48,6 +50,7 @@ const isPotentiallyCanceled = ({ journey, nowMs }) => {
 const sources = [
 	{
 		id: "astuce",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/astuce-global.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/tcar/?tae=1&tni=1"],
 		mode: "NO-TU",

@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	type DataSourceLicense,
 	type DataSourceRealtimeEntityType,
 	type EncodedLinePath,
 	type PassedCallDetection,
@@ -64,6 +65,7 @@ export type SourceOptions = {
 	auth?: SourceAuth;
 	staticAuth?: SourceAuth;
 	realtimeAuth?: SourceAuth;
+	license?: DataSourceLicense;
 	isStaticResourceStale?: (resource: LoadedResource, probe: StalenessProbe) => Promise<boolean>;
 	gtfsOptions?: ImportGtfsOptions;
 	appendTripUpdateInformation?: boolean;

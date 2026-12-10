@@ -20,6 +20,11 @@ export type DataSourceRealtimeFeed = {
 	entityTypes?: DataSourceRealtimeEntityType[];
 };
 
+export type DataSourceLicense = {
+	name: string;
+	url?: string;
+};
+
 export type DataSource = {
 	id: number;
 	kind: "GTFS";
@@ -28,6 +33,7 @@ export type DataSource = {
 	networkRefs: string[];
 	staticFeed: DataSourceStaticFeed;
 	realtimeFeeds: DataSourceRealtimeFeed[];
+	license: DataSourceLicense | null;
 	authenticated: boolean;
 	firstSeenAt: string;
 	lastSeenAt: string;

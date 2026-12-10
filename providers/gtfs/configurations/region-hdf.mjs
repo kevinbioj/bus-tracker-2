@@ -1,5 +1,6 @@
 import { detachHubupServiceTrips } from "./shared/hubup.mjs";
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
 const oise = (provider) => ({
@@ -19,6 +20,7 @@ const oise = (provider) => ({
 const sources = [
 	{
 		id: "amiens",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/5bc8b7dc-0d4e-48e7-b2ec-eccfe3702c19",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/ametis-amiens-gtfs-rt-vehicle-position",
@@ -30,12 +32,14 @@ const sources = [
 	},
 	{
 		id: "arras",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/4ded8fb3-a38d-45c5-b4a7-a2f6ac17ba4f",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "ARTIS",
 	},
 	{
 		id: "beauvais",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=COROLIS_URB&dataFormat=GTFS&dataProfil=OPENDATA",
 		realtimeResourceHrefs: [
@@ -49,6 +53,7 @@ const sources = [
 	},
 	{
 		id: "boulogne",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/boulogne/exports/medias.zip",
 		realtimeResourceHrefs: [
@@ -70,6 +75,7 @@ const sources = [
 	},
 	{
 		id: "clermont",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=LEBUS&dataFormat=GTFS&dataProfil=OPENDATA",
 		realtimeResourceHrefs: [
@@ -82,6 +88,7 @@ const sources = [
 	},
 	{
 		id: "coeur-flandres",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs-rt.infra-hubup.fr/hopbus/current/revision/gtfs",
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/hopbus/realtime"],
 		gtfsOptions: {
@@ -98,6 +105,7 @@ const sources = [
 	},
 	{
 		id: "compiegne",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_URB&dataFormat=GTFS&dataProfil=OPENDATA",
 		realtimeResourceHrefs: [
@@ -111,6 +119,7 @@ const sources = [
 	},
 	{
 		id: "creil",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=AXO&dataFormat=GTFS&dataProfil=OPENDATA",
 		realtimeResourceHrefs: [
@@ -124,6 +133,7 @@ const sources = [
 	},
 	{
 		id: "douai",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/99cf5e2f-87c2-4ff1-bc0d-32f04cc213ab",
 		realtimeResourceHrefs: [],
 		gtfsOptions: { computeShapeDistTraveled: "if-missing" },
@@ -131,6 +141,7 @@ const sources = [
 	},
 	{
 		id: "dunkerque",
+		license: ODBL,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/dunkerque.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/dunkerque/"],
 		excludeScheduled: true,
@@ -138,6 +149,7 @@ const sources = [
 	},
 	{
 		id: "lens-bethune",
+		license: ODBL,
 		staticResourceHref: "https://chouette.enroute.mobi/api/v1/datas/opendata/gtfs.zip",
 		realtimeResourceHrefs: ["https://ara-api.enroute.mobi/tadao_production/gtfs"],
 		mode: "NO-TU",
@@ -145,22 +157,27 @@ const sources = [
 	},
 	{
 		id: "oise-trio1",
+		license: LICENCE_OUVERTE_2,
 		...oise("TRIO1"),
 	},
 	{
 		id: "oise-ko2",
+		license: LICENCE_OUVERTE_2,
 		...oise("KO2"),
 	},
 	{
 		id: "oise-trio3",
+		license: LICENCE_OUVERTE_2,
 		...oise("TRIO3"),
 	},
 	{
 		id: "oise-rio4",
+		license: LICENCE_OUVERTE_2,
 		...oise("RIO4"),
 	},
 	{
 		id: "saint-omer",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/584491f9-0ace-4ee2-a49e-23caedb6f3f1",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-vehicle-position?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -173,6 +190,7 @@ const sources = [
 	},
 	{
 		id: "valenciennes",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/valenciennes.zip",
 		realtimeResourceHrefs: ["https://ara-api.enroute.mobi/transvilles/gtfs"],
 		gtfsOptions: { computeShapeDistTraveled: "always" },

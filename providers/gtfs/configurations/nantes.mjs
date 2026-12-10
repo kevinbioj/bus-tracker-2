@@ -1,4 +1,5 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
 const nantesExcludedLines = [
@@ -125,6 +126,7 @@ const nantesZenbusVehicleIdToLabel = new Map([
 const sources = [
 	{
 		id: "nantes",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/naolib.zip",
 		realtimeResourceHrefs: [
 			{

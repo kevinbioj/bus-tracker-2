@@ -1,4 +1,5 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { nthIndexOf } from "./shared/refs.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
@@ -29,6 +30,7 @@ const rrtlAgenciesToNetwork = new Map([
 const sources = [
 	{
 		id: "30direct-bordeaux",
+		license: ODBL,
 		...zenbus("bordeaux-navettes-aeroport", { vehicles: d30bdxZenbusVehiclesMap }),
 		mapVehiclePosition: (vehicle) =>
 			Temporal.Now.instant()
@@ -41,12 +43,14 @@ const sources = [
 	},
 	{
 		id: "agen",
+		license: LICENCE_OUVERTE_2,
 		...pysae("agen"),
 		getNetworkRef: () => "TEMPOBUS",
 		getDestination: lastServedStopName,
 	},
 	{
 		id: "angouleme",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/021fd4a3-ba9a-4d78-aa65-71d4d289f389",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/mobius-angouleme?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -59,6 +63,7 @@ const sources = [
 	},
 	{
 		id: "basque-adour",
+		license: ODBL,
 		staticResourceHref:
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373",
 		realtimeResourceHrefs: [
@@ -82,6 +87,7 @@ const sources = [
 	},
 	{
 		id: "la-rochelle",
+		license: ODBL,
 		staticResourceHref:
 			"https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/yelo/"],
@@ -96,6 +102,7 @@ const sources = [
 	},
 	{
 		id: "limoges",
+		license: ODBL,
 		staticResourceHref:
 			"https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_limoges_metropole-aggregated-gtfs.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/limoges/trip-updates"],
@@ -107,11 +114,13 @@ const sources = [
 	},
 	{
 		id: "na-19-transdevlr19",
+		license: ODBL,
 		...pysae("transdev-lignes-regulieres-correze"),
 		getNetworkRef: () => "NA-19",
 	},
 	{
 		id: "na-79",
+		license: ODBL,
 		...pysae("deux-sevres"),
 		getAheadTime: () => 5 * 60,
 		getNetworkRef: () => "NA-79",
@@ -119,6 +128,7 @@ const sources = [
 	},
 	{
 		id: "niort",
+		license: ODBL,
 		staticResourceHref:
 			"https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_du_niortais-aggregated-gtfs.zip",
 		realtimeResourceHrefs: [
@@ -140,6 +150,7 @@ const sources = [
 	},
 	{
 		id: "poitiers",
+		license: ODBL,
 		staticResourceHref:
 			"https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/gtfs.zip",
 		realtimeResourceHrefs: [
@@ -149,6 +160,7 @@ const sources = [
 	},
 	{
 		id: "respire",
+		license: ODBL,
 		...zenbus("iledere75923021"),
 		excludeScheduled: false,
 		getNetworkRef: () => "RESPIRE",
@@ -168,6 +180,7 @@ const sources = [
 	},
 	{
 		id: "saintes",
+		license: ODBL,
 		...zenbus("buss-cdasaintes"),
 		getNetworkRef: () => "SAINTES",
 	},

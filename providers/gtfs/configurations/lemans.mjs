@@ -1,7 +1,10 @@
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "lemans",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://eur.mecatran.com/utw/ws/gtfsfeed/static/lemans?apiKey=73334a124f3a1654141d6979113106450f291d15&type=gtfs_setram_urbsco",
 		realtimeResourceHrefs: [

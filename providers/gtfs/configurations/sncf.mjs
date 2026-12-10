@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { lastServedStopName } from "./shared/journey.mjs";
+import { ODBL } from "./shared/licenses.mjs";
 
 export const GTFS_RT_TRIP_UPDATES_URL = "https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-trip-updates";
 export const SIRI_LITE_ESTIMATED_TIMETABLE_URL =
@@ -179,6 +180,7 @@ let internalIdToTripIds = new Map();
 const sources = [
 	{
 		id: "sncf",
+		license: ODBL,
 		staticResourceHref: "https://1.gtfs.download/sncf/sncf.zip",
 		realtimeResourceHrefs: [
 			GTFS_RT_TRIP_UPDATES_URL,

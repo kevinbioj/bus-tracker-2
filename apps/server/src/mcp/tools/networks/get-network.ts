@@ -1,4 +1,5 @@
 import {
+	type DataSourceLicense,
 	type DataSourceRealtimeFeed,
 	type DataSourceStaticFeed,
 	getVehicleJourneyPositionType,
@@ -20,7 +21,7 @@ export const getNetworkTool = defineTool({
 	name: "get_network",
 	title: "Network details",
 	description:
-		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys) and the open data feeds it is built from (with freshness).",
+		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys) and the open data feeds it is built from (with freshness and licence).",
 	icon: "network",
 	input: z.object({
 		networkId: idSchema.describe("Network id from search_networks."),
@@ -52,6 +53,7 @@ export const getNetworkTool = defineTool({
 					importedAt: z.string().optional(),
 				}),
 				realtimeFeeds: z.array(z.object({ href: z.string(), entityTypes: z.array(z.string()).optional() })),
+				license: z.object({ name: z.string(), url: z.string().optional() }).nullable(),
 				authenticated: z.boolean(),
 				lastSeenAt: z.string(),
 			}),
@@ -103,6 +105,7 @@ export const getNetworkTool = defineTool({
 				kind: source.kind,
 				staticFeed: source.staticFeed as DataSourceStaticFeed,
 				realtimeFeeds: source.realtimeFeeds as DataSourceRealtimeFeed[],
+				license: source.license as DataSourceLicense | null,
 				authenticated: source.authenticated,
 				lastSeenAt: toLocalTime(source.lastSeenAt, network.timezone),
 			})),

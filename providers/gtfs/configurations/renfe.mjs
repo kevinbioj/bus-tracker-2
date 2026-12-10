@@ -1,9 +1,11 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "renfe",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/renfe.zip",
 		realtimeResourceHrefs: [
 			"https://gtfsrt.renfe.com/trip_updates_LD.pb",

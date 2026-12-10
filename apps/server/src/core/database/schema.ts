@@ -233,6 +233,7 @@ export const dataSourcesTable = pgTable(
 		staticFeed: jsonb("static_feed").notNull(),
 		/** `[{ href, entityTypes }]` des flux GTFS-RT. */
 		realtimeFeeds: jsonb("realtime_feeds").notNull(),
+		license: jsonb("license"),
 		authenticated: boolean("authenticated").notNull().default(false),
 		/**
 		 * Retire la source des attributions publiées. Renseigné à la main : les providers republient

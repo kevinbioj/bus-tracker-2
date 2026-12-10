@@ -1,10 +1,12 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "beaune",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/c00d487c-4766-4ca1-b736-e7de110331d9",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/beaune-cote-et-bus-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -20,6 +22,7 @@ const sources = [
 	},
 	{
 		id: "besancon",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.ginko.voyage/gtfs-ginko.zip",
 		realtimeResourceHrefs: process.env.GINKO_API_KEY
 			? [`https://api.ginko.voyage/GTFSRT/tripUpdates.do?apiKey=${process.env.GINKO_API_KEY}`]
@@ -33,11 +36,13 @@ const sources = [
 	},
 	{
 		id: "coeur-de-loire",
+		license: LICENCE_OUVERTE_2,
 		...pysae("coeur-de-loire"),
 		getNetworkRef: () => "COEUR-LOIRE",
 	},
 	{
 		id: "dijon",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/e0dbd217-15cd-4e28-9459-211a27511a34",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/divia-dijon-gtfs-rt-trip-update",
@@ -70,6 +75,7 @@ const sources = [
 	},
 	{
 		id: "dole",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/a8c743ee-e2d4-408c-ac4b-6434b6eaadf9",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/tgd-dole-gtfs-rt-vehicle-position",
@@ -80,6 +86,7 @@ const sources = [
 	},
 	{
 		id: "le-creusot",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/128b06bc-f263-4530-8e03-395402f87256",
 		realtimeResourceHrefs: [],
 		gtfsOptions: { computeShapeDistTraveled: "always" },
@@ -87,6 +94,7 @@ const sources = [
 	},
 	{
 		id: "macon",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/0a01b036-796f-43a3-9c64-a2f6024427b0",
 		realtimeResourceHrefs: [
 			"https://trema.plateforme-2cloud.com/api/gtfsrt/2.0/vehiclepositions/TREMA-6248-9014-6845/bin",
@@ -101,12 +109,14 @@ const sources = [
 	},
 	{
 		id: "montbeliard",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/b45aa8d8-4bd4-4528-99c7-acfc980fdb09",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "EVOLITY",
 	},
 	{
 		id: "vesoul",
+		license: LICENCE_OUVERTE_2,
 		// 2026-04-16 : use n-1 resource as n is broken
 		staticResourceHref:
 			"https://transport-data-gouv-fr-resource-history-prod.cellar-c2.services.clever-cloud.com/81222/81222.20250901.213612.326884.zip",

@@ -1,7 +1,8 @@
 import dayjs from "dayjs";
-import { LockIcon, RadioTowerIcon, TableIcon } from "lucide-react";
+import { ExternalLinkIcon, LockIcon, RadioTowerIcon, ScaleIcon, TableIcon } from "lucide-react";
 
 import type { DataSource, DataSourceRealtimeEntityType } from "~/api/data-sources";
+import { Link } from "~/components/ui/link";
 import * as m from "~/paraglide/messages";
 import { FeedLink } from "~/routes/_app/-components/attributions/feed-link";
 
@@ -17,7 +18,7 @@ function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
 }
 
 export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
-	const { staticFeed, realtimeFeeds } = dataSource;
+	const { staticFeed, realtimeFeeds, license } = dataSource;
 	const lastModified = staticFeed.lastModified !== null ? dayjs(staticFeed.lastModified) : null;
 
 	return (
@@ -33,6 +34,28 @@ export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
 					>
 						<LockIcon aria-hidden className="size-3" />
 						{m.attributions_authenticated()}
+					</span>
+				)}
+				{license !== null && (
+					<span
+						className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+						title={m.attributions_license()}
+					>
+						<ScaleIcon aria-label={m.attributions_license()} className="size-3" />
+						{license.url === undefined ? (
+							license.name
+						) : (
+							<Link
+								className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-2"
+								external
+								href={license.url}
+								rel="noreferrer"
+								target="_blank"
+							>
+								{license.name}
+								<ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
+							</Link>
+						)}
 					</span>
 				)}
 			</div>

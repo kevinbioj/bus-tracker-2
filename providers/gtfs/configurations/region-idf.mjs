@@ -1,3 +1,4 @@
+import { LICENCE_MOBILITES } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
@@ -59,6 +60,7 @@ const gpsoZenbusIdToVehicleLabel = new Map([
 const sources = [
 	{
 		id: "idfm",
+		license: LICENCE_MOBILITES,
 		staticResourceHref: "http://gtfsidfm.clarifygdps.com/gtfs",
 		realtimeResourceHrefs: [
 			{ href: "http://gtfsidfm.clarifygdps.com/gtfs-rt-trips-idfm", pollMs: 60_000 },

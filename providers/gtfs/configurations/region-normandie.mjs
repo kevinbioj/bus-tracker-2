@@ -1,5 +1,6 @@
 import { detachHubupServiceTrips } from "./shared/hubup.mjs";
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { netexLineRef, netexStopRef, netexTripRef, nthIndexOf } from "./shared/refs.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
@@ -56,6 +57,7 @@ const sources = [
 	//- LiA
 	{
 		id: "lia",
+		license: ODBL,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/lia.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/lia/"],
 		mode: "NO-TU",
@@ -75,6 +77,7 @@ const sources = [
 	//- Cap Cotentin
 	{
 		id: "cap-cotentin",
+		license: LICENCE_OUVERTE_2,
 		...pysae("transdev-cotentin"),
 		getNetworkRef: () => "CAP-COTENTIN",
 		getVoitureNumber: (journey) => {
@@ -89,6 +92,7 @@ const sources = [
 	//- SEMO
 	{
 		id: "semo",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=SEMO&dataFormat=GTFS",
 		realtimeResourceHrefs: [
 			"https://api.atm.cityway.fr/dataflow/horaire-tc-tr/download?provider=SEMO&dataFormat=GTFS-RT",
@@ -133,6 +137,7 @@ const sources = [
 	//- Transurbain
 	{
 		id: "transurbain",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=TRANSURBAIN&dataFormat=GTFS",
 		realtimeResourceHrefs: [
 			"https://api.atm.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TRANSURBAIN&dataFormat=GTFS-RT",
@@ -159,6 +164,7 @@ const sources = [
 	//- DeepMob
 	{
 		id: "deepmob",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=DEEPMOB&dataFormat=GTFS",
 		realtimeResourceHrefs: [
 			"https://tud.geo3d.hanoverdisplays.com/api-1.0/gtfs-rt/vehicle-positions",
@@ -212,6 +218,7 @@ const sources = [
 	//- SNgo!
 	{
 		id: "sngo",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=SNGO&dataFormat=GTFS",
 		realtimeResourceHrefs: [
 			"https://tnvs.geo3d.hanoverdisplays.com/api-1.0/gtfs-rt/trip-updates",
@@ -235,6 +242,7 @@ const sources = [
 	//- Astrobus
 	{
 		id: "astrobus",
+		license: ODBL,
 		...zenbus("astrobus"),
 		mode: "VP-ONLY",
 		getNetworkRef: () => "ASTROBUS",
@@ -243,6 +251,7 @@ const sources = [
 	//- RezoBus
 	{
 		id: "rezobus",
+		license: ODBL,
 		...pysae("caux-seine-agglo"),
 		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "if-missing" },
@@ -253,12 +262,14 @@ const sources = [
 	//- Neva
 	{
 		id: "neva",
+		license: LICENCE_OUVERTE_2,
 		...zenbus("granville"),
 		getNetworkRef: () => "NEVA",
 	},
 	//- Ficibus
 	{
 		id: "ficibus",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/ficibus.zip",
 		realtimeResourceHrefs: [
 			"https://gtfs.bus-tracker.fr/gtfs-rt/ficibus/trip-updates",
@@ -275,6 +286,7 @@ const sources = [
 	//- Némus
 	{
 		id: "flers",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/7d399812-e018-4e35-b3ae-a5ba44c8ad91",
 		realtimeResourceHrefs: [
 			"https://flers-agglo.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/FLERS-5197-3181-6523/bin?network=104",
@@ -286,6 +298,7 @@ const sources = [
 	//- MOCA
 	{
 		id: "moca",
+		license: LICENCE_OUVERTE_2,
 		...pysae("moca"),
 		getNetworkRef: () => "MOCA",
 	},
@@ -304,6 +317,7 @@ const sources = [
 	//- i'Bus
 	{
 		id: "ibus",
+		license: ODBL,
 		...zenbus("bernay"),
 		getNetworkRef: () => "IBUS",
 		getVehicleRef: () => "227033",
@@ -404,6 +418,7 @@ const sources = [
 	//- Argentan Bus
 	{
 		id: "argentan-bus",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/bccfa3f2-ef45-4b9e-9586-7e117286bc60",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "ARGENTAN-BUS",
@@ -414,6 +429,7 @@ const sources = [
 	//- Cosibus
 	{
 		id: "cosibus",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/ff3d0940-f19a-4981-b4b1-6ddbc9c6018f",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "COSIBUS",

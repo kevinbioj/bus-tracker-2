@@ -1,4 +1,5 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 
 const bibusLastRecordedPositions = new Map();
@@ -7,12 +8,14 @@ const bibusLastRecordedPositions = new Map();
 const sources = [
 	{
 		id: "breizhgo-22",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_22.gtfs.zip",
 		realtimeResourceHrefs: ["https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/TIBUS.GtfsRt.pb"],
 		getNetworkRef: () => "BREIZHGO",
 	},
 	{
 		id: "breizhgo-29",
+		license: ODBL,
 		staticResourceHref: "https://www.transdev-bretagne.com/bzh/open-data/breizhgo-29/gtfs",
 		realtimeResourceHrefs: [
 			// "https://cat29.geo3d.hanoverdisplays.com/api-1.0/gtfs-rt/trip-updates",
@@ -23,22 +26,26 @@ const sources = [
 	},
 	{
 		id: "breizhgo-35",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_35.gtfs.zip",
 		realtimeResourceHrefs: ["https://www.korrigo.bzh/ftp/OPENDATA/gtfsrt/BREIZHGO_CAR_35.GtfsRt.pb"],
 		getNetworkRef: () => "BREIZHGO",
 	},
 	{
 		id: "breizhgo-56",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_56.gtfs.zip",
 		getNetworkRef: () => "BREIZHGO",
 	},
 	{
 		id: "breizhgo-ns",
+		license: ODBL,
 		staticResourceHref: "https://www.transdev-bretagne.com/bzh/open-data/breizhgo-lrr-ns/gtfs",
 		getNetworkRef: () => "BREIZHGO",
 	},
 	{
 		id: "breizhgo-rp",
+		license: ODBL,
 		...pysae("breizhgo-lrr"),
 		mode: "ALL",
 		excludeScheduled: false,
@@ -46,6 +53,7 @@ const sources = [
 	},
 	{
 		id: "brest",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/bibus/exports/medias.zip",
 		realtimeResourceHrefs: [
@@ -93,6 +101,7 @@ const sources = [
 	},
 	{
 		id: "fougeres",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/665d6c43-598d-4d9d-aa98-206072f4dfa0",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/surf-fougeres-gtfs-rt-trip-update",
@@ -104,6 +113,7 @@ const sources = [
 	},
 	{
 		id: "guingamp-paimpol",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/52057eec-3786-444c-8696-8473c4c6888e",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/axeo-guingamp-gtfs-rt-vehicle-position?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -121,6 +131,7 @@ const sources = [
 	},
 	{
 		id: "lorient",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/izilo.zip",
 		realtimeResourceHrefs: [
 			"https://feed-rdla-lorient.ratpdev.com/GTFS-RT",
@@ -132,6 +143,7 @@ const sources = [
 	},
 	{
 		id: "morlaix",
+		license: ODBL,
 		staticResourceHref: "https://www.korrigo.bzh/ftp/OPENDATA/LINEOTIM_Complet.gtfs.zip",
 		realtimeResourceHrefs: [
 			"https://gtfs.bus-tracker.fr/gtfs-rt/morlaix/trip-updates",
@@ -144,6 +156,7 @@ const sources = [
 	},
 	{
 		id: "pontivy",
+		license: ODBL,
 		...pysae("pondibus"),
 		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
@@ -152,6 +165,7 @@ const sources = [
 	},
 	{
 		id: "quiberon",
+		license: ODBL,
 		...pysae("glazgo"),
 		excludeScheduled: false,
 		gtfsOptions: { computeShapeDistTraveled: "always" },
@@ -159,6 +173,7 @@ const sources = [
 	},
 	{
 		id: "quimper",
+		license: ODBL,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/qbo/exports/medias.zip",
 		realtimeResourceHrefs: [
@@ -176,6 +191,7 @@ const sources = [
 	},
 	{
 		id: "quimperle",
+		license: LICENCE_OUVERTE_2,
 		...pysae("quimperle", {
 			additionalRealtimeResourceHrefs: [
 				{
@@ -197,6 +213,7 @@ const sources = [
 	},
 	{
 		id: "rennes",
+		license: ODBL,
 		staticResourceHref: "https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/star-rennes-integration-gtfs-rt-trip-update",
@@ -210,12 +227,14 @@ const sources = [
 	},
 	{
 		id: "saint-brieuc",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/9bccfc79-5d35-4fc3-8296-526b791fc950",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "TUB",
 	},
 	{
 		id: "saint-malo",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/3bd31fbe-93f4-432d-ade7-ee8d69897880",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/mat-st-malo-gtfs-rt?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -236,6 +255,7 @@ const sources = [
 	},
 	{
 		id: "vannes",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/565533c0-64ae-44d6-9dfa-169be5b805c6",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/kiceo-vannes-gtfs-rt-trip-update",
@@ -254,6 +274,7 @@ const sources = [
 	},
 	{
 		id: "vitre",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/vitre.zip",
 		realtimeResourceHrefs: [
 			"https://gtfs.bus-tracker.fr/gtfs-rt/vitre/trip-updates",

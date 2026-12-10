@@ -47,6 +47,7 @@ export function buildDataSourceManifest(providerId: string, source: Source): Dat
 			...(source.gtfs !== undefined ? { importedAt: source.gtfs.importedAt.toString() } : {}),
 		},
 		realtimeFeeds: realtimeFeeds.map(({ feed }) => feed),
+		...(options.license !== undefined ? { license: options.license } : {}),
 		authenticated: source.isAuthenticated || carriesUrlCredential,
 		updatedAt: Temporal.Now.instant().toString(),
 	};

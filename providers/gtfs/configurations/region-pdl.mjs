@@ -1,5 +1,6 @@
 import { detachHubupServiceTrips } from "./shared/hubup.mjs";
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
@@ -17,6 +18,7 @@ const sources = [
 	},
 	{
 		id: "aleop",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://donnees.paysdelaloire.fr/data/pdl.zip",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/aleop-pdl-gtfs-rt-trip-update",
@@ -57,6 +59,7 @@ const sources = [
 	},
 	{
 		id: "angers",
+		license: ODBL,
 		staticResourceHref: "https://chouette.enroute.mobi/api/v1/datas/Irigo/gtfs.zip",
 		realtimeResourceHrefs: [
 			"https://ara-api.enroute.mobi/irigo/gtfs/trip-updates",
@@ -107,6 +110,7 @@ const sources = [
 	},
 	{
 		id: "brevibus",
+		license: ODBL,
 		...pysae("brevibus"),
 		getNetworkRef: () => "BREVIBUS",
 	},
@@ -122,6 +126,7 @@ const sources = [
 	},
 	{
 		id: "cholet",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/choletbus?apiKey=0b0f0b6035007b7f1243311973401c294e6a0143",
 		realtimeResourceHrefs: [
@@ -140,6 +145,7 @@ const sources = [
 	},
 	{
 		id: "guerande",
+		license: ODBL,
 		staticResourceHref:
 			"https://transport.data.gouv.fr/resources/83762/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
 		realtimeResourceHrefs: [
@@ -155,11 +161,13 @@ const sources = [
 	},
 	{
 		id: "illygo",
+		license: ODBL,
 		...pysae("illygo"),
 		getNetworkRef: () => "ILLYGO",
 	},
 	{
 		id: "laval",
+		license: ODBL,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-laval/exports/pan.zip",
 		realtimeResourceHrefs: ["https://notify.ratpdev.com/api/networks/RD%20LAVAL/alerts/gtfsrt"],
@@ -167,6 +175,7 @@ const sources = [
 	},
 	{
 		id: "maybus",
+		license: ODBL,
 		...zenbus("maybus"),
 		getNetworkRef: () => "MAYBUS",
 	},
@@ -177,6 +186,7 @@ const sources = [
 	},
 	{
 		id: "reso",
+		license: ODBL,
 		staticResourceHref: "https://gtfs-rt.infra-hubup.fr/reso/current/revision/gtfs",
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/reso/realtime"],
 		mode: "NO-TU",
@@ -187,6 +197,7 @@ const sources = [
 	},
 	{
 		id: "roche-sur-yon",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs-rt.infra-hubup.fr/impulsyon/current/revision/gtfs",
 		realtimeResourceHrefs: [
 			"https://gtfs-rt.infra-hubup.fr/impulsyon/realtime",
@@ -200,6 +211,7 @@ const sources = [
 	},
 	{
 		id: "saint-nazaire",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/stran-merge?apiKey=2e6071036d276153761f0c090b4a45420e047612&type=gtfs_stran",
 		realtimeResourceHrefs: [],
@@ -207,6 +219,7 @@ const sources = [
 	},
 	{
 		id: "saumur",
+		license: ODBL,
 		staticResourceHref: "https://mobi-iti-pdl.okina.fr/static/mobiiti_saumur_val_de_loire/gtfs_imported-id_saumur.zip",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "OGALO",
@@ -214,6 +227,7 @@ const sources = [
 	},
 	{
 		id: "yole",
+		license: LICENCE_OUVERTE_2,
 		...pysae("challans"),
 		getNetworkRef: () => "YOLE",
 	},

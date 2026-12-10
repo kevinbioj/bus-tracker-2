@@ -1,5 +1,6 @@
 import { detachHubupServiceTrips } from "./shared/hubup.mjs";
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
@@ -63,12 +64,14 @@ const carsRegion = (provider, networkRef) => ({
 const sources = [
 	{
 		id: "annecy",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/8b12f6db-9aa7-43dc-a179-013998a1c4c0",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "SIBRA",
 	},
 	{
 		id: "aubenas",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/aubenas?apiKey=6527571c533049035b6a0d41252853243b1f2a68",
 		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/toutenbus/realtime"],
@@ -78,6 +81,7 @@ const sources = [
 	},
 	{
 		id: "aura-e18",
+		license: LICENCE_OUVERTE_2,
 		// 2026-04-16 : use n-1 resource as n is broken
 		staticResourceHref:
 			"https://transport-data-gouv-fr-resource-history-prod.cellar-c2.services.clever-cloud.com/82545/82545.20260326.141119.892603.zip",
@@ -107,6 +111,7 @@ const sources = [
 	},
 	{
 		id: "bourg-en-bresse",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://transport.data.gouv.fr/resources/84267/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
 		realtimeResourceHrefs: [
@@ -128,10 +133,12 @@ const sources = [
 	},
 	{
 		id: "cars-region-allier",
+		license: ODBL,
 		...carsRegion("ALLIER", "AURA-03"),
 	},
 	{
 		id: "cars-region-ardeche",
+		license: ODBL,
 		...carsRegion("ARDECHE", "AURA-07"),
 		gtfsOptions: {
 			filterTrips: (trip) => trip.route.name !== "E18",
@@ -139,22 +146,27 @@ const sources = [
 	},
 	{
 		id: "cars-region-isere",
+		license: ODBL,
 		...carsRegion("ISERE", "AURA-38"),
 	},
 	{
 		id: "cars-region-puy-dome",
+		license: ODBL,
 		...carsRegion("PUY_DE_DOME", "AURA-63"),
 	},
 	{
 		id: "cars-region-savoie",
+		license: ODBL,
 		...carsRegion("SAVOIE", "AURA-73"),
 	},
 	{
 		id: "cars-region-transaltitude",
+		license: ODBL,
 		...carsRegion("TRANSALTITUDE", "TRANSALTITUDE"),
 	},
 	{
 		id: "chambery",
+		license: ODBL,
 		staticResourceHref:
 			"https://mwe.mecatran.com/utw/ws/gtfsfeed/static/chambery?apiKey=223f2f102c1242570d3f0231326a271940774f72&type=gtfs_urbain",
 		realtimeResourceHrefs: [
@@ -169,12 +181,14 @@ const sources = [
 	},
 	{
 		id: "chamonix",
+		license: LICENCE_OUVERTE_2,
 		...pysae("chamonix-bus"),
 		getNetworkRef: () => "CHAMONIX",
 		getDestination: lastServedStopName,
 	},
 	{
 		id: "clermont-f",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/clermont-ferrand.zip",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/t2c-clermont-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -201,12 +215,14 @@ const sources = [
 	},
 	{
 		id: "cluses",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/0602751c-36aa-445d-88e2-aa4c51c13205",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "ARVI",
 	},
 	{
 		id: "evian",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/429c8587-676a-4ed3-8279-e67403bc36f4",
 		realtimeResourceHrefs: [
 			"https://evad.nuamouv.com/tempsreel/api/gtfs-rt/trip_update",
@@ -264,6 +280,7 @@ const sources = [
 	},
 	{
 		id: "montbrison",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/4536fa0a-b880-47ba-9f94-42a6303e584b",
 		realtimeResourceHrefs: [],
 		getNetworkRef: () => "MONTBRISON",
@@ -271,6 +288,7 @@ const sources = [
 	},
 	{
 		id: "montlucon",
+		license: ODBL,
 		staticResourceHref: "https://saeiv-p01.navocap.com/NvpGTFS/72/api/static/getzip",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/maelis-montlucon-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -281,6 +299,7 @@ const sources = [
 	},
 	{
 		id: "montelimar",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/974cede8-3a14-4c7b-b94d-b2655c31932e",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/montelibus-montelimar-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -318,18 +337,21 @@ const sources = [
 	},
 	{
 		id: "moulins",
+		license: LICENCE_OUVERTE_2,
 		...pysae("moulins"),
 		getNetworkRef: () => "MOULINS",
 		getDestination: lastServedStopName,
 	},
 	{
 		id: "porte-isere",
+		license: ODBL,
 		...pysae("keolis-9cc4"),
 		getNetworkRef: () => "RUBAN",
 		getDestination: (journey) => journey?.trip?.headsign?.replace(`LIGNE ${journey?.trip?.route.name} - `, ""),
 	},
 	{
 		id: "puy-en-velay",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://geoportail.lepuyenvelay.fr/data/gtfs/urbain/gtfs_urbain.zip",
 		realtimeResourceHrefs: [],
 		gtfsOptions: { computeShapeDistTraveled: "always" },
@@ -337,6 +359,7 @@ const sources = [
 	},
 	{
 		id: "roanne",
+		license: ODBL,
 		staticResourceHref:
 			"https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=STAR&dataFormat=GTFS&dataProfil=OPENDATA",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/roanne/"],
@@ -356,6 +379,7 @@ const sources = [
 	},
 	{
 		id: "rumilly",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/9ba40024-aa3c-4e5c-b065-47eef0edf4e6",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/jybus-rumilly-gtfs-rt-service-alert?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -372,6 +396,7 @@ const sources = [
 	},
 	{
 		id: "st-etienne",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.stas3.cityway.fr/dataflow/offre-tc/download?provider=STAS&dataFormat=GTFS",
 		realtimeResourceHrefs: [
 			"https://api.stas3.cityway.fr/dataflow/horaire-tc-tr/download?provider=STAS&dataFormat=GTFS-RT",
@@ -396,6 +421,7 @@ const sources = [
 	},
 	{
 		id: "valence",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/46bf6b5c-68c1-4198-a982-caeee88540a3",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/citea-valence-gtfs-rt-vehicle-position",
@@ -412,6 +438,7 @@ const sources = [
 	},
 	{
 		id: "vichy",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://h36.hanoverdisplays.com/keolis_vichy/gtfs/prod/GTFS_Prod_keolis_vichy.zip",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/mobivie-vichy-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
@@ -427,6 +454,7 @@ const sources = [
 	},
 	{
 		id: "vienne",
+		license: ODBL,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/vienne-mobi/exports/medias.zip",
 		realtimeResourceHrefs: [

@@ -1,4 +1,5 @@
 import { lastServedStopName } from "./shared/journey.mjs";
+import { LICENCE_OUVERTE_2, ODBL } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 import { zenbus } from "./shared/zenbus.mjs";
 
@@ -25,12 +26,14 @@ const sources = [
 	},
 	{
 		id: "agde",
+		license: LICENCE_OUVERTE_2,
 		...zenbus("agdecapbus68429531", { vehicles: agdeZenbusVehicles }),
 		mode: "VP-ONLY",
 		getNetworkRef: () => "CAPBUS",
 	},
 	{
 		id: "ales",
+		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/b9a0f32e-4386-454c-8759-b82653fa861e",
 		realtimeResourceHrefs: [
 			"https://alesy.plateforme-2cloud.com/api/gtfsrt/tripupdates/ALESY-6574-4401-7572/bin",
@@ -43,6 +46,7 @@ const sources = [
 	},
 	{
 		id: "arles",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/52216d2f-072e-4b7d-af0c-15d8d4e98b09",
 		realtimeResourceHrefs: [
 			"https://accm.2cloud.app/api/gtfsrt/2.0/tripupdates/LUMIPLAN-2021-4815-1108/bin",
@@ -54,11 +58,13 @@ const sources = [
 	},
 	{
 		id: "auch",
+		license: LICENCE_OUVERTE_2,
 		...zenbus("auch-alliance"),
 		getNetworkRef: () => "AUCH",
 	},
 	{
 		id: "bagnols-sur-ceze",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/bagnols-sur-ceze.zip",
 		realtimeResourceHrefs: [
 			"https://cagr.2cloud.app/api/gtfsrt/2.0/vehiclepositions/CAGR-3920-8301-5738/bin",
@@ -71,6 +77,7 @@ const sources = [
 	},
 	{
 		id: "beziers",
+		license: ODBL,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rdbm/exports/gtfs-pour-le-pan.zip",
 		realtimeResourceHrefs: [
@@ -87,12 +94,14 @@ const sources = [
 	},
 	{
 		id: "castres",
+		license: ODBL,
 		...zenbus("castreslignesurbaines"),
 		excludeScheduled: false,
 		getNetworkRef: () => "LIBELLUS",
 	},
 	{
 		id: "lio-global",
+		license: ODBL,
 		staticResourceHref:
 			"https://app.mecatran.com/utw/ws/gtfsfeed/static/lio?apiKey=2b160d626f783808095373766f18714901325e45&type=gtfs_lio",
 		realtimeResourceHrefs: [
@@ -165,6 +174,7 @@ const sources = [
 	// },
 	{
 		id: "lunel",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://transport.data.gouv.fr/resources/83852/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
 		realtimeResourceHrefs: [
@@ -177,6 +187,7 @@ const sources = [
 	},
 	{
 		id: "narbonne",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/narbonne/exports/scolaires-sans-tad.zip",
 		realtimeResourceHrefs: [
@@ -188,6 +199,7 @@ const sources = [
 	},
 	{
 		id: "pays-or",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/84a0902b-ed56-4a09-8eb7-bb58601ba084",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/transpor-gtfs-rt-trip-update",
@@ -201,6 +213,7 @@ const sources = [
 	},
 	{
 		id: "perpignan",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
 			"https://eur.mecatran.com/utw/ws/gtfsfeed/static/perpignan?apiKey=612f606b5e3b0a3e6e1f441a2c4a050f6a345b55",
 		realtimeResourceHrefs: [
@@ -214,6 +227,7 @@ const sources = [
 	},
 	{
 		id: "sete",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://drive.google.com/uc?export=download&id=1PUISUlg0tpVFTdr7NOzJ2w9KthNXpQNn",
 		realtimeResourceHrefs: [
 			"https://sete.ceccli.com/gtfs/TripUpdates.pb",

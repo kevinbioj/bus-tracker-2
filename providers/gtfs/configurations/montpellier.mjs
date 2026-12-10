@@ -1,7 +1,10 @@
+import { ODBL } from "./shared/licenses.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "montpellier",
+		license: ODBL,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/tam.zip",
 		realtimeResourceHrefs: [
 			{ href: "https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb", pollMs: 30_000 },

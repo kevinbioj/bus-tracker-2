@@ -1,4 +1,5 @@
 import Papaparse from "papaparse";
+import { ODBL } from "./shared/licenses.mjs";
 
 // Options partagées par les deux sources : elles s'appuient sur le même GTFS
 // statique Tisséo, mais consomment des feeds temps réel d'origines différentes.
@@ -61,6 +62,7 @@ const sources = [
 	// Jeu officiel Tisséo (api.tisseo.fr) : service complet (trip updates + théorique).
 	{
 		id: "toulouse",
+		license: ODBL,
 		...commonOptions,
 		realtimeResourceHrefs: ["https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb"],
 		addedTripShapeMatching: true,
@@ -68,6 +70,7 @@ const sources = [
 	},
 	{
 		id: "toulouse-st",
+		license: ODBL,
 		...commonOptions,
 		realtimeResourceHrefs: [
 			"https://1.gtfs.download/tisseo/vehicle_positions.pb",

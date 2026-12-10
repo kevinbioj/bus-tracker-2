@@ -1,7 +1,10 @@
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "lille",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/ilevia.zip",
 		realtimeResourceHrefs: ["https://proxy.transport.data.gouv.fr/resource/ilevia-lille-gtfs-rt"],
 		appendTripUpdateInformation: true,

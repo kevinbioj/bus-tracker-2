@@ -1,7 +1,10 @@
+import { LICENCE_OUVERTE_1 } from "./shared/licenses.mjs";
+
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "bordeaux",
+		license: LICENCE_OUVERTE_1,
 		staticResourceHref:
 			"https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt",
 		realtimeResourceHrefs: [

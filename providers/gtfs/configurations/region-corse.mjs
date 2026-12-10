@@ -1,9 +1,11 @@
+import { LICENCE_OUVERTE_2 } from "./shared/licenses.mjs";
 import { pysae } from "./shared/pysae.mjs";
 
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
 		id: "interurbain-sud",
+		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/fe20cb23-34b8-4965-acf7-1b28bf966891",
 		realtimeResourceHrefs: [
 			"https://ctc.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/CTC-2298-2048-0876/bin",
@@ -16,6 +18,7 @@ const sources = [
 	},
 	{
 		id: "porto-vecchio",
+		license: LICENCE_OUVERTE_2,
 		...pysae("porto-vecchio"),
 		getNetworkRef: () => "A-CITADINA",
 	},
