@@ -1,5 +1,7 @@
 import type { StopAreaMode } from "@bus-tracker/contracts";
 
+import { BUS_ICON_PATHS, TRAMWAY_ICON_PATHS } from "~/icons/means-of-transport";
+
 /** Bleu nuit des plaques d'arrêt : sombre assez pour trancher sur le fond clair de la carte. */
 const PLATE_COLOR = "#1E2A4A";
 
@@ -37,6 +39,27 @@ export const STOP_PLATE_CENTER_OFFSET = STOP_ICON_HEIGHT - MARGIN - PLATE_SIZE /
 /** Emplacement du pictogramme sur la plaque ; la hauteur disponible est de 11 px. */
 type GlyphBox = { x: number; y: number; width: number };
 
+const vehicleTypeIconCache = new Map<readonly string[], Path2D[]>();
+
+function drawVehicleTypeIcon(
+	ctx: CanvasRenderingContext2D,
+	{ x, y, width }: GlyphBox,
+	paths: readonly string[],
+	size: number,
+) {
+	let path2Ds = vehicleTypeIconCache.get(paths);
+	if (path2Ds === undefined) {
+		path2Ds = paths.map((d) => new Path2D(d));
+		vehicleTypeIconCache.set(paths, path2Ds);
+	}
+
+	ctx.save();
+	ctx.translate(x + width / 2 - size / 2, y + 5.5 - size / 2);
+	ctx.scale(size / 100, size / 100);
+	for (const path of path2Ds) ctx.fill(path);
+	ctx.restore();
+}
+
 /** Phares, évidés au bas de la face avant. */
 function drawLights(ctx: CanvasRenderingContext2D, { x, width }: GlyphBox, y: number) {
 	for (const lightX of [x + 2.1, x + width - 2.1]) {
@@ -60,7 +83,7 @@ function drawRails(ctx: CanvasRenderingContext2D, { x, width }: GlyphBox, bottom
 
 /**
  * Pictogrammes, dessinés dans la couleur du glyphe ; les évidements reprennent celle de la plaque.
- * Tous vus de face, sauf le funiculaire — de face, rien ne le distinguerait d'un tramway.
+ * Le bus et le tramway reprennent le pictogramme de leur type de véhicule ; les autres sont dessinés ici.
  */
 const drawGlyph: Record<StopAreaMode, (ctx: CanvasRenderingContext2D, box: GlyphBox, plateColor: string) => void> = {
 	// Train : caisse au nez arrondi, posée sur des rails qui fuient vers le bas.
@@ -93,57 +116,8 @@ const drawGlyph: Record<StopAreaMode, (ctx: CanvasRenderingContext2D, box: Glyph
 		ctx.lineTo(x + width - 0.8, y + 9.5);
 		ctx.stroke();
 	},
-	// Tramway, réduit à l'essentiel : pantographe, caisse haute et étroite percée d'un large
-	// pare-brise, rails.
-	TRAMWAY: (ctx, box, plateColor) => {
-		const { x, y, width } = box;
-		const centerX = x + width / 2;
-		const bodyWidth = 6.4;
-		const bodyLeft = centerX - bodyWidth / 2;
-		const bodyTop = y + 1.8;
-		const bodyHeight = 7;
-
-		ctx.lineCap = "round";
-		ctx.lineWidth = 1;
-		ctx.beginPath();
-		ctx.moveTo(centerX - 1.8, y + 0.5);
-		ctx.lineTo(centerX + 1.8, y + 0.5);
-		ctx.moveTo(centerX, y + 0.5);
-		ctx.lineTo(centerX, bodyTop);
-		ctx.stroke();
-
-		ctx.beginPath();
-		ctx.roundRect(bodyLeft, bodyTop, bodyWidth, bodyHeight, [2.2, 2.2, 1.2, 1.2]);
-		ctx.fill();
-		drawRails(ctx, box, bodyTop + bodyHeight);
-
-		ctx.fillStyle = plateColor;
-		ctx.beginPath();
-		ctx.roundRect(bodyLeft + 1, bodyTop + 1.2, bodyWidth - 2, 3.2, 0.8);
-		ctx.fill();
-	},
-	// Bus : caisse, pare-brise, feux et roues.
-	BUS: (ctx, box, plateColor) => {
-		const { x, y, width } = box;
-		const height = 9.5;
-
-		ctx.beginPath();
-		ctx.roundRect(x, y, width, height, 2);
-		ctx.fill();
-
-		// Roues, dépassant sous la caisse.
-		ctx.beginPath();
-		ctx.roundRect(x + 0.75, y + height - 0.5, 2, 2, 0.6);
-		ctx.roundRect(x + width - 2.75, y + height - 0.5, 2, 2, 0.6);
-		ctx.fill();
-
-		// Pare-brise et feux, évidés dans la couleur de la plaque.
-		ctx.fillStyle = plateColor;
-		ctx.beginPath();
-		ctx.roundRect(x + 1.25, y + 1.25, width - 2.5, 4, 0.8);
-		ctx.fill();
-		drawLights(ctx, box, y + height - 1.9);
-	},
+	TRAMWAY: (ctx, box) => drawVehicleTypeIcon(ctx, box, TRAMWAY_ICON_PATHS, 14),
+	BUS: (ctx, box) => drawVehicleTypeIcon(ctx, box, BUS_ICON_PATHS, 11),
 	// Funiculaire : cabine de profil, gravissant sa voie en pente.
 	FUNICULAR: (ctx, { x, y, width }, plateColor) => {
 		ctx.save();
