@@ -6,10 +6,14 @@ export type ResourceFreshness = {
 	etag: string | null;
 };
 
+function normalizeEtag(etag: string | null) {
+	return etag?.replace(/^W\//, "").replace(/-(gzip|br|deflate|zstd)"$/, '"') ?? null;
+}
+
 export function readFreshness(headers: Headers): ResourceFreshness {
 	return {
 		lastModified: headers.get("Last-Modified"),
-		etag: headers.get("ETag"),
+		etag: normalizeEtag(headers.get("ETag")),
 	};
 }
 

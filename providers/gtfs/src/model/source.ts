@@ -213,7 +213,10 @@ function isResourceCheckExpired(resource: LoadedResource) {
 
 export async function isStaleByFreshness(resource: LoadedResource, probe: StalenessProbe) {
 	if (resource.lastModified === null && resource.etag === null) return isResourceCheckExpired(resource);
-	const published = await probe.fetchFreshness();
+	let published = await probe.fetchFreshness();
+	if (published.lastModified === null && published.etag === null) {
+		published = await probe.fetchFreshness("GET");
+	}
 	return published.lastModified !== resource.lastModified || published.etag !== resource.etag;
 }
 

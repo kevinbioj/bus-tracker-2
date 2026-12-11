@@ -43,6 +43,18 @@ describe("isStaleByFreshness", () => {
 		const changed = vi.fn().mockResolvedValue({ lastModified: resource.lastModified, etag: '"b"' });
 		expect(await isStaleByFreshness(resource, { href, fetchFreshness: changed })).toBe(true);
 	});
+
+	it("asks again with GET when HEAD answers without freshness headers", async () => {
+		const resource = makeResource({ lastModified: "Thu, 01 Jan 2026 03:00:00 GMT", etag: '"a"' });
+		const fetchFreshness = vi.fn(async (method?: "HEAD" | "GET") =>
+			method === "GET"
+				? { lastModified: resource.lastModified, etag: resource.etag }
+				: { lastModified: null, etag: null },
+		);
+
+		expect(await isStaleByFreshness(resource, { href, fetchFreshness })).toBe(false);
+		expect(fetchFreshness).toHaveBeenLastCalledWith("GET");
+	});
 });
 
 describe("Source.updateGtfs", () => {
