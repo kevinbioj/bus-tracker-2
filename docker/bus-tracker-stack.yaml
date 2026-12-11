@@ -56,7 +56,7 @@ services:
     entrypoint:
       - sh
       - -c
-      - chown -R 1001:1001 /data && exec setpriv --reuid 1001 --regid 1001 --clear-groups docker-entrypoint.sh redis-server
+      - chown -R 1001:1001 /data && exec setpriv --reuid 1001 --regid 1001 --clear-groups docker-entrypoint.sh redis-server --save "3600 1 300 100"
     ports:
       - target: 6379
         published: 6379
