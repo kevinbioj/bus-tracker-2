@@ -41,6 +41,7 @@ import {
 	toMarker,
 } from "../core/services/vehicle-journey-markers.js";
 import { loadJourneyPaths } from "../core/services/vehicle-journey-paths.js";
+import { findCandidateJourneyIds } from "../core/store/journey-index.js";
 import { journeyStore, onJourneysChanged } from "../core/store/journey-store.js";
 import { allowedOrigins, hono } from "../server.js";
 import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
@@ -169,12 +170,34 @@ function diffMarkers(connection: Connection, journeyIds: Iterable<string>) {
 }
 
 function diffAllMarkers(connection: Connection) {
-	const { upsert, remove } = diffMarkers(connection, journeyStore.keys());
-	for (const journeyId of [...connection.sent.keys()]) {
-		if (journeyStore.has(journeyId)) continue;
+	const upsert: VehicleJourneyMarker[] = [];
+	const remove: string[] = [];
+	const { subscription } = connection;
+	if (subscription === undefined) return { upsert, remove };
+
+	const visibleIds = new Set<string>();
+	const reveal = (journeyId: string) => {
+		if (visibleIds.has(journeyId)) return;
+		const journey = journeyStore.get(journeyId);
+		const entry = markers.get(journeyId);
+		if (journey === undefined || entry === undefined || !isVisible(connection, journey)) return;
+
+		visibleIds.add(journeyId);
+		if (connection.sent.get(journeyId) !== entry.version) {
+			connection.sent.set(journeyId, entry.version);
+			upsert.push(entry.marker);
+		}
+	};
+
+	for (const journeyId of findCandidateJourneyIds(subscription.filter)) reveal(journeyId);
+	if (subscription.includeMarker !== undefined) reveal(subscription.includeMarker);
+
+	for (const journeyId of connection.sent.keys()) {
+		if (visibleIds.has(journeyId)) continue;
 		connection.sent.delete(journeyId);
 		remove.push(journeyId);
 	}
+
 	return { upsert, remove };
 }
 

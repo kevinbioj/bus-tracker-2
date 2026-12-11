@@ -24,19 +24,18 @@ export type MarkersFilter = {
 
 export type MarkerLineStyle = { number: string; color: string | null; textColor: string | null };
 
-export function matchesMarkersFilter(journey: DisposeableVehicleJourney, filter: MarkersFilter) {
-	if (filter.countryCodes !== undefined && !filter.countryCodes.has(journey.countryCode)) {
-		return false;
-	}
+const positionTypes = new WeakMap<DisposeableVehicleJourney, VehicleJourneyPositionType>();
 
-	if (filter.positionTypes !== undefined) {
-		if (!filter.positionTypes.includes(getVehicleJourneyPositionType(journey))) {
-			return false;
-		}
-	} else if (filter.excludeScheduled && getVehicleJourneyPositionType(journey) === "SCHEDULED") {
-		return false;
+function positionTypeOf(journey: DisposeableVehicleJourney) {
+	let positionType = positionTypes.get(journey);
+	if (positionType === undefined) {
+		positionType = getVehicleJourneyPositionType(journey);
+		positionTypes.set(journey, positionType);
 	}
+	return positionType;
+}
 
+function isWithinScope(journey: DisposeableVehicleJourney, filter: MarkersFilter) {
 	if (filter.lineIds !== undefined) {
 		return journey.lineId !== undefined && filter.lineIds.includes(journey.lineId);
 	}
@@ -47,6 +46,14 @@ export function matchesMarkersFilter(journey: DisposeableVehicleJourney, filter:
 
 	const { latitude, longitude } = journey.position;
 	return filter.swLat <= latitude && latitude <= filter.neLat && filter.swLon <= longitude && longitude <= filter.neLon;
+}
+
+export function matchesMarkersFilter(journey: DisposeableVehicleJourney, filter: MarkersFilter) {
+	if (filter.countryCodes !== undefined && !filter.countryCodes.has(journey.countryCode)) return false;
+	if (!isWithinScope(journey, filter)) return false;
+
+	if (filter.positionTypes !== undefined) return filter.positionTypes.includes(positionTypeOf(journey));
+	return !filter.excludeScheduled || positionTypeOf(journey) !== "SCHEDULED";
 }
 
 export function toMarker(journey: DisposeableVehicleJourney, line: MarkerLineStyle | undefined): VehicleJourneyMarker {

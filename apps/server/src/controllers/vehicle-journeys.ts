@@ -10,8 +10,10 @@ import { buildJourneyDetails } from "../core/services/vehicle-journey-details.js
 import { type MarkersFilter, matchesMarkersFilter, toMarker } from "../core/services/vehicle-journey-markers.js";
 import { loadJourneyPaths } from "../core/services/vehicle-journey-paths.js";
 import { findShowcase } from "../core/services/vehicle-journey-showcase.js";
+import { findCandidateJourneyIds } from "../core/store/journey-index.js";
 import { journeyStore } from "../core/store/journey-store.js";
 import { hono } from "../server.js";
+import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
 import { keyBy } from "../utils/key-by.js";
 import {
 	BOUNDS_ERROR,
@@ -71,10 +73,11 @@ hono.get("/vehicle-journeys/markers", createQueryValidator(getVehicleJourneyMark
 	};
 
 	const boundedLineIds = new Set<number>();
-	const boundedJourneys = journeyStore
+	const boundedJourneys = new Set(findCandidateJourneyIds(filter))
 		.values()
-		.filter((journey) => {
-			if (!matchesMarkersFilter(journey, filter)) return false;
+		.map((journeyId) => journeyStore.get(journeyId))
+		.filter((journey): journey is DisposeableVehicleJourney => {
+			if (journey === undefined || !matchesMarkersFilter(journey, filter)) return false;
 			if (journey.lineId !== undefined) boundedLineIds.add(journey.lineId);
 			return true;
 		})

@@ -1,5 +1,6 @@
 import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
 import { createStringPool } from "../../utils/string-pool.js";
+import { indexJourney, unindexJourney } from "./journey-index.js";
 
 export const journeyStore = new Map<string, DisposeableVehicleJourney>();
 
@@ -34,6 +35,7 @@ setInterval(() => {
 
 		if (shouldDelete) {
 			journeyStore.delete(key);
+			unindexJourney(key);
 			sweptJourneyIds.push(key);
 		}
 	}
@@ -66,6 +68,7 @@ export function storeJourneys(journeys: DisposeableVehicleJourney[]) {
 			call.callStatus = strings.intern(call.callStatus);
 		}
 		journeyStore.set(journey.id, journey);
+		indexJourney(journey);
 		recordLineSighting(journey);
 	}
 	notifyJourneysChanged(journeys.map((journey) => journey.id));
@@ -77,6 +80,7 @@ export function withdrawJourneys(journeyIds: string[]) {
 		const journey = journeyStore.get(journeyId);
 		if (journey === undefined || journey.position.type === "GPS") continue;
 		journeyStore.delete(journeyId);
+		unindexJourney(journeyId);
 		withdrawnJourneyIds.push(journeyId);
 	}
 	notifyJourneysChanged(withdrawnJourneyIds);
