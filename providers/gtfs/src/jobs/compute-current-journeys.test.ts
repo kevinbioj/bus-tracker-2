@@ -1319,6 +1319,27 @@ describe("computeVehicleJourneys (courses supplémentaires)", () => {
 		expect(journeys[0]?.pathRef).toBe("network:RoutePath:test:shapexoriginal");
 	});
 
+	it("apparie jusqu'à quinze minutes d'écart avec les horaires théoriques, pas au-delà", async () => {
+		const shiftedTripUpdate = (minutes: number) =>
+			newTripUpdate({
+				stopTimeUpdate: ["A", "B", "C"].map((stopId, index) => ({
+					stopId,
+					stopSequence: index + 1,
+					arrival: { time: epochSeconds("2026-05-18T08:00:00Z") + (index * 10 + minutes) * 60 },
+				})),
+			});
+
+		const near = await cycleAt(addedTripSource({ addedTripShapeMatching: true }), "08:20:00", {
+			tripUpdates: [shiftedTripUpdate(14)],
+		});
+		expect(near.journeys[0]?.pathRef).toBe("network:RoutePath:test:shapexoriginal");
+
+		const far = await cycleAt(addedTripSource({ addedTripShapeMatching: true }), "08:20:00", {
+			tripUpdates: [shiftedTripUpdate(16)],
+		});
+		expect(far.journeys[0]?.pathRef).toBeUndefined();
+	});
+
 	it("n'affiche pas une course ADDED que la configuration n'a pas réclamée", async () => {
 		const source = addedTripSource();
 

@@ -21,6 +21,7 @@ import type { Route } from "../model/route.js";
 import type { Shape } from "../model/shape.js";
 import { DEFAULT_TRIP_UPDATE_TTL_MS, type Source, type SourceOptions } from "../model/source.js";
 import { StopArea } from "../model/stop-area.js";
+import type { Trip } from "../model/trip.js";
 import { getWheelchairAccessible } from "../model/wheelchair-accessible.js";
 import { createDeadline, type Deadline, DeadlineExceededError } from "../utils/deadline.js";
 import { fastFormatISO, formatCallTime, getTimeZoneOffsetMs } from "../utils/format-call-time.js";
@@ -34,6 +35,7 @@ import { stackStoppedPositions } from "../utils/stack-stopped-positions.js";
 import { createStopWatch } from "../utils/stop-watch.js";
 import {
 	createCallsFromTripUpdate,
+	DEFAULT_MAX_STOP_TIME_DELTA_SECONDS,
 	findAddedTripShapeMatchWithFallback,
 	guessPositionFromCalls,
 	MAX_ADDED_TRIP_STOP_TIME_UPDATES,
@@ -227,20 +229,36 @@ const getTripFromDescriptor = (gtfs: Gtfs, tripDescriptor: TripDescriptor, allow
 
 		if (getEpochMsFromSecs(startDate, startSecs, timeZone) - Date.now() >= 30 * 60 * 1000) return;
 
-		return gtfs.trips
-			.values()
-			.find(
-				(trip) =>
-					trip.route.id === tripDescriptor.routeId &&
-					trip.direction === (tripDescriptor.directionId ?? 0) &&
-					trip.service.runsOn(startDate) &&
-					trip.stopTimeCount > 0 &&
-					trip.firstArrivalSecs === startSecs,
-			);
+		return getRouteTrips(gtfs, tripDescriptor.routeId).find(
+			(trip) =>
+				trip.direction === (tripDescriptor.directionId ?? 0) &&
+				trip.service.runsOn(startDate) &&
+				trip.stopTimeCount > 0 &&
+				trip.firstArrivalSecs === startSecs,
+		);
 	}
 
 	return trip;
 };
+
+const tripsByRoute = new WeakMap<Gtfs, Map<string, Trip[]>>();
+
+function getRouteTrips(gtfs: Gtfs, routeId: string) {
+	let index = tripsByRoute.get(gtfs);
+	if (index === undefined) {
+		index = new Map();
+		for (const trip of gtfs.trips.values()) {
+			let trips = index.get(trip.route.id);
+			if (trips === undefined) {
+				trips = [];
+				index.set(trip.route.id, trips);
+			}
+			trips.push(trip);
+		}
+		tripsByRoute.set(gtfs, index);
+	}
+	return index.get(routeId) ?? [];
+}
 
 const getOrCreateRealtimeJourney = (
 	gtfs: Gtfs,
@@ -330,11 +348,23 @@ const getScheduledTripShapeCandidates = (
 	const routeId = tripUpdate.trip.routeId;
 	if (routeId === undefined || addedCalls.length === 0) return [];
 
+	let earliestMs = Number.POSITIVE_INFINITY;
+	let latestMs = Number.NEGATIVE_INFINITY;
+	for (const call of addedCalls) {
+		const timeMs = call.expectedArrivalTime ?? call.aimedArrivalTime;
+		if (timeMs < earliestMs) earliestMs = timeMs;
+		if (timeMs > latestMs) latestMs = timeMs;
+	}
+	const toleranceMs = DEFAULT_MAX_STOP_TIME_DELTA_SECONDS * 1000;
+
 	const candidates: TripShapeMatchCandidate[] = [];
 
-	for (const trip of gtfs.trips.values()) {
-		if (trip.route.id !== routeId) continue;
+	for (const trip of getRouteTrips(gtfs, routeId)) {
 		if (trip.shape === undefined) continue;
+
+		const timeZone = trip.route.agency.timeZone;
+		if (getEpochMsFromSecs(startDate, trip.firstArrivalSecs, timeZone) > earliestMs + toleranceMs) continue;
+		if (getEpochMsFromSecs(startDate, trip.lastArrivalSecs, timeZone) < latestMs - toleranceMs) continue;
 
 		const journey = trip.getScheduledJourney(startDate);
 		if (journey === undefined) continue;

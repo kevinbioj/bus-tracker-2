@@ -7,7 +7,7 @@ import { createRealtimeResources, type RealtimeResources, resolveStop } from "..
 import type { Shape } from "../model/shape.js";
 import type { Trip } from "../model/trip.js";
 
-const DEFAULT_MAX_STOP_TIME_DELTA_SECONDS = 15 * 60;
+export const DEFAULT_MAX_STOP_TIME_DELTA_SECONDS = 15 * 60;
 const DEFAULT_MIN_MATCHED_STOPS = 2;
 const DEFAULT_MIN_MATCHED_STOP_RATIO = 0.6;
 export const MAX_ADDED_TRIP_STOP_TIME_UPDATES = 250;
