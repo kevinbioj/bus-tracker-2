@@ -20,6 +20,7 @@ type RawShapeData = {
 export async function importShapes(gtfsDirectory: string, options: ImportGtfsOptions) {
 	const rawShapes = new Map<string, RawShapeData>();
 	if (options.shapesStrategy === "IGNORE") return new Map<string, Shape>();
+	const { computeShapeDistTraveled = "if-missing" } = options;
 
 	const shapesFile = join(gtfsDirectory, "shapes.txt");
 	if (await fileExists(shapesFile)) {
@@ -33,7 +34,7 @@ export async function importShapes(gtfsDirectory: string, options: ImportGtfsOpt
 			data.lats.push(+shapeRecord.shape_pt_lat);
 			data.lons.push(+shapeRecord.shape_pt_lon);
 			data.seqs.push(+shapeRecord.shape_pt_sequence);
-			data.dists.push(shapeRecord.shape_dist_traveled !== undefined ? +shapeRecord.shape_dist_traveled : undefined);
+			data.dists.push(shapeRecord.shape_dist_traveled ? +shapeRecord.shape_dist_traveled : undefined);
 		});
 	}
 
@@ -51,8 +52,7 @@ export async function importShapes(gtfsDirectory: string, options: ImportGtfsOpt
 		let currentDist = 0;
 
 		const computeDistances =
-			options.computeShapeDistTraveled === "always" ||
-			(options.computeShapeDistTraveled === "if-missing" && data.dists.some((dist) => dist === undefined));
+			computeShapeDistTraveled === "always" || data.dists.some((dist) => dist === undefined || Number.isNaN(dist));
 
 		for (let i = 0; i < indices.length; i++) {
 			const idx = indices[i]!;

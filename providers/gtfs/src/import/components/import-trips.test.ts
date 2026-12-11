@@ -138,6 +138,55 @@ describe("importTrips", () => {
 		// Mêmes arrêts sur le même tracé : la projection mémorisée pour t1 vaut pour t2.
 		expect(distances("t2")).toEqual([2000, 0]);
 	});
+	it("projette sur le tracé les arrêts sans distance, sans toucher aux distances fournies", async () => {
+		const directory = await writeGtfs({
+			"trips.txt": TRIPS,
+			"stop_times.txt": [
+				"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled",
+				"t1,08:00:00,08:00:00,a,1,5",
+				"t1,08:10:00,08:10:00,b,2,6",
+				"t1,08:20:00,08:20:00,c,3,7",
+				"t2,09:00:00,09:00:00,c,1,",
+				"t2,09:10:00,09:10:00,a,2,",
+			],
+		});
+		const { routes, services, shapes, stops } = makeResources();
+
+		const { trips, stopTimeStore } = await importTrips(directory, {}, routes, services, shapes, stops);
+
+		const distances = (tripId: string) => {
+			const trip = trips.get(tripId)!;
+			return Array.from({ length: trip.stopTimeCount }, (_, i) =>
+				stopTimeStore.getDistance(trip.stopTimeStart + i, trip.idx),
+			);
+		};
+		expect(distances("t1")).toEqual([5, 6, 7]);
+		expect(distances("t2")).toEqual([2000, 0]);
+	});
+
+	it("mesure entre arrêts toute une course sans tracé dont une distance manque", async () => {
+		const directory = await writeGtfs({
+			"trips.txt": ["route_id,service_id,trip_id", "line,service,t1"],
+			"stop_times.txt": [
+				"trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled",
+				"t1,08:00:00,08:00:00,a,1,0",
+				"t1,08:10:00,08:10:00,b,2,",
+				"t1,08:20:00,08:20:00,c,3,2.5",
+			],
+		});
+		const { routes, services, shapes, stops } = makeResources();
+
+		const { trips, stopTimeStore } = await importTrips(directory, {}, routes, services, shapes, stops);
+
+		const trip = trips.get("t1")!;
+		const distances = Array.from({ length: trip.stopTimeCount }, (_, i) =>
+			stopTimeStore.getDistance(trip.stopTimeStart + i, trip.idx),
+		);
+		expect(distances[0]).toBe(0);
+		expect(distances[1]).toBeCloseTo(1112, 0);
+		expect(distances[2]).toBeCloseTo(2224, 0);
+	});
+
 	it("range les arrêts dont la séquence dépasse 255", async () => {
 		const directory = await writeGtfs({
 			"trips.txt": TRIPS,

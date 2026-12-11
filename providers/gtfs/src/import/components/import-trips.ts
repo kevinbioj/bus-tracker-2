@@ -51,7 +51,7 @@ export async function importTrips(
 		mapStopId,
 		mapTime,
 		ignoreBlocks,
-		computeShapeDistTraveled,
+		computeShapeDistTraveled = "if-missing",
 		serviceWindow,
 	}: ImportGtfsOptions,
 	routes: Map<string, Route>,
@@ -230,8 +230,7 @@ export async function importTrips(
 			(stopTimeRecord.drop_off_type === "1" ? StopTimeFlag.NO_DROP_OFF : 0);
 		arrivalSecs[idx] = aSecs;
 		departureSecs[idx] = dSecs;
-		distanceTraveled[idx] =
-			stopTimeRecord.shape_dist_traveled !== undefined ? +stopTimeRecord.shape_dist_traveled : Number.NaN;
+		distanceTraveled[idx] = stopTimeRecord.shape_dist_traveled ? +stopTimeRecord.shape_dist_traveled : Number.NaN;
 	});
 
 	let maxCount = 0;
@@ -304,44 +303,45 @@ export async function importTrips(
 		return distance;
 	};
 
-	if (computeShapeDistTraveled !== undefined) {
-		for (const trip of trips.values()) {
-			const start = tripStart[trip.idx]!;
-			const count = tripCount[trip.idx]!;
-			if (count === 0) continue;
+	for (const trip of trips.values()) {
+		const start = tripStart[trip.idx]!;
+		const count = tripCount[trip.idx]!;
+		if (count === 0) continue;
 
-			const alwaysRecompute = computeShapeDistTraveled === "always";
-			const shapeRecalculated = !!trip.shape?.recalculatedDistances;
+		const alwaysRecompute = computeShapeDistTraveled === "always";
+		const shapeRecalculated = !!trip.shape?.recalculatedDistances;
 
-			let needs = alwaysRecompute || shapeRecalculated;
-			if (!needs) {
-				for (let i = 0; i < count; i++) {
-					if (Number.isNaN(distanceTraveled[start + i]!)) {
-						needs = true;
-						break;
-					}
+		let needs = alwaysRecompute || shapeRecalculated;
+		if (!needs) {
+			for (let i = 0; i < count; i++) {
+				if (Number.isNaN(distanceTraveled[start + i]!)) {
+					needs = true;
+					break;
 				}
 			}
-			if (!needs) continue;
+		}
+		if (!needs) continue;
 
+		const shape = trip.shape;
+		if (shape === undefined) {
 			let currentDist = 0;
 			for (let i = 0; i < count; i++) {
 				const idx = start + i;
-
-				if (alwaysRecompute || shapeRecalculated || Number.isNaN(distanceTraveled[idx]!)) {
-					if (trip.shape !== undefined) {
-						distanceTraveled[idx] = projectOnShape(trip.shape, stopIdx[idx]!);
-					} else {
-						if (i > 0) {
-							const prev = stopList[stopIdx[idx - 1]!]!;
-							const stop = stopList[stopIdx[idx]!]!;
-							currentDist += getDistance(prev.latitude, prev.longitude, stop.latitude, stop.longitude);
-						}
-						distanceTraveled[idx] = currentDist;
-					}
-				} else {
-					currentDist = distanceTraveled[idx]!;
+				if (i > 0) {
+					const prev = stopList[stopIdx[idx - 1]!]!;
+					const stop = stopList[stopIdx[idx]!]!;
+					currentDist += getDistance(prev.latitude, prev.longitude, stop.latitude, stop.longitude);
 				}
+				distanceTraveled[idx] = currentDist;
+			}
+			continue;
+		}
+
+		const recomputeAll = alwaysRecompute || shapeRecalculated;
+		for (let i = 0; i < count; i++) {
+			const idx = start + i;
+			if (recomputeAll || Number.isNaN(distanceTraveled[idx]!)) {
+				distanceTraveled[idx] = projectOnShape(shape, stopIdx[idx]!);
 			}
 		}
 	}

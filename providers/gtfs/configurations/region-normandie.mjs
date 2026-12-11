@@ -254,7 +254,6 @@ const sources = [
 		license: ODBL,
 		...pysae("caux-seine-agglo"),
 		excludeScheduled: false,
-		gtfsOptions: { computeShapeDistTraveled: "if-missing" },
 		getNetworkRef: () => "REZOBUS",
 		getDestination: (journey) =>
 			journey?.calls.findLast((call) => call.status !== "SKIPPED")?.stop.name ?? journey?.trip.headsign,
