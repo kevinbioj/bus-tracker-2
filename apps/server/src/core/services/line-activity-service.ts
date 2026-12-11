@@ -31,3 +31,23 @@ export async function findActivityStarts(pairs: { vehicleId: number; lineId: num
 	}
 	return starts;
 }
+
+export async function findActiveMonths(column: "line_id" | "vehicle_id", id: number) {
+	const rows = await database.execute<{ month: string }>(sql`
+		WITH RECURSIVE months(month) AS (
+			SELECT date_trunc('month', min(service_date))::date
+			FROM line_activity
+			WHERE ${sql.identifier(column)} = ${id}
+			UNION ALL
+			SELECT (
+				SELECT date_trunc('month', min(la.service_date))::date
+				FROM line_activity la
+				WHERE la.${sql.identifier(column)} = ${id} AND la.service_date >= (m.month + interval '1 month')::date
+			)
+			FROM months m
+			WHERE m.month IS NOT NULL
+		)
+		SELECT to_char(month, 'YYYY-MM') AS month FROM months WHERE month IS NOT NULL
+	`);
+	return rows.map(({ month }) => month);
+}

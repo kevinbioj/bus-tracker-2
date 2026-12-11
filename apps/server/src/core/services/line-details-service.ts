@@ -1,9 +1,10 @@
 import { decodeLinePath, type EncodedLinePath, type LinePath, toLinePathRef } from "@bus-tracker/contracts";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { useCache } from "../../utils/use-cache.js";
 import { database } from "../database/database.js";
 import { lineActivitiesTable, linesTable } from "../database/schema.js";
 import { redis } from "../redis.js";
+import { findActiveMonths } from "./line-activity-service.js";
 
 const lineDetailsCache = useCache<LineDetails | null>(60_000, 1_024);
 const linePathCache = useCache<LinePath | null>(60_000, 1_024);
@@ -26,10 +27,7 @@ export async function loadLineDetails(lineId: number) {
 	const [line] = await database.select().from(linesTable).where(eq(linesTable.id, lineId));
 	if (line === undefined) return undefined;
 
-	const activeMonths = await database
-		.select({ month: sql<string>`DISTINCT TO_CHAR(service_date, 'YYYY-MM')` })
-		.from(lineActivitiesTable)
-		.where(eq(lineActivitiesTable.lineId, line.id));
+	const activeMonths = await findActiveMonths("line_id", line.id);
 
 	const [latestActivity] = await database
 		.select({ serviceDate: lineActivitiesTable.serviceDate })
@@ -40,7 +38,7 @@ export async function loadLineDetails(lineId: number) {
 
 	return {
 		...line,
-		activeMonths: activeMonths.map(({ month }) => month).toSorted((a, b) => a.localeCompare(b)),
+		activeMonths,
 		latestServiceDate: latestActivity?.serviceDate ?? null,
 	};
 }

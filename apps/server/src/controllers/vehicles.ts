@@ -7,7 +7,6 @@ import { z } from "zod";
 import { database } from "../core/database/database.js";
 import {
 	editionLogsTable,
-	lineActivitiesTable,
 	networksTable,
 	operatorsTable,
 	vehicleAirConditioningStatuses,
@@ -16,7 +15,7 @@ import {
 	vehiclesTable,
 } from "../core/database/schema.js";
 import { isFeatureEnabled } from "../core/services/feature-flag-service.js";
-import { findActivityStarts } from "../core/services/line-activity-service.js";
+import { findActiveMonths, findActivityStarts } from "../core/services/line-activity-service.js";
 import { findVehicleActivityTimeline } from "../core/services/vehicle-activity-service.js";
 import { findJourneysByVehicleId, findOnlineLineId } from "../core/store/journey-store.js";
 import { hono } from "../server.js";
@@ -182,10 +181,7 @@ hono.get("/vehicles/:id", createParamValidator(getVehicleByIdParamSchema), async
 	const activityStart =
 		lineId !== undefined ? (await findActivityStarts([{ vehicleId: vehicle.id, lineId }])).get(vehicle.id) : undefined;
 
-	const activeMonths = await database
-		.select({ month: sql<string>`DISTINCT TO_CHAR(service_date, 'YYYY-MM')` })
-		.from(lineActivitiesTable)
-		.where(eq(lineActivitiesTable.vehicleId, vehicle.id));
+	const activeMonths = await findActiveMonths("vehicle_id", vehicle.id);
 
 	return c.json({
 		...vehicle,
@@ -202,7 +198,7 @@ hono.get("/vehicles/:id", createParamValidator(getVehicleByIdParamSchema), async
 					}
 				: undefined,
 		},
-		activeMonths: activeMonths.map(({ month }) => month).toSorted((a, b) => a.localeCompare(b)),
+		activeMonths,
 	});
 });
 
