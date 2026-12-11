@@ -195,7 +195,7 @@ export class Shape {
 		while (low <= high) {
 			const mid = (low + high) >>> 1;
 			const midDist = this.getPointDistanceTraveled(mid);
-			if (midDist === undefined) {
+			if (midDist === undefined || Number.isNaN(midDist)) {
 				return undefined;
 			}
 
@@ -223,7 +223,14 @@ export class Shape {
 
 		const currentDistance = this.getPointDistanceTraveled(pointIndex);
 		const nextDistance = this.getPointDistanceTraveled(nextPointIndex);
-		if (currentDistance === undefined || nextDistance === undefined) return;
+		if (
+			currentDistance === undefined ||
+			nextDistance === undefined ||
+			Number.isNaN(currentDistance) ||
+			Number.isNaN(nextDistance)
+		) {
+			return;
+		}
 
 		const currentLatitude = this.getPointLatitude(pointIndex);
 		const currentLongitude = this.getPointLongitude(pointIndex);

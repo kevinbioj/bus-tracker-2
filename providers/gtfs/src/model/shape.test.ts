@@ -127,6 +127,10 @@ describe("Shape#interpolateAt", () => {
 	it("donne au dernier point le cap du segment qui y mène", () => {
 		expect(distancedShape.interpolateAt(2000)?.bearing).toBeCloseTo(90, 5);
 	});
+
+	it("ne situe aucun point sur un tracé sans distances curvilignes", () => {
+		expect(shape.interpolateAt(1500)).toBeUndefined();
+	});
 });
 
 describe("Shape#locateStop", () => {
@@ -161,6 +165,13 @@ describe("Shape#locateStop", () => {
 
 		expect(point?.longitude).toBeCloseTo(0.015, 6);
 		expect(point?.distanceTraveled).toBeUndefined();
+	});
+
+	it("projette l'arrêt quand seuls les horaires portent des distances curvilignes", () => {
+		const point = shape.locateStop({ latitude: 0.0002, longitude: 0.015 }, 1500);
+
+		expect(point?.latitude).toBeCloseTo(0, 6);
+		expect(point?.longitude).toBeCloseTo(0.015, 6);
 	});
 });
 
