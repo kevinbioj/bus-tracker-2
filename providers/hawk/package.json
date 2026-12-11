@@ -7,14 +7,15 @@
 		"build": "tsc",
 		"dev": "tsx watch src/index.ts",
 		"start": "node --enable-source-maps .",
-		"test": "vitest --run .",
-		"test:watch": "vitest ."
+		"test": "vitest --run --exclude dist",
+		"test:watch": "vitest --exclude dist"
 	},
 	"devDependencies": {
 		"@bus-tracker/contracts": "workspace:*",
 		"@types/node": "^26.6.11",
 		"tsx": "^4.23.15",
-		"typescript": "^7.0.2"
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@bus-tracker/monitoring": "workspace:*",

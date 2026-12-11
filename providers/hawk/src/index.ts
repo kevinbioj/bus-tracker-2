@@ -7,6 +7,7 @@ import customParseFormatPlugin from "dayjs/plugin/customParseFormat.js";
 import timezonePlugin from "dayjs/plugin/timezone.js";
 import utcPlugin from "dayjs/plugin/utc.js";
 
+import { parsePopUp } from "./popup.js";
 import type { Vehicle } from "./vehicle.js";
 
 dayjs.extend(customParseFormatPlugin);
@@ -20,10 +21,6 @@ const OPERATOR_REF = process.env.OPERATOR_REF && toRefPart(process.env.OPERATOR_
 if (NETWORK_REF === undefined || HAWK_ID === undefined || INFO_TOKEN === undefined) {
 	throw new Error("NETWORK_REF, HAWK_ID and INFO_TOKEN environment variables must be defined");
 }
-
-const lineRegex = /(?:{Route}:|Ligne:)(?:\s*<\/?[^>]+>)*\s*(?:<[^>]+>)?([\w\d-]+)(?:<\/[^>]+>)?/i;
-const destinationRegex = /(?:{RunDestination}:|Destination:)\s*([^<\n]+)/i;
-const lastLocRegex = /(?:{LastLoc}:|Dernière position:)\s*([\d]{2}\/[\d]{2}\/[\d]{4} [\d]{2}:[\d]{2}:[\d]{2})/i;
 
 initMonitoring(`processor-hawk:${HAWK_ID}`);
 
@@ -56,23 +53,24 @@ while (true) {
 	const vehicles = (await response.json()) as Vehicle[];
 
 	const vehicleJourneys = vehicles.flatMap((vehicle) => {
-		if (vehicle.PopUpText.includes("Eteint") || vehicle.PopUpText.includes("SwitchedOff")) {
+		const popUp = parsePopUp(vehicle.PopUpText);
+		if (popUp.kind === "off") {
 			console.log(`\t⛛ ${vehicle.ParcNumber} > OFF`);
 			return [];
 		}
-
-		const lineResult = lineRegex.exec(vehicle.PopUpText);
-		const destinationResult = destinationRegex.exec(vehicle.PopUpText);
-		const lastLocResult = lastLocRegex.exec(vehicle.PopUpText);
-		if (lineResult === null || destinationResult === null || lastLocResult === null) {
-			console.log(`\t✘ ${vehicle.ParcNumber} > Failed to extract info ("${vehicle.PopUpText}")`);
+		if (popUp.kind === "out-of-service") {
+			console.log(`\t⛛ ${vehicle.ParcNumber} > OUT OF SERVICE (${popUp.status ?? "?"})`);
+			return [];
+		}
+		if (popUp.kind === "unreadable") {
+			console.log(`\t✘ ${vehicle.ParcNumber} > Failed to extract info (${popUp.status ?? "?"})`);
 			return [];
 		}
 
-		const [, line] = lineResult;
-		const [, destination] = destinationResult;
-		const [, lastPositionAt] = lastLocResult;
-		console.log(`\t⛛ ${vehicle.ParcNumber} OK (LIGNE:${line} / DEST:${destination} / LAST POS.:${lastPositionAt})`);
+		const { line, destination, lastPositionAt } = popUp;
+		console.log(
+			`\t⛛ ${vehicle.ParcNumber} OK (LIGNE:${line} / DEST:${destination ?? "?"} / LAST POS.:${lastPositionAt})`,
+		);
 
 		const lastPositionAtDate = dayjs.tz(lastPositionAt, "DD/MM/YYYY HH:mm:ss", "Europe/Paris").toDate();
 
@@ -81,8 +79,8 @@ while (true) {
 		return {
 			id: toVehicleTrackingId(NETWORK_REF, OPERATOR_REF, vehicle.ParcNumber),
 			line: {
-				ref: toLineRef(NETWORK_REF, line ?? "?"),
-				number: line ?? "?",
+				ref: toLineRef(NETWORK_REF, line),
+				number: line,
 				type: "BUS",
 				color: "FFFFFF",
 				textColor: "000000",
