@@ -236,7 +236,7 @@ const sources = [
 	{
 		id: "grenoble-sma",
 		staticResourceHref: "https://gtfs.bus-tracker.fr/grenoble-sma.zip",
-		realtimeResourceHrefs: [],
+		realtimeResourceHrefs: [{ href: "https://data.mobilites-m.fr/api/gtfs/realtime/alert/SMA", pollMs: 500_000 }],
 		gtfsOptions: { filterTrips: (trip) => trip.route.agency.id !== "TPV" },
 		getNetworkRef: () => "TAG",
 		getOperatorRef: (journey) => journey?.trip.route.agency.id,
@@ -244,7 +244,10 @@ const sources = [
 	{
 		id: "grenoble-tpv",
 		staticResourceHref: "https://gtfs.bus-tracker.fr/grenoble-sma.zip",
-		realtimeResourceHrefs: ["https://gtfs-rt.infra-hubup.fr/voiron/realtime"],
+		realtimeResourceHrefs: [
+			"https://gtfs-rt.infra-hubup.fr/voiron/realtime",
+			{ href: "https://data.mobilites-m.fr/api/gtfs/realtime/alert/SMA", pollMs: 500_000 },
+		],
 		mode: "NO-TU",
 		gtfsOptions: { filterTrips: (trip) => trip.route.agency.id === "TPV" },
 		mapTripUpdate: (tripUpdate) => {
