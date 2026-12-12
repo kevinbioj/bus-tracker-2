@@ -304,7 +304,7 @@ export type EditorEntity = InferSelectModel<typeof editorsTable>;
 
 export const editionLogsTable = pgTable("edition_log", {
 	id: serial("id").primaryKey(),
-	editorId: integer("editor_id").references(() => editorsTable.id),
+	editorId: integer("editor_id").references(() => editorsTable.id, { onDelete: "set null" }),
 	networkId: integer("network_id")
 		.notNull()
 		.references(() => networksTable.id),

@@ -24,7 +24,7 @@ function AdminLayout() {
 		<>
 			<title>{m.page_title_admin()}</title>
 			<NoIndex />
-			<main className="mx-auto flex w-full max-w-(--breakpoint-xl) flex-col gap-3 p-3 md:flex-row md:gap-6">
+			<main className="mx-auto flex h-[calc(100dvh-var(--header-height))] w-full max-w-(--breakpoint-xl) flex-col gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:flex-row md:gap-6">
 				<nav aria-label={m.admin_sections_aria_label()} className="shrink-0 md:w-52">
 					<p className="mb-2 hidden px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase md:block">
 						{m.admin_title()}
@@ -46,7 +46,7 @@ function AdminLayout() {
 						))}
 					</ul>
 				</nav>
-				<div className="min-w-0 flex-1">
+				<div className="-m-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-1">
 					<Outlet />
 				</div>
 			</main>

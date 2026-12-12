@@ -972,5 +972,96 @@
 	"admin_network_note_deleted": "Erläuterung gelöscht.",
 	"admin_network_note_delete": "Löschen",
 	"admin_network_note_delete_confirm_title": "Diese Erläuterung löschen?",
-	"admin_network_note_delete_confirm_description": "Die Erläuterung verschwindet von der Netzseite. Dies kann nicht rückgängig gemacht werden."
+	"admin_network_note_delete_confirm_description": "Die Erläuterung verschwindet von der Netzseite. Dies kann nicht rückgängig gemacht werden.",
+	"admin_announcements_search": "Ankündigung suchen",
+	"admin_announcements_search_empty": "Keine passende Ankündigung.",
+	"admin_editors_search": "Nach Name oder Discord-ID suchen",
+	"admin_editors_search_empty": "Kein passender Bearbeiter.",
+	"admin_select_all": "Alle auswählen",
+	"admin_select_item": "„{name}“ auswählen",
+	"admin_delete_selected": "Löschen",
+	"admin_editor_delete": "Löschen",
+	"admin_editor_delete_confirm_title": "Diesen Bearbeiter löschen?",
+	"admin_editor_delete_confirm_description": "Sein Token funktioniert sofort nicht mehr; der Verlauf seiner Änderungen bleibt ohne seinen Namen erhalten. Dies kann nicht rückgängig gemacht werden.",
+	"admin_editor_deleted": "Bearbeiter gelöscht.",
+	"admin_announcements_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Ankündigung ausgewählt",
+				"countPlural=other": "{count} Ankündigungen ausgewählt"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Ankündigung löschen?",
+				"countPlural=other": "{count} Ankündigungen löschen?"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Die Ankündigung verschwindet für alle Nutzer. Dies kann nicht rückgängig gemacht werden.",
+				"countPlural=other": "Die Ankündigungen verschwinden für alle Nutzer. Dies kann nicht rückgängig gemacht werden."
+			}
+		}
+	],
+	"admin_announcements_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Ankündigung gelöscht.",
+				"countPlural=other": "{count} Ankündigungen gelöscht."
+			}
+		}
+	],
+	"admin_editors_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Bearbeiter ausgewählt",
+				"countPlural=other": "{count} Bearbeiter ausgewählt"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Bearbeiter löschen?",
+				"countPlural=other": "{count} Bearbeiter löschen?"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Sein Token funktioniert sofort nicht mehr; der Verlauf seiner Änderungen bleibt ohne seinen Namen erhalten. Dies kann nicht rückgängig gemacht werden.",
+				"countPlural=other": "Ihre Tokens funktionieren sofort nicht mehr; der Verlauf ihrer Änderungen bleibt ohne ihre Namen erhalten. Dies kann nicht rückgängig gemacht werden."
+			}
+		}
+	],
+	"admin_editors_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Bearbeiter gelöscht.",
+				"countPlural=other": "{count} Bearbeiter gelöscht."
+			}
+		}
+	]
 }

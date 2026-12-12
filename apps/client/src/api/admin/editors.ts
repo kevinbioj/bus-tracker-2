@@ -49,3 +49,15 @@ export const RegenerateEditorTokenMutation = (editorId: number) =>
 		mutationFn: () =>
 			client.post(`/admin/editors/${editorId}/token`, { headers: getLegacyEditorHeaders() }).json<EditorWithToken>(),
 	});
+
+export const DeleteEditorMutation = (editorId: number) =>
+	mutationOptions({
+		mutationFn: async () => {
+			await client.delete(`/admin/editors/${editorId}`, { headers: getLegacyEditorHeaders() });
+		},
+	});
+
+export const DeleteEditorsMutation = mutationOptions({
+	mutationFn: (ids: number[]) =>
+		client.delete("/admin/editors", { headers: getLegacyEditorHeaders(), json: { ids } }).json<{ ids: number[] }>(),
+});

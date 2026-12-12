@@ -1,12 +1,14 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { database } from "../../core/database/database.js";
 import { type AnnouncementEntity, announcementsTable, announcementType } from "../../core/database/schema.js";
-import { createJsonValidator, createParamValidator, idSchema } from "../../utils/validator-helpers.js";
+import { createJsonValidator, createParamValidator, idSchema, jsonIdSchema } from "../../utils/validator-helpers.js";
 import { adminRouter } from "./router.js";
 
 const announcementIdParamSchema = z.object({ id: idSchema });
+
+const bulkDeleteSchema = z.object({ ids: z.array(jsonIdSchema).min(1).max(1000) });
 
 const instantSchema = z.iso
 	.datetime({ offset: true })
@@ -84,4 +86,13 @@ adminRouter.delete("/announcements/:id", createParamValidator(announcementIdPara
 		.returning({ id: announcementsTable.id });
 	if (deleted === undefined) return c.json(notFound(id), 404);
 	return c.body(null, 204);
+});
+
+adminRouter.delete("/announcements", createJsonValidator(bulkDeleteSchema), async (c) => {
+	const { ids } = c.req.valid("json");
+	const deleted = await database
+		.delete(announcementsTable)
+		.where(inArray(announcementsTable.id, ids))
+		.returning({ id: announcementsTable.id });
+	return c.json({ ids: deleted.map(({ id }) => id) });
 });

@@ -963,5 +963,96 @@
 	"admin_network_note_deleted": "Note supprimée.",
 	"admin_network_note_delete": "Supprimer",
 	"admin_network_note_delete_confirm_title": "Supprimer cette note ?",
-	"admin_network_note_delete_confirm_description": "La note disparaîtra de la page du réseau. Cette action est définitive."
+	"admin_network_note_delete_confirm_description": "La note disparaîtra de la page du réseau. Cette action est définitive.",
+	"admin_announcements_search": "Rechercher une annonce",
+	"admin_announcements_search_empty": "Aucune annonce ne correspond.",
+	"admin_editors_search": "Rechercher par nom ou identifiant Discord",
+	"admin_editors_search_empty": "Aucun éditeur ne correspond.",
+	"admin_select_all": "Tout sélectionner",
+	"admin_select_item": "Sélectionner « {name} »",
+	"admin_delete_selected": "Supprimer",
+	"admin_editor_delete": "Supprimer",
+	"admin_editor_delete_confirm_title": "Supprimer cet éditeur ?",
+	"admin_editor_delete_confirm_description": "Son token cessera de fonctionner immédiatement ; l'historique de ses modifications est conservé sans son nom. Cette action est définitive.",
+	"admin_editor_deleted": "Éditeur supprimé.",
+	"admin_announcements_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} annonce sélectionnée",
+				"countPlural=other": "{count} annonces sélectionnées"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Supprimer {count} annonce ?",
+				"countPlural=other": "Supprimer {count} annonces ?"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "L'annonce disparaîtra pour tous les utilisateurs. Cette action est définitive.",
+				"countPlural=other": "Les annonces disparaîtront pour tous les utilisateurs. Cette action est définitive."
+			}
+		}
+	],
+	"admin_announcements_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} annonce supprimée.",
+				"countPlural=other": "{count} annonces supprimées."
+			}
+		}
+	],
+	"admin_editors_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} éditeur sélectionné",
+				"countPlural=other": "{count} éditeurs sélectionnés"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Supprimer {count} éditeur ?",
+				"countPlural=other": "Supprimer {count} éditeurs ?"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Son token cessera de fonctionner immédiatement ; l'historique de ses modifications est conservé sans son nom. Cette action est définitive.",
+				"countPlural=other": "Leurs tokens cesseront de fonctionner immédiatement ; l'historique de leurs modifications est conservé sans leur nom. Cette action est définitive."
+			}
+		}
+	],
+	"admin_editors_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} éditeur supprimé.",
+				"countPlural=other": "{count} éditeurs supprimés."
+			}
+		}
+	]
 }

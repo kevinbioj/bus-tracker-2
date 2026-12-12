@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { KeyRoundIcon } from "lucide-react";
+import { KeyRoundIcon, TrashIcon } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -11,6 +11,7 @@ import {
 	type AdminEditor,
 	adminEditorsKey,
 	CreateEditorMutation,
+	DeleteEditorMutation,
 	type EditorWithToken,
 	RegenerateEditorTokenMutation,
 	UpdateEditorMutation,
@@ -95,7 +96,19 @@ export function EditorForm({ editor }: Readonly<{ editor?: AdminEditor }>) {
 		}
 	};
 
-	const pending = createMutation.isPending || updateMutation.isPending || regenerateMutation.isPending;
+	const deleteMutation = useMutation({
+		...DeleteEditorMutation(editor?.id ?? 0),
+		onSuccess: async () => {
+			queryClient.removeQueries({ queryKey: [...adminEditorsKey, editor?.id] });
+			await invalidate();
+			enqueueSnackbar(m.admin_editor_deleted(), { variant: "success" });
+			await navigate({ to: "/admin/editors" });
+		},
+		onError,
+	});
+
+	const pending =
+		createMutation.isPending || updateMutation.isPending || regenerateMutation.isPending || deleteMutation.isPending;
 
 	return (
 		<>
@@ -155,6 +168,22 @@ export function EditorForm({ editor }: Readonly<{ editor?: AdminEditor }>) {
 						)}
 					/>
 					<div className="flex flex-wrap items-center gap-2">
+						{editor !== undefined && (
+							<ConfirmDialog
+								confirmLabel={m.admin_editor_delete()}
+								description={m.admin_editor_delete_confirm_description()}
+								destructive
+								onConfirm={() => deleteMutation.mutate()}
+								pending={pending}
+								title={m.admin_editor_delete_confirm_title()}
+								trigger={
+									<Button disabled={pending} type="button" variant="destructive">
+										<TrashIcon />
+										{m.admin_editor_delete()}
+									</Button>
+								}
+							/>
+						)}
 						{editor !== undefined && (
 							<ConfirmDialog
 								confirmLabel={m.admin_editor_regenerate_token()}

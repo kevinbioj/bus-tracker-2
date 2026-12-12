@@ -45,3 +45,10 @@ export const DeleteAnnouncementMutation = (announcementId: number) =>
 			await client.delete(`/admin/announcements/${announcementId}`, { headers: getLegacyEditorHeaders() });
 		},
 	});
+
+export const DeleteAnnouncementsMutation = mutationOptions({
+	mutationFn: (ids: number[]) =>
+		client
+			.delete("/admin/announcements", { headers: getLegacyEditorHeaders(), json: { ids } })
+			.json<{ ids: number[] }>(),
+});

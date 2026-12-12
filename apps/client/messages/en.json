@@ -963,5 +963,96 @@
 	"admin_network_note_deleted": "Note deleted.",
 	"admin_network_note_delete": "Delete",
 	"admin_network_note_delete_confirm_title": "Delete this note?",
-	"admin_network_note_delete_confirm_description": "The note will disappear from the network page. This cannot be undone."
+	"admin_network_note_delete_confirm_description": "The note will disappear from the network page. This cannot be undone.",
+	"admin_announcements_search": "Search announcements",
+	"admin_announcements_search_empty": "No announcement matches.",
+	"admin_editors_search": "Search by name or Discord ID",
+	"admin_editors_search_empty": "No editor matches.",
+	"admin_select_all": "Select all",
+	"admin_select_item": "Select “{name}”",
+	"admin_delete_selected": "Delete",
+	"admin_editor_delete": "Delete",
+	"admin_editor_delete_confirm_title": "Delete this editor?",
+	"admin_editor_delete_confirm_description": "Their token will stop working immediately; their edit history is kept without their name. This cannot be undone.",
+	"admin_editor_deleted": "Editor deleted.",
+	"admin_announcements_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} announcement selected",
+				"countPlural=other": "{count} announcements selected"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Delete {count} announcement?",
+				"countPlural=other": "Delete {count} announcements?"
+			}
+		}
+	],
+	"admin_announcements_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "The announcement will disappear for all users. This cannot be undone.",
+				"countPlural=other": "The announcements will disappear for all users. This cannot be undone."
+			}
+		}
+	],
+	"admin_announcements_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} announcement deleted.",
+				"countPlural=other": "{count} announcements deleted."
+			}
+		}
+	],
+	"admin_editors_selected": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} editor selected",
+				"countPlural=other": "{count} editors selected"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_title": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Delete {count} editor?",
+				"countPlural=other": "Delete {count} editors?"
+			}
+		}
+	],
+	"admin_editors_delete_many_confirm_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Their token will stop working immediately; their edit history is kept without their name. This cannot be undone.",
+				"countPlural=other": "Their tokens will stop working immediately; their edit history is kept without their names. This cannot be undone."
+			}
+		}
+	],
+	"admin_editors_deleted_many": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} editor deleted.",
+				"countPlural=other": "{count} editors deleted."
+			}
+		}
+	]
 }

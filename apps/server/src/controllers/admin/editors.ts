@@ -9,6 +9,8 @@ import { adminRouter } from "./router.js";
 
 const editorIdParamSchema = z.object({ id: idSchema });
 
+const bulkDeleteSchema = z.object({ ids: z.array(jsonIdSchema).min(1).max(1000) });
+
 const editorInputSchema = z.object({
 	username: z.string().trim().min(1).max(64),
 	discordId: z.string().trim().min(1).max(32).nullable(),
@@ -120,4 +122,20 @@ adminRouter.post("/editors/:id/token", createParamValidator(editorIdParamSchema)
 	const [editor] = await database.update(editorsTable).set({ token }).where(byManagedEditorId(id)).returning();
 	if (editor === undefined) return c.json(notFound(id), 404);
 	return c.json({ editor: adminEditorToJson(editor), token });
+});
+
+adminRouter.delete("/editors/:id", createParamValidator(editorIdParamSchema), async (c) => {
+	const { id } = c.req.valid("param");
+	const [deleted] = await database.delete(editorsTable).where(byManagedEditorId(id)).returning({ id: editorsTable.id });
+	if (deleted === undefined) return c.json(notFound(id), 404);
+	return c.body(null, 204);
+});
+
+adminRouter.delete("/editors", createJsonValidator(bulkDeleteSchema), async (c) => {
+	const { ids } = c.req.valid("json");
+	const deleted = await database
+		.delete(editorsTable)
+		.where(and(inArray(editorsTable.id, ids), isManagedEditor))
+		.returning({ id: editorsTable.id });
+	return c.json({ ids: deleted.map(({ id }) => id) });
 });
