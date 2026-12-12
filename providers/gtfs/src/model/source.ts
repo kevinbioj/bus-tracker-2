@@ -108,6 +108,12 @@ export type SourceOptions = {
 	 * terminus. Absent : aucune, et une station sans départ n'est pas publiée.
 	 */
 	stopArrivals?: boolean | ((route: Route) => boolean);
+	/**
+	 * Stations dont les quais déclarés sans desserte théorique sont publiés quand même, avec le mode
+	 * de la station et sans ligne. Pour les producteurs qui font desservir une zone d'arrêt et ne
+	 * désignent le quai qu'en temps réel (IDFM pour ses trains). Absent : seuls les quais desservis.
+	 */
+	publishUnservedPlatforms?: (stopArea: StopArea) => boolean;
 	// --- Additional data acquirance
 	mode?: "ALL" | "VP-ONLY" | "VP+TU" | "NO-TU";
 	excludeScheduled?: ((trip: Trip) => boolean) | boolean;

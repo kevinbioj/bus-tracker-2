@@ -122,6 +122,14 @@ describe("buildStopAreaManifests", () => {
 		expect(stopPointOf(source, "M1")).toMatchObject({ mode: "SUBWAY" });
 	});
 
+	it("publie les quais non desservis des stations que la configuration désigne", () => {
+		const { source } = makeSource();
+		source.options.publishUnservedPlatforms = (stopArea) => stopArea.id === "station-m";
+
+		expect(stopPointOf(source, "P")).toMatchObject({ mode: "SUBWAY", lineRefs: [] });
+		expect(stopPointOf(source, "M1")).toMatchObject({ mode: "SUBWAY", lineRefs: ["network:Line:metro"] });
+	});
+
 	it("retire un quai déclaré dès que la déviation qui le dessert prend fin", () => {
 		const { source, gtfs, original } = makeSource();
 		detour(source, gtfs, original, "P");

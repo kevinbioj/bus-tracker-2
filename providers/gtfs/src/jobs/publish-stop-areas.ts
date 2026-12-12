@@ -229,6 +229,7 @@ export function buildStopAreaManifests(providerId: string, source: Source, updat
 
 	// Une station complétée par le flux temps réel remplace celle du GTFS statique.
 	const stopAreas = new Map([...gtfs.stopAreas, ...source.realtimeStopAreas]);
+	const { publishUnservedPlatforms } = source.options;
 
 	return [...stopAreas.values()].flatMap((stopArea) => {
 		const service = services.get(stopArea.id);
@@ -257,10 +258,12 @@ export function buildStopAreaManifests(providerId: string, source: Source, updat
 				],
 				stopPoints: buildStopPoints(
 					stopArea.name,
-					stopArea.stops.filter((stop) => stopModes.has(stop.id)),
+					publishUnservedPlatforms?.(stopArea)
+						? stopArea.stops
+						: stopArea.stops.filter((stop) => stopModes.has(stop.id)),
 					(stop) => source.stopRefOf(networkRef, stop.id),
-					(stop) => stopModes.get(stop.id)!,
-					(stop) => stopLineRefs.get(stop.id)!,
+					(stop) => stopModes.get(stop.id) ?? service.mode,
+					(stop) => stopLineRefs.get(stop.id) ?? [],
 				),
 				providerId,
 				sourceId: source.id,

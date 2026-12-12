@@ -67,6 +67,7 @@ const sources = [
 			{ href: "http://gtfsidfm.clarifygdps.com/gtfs-rt-alerts-idfm", pollMs: 120_000 },
 		],
 		appendTripUpdateInformation: true,
+		publishUnservedPlatforms: (stopArea) => stopArea.stops.some((stop) => stop.id.includes(":monomodalStopPlace:")),
 		gtfsOptions: {
 			computeShapeDistTraveled: "always",
 			filterTrips: (trip) => {
