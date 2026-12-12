@@ -66,15 +66,15 @@ export function InformationChipsRow({ chips, leading }: Readonly<InformationChip
 		);
 	});
 
-	// Le suivi du redimensionnement complète la mesure au rendu : la carte peut changer de taille
-	// sans que la pop-up ne se rende à nouveau.
 	const [, forceMeasure] = useState(0);
 	useLayoutEffect(() => {
-		const row = rowRef.current;
-		if (row === null || typeof ResizeObserver === "undefined") return;
+		const elements = [rowRef.current, leadingRef.current, measureRef.current];
+		if (typeof ResizeObserver === "undefined") return;
 
 		const observer = new ResizeObserver(() => forceMeasure((tick) => tick + 1));
-		observer.observe(row);
+		for (const element of elements) {
+			if (element !== null) observer.observe(element);
+		}
 		return () => observer.disconnect();
 	}, []);
 
