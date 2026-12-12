@@ -23,11 +23,15 @@ import { Route as AppAdminAnnouncementsNewRouteImport } from './routes/_app/admi
 import { Route as AppAdminEditorsIndexRouteImport } from './routes/_app/admin/editors/index'
 import { Route as AppAdminEditorsEditorIdRouteImport } from './routes/_app/admin/editors/$editorId'
 import { Route as AppAdminEditorsNewRouteImport } from './routes/_app/admin/editors/new'
+import { Route as AppAdminNetworksIndexRouteImport } from './routes/_app/admin/networks/index'
 import { Route as AppDataNetworksNetworkIdRouteImport } from './routes/_app/data/networks/$networkId'
 import { Route as AppDataVehiclesVehicleIdRouteImport } from './routes/_app/data/vehicles/$vehicleId'
+import { Route as AppAdminNetworksNetworkIdIndexRouteImport } from './routes/_app/admin/networks/$networkId/index'
 import { Route as AppDataLinesLineIdIndexRouteImport } from './routes/_app/data/lines/$lineId/index'
 import { Route as AppDataLinesLineIdGirouettesRouteImport } from './routes/_app/data/lines/$lineId/girouettes'
 import { Route as AppDataLinesLineIdVehicleAssignmentsRouteImport } from './routes/_app/data/lines/$lineId/vehicle-assignments'
+import { Route as AppAdminNetworksNetworkIdNotesNoteIdRouteImport } from './routes/_app/admin/networks/$networkId/notes/$noteId'
+import { Route as AppAdminNetworksNetworkIdNotesNewRouteImport } from './routes/_app/admin/networks/$networkId/notes/new'
 import { Route as AppDataLinesLineIdGirouettesNewRouteImport } from './routes/_app/data/lines/$lineId/girouettes_.new'
 import { Route as AppDataLinesLineIdGirouettesGirouetteIdEditRouteImport } from './routes/_app/data/lines/$lineId/girouettes_.$girouetteId.edit'
 
@@ -103,6 +107,11 @@ const AppAdminEditorsNewRoute = AppAdminEditorsNewRouteImport.update({
   path: '/editors/new',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminNetworksIndexRoute = AppAdminNetworksIndexRouteImport.update({
+  id: '/networks/',
+  path: '/networks/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppDataNetworksNetworkIdRoute =
   AppDataNetworksNetworkIdRouteImport.update({
     id: '/data/networks/$networkId',
@@ -114,6 +123,12 @@ const AppDataVehiclesVehicleIdRoute =
     id: '/data/vehicles/$vehicleId',
     path: '/data/vehicles/$vehicleId',
     getParentRoute: () => AppRoute,
+  } as any)
+const AppAdminNetworksNetworkIdIndexRoute =
+  AppAdminNetworksNetworkIdIndexRouteImport.update({
+    id: '/networks/$networkId/',
+    path: '/networks/$networkId/',
+    getParentRoute: () => AppAdminRoute,
   } as any)
 const AppDataLinesLineIdIndexRoute = AppDataLinesLineIdIndexRouteImport.update({
   id: '/data/lines/$lineId/',
@@ -131,6 +146,18 @@ const AppDataLinesLineIdVehicleAssignmentsRoute =
     id: '/data/lines/$lineId/vehicle-assignments',
     path: '/data/lines/$lineId/vehicle-assignments',
     getParentRoute: () => AppRoute,
+  } as any)
+const AppAdminNetworksNetworkIdNotesNoteIdRoute =
+  AppAdminNetworksNetworkIdNotesNoteIdRouteImport.update({
+    id: '/networks/$networkId/notes/$noteId',
+    path: '/networks/$networkId/notes/$noteId',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminNetworksNetworkIdNotesNewRoute =
+  AppAdminNetworksNetworkIdNotesNewRouteImport.update({
+    id: '/networks/$networkId/notes/new',
+    path: '/networks/$networkId/notes/new',
+    getParentRoute: () => AppAdminRoute,
   } as any)
 const AppDataLinesLineIdGirouettesNewRoute =
   AppDataLinesLineIdGirouettesNewRouteImport.update({
@@ -161,9 +188,13 @@ export interface FileRoutesByFullPath {
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
   '/admin/editors/': typeof AppAdminEditorsIndexRoute
+  '/admin/networks/': typeof AppAdminNetworksIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
+  '/admin/networks/$networkId/': typeof AppAdminNetworksNetworkIdIndexRoute
   '/data/lines/$lineId/': typeof AppDataLinesLineIdIndexRoute
+  '/admin/networks/$networkId/notes/$noteId': typeof AppAdminNetworksNetworkIdNotesNoteIdRoute
+  '/admin/networks/$networkId/notes/new': typeof AppAdminNetworksNetworkIdNotesNewRoute
   '/data/lines/$lineId/girouettes/new': typeof AppDataLinesLineIdGirouettesNewRoute
   '/data/lines/$lineId/girouettes/$girouetteId/edit': typeof AppDataLinesLineIdGirouettesGirouetteIdEditRoute
 }
@@ -182,9 +213,13 @@ export interface FileRoutesByTo {
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/admin/announcements': typeof AppAdminAnnouncementsIndexRoute
   '/admin/editors': typeof AppAdminEditorsIndexRoute
+  '/admin/networks': typeof AppAdminNetworksIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
+  '/admin/networks/$networkId': typeof AppAdminNetworksNetworkIdIndexRoute
   '/data/lines/$lineId': typeof AppDataLinesLineIdIndexRoute
+  '/admin/networks/$networkId/notes/$noteId': typeof AppAdminNetworksNetworkIdNotesNoteIdRoute
+  '/admin/networks/$networkId/notes/new': typeof AppAdminNetworksNetworkIdNotesNewRoute
   '/data/lines/$lineId/girouettes/new': typeof AppDataLinesLineIdGirouettesNewRoute
   '/data/lines/$lineId/girouettes/$girouetteId/edit': typeof AppDataLinesLineIdGirouettesGirouetteIdEditRoute
 }
@@ -206,9 +241,13 @@ export interface FileRoutesById {
   '/_app/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/_app/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
   '/_app/admin/editors/': typeof AppAdminEditorsIndexRoute
+  '/_app/admin/networks/': typeof AppAdminNetworksIndexRoute
   '/_app/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/_app/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
+  '/_app/admin/networks/$networkId/': typeof AppAdminNetworksNetworkIdIndexRoute
   '/_app/data/lines/$lineId/': typeof AppDataLinesLineIdIndexRoute
+  '/_app/admin/networks/$networkId/notes/$noteId': typeof AppAdminNetworksNetworkIdNotesNoteIdRoute
+  '/_app/admin/networks/$networkId/notes/new': typeof AppAdminNetworksNetworkIdNotesNewRoute
   '/_app/data/lines/$lineId/girouettes_/new': typeof AppDataLinesLineIdGirouettesNewRoute
   '/_app/data/lines/$lineId/girouettes_/$girouetteId/edit': typeof AppDataLinesLineIdGirouettesGirouetteIdEditRoute
 }
@@ -230,9 +269,13 @@ export interface FileRouteTypes {
     | '/data/vehicles/$vehicleId'
     | '/admin/announcements/'
     | '/admin/editors/'
+    | '/admin/networks/'
     | '/data/lines/$lineId/girouettes'
     | '/data/lines/$lineId/vehicle-assignments'
+    | '/admin/networks/$networkId/'
     | '/data/lines/$lineId/'
+    | '/admin/networks/$networkId/notes/$noteId'
+    | '/admin/networks/$networkId/notes/new'
     | '/data/lines/$lineId/girouettes/new'
     | '/data/lines/$lineId/girouettes/$girouetteId/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -251,9 +294,13 @@ export interface FileRouteTypes {
     | '/data/vehicles/$vehicleId'
     | '/admin/announcements'
     | '/admin/editors'
+    | '/admin/networks'
     | '/data/lines/$lineId/girouettes'
     | '/data/lines/$lineId/vehicle-assignments'
+    | '/admin/networks/$networkId'
     | '/data/lines/$lineId'
+    | '/admin/networks/$networkId/notes/$noteId'
+    | '/admin/networks/$networkId/notes/new'
     | '/data/lines/$lineId/girouettes/new'
     | '/data/lines/$lineId/girouettes/$girouetteId/edit'
   id:
@@ -274,9 +321,13 @@ export interface FileRouteTypes {
     | '/_app/data/vehicles/$vehicleId'
     | '/_app/admin/announcements/'
     | '/_app/admin/editors/'
+    | '/_app/admin/networks/'
     | '/_app/data/lines/$lineId/girouettes'
     | '/_app/data/lines/$lineId/vehicle-assignments'
+    | '/_app/admin/networks/$networkId/'
     | '/_app/data/lines/$lineId/'
+    | '/_app/admin/networks/$networkId/notes/$noteId'
+    | '/_app/admin/networks/$networkId/notes/new'
     | '/_app/data/lines/$lineId/girouettes_/new'
     | '/_app/data/lines/$lineId/girouettes_/$girouetteId/edit'
   fileRoutesById: FileRoutesById
@@ -386,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminEditorsNewRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/networks/': {
+      id: '/_app/admin/networks/'
+      path: '/networks'
+      fullPath: '/admin/networks/'
+      preLoaderRoute: typeof AppAdminNetworksIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/data/networks/$networkId': {
       id: '/_app/data/networks/$networkId'
       path: '/data/networks/$networkId'
@@ -399,6 +457,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/data/vehicles/$vehicleId'
       preLoaderRoute: typeof AppDataVehiclesVehicleIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/admin/networks/$networkId/': {
+      id: '/_app/admin/networks/$networkId/'
+      path: '/networks/$networkId'
+      fullPath: '/admin/networks/$networkId/'
+      preLoaderRoute: typeof AppAdminNetworksNetworkIdIndexRouteImport
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/data/lines/$lineId/': {
       id: '/_app/data/lines/$lineId/'
@@ -420,6 +485,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/data/lines/$lineId/vehicle-assignments'
       preLoaderRoute: typeof AppDataLinesLineIdVehicleAssignmentsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/admin/networks/$networkId/notes/$noteId': {
+      id: '/_app/admin/networks/$networkId/notes/$noteId'
+      path: '/networks/$networkId/notes/$noteId'
+      fullPath: '/admin/networks/$networkId/notes/$noteId'
+      preLoaderRoute: typeof AppAdminNetworksNetworkIdNotesNoteIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/networks/$networkId/notes/new': {
+      id: '/_app/admin/networks/$networkId/notes/new'
+      path: '/networks/$networkId/notes/new'
+      fullPath: '/admin/networks/$networkId/notes/new'
+      preLoaderRoute: typeof AppAdminNetworksNetworkIdNotesNewRouteImport
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/data/lines/$lineId/girouettes_/new': {
       id: '/_app/data/lines/$lineId/girouettes_/new'
@@ -446,6 +525,10 @@ interface AppAdminRouteChildren {
   AppAdminEditorsNewRoute: typeof AppAdminEditorsNewRoute
   AppAdminAnnouncementsIndexRoute: typeof AppAdminAnnouncementsIndexRoute
   AppAdminEditorsIndexRoute: typeof AppAdminEditorsIndexRoute
+  AppAdminNetworksIndexRoute: typeof AppAdminNetworksIndexRoute
+  AppAdminNetworksNetworkIdIndexRoute: typeof AppAdminNetworksNetworkIdIndexRoute
+  AppAdminNetworksNetworkIdNotesNoteIdRoute: typeof AppAdminNetworksNetworkIdNotesNoteIdRoute
+  AppAdminNetworksNetworkIdNotesNewRoute: typeof AppAdminNetworksNetworkIdNotesNewRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -457,6 +540,12 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminEditorsNewRoute: AppAdminEditorsNewRoute,
   AppAdminAnnouncementsIndexRoute: AppAdminAnnouncementsIndexRoute,
   AppAdminEditorsIndexRoute: AppAdminEditorsIndexRoute,
+  AppAdminNetworksIndexRoute: AppAdminNetworksIndexRoute,
+  AppAdminNetworksNetworkIdIndexRoute: AppAdminNetworksNetworkIdIndexRoute,
+  AppAdminNetworksNetworkIdNotesNoteIdRoute:
+    AppAdminNetworksNetworkIdNotesNoteIdRoute,
+  AppAdminNetworksNetworkIdNotesNewRoute:
+    AppAdminNetworksNetworkIdNotesNewRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(

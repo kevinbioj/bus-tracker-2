@@ -372,6 +372,13 @@
 			"when": 1797096430183,
 			"tag": "0052_announcement_expires_at",
 			"breakpoints": true
+		},
+		{
+			"idx": 53,
+			"version": "7",
+			"when": 1797098182921,
+			"tag": "0053_network_note",
+			"breakpoints": true
 		}
 	]
 }

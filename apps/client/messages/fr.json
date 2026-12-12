@@ -946,5 +946,22 @@
 	"admin_embed_lines": "Lignes",
 	"admin_embed_no_lines": "Aucune ligne active.",
 	"settings_admin_label": "Administration",
-	"settings_admin_description": "Annonces et éditeurs"
+	"settings_admin_description": "Annonces, réseaux et éditeurs",
+	"network_notes_title": "Notes explicatives",
+	"network_notes_updated_at": "Mise à jour le {date}",
+	"admin_section_networks": "Réseaux",
+	"admin_network_view_page": "Voir la page",
+	"admin_network_notes_new": "Nouvelle note",
+	"admin_network_notes_edit": "Modifier la note",
+	"admin_network_notes_description": "Expliquez les particularités du réseau sur l'application (ligne non géolocalisée dans un sens, données incomplètes…). Elles s'affichent sur la page du réseau.",
+	"admin_network_notes_empty": "Aucune note explicative pour ce réseau.",
+	"admin_network_notes_move_up": "Monter « {title} »",
+	"admin_network_notes_move_down": "Descendre « {title} »",
+	"admin_network_note_field_title": "Titre",
+	"admin_network_note_field_content": "Contenu",
+	"admin_network_note_saved": "Note enregistrée.",
+	"admin_network_note_deleted": "Note supprimée.",
+	"admin_network_note_delete": "Supprimer",
+	"admin_network_note_delete_confirm_title": "Supprimer cette note ?",
+	"admin_network_note_delete_confirm_description": "La note disparaîtra de la page du réseau. Cette action est définitive."
 }

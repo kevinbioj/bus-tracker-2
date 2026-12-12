@@ -15,16 +15,16 @@ import {
 } from "~/api/admin/announcements";
 import type { Announcement } from "~/api/announcements";
 import { DateTimeField } from "~/components/date-time-field";
+import { richContentClassName } from "~/components/rich-content/rich-content";
 import { RichTextEditor } from "~/components/rich-text-editor";
 import { Button } from "~/components/ui/button";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "~/components/ui/form";
 import { Input } from "~/components/ui/input";
 import * as m from "~/paraglide/messages";
-import { announcementContentClassName } from "~/routes/_app/-components/announcements/announcement";
 import { ConfirmDialog } from "../../-components/confirm-dialog";
+import { EmbedInsertMenu } from "../../-components/embed-insert-menu";
 import { AnnouncementPreviewDialog } from "./announcement-preview-dialog";
 import { AnnouncementTypeChoice } from "./announcement-type-choice";
-import { EmbedInsertMenu } from "./embed-insert-menu";
 
 const announcementFormSchema = z
 	.object({
@@ -185,7 +185,7 @@ export function AnnouncementForm({ announcement }: Readonly<{ announcement?: Ann
 							<FormLabel>{m.admin_announcement_field_content()}</FormLabel>
 							<FormControl>
 								<RichTextEditor
-									contentClassName={announcementContentClassName}
+									contentClassName={richContentClassName}
 									onBlur={field.onBlur}
 									onChange={field.onChange}
 									renderToolbarExtra={(insertText) => <EmbedInsertMenu onInsert={insertText} />}

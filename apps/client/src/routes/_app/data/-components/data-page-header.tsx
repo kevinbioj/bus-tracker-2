@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, type LucideIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 
@@ -36,21 +36,22 @@ export function DataPageHeader({ back, media, heading, subtitle, actions }: Read
 	);
 }
 
-type DataPageActionProps = {
+type DataPageActionProps = Omit<ComponentProps<typeof Button>, "children" | "render"> & {
 	icon: LucideIcon;
 	label: string;
-	link: ReactElement;
+	link?: ReactElement;
 };
 
-export function DataPageAction({ icon: Icon, label, link }: Readonly<DataPageActionProps>) {
+export function DataPageAction({ icon: Icon, label, link, ...props }: Readonly<DataPageActionProps>) {
 	return (
 		<Button
 			aria-label={label}
 			className="size-8 px-0 sm:w-auto sm:px-2.5"
-			nativeButton={false}
+			nativeButton={link === undefined}
 			render={link}
 			title={label}
 			variant="outline"
+			{...props}
 		>
 			<Icon className="size-4" />
 			<span className="hidden sm:inline">{label}</span>

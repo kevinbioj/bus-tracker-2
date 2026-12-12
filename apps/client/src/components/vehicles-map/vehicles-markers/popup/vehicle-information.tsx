@@ -30,7 +30,7 @@ import {
 } from "~/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { useShowBikesAllowed, useShowWheelchairAccessibility } from "~/components/vehicles-map/accessibility-display";
-import { useMapTheme } from "~/components/vehicles-map/map-style";
+import { useNetworkLogo } from "~/components/vehicles-map/filter-module/network/network-logo";
 import { useDisplayAbsoluteRecordedTime } from "~/components/vehicles-map/recorded-time-display";
 import { InformationChip } from "~/components/vehicles-map/vehicles-markers/popup/information-chip";
 import { InformationChipsRow } from "~/components/vehicles-map/vehicles-markers/popup/information-chips-row";
@@ -141,7 +141,6 @@ type VehicleInformationProps = {
 };
 
 export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleInformationProps>) {
-	const mapTheme = useMapTheme();
 	const [displayAbsoluteTime] = useDisplayAbsoluteRecordedTime();
 	const [showWheelchairAccessibility] = useShowWheelchairAccessibility();
 	const [showBikesAllowed] = useShowBikesAllowed();
@@ -152,6 +151,7 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 	const snackbar = useSnackbar();
 
 	const { data: network } = useQuery(GetNetworkQuery(journey.networkId, !journey.girouette));
+	const networkLogo = useNetworkLogo(network);
 	const { data: lastAirConditioningReport } = useQuery(
 		GetLastVehicleReportQuery(journey.vehicle?.id, openedDialog === "air-conditioning-report"),
 	);
@@ -197,20 +197,23 @@ export function VehicleInformation({ disableLinks, journey }: Readonly<VehicleIn
 		[journey, displayAbsoluteTime],
 	);
 
-	const networkIdentifier = network?.logoHref ? (
+	const networkIdentifier = networkLogo ? (
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<picture className="min-w-8 max-w-28 w-fit">
 						<img
-							className="h-5 object-contain m-auto"
-							src={(mapTheme === "dark" ? network.darkModeLogoHref : null) ?? network.logoHref}
+							className={clsx(
+								"object-contain m-auto",
+								networkLogo.backdrop ? "h-6 rounded-sm bg-white px-1 py-0.5" : "h-5",
+							)}
+							src={networkLogo.src}
 							alt=""
 						/>
 					</picture>
 				}
 			/>
-			<TooltipContent>{network.name}</TooltipContent>
+			<TooltipContent>{network?.name}</TooltipContent>
 		</Tooltip>
 	) : (
 		<span>{network?.name}</span>

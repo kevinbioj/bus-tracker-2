@@ -10,10 +10,13 @@ import * as z from "zod";
 import { database } from "../../../core/database/database.js";
 import { linesTable, operatorsTable } from "../../../core/database/schema.js";
 import { getNetworkDataSources } from "../../../core/services/data-source-service.js";
+import { resolveEmbeds } from "../../../core/services/embed-service.js";
+import { findNetworkNotes } from "../../../core/services/network-note-service.js";
 import { journeyStore } from "../../../core/store/journey-store.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
 import { getNetwork } from "../../lookups/networks.js";
+import { stripHtml } from "../../presenters/alert.js";
 import { networkUrl } from "../../presenters/links.js";
 import { nowIn, toLocalTime } from "../../presenters/time.js";
 
@@ -21,7 +24,7 @@ export const getNetworkTool = defineTool({
 	name: "get_network",
 	title: "Network details",
 	description:
-		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys) and the open data feeds it is built from (with freshness and licence).",
+		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys), the open data feeds it is built from (with freshness and licence) and explanatory notes from the Bus Tracker team about network-specific quirks (e.g. a line that is not located in one direction).",
 	icon: "network",
 	input: z.object({
 		networkId: idSchema.describe("Network id from search_networks."),
@@ -58,12 +61,13 @@ export const getNetworkTool = defineTool({
 				lastSeenAt: z.string(),
 			}),
 		),
+		notes: z.array(z.object({ title: z.string(), content: z.string().nullable() })),
 		url: z.string(),
 	}),
 	handler: async ({ networkId }) => {
 		const network = await getNetwork(networkId);
 
-		const [operators, [lineCount], networkDataSources] = await Promise.all([
+		const [operators, [lineCount], networkDataSources, notes] = await Promise.all([
 			database
 				.select({ operatorId: operatorsTable.id, name: operatorsTable.name })
 				.from(operatorsTable)
@@ -74,7 +78,9 @@ export const getNetworkTool = defineTool({
 				.from(linesTable)
 				.where(and(eq(linesTable.networkId, networkId), isNull(linesTable.archivedAt))),
 			getNetworkDataSources(),
+			findNetworkNotes(networkId),
 		]);
+		const resolveContent = await resolveEmbeds(notes.map(({ content }) => content));
 
 		const journeys = journeyStore
 			.values()
@@ -108,6 +114,10 @@ export const getNetworkTool = defineTool({
 				license: source.license as DataSourceLicense | null,
 				authenticated: source.authenticated,
 				lastSeenAt: toLocalTime(source.lastSeenAt, network.timezone),
+			})),
+			notes: notes.map(({ title, content }) => ({
+				title,
+				content: stripHtml(resolveContent(content) ?? undefined) ?? null,
 			})),
 			url: networkUrl(network.id),
 		};

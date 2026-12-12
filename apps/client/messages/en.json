@@ -946,5 +946,22 @@
 	"admin_embed_lines": "Lines",
 	"admin_embed_no_lines": "No active line.",
 	"settings_admin_label": "Administration",
-	"settings_admin_description": "Announcements and editors"
+	"settings_admin_description": "Announcements, networks and editors",
+	"network_notes_title": "Explanatory notes",
+	"network_notes_updated_at": "Updated on {date}",
+	"admin_section_networks": "Networks",
+	"admin_network_view_page": "View page",
+	"admin_network_notes_new": "New note",
+	"admin_network_notes_edit": "Edit note",
+	"admin_network_notes_description": "Explain how this network behaves in the app (line not located in one direction, incomplete data…). Notes are shown on the network page.",
+	"admin_network_notes_empty": "No explanatory notes for this network.",
+	"admin_network_notes_move_up": "Move “{title}” up",
+	"admin_network_notes_move_down": "Move “{title}” down",
+	"admin_network_note_field_title": "Title",
+	"admin_network_note_field_content": "Content",
+	"admin_network_note_saved": "Note saved.",
+	"admin_network_note_deleted": "Note deleted.",
+	"admin_network_note_delete": "Delete",
+	"admin_network_note_delete_confirm_title": "Delete this note?",
+	"admin_network_note_delete_confirm_description": "The note will disappear from the network page. This cannot be undone."
 }

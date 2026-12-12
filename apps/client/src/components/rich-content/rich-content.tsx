@@ -1,8 +1,10 @@
 import DOMPurify from "dompurify";
 import { createElement, Fragment, type ReactNode, useMemo } from "react";
-
-import { AnnouncementEmbed, type EmbedBehavior } from "./announcement-embed";
 import { splitEmbeds } from "./embeds";
+import { type EmbedBehavior, RichContentEmbed } from "./rich-content-embed";
+
+export const richContentClassName =
+	"[&_a]:text-branding dark:[&_a]:text-branding-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5";
 
 const ATTRIBUTE_NAMES: Record<string, string> = {
 	alt: "alt",
@@ -29,7 +31,7 @@ function toReact(node: Node, behavior: EmbedBehavior): ReactNode {
 			Fragment,
 			null,
 			...splitEmbeds(text).map((part) =>
-				typeof part === "string" ? part : createElement(AnnouncementEmbed, { embed: part, ...behavior }),
+				typeof part === "string" ? part : createElement(RichContentEmbed, { embed: part, ...behavior }),
 			),
 		);
 	}
@@ -46,12 +48,12 @@ function toReact(node: Node, behavior: EmbedBehavior): ReactNode {
 	return createElement(tag, props, ...[...node.childNodes].map((child) => toReact(child, behavior)));
 }
 
-type AnnouncementContentProps = EmbedBehavior & {
+type RichContentProps = EmbedBehavior & {
 	html: string;
 	className?: string;
 };
 
-export function AnnouncementContent({ html, className, linkable, onNavigate }: Readonly<AnnouncementContentProps>) {
+export function RichContent({ html, className, linkable, onNavigate }: Readonly<RichContentProps>) {
 	const fragment = useMemo(() => DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }), [html]);
 	return createElement(
 		"div",

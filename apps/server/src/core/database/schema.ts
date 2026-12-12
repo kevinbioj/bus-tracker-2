@@ -266,6 +266,24 @@ export const announcementsTable = pgTable("announcement", {
 
 export type AnnouncementEntity = InferSelectModel<typeof announcementsTable>;
 
+export const networkNotesTable = pgTable(
+	"network_note",
+	{
+		id: serial("id").primaryKey(),
+		networkId: integer("network_id")
+			.notNull()
+			.references(() => networksTable.id, { onDelete: "cascade" }),
+		title: varchar("title").notNull(),
+		content: text("content"),
+		sortOrder: integer("sort_order").notNull().default(0),
+		updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
+		createdAt: timestamp("created_at").notNull().default(sql`now()`),
+	},
+	(table) => [index("network_note_network_index").on(table.networkId, table.sortOrder)],
+);
+
+export type NetworkNoteEntity = InferSelectModel<typeof networkNotesTable>;
+
 export const editorRoles = ["ADMIN", "EDITOR"] as const;
 
 export type EditorRole = (typeof editorRoles)[number];

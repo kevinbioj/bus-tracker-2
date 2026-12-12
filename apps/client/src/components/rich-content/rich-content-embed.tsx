@@ -8,7 +8,7 @@ import { getLineLabel } from "~/routes/_app/data/-components/lines/line-identity
 import { NetworkLogo } from "~/routes/_app/data/-components/network-logo";
 import { cn } from "~/utils/cn";
 import { DEFAULT_LINE_COLOR, DEFAULT_LINE_TEXT_COLOR } from "~/utils/line-colors";
-import { type AnnouncementEmbed as Embed, embedToken } from "./embeds";
+import { type Embed, embedToken } from "./embeds";
 
 export type EmbedBehavior = {
 	linkable?: boolean;
@@ -97,7 +97,7 @@ function LineEmbed({ id, ...behavior }: Readonly<{ id: number } & EmbedBehavior>
 	);
 }
 
-export function AnnouncementEmbed({ embed, ...behavior }: Readonly<{ embed: Embed } & EmbedBehavior>) {
+export function RichContentEmbed({ embed, ...behavior }: Readonly<{ embed: Embed } & EmbedBehavior>) {
 	return embed.kind === "network" ? (
 		<NetworkEmbed id={embed.id} {...behavior} />
 	) : (

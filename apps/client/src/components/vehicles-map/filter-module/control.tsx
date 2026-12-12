@@ -8,6 +8,7 @@ import {
 	FilterIcon,
 	FilterXIcon,
 	HistoryIcon,
+	InfoIcon,
 	ListIcon,
 	TableIcon,
 } from "lucide-react";
@@ -24,18 +25,19 @@ import { GetVehicleJourneyMarkersQuery } from "~/api/vehicle-journeys";
 import { ServiceAlertsButton } from "~/components/service-alerts/service-alerts-button";
 import { FilterModuleManager } from "~/components/vehicles-map/filter-module/manager";
 import { MAX_FILTERED_LINES, type MapFilter } from "~/components/vehicles-map/filter-module/map-filter";
+import { useNetworkLogo } from "~/components/vehicles-map/filter-module/network/network-logo";
 import { NetworkLinesPanel, useNetworkActiveLines } from "~/components/vehicles-map/filter-module/network-lines-links";
-import { useMapTheme } from "~/components/vehicles-map/map-style";
 import * as m from "~/paraglide/messages";
+import { NetworkNotesDialog } from "~/routes/_app/data/-components/networks/network-notes-dialog";
 
 type NetworkBadgeProps = {
 	network: Network;
 };
 
 function NetworkBadge({ network }: Readonly<NetworkBadgeProps>) {
-	const mapTheme = useMapTheme();
+	const logo = useNetworkLogo(network);
 
-	if (network.logoHref === null) {
+	if (logo === null) {
 		return (
 			<span className="max-w-24 shrink text-base truncate" title={network.name}>
 				{network.name}
@@ -45,8 +47,11 @@ function NetworkBadge({ network }: Readonly<NetworkBadgeProps>) {
 
 	return (
 		<img
-			className="h-5 min-w-0 max-w-16 sm:max-w-32 object-contain shrink-[4]"
-			src={(mapTheme === "dark" ? network.darkModeLogoHref : null) ?? network.logoHref}
+			className={clsx(
+				"min-w-0 max-w-16 sm:max-w-32 object-contain shrink-[4]",
+				logo.backdrop ? "h-6 rounded-sm bg-white px-1 py-0.5" : "h-5",
+			)}
+			src={logo.src}
 			alt={network.name}
 		/>
 	);
@@ -301,6 +306,23 @@ export function FilterModuleControl({
 							<FilterModuleVehiclesCount filter={filter} fixedNetworkId={fixedNetworkId} />
 
 							{filter.kind === "line" && <FilterModuleLineAlerts lines={filter.lines} />}
+
+							{filter.network !== undefined && (
+								<NetworkNotesDialog
+									networkId={filter.network.id}
+									trigger={
+										<button
+											aria-label={m.network_notes_title()}
+											className={clsx(subtleActionClassName, "size-7")}
+											data-slot="map-filter-button"
+											title={m.network_notes_title()}
+											type="button"
+										>
+											<InfoIcon className="size-4" />
+										</button>
+									}
+								/>
+							)}
 
 							{withDataLink &&
 								(filter.kind === "network" ? (

@@ -1,7 +1,8 @@
 import * as z from "zod";
 
 import { announcementType } from "../../../core/database/schema.js";
-import { findVisibleAnnouncements, resolveAnnouncementEmbeds } from "../../../core/services/announcement-service.js";
+import { findVisibleAnnouncements } from "../../../core/services/announcement-service.js";
+import { resolveEmbeds } from "../../../core/services/embed-service.js";
 import { defineTool } from "../../define-tool.js";
 import { DEFAULT_TIMEZONE, toLocalTime } from "../../presenters/time.js";
 
@@ -26,7 +27,7 @@ export const getAnnouncementsTool = defineTool({
 	}),
 	handler: async () => {
 		const announcements = await findVisibleAnnouncements(MAX_ANNOUNCEMENTS);
-		const resolveEmbeds = await resolveAnnouncementEmbeds(announcements.map(({ content }) => content));
+		const resolveContent = await resolveEmbeds(announcements.map(({ content }) => content));
 
 		return {
 			announcements: announcements.flatMap((announcement) =>
@@ -34,7 +35,7 @@ export const getAnnouncementsTool = defineTool({
 					? [
 							{
 								title: announcement.title,
-								content: resolveEmbeds(announcement.content),
+								content: resolveContent(announcement.content),
 								type: announcement.type,
 								publishedAt: toLocalTime(announcement.publishedAt, DEFAULT_TIMEZONE),
 							},

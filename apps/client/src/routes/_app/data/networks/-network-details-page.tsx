@@ -8,6 +8,7 @@ import * as m from "~/paraglide/messages";
 import { DataPageLayout } from "~/routes/_app/data/-components/data-page-layout";
 import { NetworkLogo } from "~/routes/_app/data/-components/network-logo";
 import { NetworkDataSourcesDialog } from "~/routes/_app/data/-components/networks/network-data-sources-dialog";
+import { NetworkNotesDialog } from "~/routes/_app/data/-components/networks/network-notes-dialog";
 import { NetworkPage } from "~/routes/_app/data/-components/networks/network-page";
 import { ViewOnMapButton } from "~/routes/_app/data/-components/view-on-map-button";
 import { formatNetworkModes, getNetworkLabel, isActiveLine } from "~/utils/network-seo";
@@ -36,6 +37,7 @@ export function NetworkDetails() {
 			actions={
 				<>
 					<ViewOnMapButton search={{ "network-id": network.id }} />
+					<NetworkNotesDialog networkId={network.id} />
 					<NetworkDataSourcesDialog networkId={network.id} />
 				</>
 			}

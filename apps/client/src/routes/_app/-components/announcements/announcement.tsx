@@ -4,16 +4,13 @@ import dayjs from "dayjs";
 import { ChevronDownIcon, CloudLightningIcon, InfoIcon } from "lucide-react";
 
 import type { Announcement } from "~/api/announcements";
+import { RichContent, richContentClassName } from "~/components/rich-content/rich-content";
 import { AccordionContent } from "~/components/ui/accordion";
 import * as m from "~/paraglide/messages";
-import { AnnouncementContent } from "./announcement-content";
 
 export function getAnnouncementDate(announcement: Announcement) {
 	return dayjs(announcement.publishedAt ?? announcement.createdAt);
 }
-
-export const announcementContentClassName =
-	"[&_a]:text-branding dark:[&_a]:text-branding-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5";
 
 export const announcementTypes = {
 	INFO: {
@@ -69,9 +66,9 @@ export function AnnouncementItem({ announcement, unread, linkable, onNavigate }:
 					<ChevronDownIcon className="mt-2 size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/announcement:rotate-180" />
 				</AccordionPrimitive.Trigger>
 			</AccordionPrimitive.Header>
-			<AccordionContent className={clsx("pr-3 pb-3 pl-14 text-foreground", announcementContentClassName)}>
+			<AccordionContent className={clsx("pr-3 pb-3 pl-14 text-foreground", richContentClassName)}>
 				{announcement.content ? (
-					<AnnouncementContent html={announcement.content} linkable={linkable} onNavigate={onNavigate} />
+					<RichContent html={announcement.content} linkable={linkable} onNavigate={onNavigate} />
 				) : (
 					<p className="text-muted-foreground">{m.announcements_no_details()}</p>
 				)}

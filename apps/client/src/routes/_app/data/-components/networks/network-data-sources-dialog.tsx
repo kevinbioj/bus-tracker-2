@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { LucideInfo } from "lucide-react";
+import { DatabaseIcon } from "lucide-react";
 
 import { GetNetworkDataSourcesQuery } from "~/api/data-sources";
 import { Button } from "~/components/ui/button";
@@ -26,7 +26,7 @@ export function NetworkDataSourcesDialog({ networkId }: Readonly<NetworkDataSour
 			<DialogTrigger
 				render={
 					<Button size="icon" variant="outline" title={m.network_data_sources_title()}>
-						<LucideInfo aria-label={m.network_data_sources_title()} />
+						<DatabaseIcon aria-label={m.network_data_sources_title()} />
 					</Button>
 				}
 			/>

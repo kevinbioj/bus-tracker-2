@@ -4,9 +4,9 @@ import type { Network } from "~/api/networks";
 import { useMapTheme } from "~/components/vehicles-map/map-style";
 import { cn } from "~/utils/cn";
 
-function useNetworkLogo(network: Network) {
+export function useNetworkLogo(network: Pick<Network, "logoHref" | "darkModeLogoHref"> | undefined) {
 	const dark = useMapTheme() === "dark";
-	if (network.logoHref === null) return null;
+	if (!network?.logoHref) return null;
 	if (dark && network.darkModeLogoHref !== null) return { src: network.darkModeLogoHref, backdrop: false };
 	return { src: network.logoHref, backdrop: dark };
 }

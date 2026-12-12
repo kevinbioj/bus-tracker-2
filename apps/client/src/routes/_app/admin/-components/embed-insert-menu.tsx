@@ -3,12 +3,12 @@ import { ArrowLeftIcon, BusFrontIcon, ChevronRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { GetNetworkQuery, GetNetworksQuery, type Network } from "~/api/networks";
+import { embedToken } from "~/components/rich-content/embeds";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import { LinePictogram } from "~/components/vehicles-map/departure-row";
 import * as m from "~/paraglide/messages";
-import { embedToken } from "~/routes/_app/-components/announcements/embeds";
 import { NetworkLogo } from "~/routes/_app/data/-components/network-logo";
 import { searchNetworks } from "~/utils/network-search";
 import { isActiveLine } from "~/utils/network-seo";
@@ -16,9 +16,14 @@ import { isActiveLine } from "~/utils/network-seo";
 const menuItemClassName =
 	"flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted";
 
-export function EmbedInsertMenu({ onInsert }: Readonly<{ onInsert: (text: string) => void }>) {
+type EmbedInsertMenuProps = {
+	network?: Network;
+	onInsert: (text: string) => void;
+};
+
+export function EmbedInsertMenu({ network, onInsert }: Readonly<EmbedInsertMenuProps>) {
 	const [open, setOpen] = useState(false);
-	const [selectedNetwork, setSelectedNetwork] = useState<Network | null>(null);
+	const [selectedNetwork, setSelectedNetwork] = useState<Network | null>(network ?? null);
 
 	const insert = (text: string) => {
 		onInsert(text);
@@ -28,7 +33,7 @@ export function EmbedInsertMenu({ onInsert }: Readonly<{ onInsert: (text: string
 	return (
 		<Popover
 			onOpenChange={(nextOpen) => {
-				if (nextOpen) setSelectedNetwork(null);
+				if (nextOpen) setSelectedNetwork(network ?? null);
 				setOpen(nextOpen);
 			}}
 			open={open}

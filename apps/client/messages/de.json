@@ -955,5 +955,22 @@
 	"admin_embed_lines": "Linien",
 	"admin_embed_no_lines": "Keine aktive Linie.",
 	"settings_admin_label": "Verwaltung",
-	"settings_admin_description": "Ankündigungen und Redakteure"
+	"settings_admin_description": "Ankündigungen, Netze und Redakteure",
+	"network_notes_title": "Erläuterungen",
+	"network_notes_updated_at": "Aktualisiert am {date}",
+	"admin_section_networks": "Netze",
+	"admin_network_view_page": "Seite ansehen",
+	"admin_network_notes_new": "Neue Erläuterung",
+	"admin_network_notes_edit": "Erläuterung bearbeiten",
+	"admin_network_notes_description": "Erklären Sie Besonderheiten des Netzes in der App (Linie in einer Richtung nicht geortet, unvollständige Daten…). Sie erscheinen auf der Netzseite.",
+	"admin_network_notes_empty": "Keine Erläuterungen für dieses Netz.",
+	"admin_network_notes_move_up": "„{title}“ nach oben verschieben",
+	"admin_network_notes_move_down": "„{title}“ nach unten verschieben",
+	"admin_network_note_field_title": "Titel",
+	"admin_network_note_field_content": "Inhalt",
+	"admin_network_note_saved": "Erläuterung gespeichert.",
+	"admin_network_note_deleted": "Erläuterung gelöscht.",
+	"admin_network_note_delete": "Löschen",
+	"admin_network_note_delete_confirm_title": "Diese Erläuterung löschen?",
+	"admin_network_note_delete_confirm_description": "Die Erläuterung verschwindet von der Netzseite. Dies kann nicht rückgängig gemacht werden."
 }
