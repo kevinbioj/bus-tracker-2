@@ -85,6 +85,7 @@ export type SourceOptions = {
 	 * (`mode: "VP-ONLY"`, `excludeScheduled`). Absent, aucune position n'est écartée sur ce critère.
 	 */
 	maxVehiclePositionAgeMs?: number;
+	snapVehiclePositionsToShape?: boolean;
 	allowTripGuessing?: boolean;
 	/**
 	 * Apparie une course supplémentaire à un trip théorique de la même ligne pour lui emprunter son

@@ -1602,3 +1602,54 @@ describe("computeVehicleJourneys (budget de temps)", () => {
 		expect(source.lastComputeAtMs).toBeUndefined();
 	});
 });
+
+describe("computeVehicleJourneys (recalage sur le tracé)", () => {
+	beforeEach(() => {
+		vi.spyOn(console, "log").mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	function vehiclePositionAt(latitude: number, bearing?: number): VehiclePosition {
+		return {
+			timestamp: epochSeconds("2026-05-18T08:05:00Z"),
+			trip: { tripId: "original", routeId: "line:1", startDate: "2026-05-18" },
+			vehicle: { id: "vehicle:1" },
+			position: { latitude, longitude: 0.005, bearing },
+		};
+	}
+
+	it("remplace le cap du flux par celui du tracé une fois la position recalée", async () => {
+		const result = await cycleAt(scheduledSource(), "08:05:00", { vehiclePositions: [vehiclePositionAt(0.00005, 45)] });
+
+		expect(result.journeys[0]?.position).toMatchObject({ latitude: 0, bearing: 90 });
+	});
+
+	it("conserve le cap du flux quand la position n'est pas recalée", async () => {
+		const result = await cycleAt(scheduledSource(), "08:05:00", { vehiclePositions: [vehiclePositionAt(0.0002, 45)] });
+
+		expect(result.journeys[0]?.position).toMatchObject({ latitude: 0.0002, bearing: 45 });
+	});
+
+	it("recale sur le tracé une position GPS à moins de 10 m", async () => {
+		const result = await cycleAt(scheduledSource(), "08:05:00", { vehiclePositions: [vehiclePositionAt(0.00005)] });
+
+		expect(result.journeys[0]?.position).toMatchObject({ type: "GPS", latitude: 0, longitude: 0.005, bearing: 90 });
+	});
+
+	it("laisse en place une position GPS à plus de 10 m du tracé", async () => {
+		const result = await cycleAt(scheduledSource(), "08:05:00", { vehiclePositions: [vehiclePositionAt(0.0002)] });
+
+		expect(result.journeys[0]?.position).toMatchObject({ type: "GPS", latitude: 0.0002, longitude: 0.005 });
+	});
+
+	it("laisse en place la position GPS quand l'option est désactivée", async () => {
+		const result = await cycleAt(scheduledSource({ snapVehiclePositionsToShape: false }), "08:05:00", {
+			vehiclePositions: [vehiclePositionAt(0.00005)],
+		});
+
+		expect(result.journeys[0]?.position).toMatchObject({ type: "GPS", latitude: 0.00005, longitude: 0.005 });
+	});
+});

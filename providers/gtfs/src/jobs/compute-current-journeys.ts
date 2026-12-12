@@ -49,6 +49,8 @@ import { indexTripModifications } from "./apply-trip-modifications.js";
  */
 const VEHICLE_POSITION_RETENTION_MS = 10 * 60 * 1000;
 
+const SHAPE_SNAP_DISTANCE_M = 20;
+
 /**
  * Projette un arrêt interne sur le contrat publié.
  *
@@ -806,11 +808,18 @@ export async function computeVehicleJourneys(
 			const timeZone = journey?.trip.route.agency.timeZone ?? "Europe/Paris";
 			const offsetMs = getTimeZoneOffsetMs(timeZone, now.epochMilliseconds);
 
-			let bearing = vehiclePosition.position.bearing;
-			if (bearing === undefined) {
+			const projection =
+				source.options.snapVehiclePositionsToShape !== false
+					? journey?.shape?.projectPosition(vehiclePosition.position.latitude, vehiclePosition.position.longitude)
+					: undefined;
+			const snappedPosition =
+				projection !== undefined && projection.distance <= SHAPE_SNAP_DISTANCE_M ? projection : undefined;
+
+			let bearing = snappedPosition?.bearing ?? vehiclePosition.position.bearing;
+			if (vehiclePosition.position.bearing === undefined) {
 				const track = advanceBearingTrack(source.bearingTracks.get(key), vehiclePosition.position);
 				bearingTracks.set(key, track);
-				bearing = inferBearing(vehiclePosition.position, journey?.shape, track);
+				bearing ??= inferBearing(vehiclePosition.position, journey?.shape, track);
 			}
 
 			const vehicleJourney: VehicleJourney = {
@@ -848,8 +857,8 @@ export async function computeVehicleJourneys(
 				),
 				bikesAllowed: journey?.trip.bikesAllowed,
 				position: {
-					latitude: vehiclePosition.position.latitude,
-					longitude: vehiclePosition.position.longitude,
+					latitude: snappedPosition?.latitude ?? vehiclePosition.position.latitude,
+					longitude: snappedPosition?.longitude ?? vehiclePosition.position.longitude,
 					bearing,
 					atStop: vehiclePosition.currentStatus === "STOPPED_AT",
 					type: "GPS",
