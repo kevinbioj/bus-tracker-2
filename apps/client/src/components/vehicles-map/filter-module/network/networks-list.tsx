@@ -17,8 +17,8 @@ import type { RegionGroup } from "~/components/vehicles-map/filter-module/networ
 import { useFavoriteNetworkIds } from "~/hooks/use-favorite-ids";
 import * as m from "~/paraglide/messages";
 import { cn } from "~/utils/cn";
+import { groupNetworksByRegion } from "~/utils/group-networks-by-region";
 import { searchNetworks } from "~/utils/network-search";
-import { getRegionName } from "~/utils/region-name";
 
 type FilterModuleNetworkListProps = {
 	regionKey?: string;
@@ -80,16 +80,8 @@ export function FilterModuleNetworkList({
 			return [[], []];
 		}
 
-		const groups = Map.groupBy(networks, (network) => network.regionId ?? -1);
-		const regionGroups = regions.flatMap((region) => {
-			const networks = groups.get(region.id);
-			if (networks === undefined) {
-				return [];
-			}
-
-			return { key: `${region.id}`, title: getRegionName(region), networks };
-		});
-		return [regionGroups, groups.get(-1) ?? []];
+		const { regions: regionGroups, others } = groupNetworksByRegion(networks, regions);
+		return [regionGroups.map(({ region, title, networks }) => ({ key: `${region.id}`, title, networks })), others];
 	}, [regions, networks]);
 
 	const selectedRegion = regionGroups.length > 1 ? regionGroups.find((region) => region.key === regionKey) : undefined;

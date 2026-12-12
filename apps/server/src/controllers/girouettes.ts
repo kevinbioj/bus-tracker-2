@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { database } from "../core/database/database.js";
-import { editionLogsTable, girouettesTable, linesTable } from "../core/database/schema.js";
+import { type EditorEntity, editionLogsTable, girouettesTable, linesTable } from "../core/database/schema.js";
+import { canManageNetwork } from "../core/services/editor-permissions.js";
 import { girouetteBodyLimit, hono } from "../server.js";
 import { createJsonValidator, createParamValidator, idSchema } from "../utils/validator-helpers.js";
 import { editorMiddleware } from "./middlewares/editor-middleware.js";
@@ -26,12 +27,10 @@ const toggleEnabledSchema = z.object({
 	enabled: z.boolean(),
 });
 
-async function getLineAndCheckPermission(lineId: number, editorNetworks: unknown) {
+async function getLineAndCheckPermission(lineId: number, editor: EditorEntity) {
 	const [line] = await database.select().from(linesTable).where(eq(linesTable.id, lineId));
 	if (line === undefined) return { line: null, forbidden: false };
-	const networks = Array.isArray(editorNetworks) ? editorNetworks : [];
-	if (!networks.includes(line.networkId)) return { line, forbidden: true };
-	return { line, forbidden: false };
+	return { line, forbidden: !canManageNetwork(editor, line.networkId) };
 }
 
 hono.get(
@@ -42,7 +41,7 @@ hono.get(
 		const { lineId } = c.req.valid("param");
 		const editor = c.get("editor");
 
-		const { line, forbidden } = await getLineAndCheckPermission(lineId, editor.manageableNetworks);
+		const { line, forbidden } = await getLineAndCheckPermission(lineId, editor);
 		if (line === null) return c.json({ error: `No line found with id '${lineId}'.` }, 404);
 		if (forbidden) return c.json({ error: "Your privileges do not allow you to manage this line." }, 403);
 
@@ -62,7 +61,7 @@ hono.post(
 		const { lineId } = c.req.valid("param");
 		const editor = c.get("editor");
 
-		const { line, forbidden } = await getLineAndCheckPermission(lineId, editor.manageableNetworks);
+		const { line, forbidden } = await getLineAndCheckPermission(lineId, editor);
 		if (line === null) return c.json({ error: `No line found with id '${lineId}'.` }, 404);
 		if (forbidden) return c.json({ error: "Your privileges do not allow you to manage this line." }, 403);
 
@@ -97,8 +96,7 @@ hono.put(
 		const [girouette] = await database.select().from(girouettesTable).where(eq(girouettesTable.id, id));
 		if (girouette === undefined) return c.json({ error: `No girouette found with id '${id}'.` }, 404);
 
-		const networks = Array.isArray(editor.manageableNetworks) ? editor.manageableNetworks : [];
-		if (!networks.includes(girouette.networkId)) {
+		if (!canManageNetwork(editor, girouette.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to manage this girouette." }, 403);
 		}
 
@@ -133,8 +131,7 @@ hono.patch(
 		const [girouette] = await database.select().from(girouettesTable).where(eq(girouettesTable.id, id));
 		if (girouette === undefined) return c.json({ error: `No girouette found with id '${id}'.` }, 404);
 
-		const networks = Array.isArray(editor.manageableNetworks) ? editor.manageableNetworks : [];
-		if (!networks.includes(girouette.networkId)) {
+		if (!canManageNetwork(editor, girouette.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to manage this girouette." }, 403);
 		}
 
@@ -168,8 +165,7 @@ hono.delete(
 		const [girouette] = await database.select().from(girouettesTable).where(eq(girouettesTable.id, id));
 		if (girouette === undefined) return c.json({ error: `No girouette found with id '${id}'.` }, 404);
 
-		const networks = Array.isArray(editor.manageableNetworks) ? editor.manageableNetworks : [];
-		if (!networks.includes(girouette.networkId)) {
+		if (!canManageNetwork(editor, girouette.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to manage this girouette." }, 403);
 		}
 

@@ -2,9 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import { client } from "~/api/client";
 
+export type EditorRole = "ADMIN" | "EDITOR";
+
 export type Editor = {
 	id: number;
 	username: string;
+	role: EditorRole;
 	lastSeenAt: string | null;
 	allowedNetworks: number[];
 	createdAt: string;
@@ -29,6 +32,11 @@ export function getLegacyEditorToken() {
 	} catch {
 		return value;
 	}
+}
+
+export function getLegacyEditorHeaders() {
+	const token = getLegacyEditorToken();
+	return token === null ? undefined : { "X-Editor-Token": token };
 }
 
 export async function loginEditor(token: string) {

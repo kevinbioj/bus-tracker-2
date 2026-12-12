@@ -17,6 +17,7 @@ import { LineVehiclesTimeline } from "~/routes/_app/data/-components/lines/line-
 import { PeriodNavigator } from "~/routes/_app/data/-components/period-navigator";
 import { ViewOnMapButton } from "~/routes/_app/data/-components/view-on-map-button";
 import { cn } from "~/utils/cn";
+import { canManageNetwork } from "~/utils/editor-permissions";
 import { getNetworkLabel, isActiveLine } from "~/utils/network-seo";
 import { dayjsTz } from "~/utils/timezone";
 import { getLineVehicleAssignmentsDate } from "./-vehicle-assignments-date";
@@ -38,7 +39,7 @@ export function LinePage() {
 	const { editor } = useEditor();
 
 	const isActive = isActiveLine(line);
-	const isNetworkEditor = editor?.allowedNetworks.includes(line.networkId);
+	const isNetworkEditor = canManageNetwork(editor, line.networkId);
 	const lineLabel = getLineLabel(line);
 	const networkLabel = getNetworkLabel(network);
 

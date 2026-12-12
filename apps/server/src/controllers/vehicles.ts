@@ -14,6 +14,7 @@ import {
 	vehicleReportsTable,
 	vehiclesTable,
 } from "../core/database/schema.js";
+import { canManageNetwork } from "../core/services/editor-permissions.js";
 import { isFeatureEnabled } from "../core/services/feature-flag-service.js";
 import { findActiveMonths, findActivityStarts } from "../core/services/line-activity-service.js";
 import { findVehicleActivityTimeline } from "../core/services/vehicle-activity-service.js";
@@ -370,7 +371,7 @@ hono.put(
 
 		const editor = c.get("editor");
 
-		if (!Array.isArray(editor.manageableNetworks) || !editor.manageableNetworks.includes(vehicle.networkId)) {
+		if (!canManageNetwork(editor, vehicle.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
 		}
 
@@ -443,7 +444,7 @@ hono.post(
 
 		const editor = c.get("editor");
 
-		if (!Array.isArray(editor.manageableNetworks) || !editor.manageableNetworks.includes(vehicle.networkId)) {
+		if (!canManageNetwork(editor, vehicle.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
 		}
 
@@ -489,7 +490,7 @@ hono.post(
 
 		const editor = c.get("editor");
 
-		if (!Array.isArray(editor.manageableNetworks) || !editor.manageableNetworks.includes(vehicle.networkId)) {
+		if (!canManageNetwork(editor, vehicle.networkId)) {
 			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
 		}
 

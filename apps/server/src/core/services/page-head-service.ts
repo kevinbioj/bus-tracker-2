@@ -418,6 +418,10 @@ export async function resolvePageHead(path: string, search: URLSearchParams, loc
 
 	if (normalizedPath === "/data") return resolveDataHead(search, locale);
 
+	if (normalizedPath === "/admin" || normalizedPath.startsWith("/admin/")) {
+		return { title: m.page_title_admin({}, { locale }), canonicalPath: null };
+	}
+
 	const network = matchId(/^\/data\/networks\/(\d+)$/);
 	if (network !== undefined) return network === null ? notFoundHead(locale) : resolveNetworkHead(network.id, locale);
 

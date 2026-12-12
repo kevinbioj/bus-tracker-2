@@ -1,15 +1,17 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCheckIcon, MegaphoneIcon, XIcon } from "lucide-react";
+import { CheckCheckIcon, MegaphoneIcon } from "lucide-react";
+import { useState } from "react";
 import { useLocalStorage } from "usehooks-ts";
 
 import { type Announcement, GetAnnouncementsQuery } from "~/api/announcements";
 import { SettingSection } from "~/components/setting-blocks";
 import { Button } from "~/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "~/components/ui/dialog";
+import { Dialog, DialogTrigger } from "~/components/ui/dialog";
 import * as m from "~/paraglide/messages";
 import { AnnouncementItem, getAnnouncementDate } from "~/routes/_app/-components/announcements/announcement";
 import { posthog } from "~/utils/posthog";
+import { AnnouncementsDialogContent } from "./announcements-dialog-content";
 
 function groupByMonth(announcements: Announcement[]) {
 	const groups = new Map<string, Announcement[]>();
@@ -24,6 +26,7 @@ function groupByMonth(announcements: Announcement[]) {
 
 export function Announcements() {
 	const { data: announcements } = useQuery(GetAnnouncementsQuery);
+	const [open, setOpen] = useState(false);
 	const [announcementsRead, setAnnouncementsRead] = useLocalStorage<number[]>("announcements-read", []);
 
 	if (announcements === undefined) return null;
@@ -45,7 +48,7 @@ export function Announcements() {
 		setAnnouncementsRead([...new Set([...announcementsRead, ...announcements.map(({ id }) => id)])]);
 
 	return (
-		<Dialog>
+		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger
 				render={
 					<Button className="relative" data-onboarding="announcements" size="icon-lg" variant="on-branding-outline">
@@ -58,28 +61,16 @@ export function Announcements() {
 					</Button>
 				}
 			/>
-			<DialogContent
-				aria-describedby={undefined}
-				className="flex max-h-[80dvh] flex-col gap-0 overflow-hidden p-0 font-sans sm:max-w-md"
-				showCloseButton={false}
-			>
-				<div className="flex shrink-0 items-center gap-2 border-b py-1.5 pr-1.5 pl-3">
-					<MegaphoneIcon className="size-4 text-muted-foreground" />
-					<DialogTitle className="flex-1 text-sm leading-normal font-semibold">{m.announcements_title()}</DialogTitle>
-					{unreadAnnouncementsCount > 0 && (
+			<AnnouncementsDialogContent
+				actions={
+					unreadAnnouncementsCount > 0 && (
 						<Button className="h-7 text-xs text-muted-foreground" size="sm" variant="ghost" onClick={markAllAsRead}>
 							<CheckCheckIcon className="size-3.5" />
 							{m.announcements_mark_all_read()}
 						</Button>
-					)}
-					<DialogClose
-						render={
-							<Button className="size-7" size="icon" title={m.common_close()} variant="ghost">
-								<XIcon className="size-4" />
-							</Button>
-						}
-					/>
-				</div>
+					)
+				}
+			>
 				{announcements.length === 0 ? (
 					<div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
 						<span className="flex size-12 items-center justify-center rounded-full bg-muted">
@@ -99,6 +90,7 @@ export function Announcements() {
 									<AnnouncementItem
 										key={announcement.id}
 										announcement={announcement}
+										onNavigate={() => setOpen(false)}
 										unread={!announcementsRead.includes(announcement.id)}
 									/>
 								))}
@@ -106,7 +98,7 @@ export function Announcements() {
 						))}
 					</AccordionPrimitive.Root>
 				)}
-			</DialogContent>
+			</AnnouncementsDialogContent>
 		</Dialog>
 	);
 }

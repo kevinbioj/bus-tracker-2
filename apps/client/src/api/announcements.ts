@@ -8,6 +8,7 @@ export type Announcement = {
 	content: string | null;
 	type: "INFO" | "OUTAGE";
 	publishedAt: string | null;
+	expiresAt: string | null;
 	updatedAt: string;
 	createdAt: string;
 };
@@ -15,8 +16,5 @@ export type Announcement = {
 export const GetAnnouncementsQuery = queryOptions({
 	refetchInterval: 120_000,
 	queryKey: ["announcements"],
-	queryFn: () =>
-		client
-			.get(`/announcements`, { searchParams: { includeUnpublished: import.meta.env.DEV ? "true" : undefined } })
-			.then((response) => response.json<Announcement[]>()),
+	queryFn: () => client.get("/announcements").then((response) => response.json<Announcement[]>()),
 });

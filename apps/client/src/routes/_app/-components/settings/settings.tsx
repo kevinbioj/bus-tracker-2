@@ -4,6 +4,7 @@ import { SettingSection } from "~/components/setting-blocks";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "~/components/ui/dialog";
 import * as m from "~/paraglide/messages";
+import { AdminAccess } from "~/routes/_app/-components/settings/admin-access";
 import { DisplayedCountriesSetting } from "~/routes/_app/-components/settings/displayed-countries";
 import { EditorTokenInput } from "~/routes/_app/-components/settings/editor-token-input";
 import { LanguageSetting } from "~/routes/_app/-components/settings/language-setting";
@@ -45,6 +46,7 @@ export function Settings() {
 					</SettingSection>
 					<SettingSection title={m.settings_contribution_section()}>
 						<EditorTokenInput />
+						<AdminAccess />
 					</SettingSection>
 				</div>
 			</DialogContent>

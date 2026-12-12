@@ -10,7 +10,7 @@ import { cn } from "~/utils/cn";
 
 const PREVIEW_LOGO_COUNT = 3;
 
-function pickPreviewNetworks(networks: Network[]) {
+export function pickPreviewNetworks(networks: Network[]) {
 	const logos = new Set<string>();
 	const preview: Network[] = [];
 

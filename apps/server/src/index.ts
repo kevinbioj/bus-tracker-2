@@ -23,6 +23,7 @@ import { port } from "./options.js";
 import { hono } from "./server.js";
 import type { DisposeableVehicleJourney } from "./types/disposeable-vehicle-journey.js";
 
+import "./controllers/admin/index.js";
 import "./controllers/announcements.js";
 import "./controllers/data-sources.js";
 import "./controllers/editors.js";

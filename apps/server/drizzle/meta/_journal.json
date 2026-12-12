@@ -365,6 +365,13 @@
 			"when": 1796930782306,
 			"tag": "0051_data_source_license",
 			"breakpoints": true
+		},
+		{
+			"idx": 52,
+			"version": "7",
+			"when": 1797096430183,
+			"tag": "0052_announcement_expires_at",
+			"breakpoints": true
 		}
 	]
 }

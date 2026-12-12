@@ -6,12 +6,16 @@ import { ChevronDownIcon, CloudLightningIcon, InfoIcon } from "lucide-react";
 import type { Announcement } from "~/api/announcements";
 import { AccordionContent } from "~/components/ui/accordion";
 import * as m from "~/paraglide/messages";
+import { AnnouncementContent } from "./announcement-content";
 
 export function getAnnouncementDate(announcement: Announcement) {
 	return dayjs(announcement.publishedAt ?? announcement.createdAt);
 }
 
-const announcementTypes = {
+export const announcementContentClassName =
+	"[&_a]:text-branding dark:[&_a]:text-branding-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5";
+
+export const announcementTypes = {
 	INFO: {
 		icon: InfoIcon,
 		label: m.announcements_type_info,
@@ -27,12 +31,16 @@ const announcementTypes = {
 type AnnouncementItemProps = {
 	announcement: Announcement;
 	unread: boolean;
+	linkable?: boolean;
+	onNavigate?: () => void;
 };
 
-export function AnnouncementItem({ announcement, unread }: Readonly<AnnouncementItemProps>) {
+export function AnnouncementItem({ announcement, unread, linkable, onNavigate }: Readonly<AnnouncementItemProps>) {
 	const { icon: Icon, label, tileClasses } = announcementTypes[announcement.type];
 	const date = getAnnouncementDate(announcement);
-	const updated = announcement.updatedAt !== announcement.createdAt;
+	const updated =
+		announcement.updatedAt !== announcement.createdAt &&
+		(announcement.publishedAt === null || dayjs(announcement.updatedAt).isAfter(announcement.publishedAt));
 
 	return (
 		<AccordionPrimitive.Item value={announcement.id}>
@@ -61,10 +69,9 @@ export function AnnouncementItem({ announcement, unread }: Readonly<Announcement
 					<ChevronDownIcon className="mt-2 size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/announcement:rotate-180" />
 				</AccordionPrimitive.Trigger>
 			</AccordionPrimitive.Header>
-			<AccordionContent className="pr-3 pb-3 pl-14 text-foreground [&_a]:text-branding dark:[&_a]:text-branding-foreground [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
+			<AccordionContent className={clsx("pr-3 pb-3 pl-14 text-foreground", announcementContentClassName)}>
 				{announcement.content ? (
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: content is controlled
-					<div dangerouslySetInnerHTML={{ __html: announcement.content }} />
+					<AnnouncementContent html={announcement.content} linkable={linkable} onNavigate={onNavigate} />
 				) : (
 					<p className="text-muted-foreground">{m.announcements_no_details()}</p>
 				)}

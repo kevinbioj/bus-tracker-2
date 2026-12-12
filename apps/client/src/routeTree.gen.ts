@@ -11,10 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAttributionsRouteImport } from './routes/_app/attributions'
 import { Route as AppLegalRouteImport } from './routes/_app/legal'
 import { Route as EmbedNetworkIdRouteImport } from './routes/embed/$networkId'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppDataIndexRouteImport } from './routes/_app/data/index'
+import { Route as AppAdminAnnouncementsIndexRouteImport } from './routes/_app/admin/announcements/index'
+import { Route as AppAdminAnnouncementsAnnouncementIdRouteImport } from './routes/_app/admin/announcements/$announcementId'
+import { Route as AppAdminAnnouncementsNewRouteImport } from './routes/_app/admin/announcements/new'
+import { Route as AppAdminEditorsIndexRouteImport } from './routes/_app/admin/editors/index'
+import { Route as AppAdminEditorsEditorIdRouteImport } from './routes/_app/admin/editors/$editorId'
+import { Route as AppAdminEditorsNewRouteImport } from './routes/_app/admin/editors/new'
 import { Route as AppDataNetworksNetworkIdRouteImport } from './routes/_app/data/networks/$networkId'
 import { Route as AppDataVehiclesVehicleIdRouteImport } from './routes/_app/data/vehicles/$vehicleId'
 import { Route as AppDataLinesLineIdIndexRouteImport } from './routes/_app/data/lines/$lineId/index'
@@ -32,6 +40,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAttributionsRoute = AppAttributionsRouteImport.update({
   id: '/attributions',
   path: '/attributions',
@@ -47,10 +60,48 @@ const EmbedNetworkIdRoute = EmbedNetworkIdRouteImport.update({
   path: '/embed/$networkId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppDataIndexRoute = AppDataIndexRouteImport.update({
   id: '/data/',
   path: '/data/',
   getParentRoute: () => AppRoute,
+} as any)
+const AppAdminAnnouncementsIndexRoute =
+  AppAdminAnnouncementsIndexRouteImport.update({
+    id: '/announcements/',
+    path: '/announcements/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAnnouncementsAnnouncementIdRoute =
+  AppAdminAnnouncementsAnnouncementIdRouteImport.update({
+    id: '/announcements/$announcementId',
+    path: '/announcements/$announcementId',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminAnnouncementsNewRoute =
+  AppAdminAnnouncementsNewRouteImport.update({
+    id: '/announcements/new',
+    path: '/announcements/new',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminEditorsIndexRoute = AppAdminEditorsIndexRouteImport.update({
+  id: '/editors/',
+  path: '/editors/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminEditorsEditorIdRoute = AppAdminEditorsEditorIdRouteImport.update({
+  id: '/editors/$editorId',
+  path: '/editors/$editorId',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminEditorsNewRoute = AppAdminEditorsNewRouteImport.update({
+  id: '/editors/new',
+  path: '/editors/new',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppDataNetworksNetworkIdRoute =
   AppDataNetworksNetworkIdRouteImport.update({
@@ -96,12 +147,20 @@ const AppDataLinesLineIdGirouettesGirouetteIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/admin': typeof AppAdminRouteWithChildren
   '/attributions': typeof AppAttributionsRoute
   '/legal': typeof AppLegalRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
+  '/admin/': typeof AppAdminIndexRoute
   '/data/': typeof AppDataIndexRoute
+  '/admin/announcements/$announcementId': typeof AppAdminAnnouncementsAnnouncementIdRoute
+  '/admin/announcements/new': typeof AppAdminAnnouncementsNewRoute
+  '/admin/editors/$editorId': typeof AppAdminEditorsEditorIdRoute
+  '/admin/editors/new': typeof AppAdminEditorsNewRoute
   '/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
+  '/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
+  '/admin/editors/': typeof AppAdminEditorsIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
   '/data/lines/$lineId/': typeof AppDataLinesLineIdIndexRoute
@@ -113,9 +172,16 @@ export interface FileRoutesByTo {
   '/legal': typeof AppLegalRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
   '/': typeof AppIndexRoute
+  '/admin': typeof AppAdminIndexRoute
   '/data': typeof AppDataIndexRoute
+  '/admin/announcements/$announcementId': typeof AppAdminAnnouncementsAnnouncementIdRoute
+  '/admin/announcements/new': typeof AppAdminAnnouncementsNewRoute
+  '/admin/editors/$editorId': typeof AppAdminEditorsEditorIdRoute
+  '/admin/editors/new': typeof AppAdminEditorsNewRoute
   '/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
+  '/admin/announcements': typeof AppAdminAnnouncementsIndexRoute
+  '/admin/editors': typeof AppAdminEditorsIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
   '/data/lines/$lineId': typeof AppDataLinesLineIdIndexRoute
@@ -125,13 +191,21 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/attributions': typeof AppAttributionsRoute
   '/_app/legal': typeof AppLegalRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/data/': typeof AppDataIndexRoute
+  '/_app/admin/announcements/$announcementId': typeof AppAdminAnnouncementsAnnouncementIdRoute
+  '/_app/admin/announcements/new': typeof AppAdminAnnouncementsNewRoute
+  '/_app/admin/editors/$editorId': typeof AppAdminEditorsEditorIdRoute
+  '/_app/admin/editors/new': typeof AppAdminEditorsNewRoute
   '/_app/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/_app/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
+  '/_app/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
+  '/_app/admin/editors/': typeof AppAdminEditorsIndexRoute
   '/_app/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
   '/_app/data/lines/$lineId/vehicle-assignments': typeof AppDataLinesLineIdVehicleAssignmentsRoute
   '/_app/data/lines/$lineId/': typeof AppDataLinesLineIdIndexRoute
@@ -142,12 +216,20 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/attributions'
     | '/legal'
     | '/embed/$networkId'
+    | '/admin/'
     | '/data/'
+    | '/admin/announcements/$announcementId'
+    | '/admin/announcements/new'
+    | '/admin/editors/$editorId'
+    | '/admin/editors/new'
     | '/data/networks/$networkId'
     | '/data/vehicles/$vehicleId'
+    | '/admin/announcements/'
+    | '/admin/editors/'
     | '/data/lines/$lineId/girouettes'
     | '/data/lines/$lineId/vehicle-assignments'
     | '/data/lines/$lineId/'
@@ -159,9 +241,16 @@ export interface FileRouteTypes {
     | '/legal'
     | '/embed/$networkId'
     | '/'
+    | '/admin'
     | '/data'
+    | '/admin/announcements/$announcementId'
+    | '/admin/announcements/new'
+    | '/admin/editors/$editorId'
+    | '/admin/editors/new'
     | '/data/networks/$networkId'
     | '/data/vehicles/$vehicleId'
+    | '/admin/announcements'
+    | '/admin/editors'
     | '/data/lines/$lineId/girouettes'
     | '/data/lines/$lineId/vehicle-assignments'
     | '/data/lines/$lineId'
@@ -170,13 +259,21 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/_app/admin'
     | '/_app/attributions'
     | '/_app/legal'
     | '/embed/$networkId'
     | '/_app/'
+    | '/_app/admin/'
     | '/_app/data/'
+    | '/_app/admin/announcements/$announcementId'
+    | '/_app/admin/announcements/new'
+    | '/_app/admin/editors/$editorId'
+    | '/_app/admin/editors/new'
     | '/_app/data/networks/$networkId'
     | '/_app/data/vehicles/$vehicleId'
+    | '/_app/admin/announcements/'
+    | '/_app/admin/editors/'
     | '/_app/data/lines/$lineId/girouettes'
     | '/_app/data/lines/$lineId/vehicle-assignments'
     | '/_app/data/lines/$lineId/'
@@ -205,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/attributions': {
       id: '/_app/attributions'
       path: '/attributions'
@@ -226,12 +330,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedNetworkIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/data/': {
       id: '/_app/data/'
       path: '/data'
       fullPath: '/data/'
       preLoaderRoute: typeof AppDataIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/admin/announcements/': {
+      id: '/_app/admin/announcements/'
+      path: '/announcements'
+      fullPath: '/admin/announcements/'
+      preLoaderRoute: typeof AppAdminAnnouncementsIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/announcements/$announcementId': {
+      id: '/_app/admin/announcements/$announcementId'
+      path: '/announcements/$announcementId'
+      fullPath: '/admin/announcements/$announcementId'
+      preLoaderRoute: typeof AppAdminAnnouncementsAnnouncementIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/announcements/new': {
+      id: '/_app/admin/announcements/new'
+      path: '/announcements/new'
+      fullPath: '/admin/announcements/new'
+      preLoaderRoute: typeof AppAdminAnnouncementsNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/editors/': {
+      id: '/_app/admin/editors/'
+      path: '/editors'
+      fullPath: '/admin/editors/'
+      preLoaderRoute: typeof AppAdminEditorsIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/editors/$editorId': {
+      id: '/_app/admin/editors/$editorId'
+      path: '/editors/$editorId'
+      fullPath: '/admin/editors/$editorId'
+      preLoaderRoute: typeof AppAdminEditorsEditorIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/editors/new': {
+      id: '/_app/admin/editors/new'
+      path: '/editors/new'
+      fullPath: '/admin/editors/new'
+      preLoaderRoute: typeof AppAdminEditorsNewRouteImport
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/data/networks/$networkId': {
       id: '/_app/data/networks/$networkId'
@@ -285,7 +438,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminAnnouncementsAnnouncementIdRoute: typeof AppAdminAnnouncementsAnnouncementIdRoute
+  AppAdminAnnouncementsNewRoute: typeof AppAdminAnnouncementsNewRoute
+  AppAdminEditorsEditorIdRoute: typeof AppAdminEditorsEditorIdRoute
+  AppAdminEditorsNewRoute: typeof AppAdminEditorsNewRoute
+  AppAdminAnnouncementsIndexRoute: typeof AppAdminAnnouncementsIndexRoute
+  AppAdminEditorsIndexRoute: typeof AppAdminEditorsIndexRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminAnnouncementsAnnouncementIdRoute:
+    AppAdminAnnouncementsAnnouncementIdRoute,
+  AppAdminAnnouncementsNewRoute: AppAdminAnnouncementsNewRoute,
+  AppAdminEditorsEditorIdRoute: AppAdminEditorsEditorIdRoute,
+  AppAdminEditorsNewRoute: AppAdminEditorsNewRoute,
+  AppAdminAnnouncementsIndexRoute: AppAdminAnnouncementsIndexRoute,
+  AppAdminEditorsIndexRoute: AppAdminEditorsIndexRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRouteWithChildren
   AppAttributionsRoute: typeof AppAttributionsRoute
   AppLegalRoute: typeof AppLegalRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -300,6 +479,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRouteWithChildren,
   AppAttributionsRoute: AppAttributionsRoute,
   AppLegalRoute: AppLegalRoute,
   AppIndexRoute: AppIndexRoute,

@@ -1,13 +1,8 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 import { client } from "~/api/client";
-import { getLegacyEditorToken } from "~/api/editors";
+import { getLegacyEditorHeaders } from "~/api/editors";
 import type { GirouetteData } from "~/components/vehicles-map/vehicles-markers/popup/girouette";
-
-function getLegacyEditorHeaders() {
-	const token = getLegacyEditorToken();
-	return token === null ? undefined : { "X-Editor-Token": token };
-}
 
 export type Girouette = {
 	id: number;

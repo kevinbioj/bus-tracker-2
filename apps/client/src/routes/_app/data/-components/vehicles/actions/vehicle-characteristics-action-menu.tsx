@@ -14,6 +14,7 @@ import * as m from "~/paraglide/messages";
 import { VehicleCharacteristicsArchive } from "~/routes/_app/data/-components/vehicles/actions/vehicle-characteristics-archive";
 import { VehicleCharacteristicsEdit } from "~/routes/_app/data/-components/vehicles/actions/vehicle-characteristics-edit";
 import { VehicleCharacteristicsUnarchive } from "~/routes/_app/data/-components/vehicles/actions/vehicle-characteristics-unarchive";
+import { canManageNetwork } from "~/utils/editor-permissions";
 
 type VehicleCharacteristicsActionsProps = {
 	vehicle: Vehicle;
@@ -23,7 +24,7 @@ export function VehicleCharacteristicsActions({ vehicle }: VehicleCharacteristic
 	const { editor } = useEditor();
 	const [activeDialog, setActiveDialog] = useState<"edit" | "archive" | "unarchive">();
 
-	const editable = editor?.allowedNetworks.includes(vehicle.networkId) ?? false;
+	const editable = canManageNetwork(editor, vehicle.networkId);
 	if (!editable) return null;
 
 	return (

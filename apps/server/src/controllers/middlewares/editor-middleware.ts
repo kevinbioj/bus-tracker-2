@@ -46,7 +46,7 @@ type EditorMiddlewareProps<Required extends boolean> = {
 	required?: Required;
 };
 
-type EditorMiddlewareVariables<Required extends boolean> = {
+export type EditorMiddlewareVariables<Required extends boolean> = {
 	Variables: {
 		editor: Required extends true ? EditorEntity : EditorEntity | undefined;
 	};

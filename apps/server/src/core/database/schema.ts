@@ -259,15 +259,16 @@ export const announcementsTable = pgTable("announcement", {
 	content: text("content"),
 	type: varchar({ enum: announcementType }).notNull().default("INFO"),
 	publishedAt: timestamp("published_at"),
+	expiresAt: timestamp("expires_at"),
 	updatedAt: timestamp("updated_at").notNull().default(sql`now()`),
 	createdAt: timestamp("created_at").notNull().default(sql`now()`),
 });
 
 export type AnnouncementEntity = InferSelectModel<typeof announcementsTable>;
 
-const editorRole = ["ADMIN", "EDITOR"] as const;
+export const editorRoles = ["ADMIN", "EDITOR"] as const;
 
-export type EditorRole = (typeof editorRole)[number];
+export type EditorRole = (typeof editorRoles)[number];
 
 export const editorsTable = pgTable("editor", {
 	id: serial("id").primaryKey(),
@@ -275,8 +276,8 @@ export const editorsTable = pgTable("editor", {
 	discordId: varchar("discord_id"),
 	token: varchar().unique().notNull(),
 	enabled: boolean().default(true),
-	role: varchar({ enum: editorRole }).notNull().default("EDITOR"),
-	manageableNetworks: json("manageable_networks").notNull().default([]),
+	role: varchar({ enum: editorRoles }).notNull().default("EDITOR"),
+	manageableNetworks: json("manageable_networks").$type<number[]>().notNull().default([]),
 	lastSeenAt: timestamp("last_seen_at"),
 	createdAt: timestamp("created_at").notNull().default(sql`now()`),
 });

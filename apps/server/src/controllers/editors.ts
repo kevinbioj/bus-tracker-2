@@ -20,11 +20,12 @@ const editorSessionBodySchema = z.object({
 function editorToJson({
 	id,
 	username,
+	role,
 	lastSeenAt,
 	manageableNetworks,
 	createdAt,
 }: NonNullable<Awaited<ReturnType<typeof authenticateEditor>>>) {
-	return { id, username, lastSeenAt, allowedNetworks: manageableNetworks, createdAt };
+	return { id, username, role, lastSeenAt, allowedNetworks: manageableNetworks, createdAt };
 }
 
 hono.post("/editors/session", createJsonValidator(editorSessionBodySchema), async (c) => {

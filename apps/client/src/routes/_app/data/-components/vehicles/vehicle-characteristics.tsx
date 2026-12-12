@@ -16,6 +16,7 @@ import tcInfosIcon from "~/icons/tc-infos.svg";
 import * as m from "~/paraglide/messages";
 import { VehicleCharacteristicsActions } from "~/routes/_app/data/-components/vehicles/actions/vehicle-characteristics-action-menu";
 import { cn } from "~/utils/cn";
+import { canManageNetwork } from "~/utils/editor-permissions";
 
 type VehicleCharacteristicsProps = {
 	vehicle: Vehicle;
@@ -23,7 +24,7 @@ type VehicleCharacteristicsProps = {
 
 export function VehicleCharacteristics({ vehicle }: Readonly<VehicleCharacteristicsProps>) {
 	const { editor } = useEditor();
-	const editable = editor?.allowedNetworks.includes(vehicle.networkId) ?? false;
+	const editable = canManageNetwork(editor, vehicle.networkId);
 
 	if (
 		vehicle.designation === null &&

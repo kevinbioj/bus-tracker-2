@@ -2,17 +2,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { GetNetworksQuery, type Network } from "~/api/networks";
-import { GetRegionsQuery, type Region } from "~/api/regions";
+import { GetRegionsQuery } from "~/api/regions";
 import { useIsCountryDisplayed } from "~/components/vehicles-map/displayed-countries";
 import { useOnlyNetworksWithHistory } from "~/hooks/use-only-networks-with-history";
+import { groupNetworksByRegion, type RegionGroup } from "~/utils/group-networks-by-region";
 import { searchNetworks } from "~/utils/network-search";
-import { getRegionName } from "~/utils/region-name";
 
-export type RegionGroup = {
-	region: Region;
-	title: string;
-	networks: Network[];
-};
+export type { RegionGroup };
 
 export type NetworksListView =
 	| { kind: "search"; results: Network[]; hiddenMatchCount: number }
@@ -38,15 +34,10 @@ export function useNetworksListView(
 			: [countryNetworks, [], withoutHistory.length];
 	}, [allNetworks, isCountryDisplayed, onlyNetworksWithHistory]);
 
-	const [regionGroups, otherNetworks] = useMemo<[RegionGroup[], Network[]]>(() => {
-		const groups = Map.groupBy(networks, (network) => network.regionId ?? -1);
-		const regionGroups = regions.flatMap((region) => {
-			const regionNetworks = groups.get(region.id);
-			return regionNetworks === undefined ? [] : [{ region, title: getRegionName(region), networks: regionNetworks }];
-		});
-
-		return [regionGroups, groups.get(-1) ?? []];
-	}, [networks, regions]);
+	const { regions: regionGroups, others: otherNetworks } = useMemo(
+		() => groupNetworksByRegion(networks, regions),
+		[networks, regions],
+	);
 
 	const view = useMemo<NetworksListView>(() => {
 		if (searchQuery.length > 0) {
