@@ -8,7 +8,7 @@ import type { ImportGtfsOptions } from "../import-gtfs.js";
 
 type StopRecord = CsvRecord<
 	"stop_id" | "stop_name" | "stop_lat" | "stop_lon",
-	"location_type" | "platform_code" | "stop_timezone" | "parent_station" | "wheelchair_boarding"
+	"location_type" | "platform_code" | "stop_code" | "stop_timezone" | "parent_station" | "wheelchair_boarding"
 >;
 
 /** `wheelchair_boarding` : 1 accessible, 2 non accessible, vide ou 0 inconnu (hérité pour un quai). */
@@ -78,6 +78,7 @@ export async function importStops(gtfsDirectory: string, { importAllStops, mapSt
 			timeZone,
 			stopRecord.parent_station ? internText(stopRecord.parent_station) : undefined,
 			wheelchairBoarding,
+			stopRecord.stop_code ? copyString(stopRecord.stop_code) : undefined,
 		);
 
 		if ((timeZone === undefined || wheelchairBoarding === undefined) && stopRecord.parent_station) {

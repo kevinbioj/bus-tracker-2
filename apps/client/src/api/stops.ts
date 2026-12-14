@@ -11,6 +11,8 @@ export type StopPoint = {
 	latitude: number;
 	longitude: number;
 	platformCode?: string;
+	/** Code de l'arrêt destiné aux voyageurs. */
+	code?: string;
 	/** Mode le plus lourd qui dessert le quai. Absent : celui de sa station. */
 	mode?: StopAreaMode;
 	/** Accès au quai en fauteuil roulant. Absent : inconnu. */

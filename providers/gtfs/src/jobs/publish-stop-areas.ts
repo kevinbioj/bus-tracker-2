@@ -78,6 +78,7 @@ function buildStopPoints(
 			latitude: leading.latitude,
 			longitude: leading.longitude,
 			...(leading.platformCode !== undefined ? { platformCode: leading.platformCode } : {}),
+			...(leading.code !== undefined ? { code: leading.code } : {}),
 			mode,
 			...(wheelchairBoarding !== undefined ? { wheelchairBoarding } : {}),
 			lineRefs: [...lineRefs].sort(),

@@ -16,6 +16,7 @@ import {
 	SunIcon,
 	SunMoonIcon,
 	TableIcon,
+	TagIcon,
 } from "lucide-react";
 import { useLocalStorage } from "usehooks-ts";
 
@@ -113,6 +114,7 @@ export function MapSettingsControl() {
 	const [stopLinesDisplayMode, setStopLinesDisplayMode] = useStopLinesDisplayMode();
 	const [displayNextCalls, setDisplayNextCalls] = useDisplayNextCalls();
 	const [showVoitureNumber, setShowVoitureNumber] = useLocalStorage("show-voiture-number", false);
+	const [showStopCode, setShowStopCode] = useLocalStorage("show-stop-code", false);
 	const [showWheelchairAccessibility, setShowWheelchairAccessibility] = useShowWheelchairAccessibility();
 	const [showBikesAllowed, setShowBikesAllowed] = useShowBikesAllowed();
 	const [showDebugInfo, setShowDebugInfo] = useLocalStorage("show-debug-info", false);
@@ -203,6 +205,13 @@ export function MapSettingsControl() {
 						)
 					}
 					onCheckedChange={setShowStops}
+				/>
+				<SettingToggle
+					checked={showStopCode}
+					description={m.settings_show_stop_code_description()}
+					icon={<TagIcon className={settingIconClasses} />}
+					label={m.settings_show_stop_code_label()}
+					onCheckedChange={setShowStopCode}
 				/>
 			</SettingSection>
 

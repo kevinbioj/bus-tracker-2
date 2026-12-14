@@ -26,6 +26,8 @@ export class Stop {
 		 * inconnu. Mutable car un quai sans valeur hérite, après la passe, de celle de sa station.
 		 */
 		public wheelchairBoarding?: boolean,
+		/** Code de l'arrêt destiné aux voyageurs (`stop_code`). */
+		readonly code?: string,
 	) {}
 }
 

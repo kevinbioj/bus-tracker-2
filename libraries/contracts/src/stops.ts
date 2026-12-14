@@ -62,6 +62,8 @@ export const stopPointSchema = type({
 	latitude: "number",
 	longitude: "number",
 	"platformCode?": "string",
+	/** Code de l'arrêt destiné aux voyageurs (`stop_code`). */
+	"code?": "string",
 	/** Mode le plus lourd qui dessert le quai. Absent : celui de sa station. */
 	"mode?": stopAreaModeEnum,
 	/** Accès au quai en fauteuil roulant (`wheelchair_boarding`). Absent : inconnu. */

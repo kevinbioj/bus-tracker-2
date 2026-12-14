@@ -6,7 +6,7 @@ import { ArrowRightLeftIcon, XIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useMediaQuery } from "usehooks-ts";
+import { useLocalStorage, useMediaQuery } from "usehooks-ts";
 
 import { useMap } from "~/adapters/maplibre-gl/map";
 import { GetNetworkQuery } from "~/api/networks";
@@ -36,6 +36,7 @@ function useStopDepartures({ networkId, lineIds }: StopDeparturesPanelProps) {
 	const { selectedRef } = useStopSelection();
 	const [displayMode] = useNextCallsDisplayMode();
 	const [showWheelchairAccessibility] = useShowWheelchairAccessibility();
+	const [showStopCode] = useLocalStorage("show-stop-code", false);
 
 	// Départs par défaut ; un autre arrêt choisi y revient.
 	const [direction, setDirection] = useState<StopCallDirection>("departures");
@@ -158,6 +159,12 @@ function useStopDepartures({ networkId, lineIds }: StopDeparturesPanelProps) {
 		];
 	});
 
+	// Code du quai choisi, sinon de la station lorsque tous ses quais partagent le même.
+	const stopCodes = new Set(
+		(stopPoint !== undefined ? [stopPoint] : (data?.stop.stopPoints ?? [])).map(({ code }) => code),
+	);
+	const stopCode = showStopCode && stopCodes.size === 1 ? [...stopCodes][0] : undefined;
+
 	return {
 		selectedRef,
 		direction,
@@ -165,6 +172,7 @@ function useStopDepartures({ networkId, lineIds }: StopDeparturesPanelProps) {
 		toggleDirection,
 		stopName: stopPoint?.name ?? data?.stop.name,
 		stopPoint,
+		stopCode,
 		// Tant que le tableau n'est pas chargé, l'accessibilité n'est pas inconnue : elle n'est pas encore là.
 		wheelchairStatus: showWheelchairAccessibility && data !== undefined ? wheelchairStatus : undefined,
 		// Point à montrer sur la carte : le quai choisi, la station sinon.
@@ -203,13 +211,17 @@ function StopDeparturesList({ direction, ...props }: Readonly<StopDeparturesList
 function StopName({
 	stopName,
 	stopPoint,
+	stopCode,
 	wheelchairStatus,
 	className,
-}: Readonly<Pick<StopDeparturesState, "stopName" | "stopPoint" | "wheelchairStatus"> & { className?: string }>) {
-	// Le quai suit immédiatement le nom : le nom seul se tronque s'il manque de place.
+}: Readonly<
+	Pick<StopDeparturesState, "stopName" | "stopPoint" | "stopCode" | "wheelchairStatus"> & { className?: string }
+>) {
+	// Le quai suit immédiatement le nom : le nom seul se tronque s'il manque de place, le code de
+	// l'arrêt restant toujours visible.
 	return (
 		<span className="flex min-w-0 items-center gap-1">
-			<span className={clsx("truncate font-bold leading-tight", className)} title={stopName}>
+			<span className={clsx("min-w-0 truncate font-bold leading-tight", className)} title={stopName}>
 				{stopName ?? m.stop_departures_loading()}
 			</span>
 			{stopPoint?.platformCode !== undefined && (
@@ -236,6 +248,14 @@ function StopName({
 						</button>
 					}
 				/>
+			)}
+			{stopCode !== undefined && (
+				<span
+					className="shrink-0 whitespace-nowrap font-mono text-xs font-normal text-muted-foreground"
+					title={m.stop_departures_stop_code()}
+				>
+					{stopCode}
+				</span>
 			)}
 		</span>
 	);
@@ -287,6 +307,7 @@ function StopDeparturesControl(props: Readonly<StopDeparturesPanelProps>) {
 		toggleDirection,
 		stopName,
 		stopPoint,
+		stopCode,
 		wheelchairStatus,
 		rows,
 		alerts,
@@ -330,6 +351,7 @@ function StopDeparturesControl(props: Readonly<StopDeparturesPanelProps>) {
 					<StopName
 						className="text-base"
 						stopName={stopName}
+						stopCode={stopCode}
 						stopPoint={stopPoint}
 						wheelchairStatus={wheelchairStatus}
 					/>
@@ -382,6 +404,7 @@ function StopDeparturesDrawer(props: Readonly<StopDeparturesPanelProps>) {
 		toggleDirection,
 		stopName,
 		stopPoint,
+		stopCode,
 		wheelchairStatus,
 		location,
 		rows,
@@ -443,7 +466,12 @@ function StopDeparturesDrawer(props: Readonly<StopDeparturesPanelProps>) {
 							{directionTitle(direction)}
 						</p>
 						<DrawerTitle className="text-lg">
-							<StopName stopName={stopName} stopPoint={stopPoint} wheelchairStatus={wheelchairStatus} />
+							<StopName
+								stopCode={stopCode}
+								stopName={stopName}
+								stopPoint={stopPoint}
+								wheelchairStatus={wheelchairStatus}
+							/>
 						</DrawerTitle>
 					</div>
 					<ServiceAlertsButton alerts={alerts} className="mt-1.5" scope="stop" withLabel />
