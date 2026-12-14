@@ -25,7 +25,13 @@ const sources = [
 		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.ginko.voyage/gtfs-ginko.zip",
 		realtimeResourceHrefs: process.env.GINKO_API_KEY
-			? [`https://api.ginko.voyage/GTFSRT/tripUpdates.do?apiKey=${process.env.GINKO_API_KEY}`]
+			? [
+					`https://api.ginko.voyage/GTFSRT/tripUpdates.do?apiKey=${process.env.GINKO_API_KEY}`,
+					{
+						href: `https://api.ginko.voyage/GTFSRT/serviceAlerts.do?apiKey=${process.env.GINKO_API_KEY}`,
+						pollMs: 300_000,
+					},
+				]
 			: [],
 		gtfsOptions: { computeShapeDistTraveled: "always" },
 		getNetworkRef: () => "BESANCON",
