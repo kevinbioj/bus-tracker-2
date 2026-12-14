@@ -10,6 +10,7 @@ const sources = [
 		},
 		excludeScheduled: (trip) => {
 			const lineAsNumber = parseInt(trip.route.name, 10);
+			if (lineAsNumber === 42) return false;
 			return Number.isNaN(lineAsNumber) || lineAsNumber < 100;
 		},
 		mode: "NO-TU",
