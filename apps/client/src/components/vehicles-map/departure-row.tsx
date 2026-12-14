@@ -3,7 +3,6 @@ import { clsx } from "clsx";
 import dayjs from "dayjs";
 import { InfoIcon, LocateIcon, Rss, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useLocalStorage } from "usehooks-ts";
 
 import type { Line } from "~/api/networks";
 import type { StopDeparture } from "~/api/stops";
@@ -344,6 +343,8 @@ type DeparturesListProps = {
 	/** Classes de la zone défilante. */
 	scrollClassName: string;
 	scrollResetKey?: unknown;
+	showVehicleNumber?: boolean;
+	showVoitureNumber?: boolean;
 	onLocate?: (journeyId: string) => void;
 };
 
@@ -356,11 +357,11 @@ export function DeparturesList({
 	touch,
 	scrollClassName,
 	scrollResetKey,
+	showVehicleNumber,
+	showVoitureNumber,
 	onLocate,
 }: Readonly<DeparturesListProps>) {
 	const scrollRef = useRef<HTMLDivElement>(null);
-	const [showVehicleNumber] = useLocalStorage("preview-vehicle-number", false);
-	const [showVoitureNumber] = useLocalStorage("show-voiture-number", false);
 	useEffect(() => {
 		if (scrollResetKey === undefined) return;
 		scrollRef.current?.scrollTo({ top: 0 });

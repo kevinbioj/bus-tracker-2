@@ -194,9 +194,13 @@ type StopDeparturesListProps = Pick<StopDeparturesState, "direction" | "rows" | 
 
 function StopDeparturesList({ direction, ...props }: Readonly<StopDeparturesListProps>) {
 	const arrivals = direction === "arrivals";
+	const [showVehicleNumber] = useLocalStorage("preview-vehicle-number", false);
+	const [showVoitureNumber] = useLocalStorage("show-voiture-number", false);
 	return (
 		<DeparturesList
 			direction={direction}
+			showVehicleNumber={showVehicleNumber}
+			showVoitureNumber={showVoitureNumber}
 			messages={{
 				error: arrivals ? m.stop_arrivals_error() : m.stop_departures_error(),
 				loading: arrivals ? m.stop_arrivals_loading() : m.stop_departures_loading(),

@@ -14,6 +14,7 @@ import { Button } from "~/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "~/components/ui/drawer";
 import { type DepartureListRow, DeparturesList, formatDepartureLabel } from "~/components/vehicles-map/departure-row";
 import {
+	getUserPosition,
 	onUserLocationTrackingStart,
 	useUserGeolocation,
 	watchUserPosition,
@@ -90,6 +91,17 @@ function useNearbyDepartures(bottomInset: number, rightInset = 0) {
 	const { crosshairPoint, movedByUser } = useCrosshairPoint(map, bottomInset, rightInset);
 
 	useEffect(() => watchUserPosition(map), [map]);
+
+	const [initialPosition, setInitialPosition] = useState(() => getUserPosition(map));
+	if (movedByUser && initialPosition !== undefined) setInitialPosition(undefined);
+	useEffect(() => {
+		if (initialPosition === undefined) return;
+		map.easeTo({
+			center: [initialPosition.longitude, initialPosition.latitude],
+			offset: [-rightInset / 2, -bottomInset / 2],
+			duration: 0,
+		});
+	}, [map, initialPosition, bottomInset, rightInset]);
 
 	const userPosition = geolocation.position;
 	const geolocationFailed =
@@ -185,7 +197,6 @@ function useNearbyDepartures(bottomInset: number, rightInset = 0) {
 	const displayedRows = areLinesPending && lastCompleteRowsRef.current.length > 0 ? lastCompleteRowsRef.current : rows;
 
 	return {
-		aroundCrosshair,
 		located: watchedPosition !== null,
 		listPosition: listPositionRef.current,
 		rows: displayedRows,
@@ -339,7 +350,7 @@ function NearbyDeparturesControl() {
 
 	return (
 		<>
-			{state.aroundCrosshair && <MapCrosshair bottomInset={0} rightInset={rightInset} />}
+			{<MapCrosshair bottomInset={0} rightInset={rightInset} />}
 			{createPortal(
 				<div className="w-96 max-w-[calc(100dvw-20px)] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10">
 					<NearbyDeparturesHeader
@@ -381,7 +392,7 @@ function NearbyDeparturesDrawer() {
 
 	return (
 		<>
-			{state.aroundCrosshair && <MapCrosshair bottomInset={bottomInset} />}
+			{<MapCrosshair bottomInset={bottomInset} />}
 			<Drawer
 				disablePointerDismissal
 				modal={false}
