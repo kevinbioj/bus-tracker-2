@@ -7,9 +7,13 @@ import {
 	type StopDeparture,
 	type StopPoint,
 	type VehicleJourneyCall,
+	type VehicleJourneyLineType,
 } from "@bus-tracker/contracts";
+import { inArray } from "drizzle-orm";
 
 import { useCache } from "../../utils/use-cache.js";
+import { database } from "../database/database.js";
+import { vehiclesTable } from "../database/schema.js";
 import { journeyStore } from "../store/journey-store.js";
 import { findLinesRefs, type ResolvedLine, resolveLineRefs } from "./line-ref-service.js";
 import { findStopAlerts } from "./service-alert-service.js";
@@ -155,6 +159,11 @@ export type ResolvedDeparture = Omit<StopDeparture, "lineRef"> & {
 	tracked: boolean;
 	/** Vrai lorsque le véhicule stationne en ce moment à l'arrêt. */
 	atStop: boolean;
+	/** Identifiant du véhicule qui assure la course suivie, pour en trouver le type. */
+	vehicleId?: number;
+	/** Numéro du véhicule qui assure la course suivie. */
+	vehicleNumber?: string;
+	vehicleType?: VehicleJourneyLineType;
 };
 
 /**
@@ -307,6 +316,9 @@ function mergeTrackedJourneys(
 				// suivie priment, ceux du processeur à défaut.
 				known.missionCode = journey.missionCode ?? known.missionCode;
 				known.wheelchairAccessible = journey.wheelchairAccessible ?? known.wheelchairAccessible;
+				known.vehicleId = journey.vehicle?.id;
+				known.vehicleNumber = journey.vehicle?.number;
+				known.voitureNumber = journey.voitureNumber ?? known.voitureNumber;
 				break;
 			}
 
@@ -321,6 +333,9 @@ function mergeTrackedJourneys(
 				destination: journey.destination,
 				missionCode: journey.missionCode,
 				wheelchairAccessible: journey.wheelchairAccessible,
+				vehicleId: journey.vehicle?.id,
+				vehicleNumber: journey.vehicle?.number,
+				voitureNumber: journey.voitureNumber,
 				aimedTime,
 				expectedTime,
 				callStatus: call.callStatus,
@@ -369,6 +384,24 @@ async function resolveLineIds(departures: ResolvedDeparture[]) {
 		const line = lines.get(departure.lineRef);
 		departure.lineId = line?.id;
 		departure.lineNetworkId = line?.networkId;
+	}
+}
+
+async function resolveVehicleTypes(departures: ResolvedDeparture[]) {
+	const vehicleIds = [
+		...new Set(departures.flatMap((departure) => (departure.vehicleId !== undefined ? [departure.vehicleId] : []))),
+	];
+	if (vehicleIds.length === 0) return;
+
+	const vehicles = await database
+		.select({ id: vehiclesTable.id, type: vehiclesTable.type })
+		.from(vehiclesTable)
+		.where(inArray(vehiclesTable.id, vehicleIds));
+	const types = new Map(vehicles.map(({ id, type }) => [id, type ?? undefined]));
+
+	for (const departure of departures) {
+		if (departure.vehicleId === undefined) continue;
+		departure.vehicleType = types.get(departure.vehicleId);
 	}
 }
 
@@ -475,7 +508,7 @@ function toStopDeparturesPayload(
 				(departure) => departure.lineId !== undefined && (lineIds === undefined || lineIds.includes(departure.lineId)),
 			)
 			.slice(0, DEPARTURES_LIMIT)
-			.map(({ lineRef, journeyRef, serviceDate, ...departure }) => departure),
+			.map(({ lineRef, journeyRef, serviceDate, vehicleId, ...departure }) => departure),
 		at: Temporal.Now.instant(),
 	};
 }
@@ -552,7 +585,7 @@ async function computeStopBoard(
 		nowMs,
 		direction,
 	);
-	await resolveLineIds(departures);
+	await Promise.all([resolveLineIds(departures), resolveVehicleTypes(departures)]);
 
 	departures.sort((a, b) => Date.parse(a.expectedTime ?? a.aimedTime) - Date.parse(b.expectedTime ?? b.aimedTime));
 

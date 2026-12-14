@@ -471,7 +471,8 @@ export function computeStopDepartures(
 
 	departures.sort((a, b) => a.sortKey - b.sortKey);
 
-	const { filterStopDeparture, getMissionCode, getVehicleRef, hasRealVehicles, mapStopDeparture } = source.options;
+	const { filterStopDeparture, getMissionCode, getVehicleRef, getVoitureNumber, hasRealVehicles, mapStopDeparture } =
+		source.options;
 	const kept: StopDeparture[] = [];
 	let keptOnTime = 0;
 	const onlyLineRefs = lineRefs !== undefined ? new Set(lineRefs) : undefined;
@@ -502,6 +503,7 @@ export function computeStopDepartures(
 				hasRealVehicles === false
 					? (getVehicleRef?.(journeyOf().vehicleDescriptor, journeyOf()) ?? undefined)
 					: undefined,
+			voitureNumber: getVoitureNumber?.(journeyOf(), journeyOf().vehicleDescriptor) ?? undefined,
 		};
 		if (mapStopDeparture !== undefined || filterStopDeparture !== undefined) {
 			departure = mapStopDeparture?.(departure, journeyOf()) ?? departure;

@@ -167,6 +167,8 @@ export const stopDepartureSchema = type({
 	 * désigne en réalité la course (`hasRealVehicles: false`).
 	 */
 	"journeyNumber?": "string",
+	/** Numéro de voiture de la course, comme celui publié avec le véhicule. */
+	"voitureNumber?": "string",
 	/** Accessibilité de la course en fauteuil roulant. Absent : inconnue. */
 	"wheelchairAccessible?": "boolean",
 	aimedTime: "string.date.iso",

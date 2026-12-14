@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import dayjs from "dayjs";
 import { InfoIcon, LocateIcon, Rss, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useLocalStorage } from "usehooks-ts";
 
 import type { Line } from "~/api/networks";
 import type { StopDeparture } from "~/api/stops";
@@ -10,6 +11,7 @@ import { TapTooltip } from "~/components/tap-tooltip";
 import { formatCountdown, formatLocalTime } from "~/components/vehicles-map/call-time-format";
 import type { NextCallsDisplayMode } from "~/components/vehicles-map/next-calls-display-mode";
 import { useFitToLines } from "~/hooks/use-fit-to-lines";
+import { MeansOfTransportIcon } from "~/icons/means-of-transport";
 import { OnDemandIcon, onDemandLabels } from "~/icons/on-demand";
 import { TriangleAlertFilledIcon } from "~/icons/triangle-alert-filled";
 import { WheelchairIcon, type WheelchairStatus, wheelchairIconDetails } from "~/icons/wheelchair";
@@ -72,6 +74,8 @@ type DepartureRowProps = {
 	/** Ligne plus haute, pour le doigt plutôt que le pointeur. */
 	touch?: boolean;
 	stopLabel?: string;
+	showVehicleNumber?: boolean;
+	showVoitureNumber?: boolean;
 	onLocate?: (journeyId: string) => void;
 };
 
@@ -91,6 +95,8 @@ export function DepartureRow({
 	relocated = false,
 	touch = false,
 	stopLabel,
+	showVehicleNumber = false,
+	showVoitureNumber = false,
 	onLocate,
 }: Readonly<DepartureRowProps>) {
 	const skipped = departure.callStatus === "SKIPPED";
@@ -135,6 +141,9 @@ export function DepartureRow({
 	// ligne. La hauteur est fixe : une ligne ne grandit pas quand l'heure théorique s'affiche sous l'heure
 	// prévue.
 	const locatable = onLocate !== undefined && isLocatable(departure);
+	const vehicleNumber = showVehicleNumber ? departure.vehicleNumber : undefined;
+	const voitureNumber = showVoitureNumber ? departure.voitureNumber : undefined;
+	const subline = stopLabel !== undefined || vehicleNumber !== undefined || voitureNumber !== undefined;
 	return (
 		<li className="group relative">
 			{locatable && (
@@ -151,13 +160,7 @@ export function DepartureRow({
 				className={clsx(
 					"relative flex items-center gap-1 px-1",
 					locatable && "pointer-events-none",
-					stopLabel !== undefined && departure.missionCode !== undefined
-						? touch
-							? "h-13"
-							: "h-12.5"
-						: touch
-							? "h-11"
-							: "h-10",
+					subline && departure.missionCode !== undefined ? (touch ? "h-13" : "h-12.5") : touch ? "h-11" : "h-10",
 				)}
 			>
 				<LinePictogram line={line} />
@@ -184,7 +187,7 @@ export function DepartureRow({
 						<p
 							className={clsx(
 								"min-w-0 break-words text-sm leading-tight",
-								departure.missionCode !== undefined || stopLabel !== undefined ? "line-clamp-1" : "line-clamp-2",
+								departure.missionCode !== undefined || subline ? "line-clamp-1" : "line-clamp-2",
 							)}
 							title={headline}
 							ref={headlineRef}
@@ -229,10 +232,36 @@ export function DepartureRow({
 							</span>
 						)}
 					</div>
-					{stopLabel !== undefined && (
-						<p className="truncate text-xs leading-tight text-muted-foreground" title={stopLabel}>
-							{stopLabel}
-						</p>
+					{subline && (
+						<div className="flex min-w-0 items-center gap-1">
+							{vehicleNumber !== undefined && (
+								<span
+									className={clsx(
+										"flex shrink-0 items-center gap-0.5 text-[10px] leading-3.5 tabular-nums",
+										journeyChipClasses,
+									)}
+									title={m.marker_popup_vehicle({ number: vehicleNumber })}
+								>
+									{departure.vehicleType !== undefined && (
+										<MeansOfTransportIcon className="size-2.5 shrink-0" type={departure.vehicleType} />
+									)}
+									{vehicleNumber}
+								</span>
+							)}
+							{voitureNumber !== undefined && (
+								<span
+									className={clsx("shrink-0 text-[10px] leading-3.5 tabular-nums", journeyChipClasses)}
+									title={m.marker_popup_voiture_number()}
+								>
+									{voitureNumber}
+								</span>
+							)}
+							{stopLabel !== undefined && (
+								<p className="truncate text-xs leading-tight text-muted-foreground" title={stopLabel}>
+									{stopLabel}
+								</p>
+							)}
+						</div>
 					)}
 				</div>
 				<div className="flex shrink-0 items-center gap-1 ml-2">
@@ -330,6 +359,8 @@ export function DeparturesList({
 	onLocate,
 }: Readonly<DeparturesListProps>) {
 	const scrollRef = useRef<HTMLDivElement>(null);
+	const [showVehicleNumber] = useLocalStorage("preview-vehicle-number", false);
+	const [showVoitureNumber] = useLocalStorage("show-voiture-number", false);
 	useEffect(() => {
 		if (scrollResetKey === undefined) return;
 		scrollRef.current?.scrollTo({ top: 0 });
@@ -370,6 +401,8 @@ export function DeparturesList({
 						line={line}
 						label={label}
 						relocated={relocated}
+						showVehicleNumber={showVehicleNumber}
+						showVoitureNumber={showVoitureNumber}
 						stopLabel={stopLabel}
 						touch={touch}
 						wheelchairStatus={wheelchairStatus}

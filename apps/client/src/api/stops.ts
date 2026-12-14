@@ -1,4 +1,4 @@
-import type { CallOnDemand, StopAreaMode, StopCallDirection } from "@bus-tracker/contracts";
+import type { CallOnDemand, StopAreaMode, StopCallDirection, VehicleJourneyLineType } from "@bus-tracker/contracts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { LngLatBounds } from "react-map-gl/maplibre";
 
@@ -77,6 +77,11 @@ export type StopDeparture = {
 	/** Le véhicule stationne en ce moment à l'arrêt. */
 	atStop: boolean;
 	journeyId?: string;
+	/** Numéro du véhicule qui assure la course suivie. */
+	vehicleNumber?: string;
+	vehicleType?: VehicleJourneyLineType;
+	/** Numéro de voiture de la course. */
+	voitureNumber?: string;
 };
 
 export type StopDepartures = {

@@ -128,7 +128,7 @@ export async function computeNearbyDepartures(position: Coordinates, nowMs = Dat
 
 	return {
 		departures: ranked().map(
-			({ departure: { lineRef, journeyRef, serviceDate, ...departure }, stopArea, distance }) => ({
+			({ departure: { lineRef, journeyRef, serviceDate, vehicleId, ...departure }, stopArea, distance }) => ({
 				...departure,
 				stopAreaRef: stopArea.ref,
 				stopAreaName: stopArea.name,
