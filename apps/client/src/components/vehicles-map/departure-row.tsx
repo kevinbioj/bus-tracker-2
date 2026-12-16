@@ -185,8 +185,8 @@ export function DepartureRow({
 					<div className="flex min-w-0 items-center gap-1">
 						<p
 							className={clsx(
-								"min-w-0 break-words text-sm leading-tight",
-								departure.missionCode !== undefined || subline ? "line-clamp-1" : "line-clamp-2",
+								"min-w-0 text-sm leading-tight",
+								departure.missionCode !== undefined || subline ? "truncate" : "line-clamp-2 break-words",
 							)}
 							title={headline}
 							ref={headlineRef}
