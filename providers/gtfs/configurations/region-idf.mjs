@@ -74,6 +74,10 @@ const sources = [
 		gtfsOptions: {
 			computeShapeDistTraveled: "always",
 			filterTrips: (trip) => {
+				if (trip.route.agency.id === "IDFM:Operator_1055") {
+					trip.route.agency.id = "IDFM:1096";
+				}
+
 				if (trip.route.agency.id === "IDFM:Operator_1041") {
 					trip.route.agency.id = "IDFM:1086";
 				}
