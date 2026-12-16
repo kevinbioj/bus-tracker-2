@@ -147,6 +147,16 @@ const sources = [
 		mapLineRef: (lineRef) => lineRef.split("-")[0],
 	},
 	{
+		id: "toul",
+		license: LICENCE_OUVERTE_2,
+		staticResourceHref:
+			"https://transport.data.gouv.fr/resources/80463/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+		realtimeResourceHrefs: [
+			"https://proxy.transport.data.gouv.fr/resource/fluo-colibri-terres-touloises-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+		],
+		getNetworkRef: () => "TOUL",
+	},
+	{
 		id: "troyes",
 		license: ODBL,
 		staticResourceHref: "https://www.data.gouv.fr/fr/datasets/r/764e07f3-4297-44ac-810e-f3db295dbef6",
