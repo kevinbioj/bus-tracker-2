@@ -21,6 +21,12 @@ const sources = [
 		getNetworkRef: () => "BEAUNE",
 	},
 	{
+		id: "belfort",
+		license: ODBL,
+		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/797c424e-7d28-4e65-84f6-6677e47d8a6e",
+		getNetworkRef: () => "BELFORT",
+	},
+	{
 		id: "besancon",
 		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://api.ginko.voyage/gtfs-ginko.zip",
