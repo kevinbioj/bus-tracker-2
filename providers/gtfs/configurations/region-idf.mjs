@@ -137,7 +137,7 @@ const sources = [
 		getNetworkRef: (journey) => {
 			const route = journey?.trip.route;
 			if (route?.type === "RAIL" && route.agency.id === "IDFM:71") return "IDFM-RER";
-			if (route?.type === "RAIL" && ["IDFM:1046", "IDFM:1101"].includes(route.agency.id)) return "IDFM-TRANSILIEN";
+			if (["IDFM:1046", "IDFM:1101"].includes(route.agency.id)) return "IDFM-TRANSILIEN";
 			if (
 				route?.type === "SUBWAY" ||
 				route?.type === "FUNICULAR" ||
