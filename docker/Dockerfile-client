@@ -39,7 +39,7 @@ RUN --mount=type=secret,id=client_env,target=/bus-tracker/apps/client/.env,requi
 # STAGE 2 - Run distribution app         #
 ##########################################
 
-FROM nginxinc/nginx-unprivileged:1.31.5-alpine AS web
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS web
 
 USER root
 RUN apk add --no-cache curl tini

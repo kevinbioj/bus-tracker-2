@@ -107,14 +107,7 @@ export type TripProperties = {
 };
 
 export type TripScheduleRelationship =
-	| "SCHEDULED"
-	| "ADDED"
-	| "UNSCHEDULED"
-	| "CANCELED"
-	| "REPLACEMENT"
-	| "DUPLICATED"
-	| "DELETED"
-	| "NEW";
+	"SCHEDULED" | "ADDED" | "UNSCHEDULED" | "CANCELED" | "REPLACEMENT" | "DUPLICATED" | "DELETED" | "NEW";
 
 export type VehicleDescriptor = {
 	id: string;

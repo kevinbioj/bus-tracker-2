@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   traefik:
-    image: traefik:v3.8.0
+    image: traefik:v3.8.2
     command:
       - "--providers.swarm=true"
       - "--providers.swarm.exposedByDefault=false"
@@ -52,7 +52,7 @@ services:
     stop_grace_period: 60s
 
   redis:
-    image: redis:8.12.1-alpine
+    image: redis:8.12.2-alpine
     entrypoint:
       - sh
       - -c

@@ -12,15 +12,15 @@
 	},
 	"devDependencies": {
 		"@bus-tracker/contracts": "workspace:*",
-		"@types/node": "^26.6.11",
-		"tsx": "^4.23.15",
+		"@types/node": "^26.6.12",
+		"tsx": "^4.23.16",
 		"typescript": "^7.0.2"
 	},
 	"dependencies": {
 		"@bus-tracker/monitoring": "workspace:*",
 		"@bus-tracker/redis": "workspace:*",
-		"croner": "^11.0.1",
+		"croner": "^11.1.0",
 		"fast-xml-parser": "^5.12.1",
-		"ky": "^2.2.0"
+		"ky": "^2.3.0"
 	}
 }

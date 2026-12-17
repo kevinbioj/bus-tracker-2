@@ -107,5 +107,4 @@ export type RealtimeUpdateMessage<T extends RealtimePayloadTypes = RealtimePaylo
 };
 
 export type RealtimeServerMessage<T extends RealtimePayloadTypes = RealtimePayloadTypes> =
-	| { type: "hello"; version: number }
-	| RealtimeUpdateMessage<T>;
+	{ type: "hello"; version: number } | RealtimeUpdateMessage<T>;
