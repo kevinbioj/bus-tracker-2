@@ -118,6 +118,18 @@ const sources = [
 		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
 	},
 	{
+		id: "compiegne-int",
+		license: LICENCE_OUVERTE_2,
+		staticResourceHref: "https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TIC_INT&dataFormat=GTFS&dataProfil=OPENDATA",
+		realtimeResourceHrefs: [
+			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TIC_INT&dataFormat=gtfs-rt",
+			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TIC_INT&dataFormat=gtfs-rt",
+		],
+		mode: "NO-TU",
+		getNetworkRef: () => "TIC",
+		getVehicleRef: (vehicle) => vehicle?.id.slice(3),
+	},
+	{
 		id: "creil",
 		license: LICENCE_OUVERTE_2,
 		staticResourceHref:
