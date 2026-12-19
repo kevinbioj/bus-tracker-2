@@ -4,6 +4,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { GetNetworkQuery } from "~/api/networks";
 import { GetVehicleQuery } from "~/api/vehicles";
 import { NoIndex } from "~/components/seo";
+import { useJourneyActivitiesFeature } from "~/hooks/use-journey-activities-feature";
 import * as m from "~/paraglide/messages";
 import { subtitleLinkClassName } from "~/routes/_app/data/-components/data-page-header";
 import { DataPageLayout } from "~/routes/_app/data/-components/data-page-layout";
@@ -19,6 +20,7 @@ export function VehicleDetails() {
 
 	const { data: vehicle } = useSuspenseQuery(GetVehicleQuery(+vehicleId));
 	const { data: network } = useSuspenseQuery(GetNetworkQuery(vehicle.networkId));
+	const journeyActivitiesEnabled = useJourneyActivitiesFeature();
 
 	const vehicleDesignation = vehicle.designation ?? m.vehicle_default_designation();
 
@@ -56,7 +58,7 @@ export function VehicleDetails() {
 					<VehicleCharacteristics vehicle={vehicle} />
 					<VehicleLive vehicle={vehicle} />
 				</div>
-				{network.activityLevel === "LINE" ? (
+				{network.activityLevel === "LINE" || !journeyActivitiesEnabled ? (
 					<VehicleActivities vehicleId={vehicle.id} />
 				) : (
 					<VehicleDayActivities activityLevel={network.activityLevel} vehicleId={vehicle.id} />

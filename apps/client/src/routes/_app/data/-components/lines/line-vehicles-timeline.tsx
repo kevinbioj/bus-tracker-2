@@ -13,6 +13,7 @@ import {
 import { GetLineQuery, GetLineVehicleAssignmentsQuery } from "~/api/lines";
 
 import { GetNetworkQuery } from "~/api/networks";
+import { useJourneyActivitiesFeature } from "~/hooks/use-journey-activities-feature";
 import * as m from "~/paraglide/messages";
 import { getLocale } from "~/paraglide/runtime";
 import { JourneyCallsDialog } from "~/routes/_app/data/-components/vehicles/journey-calls-dialog";
@@ -59,10 +60,18 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 
 	const { data: line } = useSuspenseQuery(GetLineQuery(lineId));
 	const { data: network } = useSuspenseQuery(GetNetworkQuery(line.networkId, true));
-	const { data: assignments } = useSuspenseQuery(GetLineVehicleAssignmentsQuery(lineId, date));
+	const { data: rawAssignments } = useSuspenseQuery(GetLineVehicleAssignmentsQuery(lineId, date));
+	const journeyActivitiesEnabled = useJourneyActivitiesFeature();
+	const assignments = useMemo(
+		() =>
+			journeyActivitiesEnabled
+				? rawAssignments
+				: { ...rawAssignments, vehicles: rawAssignments.vehicles.map((vehicle) => ({ ...vehicle, journeys: [] })) },
+		[rawAssignments, journeyActivitiesEnabled],
+	);
 
 	const timezone = resolveTimezone(network.timezone);
-	const canOpenCalls = network.activityLevel === "JOURNEY_CALLS";
+	const canOpenCalls = journeyActivitiesEnabled && network.activityLevel === "JOURNEY_CALLS";
 	const [openedJourneyId, setOpenedJourneyId] = useState<number>();
 	const currentDate = dayjs.tz(date, timezone);
 
