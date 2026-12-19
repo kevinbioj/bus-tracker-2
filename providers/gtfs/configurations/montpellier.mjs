@@ -12,8 +12,16 @@ const sources = [
 			{ href: "https://gtfsproxy.e-tam.fr/COMMON/Alert.pb", pollMs: 120_000 },
 		],
 		mode: "NO-TU",
+		addedTripShapeMatching: true,
 		getNetworkRef: () => "TAM",
 		mapLineRef: (lineRef) => lineRef.replace(/^S_/, ""),
+		mapTripUpdate: (tripUpdate) => {
+			const unsuffixedTramTrip = tripUpdate.trip.tripId.match(/^U_(\d+)-\w+-T\d+-\d+-\d{6}$/);
+			if (unsuffixedTramTrip !== null) {
+				tripUpdate.trip.tripId = `${tripUpdate.trip.tripId}-${unsuffixedTramTrip[1]}`;
+			}
+			return tripUpdate;
+		},
 	},
 ];
 
