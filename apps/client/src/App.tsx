@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { SnackbarProvider } from "notistack";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { TooltipProvider } from "~/components/ui/tooltip.js";
 import { useEditor } from "~/hooks/use-editor.js";
+import { withPostHog } from "~/utils/posthog";
 
 import { routeTree } from "./routeTree.gen";
 
@@ -32,7 +33,17 @@ function buildRouter(queryClient: QueryClient) {
 }
 
 function EditorSessionBootstrap() {
-	useEditor();
+	const { editor } = useEditor();
+	const editorId = editor === undefined ? undefined : (editor?.id ?? null);
+
+	useEffect(() => {
+		if (editorId === undefined) return;
+		withPostHog((posthog) => {
+			if (editorId !== null) posthog.identify(String(editorId), { editor_id: editorId });
+			else if (posthog.get_property("$user_state") === "identified") posthog.reset();
+		});
+	}, [editorId]);
+
 	return null;
 }
 
