@@ -62,6 +62,18 @@ const gpsoZenbusIdToVehicleLabel = new Map([
 /** @type {import('../src/model/source.ts').SourceOptions[]} */
 const sources = [
 	{
+		id: "cdg-express",
+		staticResourceHref:
+			"https://transport.data.gouv.fr/resources/84347/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+		realtimeResourceHrefs: [
+			"https://proxy.transport.data.gouv.fr/resource/cdg-express-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+			"https://proxy.transport.data.gouv.fr/resource/cdg-express-gtfs-rt-vehicle-position?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+			"https://proxy.transport.data.gouv.fr/resource/cdg-express-gtfs-rt-service-alert?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+		],
+		getNetworkRef: () => "CDG-EXPRESS",
+		getVehicleRef: (vehicle) => vehicle?.label,
+	},
+	{
 		id: "idfm",
 		license: LICENCE_MOBILITES,
 		staticResourceHref: "http://gtfsidfm.clarifygdps.com/gtfs",
