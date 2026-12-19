@@ -201,6 +201,18 @@ const sources = [
 		mapLineRef: (lineRef) => (lineRef.includes("geo") ? lineRef.split("_")[0] : lineRef),
 	},
 	{
+		id: "tohm",
+		staticResourceHref:
+			"https://api.oisemob.cityway.fr/dataflow/offre-tc/download?provider=TOHM&dataFormat=GTFS&dataProfil=OPENDATA",
+		realtimeResourceHrefs: [
+			"https://api.oisemob.cityway.fr/dataflow/vehicule-tc-tr/download?provider=TOHM&dataFormat=gtfs-rt",
+			"https://api.oisemob.cityway.fr/dataflow/horaire-tc-tr/download?provider=TOHM&dataFormat=gtfs-rt",
+		],
+		mode: "NO-TU",
+		getNetworkRef: () => "TOHM",
+		getVehicleRef: (vehicle) => vehicle?.id.replace("KOI", ""),
+	},
+	{
 		id: "valenciennes",
 		license: LICENCE_OUVERTE_2,
 		staticResourceHref: "https://gtfs.bus-tracker.fr/valenciennes.zip",
