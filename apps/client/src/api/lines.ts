@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 
 import { client } from "./client";
-import type { Vehicle } from "./vehicles";
+import type { JourneyActivitySummary, Vehicle } from "./vehicles";
 
 export type Line = {
 	id: number;
@@ -25,6 +25,7 @@ export type LineVehicleAssignment = {
 	number: string;
 	designation: string;
 	activities: { startedAt: string; endedAt: string }[];
+	journeys: JourneyActivitySummary[];
 };
 
 export type LineVehicleAssignmentsResponse = {

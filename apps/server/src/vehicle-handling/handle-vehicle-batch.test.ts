@@ -8,6 +8,7 @@ vi.mock("./import/import-network.js", () => ({ importNetwork: vi.fn() }));
 vi.mock("./import/import-vehicles.js", () => ({ importVehicles: vi.fn() }));
 vi.mock("./register-activities.js", () => ({ registerActivities: vi.fn() }));
 vi.mock("./register-destinations.js", () => ({ registerDestinations: vi.fn() }));
+vi.mock("./register-journey-activities.js", () => ({ registerJourneyActivities: vi.fn() }));
 
 const journey = (id: string, updatedAt: string) => ({ id, updatedAt }) as VehicleJourney;
 

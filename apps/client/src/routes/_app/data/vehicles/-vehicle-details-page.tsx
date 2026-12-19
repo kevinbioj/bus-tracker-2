@@ -9,6 +9,7 @@ import { subtitleLinkClassName } from "~/routes/_app/data/-components/data-page-
 import { DataPageLayout } from "~/routes/_app/data/-components/data-page-layout";
 import { VehicleActivities } from "~/routes/_app/data/-components/vehicles/vehicle-activities";
 import { VehicleCharacteristics } from "~/routes/_app/data/-components/vehicles/vehicle-characteristics";
+import { VehicleDayActivities } from "~/routes/_app/data/-components/vehicles/vehicle-day-activities";
 import { VehicleLive } from "~/routes/_app/data/-components/vehicles/vehicle-live";
 import { VehicleTypeTile } from "~/routes/_app/data/-components/vehicles/vehicle-type-tile";
 import { getNetworkLabel } from "~/utils/network-seo";
@@ -55,7 +56,11 @@ export function VehicleDetails() {
 					<VehicleCharacteristics vehicle={vehicle} />
 					<VehicleLive vehicle={vehicle} />
 				</div>
-				<VehicleActivities vehicleId={vehicle.id} />
+				{network.activityLevel === "LINE" ? (
+					<VehicleActivities vehicleId={vehicle.id} />
+				) : (
+					<VehicleDayActivities activityLevel={network.activityLevel} vehicleId={vehicle.id} />
+				)}
 			</div>
 		</DataPageLayout>
 	);

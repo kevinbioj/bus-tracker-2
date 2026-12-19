@@ -43,6 +43,10 @@ export const regionsTable = pgTable("region", {
 
 export type RegionEntity = InferSelectModel<typeof regionsTable>;
 
+export const networkActivityLevels = ["LINE", "JOURNEY", "JOURNEY_CALLS"] as const;
+
+export type NetworkActivityLevel = (typeof networkActivityLevels)[number];
+
 export const networksTable = pgTable("network", {
 	id: serial("id").primaryKey(),
 	ref: varchar("ref").notNull().unique(),
@@ -56,6 +60,7 @@ export const networksTable = pgTable("network", {
 	color: char("color", { length: 6 }),
 	textColor: char("text_color", { length: 6 }),
 	hasVehiclesFeature: boolean("has_vehicles_feature").notNull().default(false),
+	activityLevel: varchar("activity_level", { enum: networkActivityLevels, length: 16 }).notNull().default("LINE"),
 	regionId: integer("region_id").references(() => regionsTable.id),
 	embedMapCenter: jsonb("embed_map_center"),
 	featuredOrder: integer("featured_order"),
@@ -202,6 +207,60 @@ export const lineActivitiesTable = pgTable(
 );
 
 export type LineActivityEntity = InferSelectModel<typeof lineActivitiesTable>;
+
+export const journeyStopsTable = pgTable(
+	"journey_stop",
+	{
+		id: serial("id").primaryKey(),
+		networkId: integer("network_id")
+			.notNull()
+			.references(() => networksTable.id),
+		ref: varchar("ref").notNull(),
+		name: varchar("name").notNull(),
+	},
+	(table) => [uniqueIndex("journey_stop_network_ref_name_unique_index").on(table.networkId, table.ref, table.name)],
+);
+
+export type JourneyStopEntity = InferSelectModel<typeof journeyStopsTable>;
+
+export const journeyActivitiesTable = pgTable(
+	"journey_activity",
+	{
+		id: serial("id").notNull(),
+		vehicleId: integer("vehicle_id")
+			.notNull()
+			.references(() => vehiclesTable.id),
+		lineId: integer("line_id")
+			.notNull()
+			.references(() => linesTable.id),
+		serviceDate: date("service_date", { mode: "string" }).notNull(),
+		originStopId: integer("origin_stop_id").references(() => journeyStopsTable.id),
+		terminusStopId: integer("terminus_stop_id").references(() => journeyStopsTable.id),
+		departureMinute: smallint("departure_minute"),
+		arrivalMinute: smallint("arrival_minute"),
+		firstSeenMinute: smallint("first_seen_minute").notNull(),
+		lastSeenMinute: smallint("last_seen_minute").notNull(),
+		passedUntilOrder: smallint("passed_until_order"),
+		tripId: varchar("trip_id").notNull(),
+		voitureNumber: varchar("voiture_number"),
+		callOrders: smallint("call_orders").array(),
+		callStopIds: integer("call_stop_ids").array(),
+		callAimedMinutes: smallint("call_aimed_minutes").array(),
+		callObservedMinutes: smallint("call_observed_minutes").array(),
+		callSkippedOrders: smallint("call_skipped_orders").array(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.id, table.serviceDate] }),
+		uniqueIndex("journey_activity_vehicle_service_date_trip_unique_index").on(
+			table.vehicleId,
+			table.serviceDate,
+			table.tripId,
+		),
+		index("journey_activity_line_service_date_index").on(table.lineId, table.serviceDate),
+	],
+);
+
+export type JourneyActivityEntity = InferSelectModel<typeof journeyActivitiesTable>;
 
 export const lineDestinationsTable = pgTable(
 	"line_destination",

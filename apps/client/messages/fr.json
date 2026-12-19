@@ -541,6 +541,34 @@
 	"vehicle_history_since": "depuis",
 	"vehicle_history_time_on_date": "{time} le {date}",
 	"vehicle_history_range": "de {start} à {end}",
+	"journey_activity_voiture": "voiture {number}",
+	"journey_activity_ongoing": "en cours",
+	"journey_activity_seen_range": "Vu de {start} à {end}",
+	"journey_activity_seen_since": "Vu depuis {start}",
+	"journey_activity_trip_label": "Course",
+	"journey_activity_seen_label": "Vu",
+	"journey_activity_label": "Course {tripId}, de {origin} à {departure} jusqu'à {terminus} à {arrival}",
+	"journey_activity_column_aimed": "Prévu",
+	"journey_activity_column_real": "Réel",
+	"journey_activity_column_stop": "Arrêt",
+	"journey_activity_no_calls": "Aucun passage n'a été enregistré pour cette course.",
+	"journey_activity_unknown_stop": "Arrêt inconnu",
+	"journey_activity_skipped": "Supp.",
+	"journey_activity_real_unknown": "Heure de passage inconnue",
+	"journey_activity_real_pending": "Pas encore de temps réel",
+	"journey_activity_group_voiture": "Voiture {number}",
+	"journey_activity_group_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} course",
+				"countPlural=other": "{count} courses"
+			}
+		}
+	],
+	"vehicle_day_title": "Activité du {date}",
+	"vehicle_day_empty": "Aucune activité n'a été enregistrée ce jour.",
 	"vehicle_activities_title": "Activités du véhicule en {month}",
 	"vehicle_air_conditioning_absent": "Absente",
 	"vehicle_air_conditioning_out_of_service": "Hors-service",

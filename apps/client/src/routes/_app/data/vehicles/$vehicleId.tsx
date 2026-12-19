@@ -8,6 +8,7 @@ import { VehicleDetails } from "./-vehicle-details-page";
 
 const searchSchema = z.object({
 	month: z.string().optional(),
+	date: z.string().optional(),
 });
 
 export const Route = createFileRoute("/_app/data/vehicles/$vehicleId")({

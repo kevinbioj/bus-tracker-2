@@ -3,6 +3,8 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 import { client } from "~/api/client";
 
+export type NetworkActivityLevel = "LINE" | "JOURNEY" | "JOURNEY_CALLS";
+
 export type Network = {
 	id: number;
 	ref: string;
@@ -14,6 +16,7 @@ export type Network = {
 	color: string | null;
 	textColor: string | null;
 	hasVehiclesFeature: boolean;
+	activityLevel: NetworkActivityLevel;
 	regionId: number | null;
 	timezone: string;
 	embedMapCenter: [number, number, number];

@@ -386,6 +386,13 @@
 			"when": 1797100492407,
 			"tag": "0054_edition_log_editor_set_null",
 			"breakpoints": true
+		},
+		{
+			"idx": 55,
+			"version": "7",
+			"when": 1797677046614,
+			"tag": "0055_journey_activities",
+			"breakpoints": true
 		}
 	]
 }

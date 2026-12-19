@@ -7,6 +7,7 @@ import { z } from "zod";
 import { database } from "../core/database/database.js";
 import {
 	editionLogsTable,
+	lineActivitiesTable,
 	networksTable,
 	operatorsTable,
 	vehicleAirConditioningStatuses,
@@ -16,6 +17,7 @@ import {
 } from "../core/database/schema.js";
 import { canManageNetwork } from "../core/services/editor-permissions.js";
 import { isFeatureEnabled } from "../core/services/feature-flag-service.js";
+import { findVehicleDay } from "../core/services/journey-activity-service.js";
 import { findActiveMonths, findActivityStarts } from "../core/services/line-activity-service.js";
 import { findVehicleActivityTimeline } from "../core/services/vehicle-activity-service.js";
 import { findJourneysByVehicleId, findOnlineLineId } from "../core/store/journey-store.js";
@@ -83,6 +85,14 @@ const getVehicleActivitiesQuerySchema = z.object({
 			(yearMonth) => Temporal.PlainYearMonth.compare(yearMonth, currentMonth()) <= 0,
 			"The selected month must be the same or before as the current month.",
 		),
+});
+
+const getVehicleDayQuerySchema = z.object({
+	date: z
+		.string()
+		.regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (expected e.g. 2024-10-31)")
+		.transform((value) => Temporal.PlainDate.from(value))
+		.optional(),
 });
 
 const updateVehicleBodySchema = z.object({
@@ -221,6 +231,37 @@ hono.get(
 		const { vehicle, network } = data;
 
 		return c.json({ timeline: await findVehicleActivityTimeline(vehicle.id, month, network.timezone) });
+	},
+);
+
+hono.get(
+	"/vehicles/:id/day",
+	createParamValidator(getVehicleByIdParamSchema),
+	createQueryValidator(getVehicleDayQuerySchema),
+	async (c) => {
+		const { id } = c.req.valid("param");
+		const { date } = c.req.valid("query");
+
+		const [vehicle] = await database
+			.select({ id: vehiclesTable.id })
+			.from(vehiclesTable)
+			.where(eq(vehiclesTable.id, id));
+		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
+
+		const [latestActivity] =
+			date === undefined
+				? await database
+						.select({ serviceDate: lineActivitiesTable.serviceDate })
+						.from(lineActivitiesTable)
+						.where(eq(lineActivitiesTable.vehicleId, vehicle.id))
+						.orderBy(desc(lineActivitiesTable.serviceDate))
+						.limit(1)
+				: [];
+
+		const day =
+			date ?? (latestActivity ? Temporal.PlainDate.from(latestActivity.serviceDate) : Temporal.Now.plainDateISO());
+
+		return c.json({ date: day.toString(), ...(await findVehicleDay(vehicle.id, day)) });
 	},
 );
 

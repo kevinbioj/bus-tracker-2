@@ -8,6 +8,10 @@ import { migrateDatabase } from "./core/database/migrate.js";
 import { redis } from "./core/redis.js";
 import { parseDataSourceManifests, upsertDataSources } from "./core/services/data-source-service.js";
 import {
+	ensureJourneyActivityPartitions,
+	startJourneyActivityPartitionService,
+} from "./core/services/journey-activity-partition-service.js";
+import {
 	startLineDestinationCleanupService,
 	sweepExpiredLineDestinations,
 } from "./core/services/line-destination-service.js";
@@ -28,6 +32,7 @@ import "./controllers/announcements.js";
 import "./controllers/data-sources.js";
 import "./controllers/editors.js";
 import "./controllers/girouettes.js";
+import "./controllers/journey-activities.js";
 import "./controllers/lines.js";
 import "./controllers/network-notes.js";
 import "./controllers/networks.js";
@@ -54,6 +59,8 @@ await sweepExpiredVehicleReports();
 startVehicleReportCleanupService();
 await sweepExpiredLineDestinations();
 startLineDestinationCleanupService();
+await ensureJourneyActivityPartitions();
+startJourneyActivityPartitionService();
 
 let worker: Worker;
 

@@ -15,6 +15,7 @@ import { GetLineQuery, GetLineVehicleAssignmentsQuery } from "~/api/lines";
 import { GetNetworkQuery } from "~/api/networks";
 import * as m from "~/paraglide/messages";
 import { getLocale } from "~/paraglide/runtime";
+import { JourneyCallsDialog } from "~/routes/_app/data/-components/vehicles/journey-calls-dialog";
 import { dayjsTz, resolveTimezone } from "~/utils/timezone";
 
 type LineVehiclesTimelineProps = {
@@ -39,6 +40,12 @@ const numberSort = (aNumber: string, bNumber: string) => {
 	return numberifiedA - numberifiedB;
 };
 
+const JOURNEY_ITEM_PREFIX = "journey-";
+const JOINED_JOURNEYS_MINUTES = 2;
+
+const escapeHtml = (value: string) =>
+	value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
 const toTimelineDate = (value: Dayjs, timezone?: string) => {
 	return new Date(dayjsTz(value, timezone).format("YYYY-MM-DDTHH:mm:ss.SSS"));
 };
@@ -55,6 +62,8 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 	const { data: assignments } = useSuspenseQuery(GetLineVehicleAssignmentsQuery(lineId, date));
 
 	const timezone = resolveTimezone(network.timezone);
+	const canOpenCalls = network.activityLevel === "JOURNEY_CALLS";
+	const [openedJourneyId, setOpenedJourneyId] = useState<number>();
 	const currentDate = dayjs.tz(date, timezone);
 
 	const { newGroups, newItems, minStartedAt, maxUpdatedAt } = useMemo(() => {
@@ -67,8 +76,56 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 				content: `<div class="flex items-center gap-1">n°${a.number}${a.designation ? ` <span class="hidden text-muted-foreground text-sm lg:block">${a.designation}</span>` : ""}</div>`,
 			}));
 
-		const items = assignments.vehicles.flatMap((a) =>
-			a.activities.map((act, index) => {
+		const items = assignments.vehicles.flatMap((a) => {
+			if (a.journeys.length > 0) {
+				return a.journeys.map((journey, index) => {
+					const start = dayjs(journey.startedAt).tz(timezone);
+					const end = journey.ongoing ? now : dayjs(journey.updatedAt).tz(timezone);
+					const previous = a.journeys[index - 1];
+					const next = a.journeys[index + 1];
+					const joinedStart =
+						previous !== undefined && start.diff(dayjs(previous.updatedAt), "minutes", true) <= JOINED_JOURNEYS_MINUTES;
+					const joinedEnd =
+						next !== undefined && dayjs(next.startedAt).diff(end, "minutes", true) <= JOINED_JOURNEYS_MINUTES;
+					const drawnEnd = joinedEnd && next !== undefined ? dayjs(next.startedAt).tz(timezone) : end;
+					const timeRange = journey.ongoing
+						? `${m.line_assignments_since()} <span class="font-bold">${start.format("HH:mm")}</span>`
+						: `<span class="font-bold">${start.format("HH:mm")}</span> - <span class="font-bold">${end.format("HH:mm")}</span>`;
+					const content = journey.ongoing
+						? `<span class="hidden @[7rem]:inline">${m.line_assignments_since()}&nbsp;</span><span class="font-bold">${start.format("HH:mm")}</span>`
+						: `<span class="font-bold">${start.format("HH:mm")}</span><span class="hidden @[6rem]:inline">&nbsp;-&nbsp;<span class="font-bold">${end.format("HH:mm")}</span></span>`;
+					const details = [
+						escapeHtml(journey.tripId),
+						journey.voitureNumber !== null
+							? escapeHtml(m.journey_activity_voiture({ number: journey.voitureNumber }))
+							: undefined,
+						escapeHtml(
+							`${journey.origin.name ?? m.journey_activity_unknown_stop()} → ${journey.terminus.name ?? m.journey_activity_unknown_stop()}`,
+						),
+					].filter(Boolean);
+
+					return {
+						id: `${JOURNEY_ITEM_PREFIX}${journey.id}`,
+						group: a.id,
+						start: toTimelineDate(start, timezone),
+						end: toTimelineDate(drawnEnd.isAfter(start) ? drawnEnd : end, timezone),
+						type: "range",
+						align: "left",
+						className: [
+							"journey-item",
+							joinedStart && "joined-start",
+							joinedEnd && "joined-end",
+							canOpenCalls && journey.hasCalls && "cursor-pointer",
+						]
+							.filter(Boolean)
+							.join(" "),
+						content: `<div class="@container w-full"><div class="leading-none overflow-hidden whitespace-nowrap text-center">${content}</div></div>`,
+						title: `<div>${timeRange}</div>${details.map((detail) => `<div>${detail}</div>`).join("")}`,
+					};
+				});
+			}
+
+			return a.activities.map((act, index) => {
 				const start = dayjs(act.startedAt).tz(timezone);
 				const end = act.endedAt ? dayjs(act.endedAt).tz(timezone) : undefined;
 				const timeRange = end
@@ -84,8 +141,8 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 					content: `<div class="leading-none overflow-hidden whitespace-nowrap">${timeRange}</div>`,
 					title: `<div>${timeRange}</div>`,
 				};
-			}),
-		);
+			});
+		});
 
 		let min = dayjs.tz("2099-12-31", timezone);
 		let max = dayjs.tz("2000-01-01", timezone);
@@ -107,7 +164,7 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 		}
 
 		return { newGroups: groups, newItems: items, minStartedAt: min, maxUpdatedAt: max };
-	}, [assignments, timezone, date]);
+	}, [assignments, timezone, date, canOpenCalls]);
 
 	const accessibleRows = useMemo(
 		() =>
@@ -119,6 +176,27 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 						start: dayjs(activity.startedAt).tz(timezone),
 						end: activity.endedAt ? dayjs(activity.endedAt).tz(timezone) : undefined,
 					})),
+					journeys: vehicle.journeys.map((journey) => {
+						const start = dayjs(journey.startedAt).tz(timezone);
+						const range = journey.ongoing
+							? `${m.line_assignments_since()} ${start.format("HH:mm")}`
+							: m.line_assignments_range({
+									start: start.format("HH:mm"),
+									end: dayjs(journey.updatedAt).tz(timezone).format("HH:mm"),
+								});
+						return {
+							...journey,
+							label: [
+								range,
+								journey.tripId,
+								journey.voitureNumber !== null
+									? m.journey_activity_voiture({ number: journey.voitureNumber })
+									: undefined,
+							]
+								.filter(Boolean)
+								.join(", "),
+						};
+					}),
 				})),
 		[assignments, timezone],
 	);
@@ -148,11 +226,25 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 		end: toTimelineDate(currentDate.endOf("day").add(2, "hours"), timezone),
 	}));
 
-	const handleClick = useEffectEvent((props: { what?: string | null; group?: string | number | null }) => {
-		if (props.what === "group-label" && props.group) {
-			void navigate({ to: "/data/vehicles/$vehicleId", params: { vehicleId: String(props.group) } });
-		}
-	});
+	const handleClick = useEffectEvent(
+		(props: { what?: string | null; group?: string | number | null; item?: string | number | null }) => {
+			if (props.what === "group-label" && props.group) {
+				void navigate({ to: "/data/vehicles/$vehicleId", params: { vehicleId: String(props.group) } });
+				return;
+			}
+
+			if (
+				canOpenCalls &&
+				props.what === "item" &&
+				typeof props.item === "string" &&
+				props.item.startsWith(JOURNEY_ITEM_PREFIX)
+			) {
+				const journeyId = Number(props.item.slice(JOURNEY_ITEM_PREFIX.length));
+				const journey = assignments.vehicles.flatMap((vehicle) => vehicle.journeys).find(({ id }) => id === journeyId);
+				if (journey?.hasCalls) setOpenedJourneyId(journeyId);
+			}
+		},
+	);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -160,6 +252,7 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 
 		const options = {
 			showCurrentTime: true,
+			stack: false,
 			locale: getLocale(),
 			orientation: "top",
 			align: "center",
@@ -290,6 +383,23 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 				border-color: var(--border);
 			}
 
+			.vis-timeline-custom .vis-item.journey-item .vis-item-content {
+				box-sizing: border-box;
+				width: 100%;
+				padding: 5px 4px;
+			}
+
+			.vis-timeline-custom .vis-item.journey-item.joined-start {
+				border-left-width: 0;
+				border-top-left-radius: 0;
+				border-bottom-left-radius: 0;
+			}
+
+			.vis-timeline-custom .vis-item.journey-item.joined-end {
+				border-top-right-radius: 0;
+				border-bottom-right-radius: 0;
+			}
+
 			.vis-item.vis-range {
 				border-radius: var(--radius);
 			}
@@ -329,15 +439,36 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 									</th>
 									<td className="p-2">{vehicle.designation}</td>
 									<td className="p-2">
-										<ul>
-											{vehicle.activities.map(({ start, end }) => (
-												<li key={start.valueOf()}>
-													{end
-														? m.line_assignments_range({ start: start.format("HH:mm"), end: end.format("HH:mm") })
-														: `${m.line_assignments_since()} ${start.format("HH:mm")}`}
-												</li>
-											))}
-										</ul>
+										{vehicle.journeys.length > 0 ? (
+											<ul>
+												{vehicle.journeys.map((journey) => (
+													<li key={journey.id}>
+														{canOpenCalls && journey.hasCalls ? (
+															<button
+																aria-haspopup="dialog"
+																className="text-start underline"
+																onClick={() => setOpenedJourneyId(journey.id)}
+																type="button"
+															>
+																{journey.label}
+															</button>
+														) : (
+															journey.label
+														)}
+													</li>
+												))}
+											</ul>
+										) : (
+											<ul>
+												{vehicle.activities.map(({ start, end }) => (
+													<li key={start.valueOf()}>
+														{end
+															? m.line_assignments_range({ start: start.format("HH:mm"), end: end.format("HH:mm") })
+															: `${m.line_assignments_since()} ${start.format("HH:mm")}`}
+													</li>
+												))}
+											</ul>
+										)}
 									</td>
 								</tr>
 							))}
@@ -353,6 +484,9 @@ export function LineVehiclesTimeline({ lineId, date }: Readonly<LineVehiclesTime
 			{assignments.vehicles.length === 0 ? (
 				<p className="mt-4 text-center text-muted-foreground">{m.line_assignments_empty()}</p>
 			) : null}
+			{canOpenCalls && (
+				<JourneyCallsDialog journeyActivityId={openedJourneyId} onClose={() => setOpenedJourneyId(undefined)} />
+			)}
 		</>
 	);
 }

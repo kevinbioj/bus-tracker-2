@@ -550,6 +550,34 @@
 	"vehicle_history_since": "seit",
 	"vehicle_history_time_on_date": "{time} am {date}",
 	"vehicle_history_range": "von {start} bis {end}",
+	"journey_activity_voiture": "Wagen {number}",
+	"journey_activity_ongoing": "laufend",
+	"journey_activity_seen_range": "Gesehen von {start} bis {end}",
+	"journey_activity_seen_since": "Gesehen seit {start}",
+	"journey_activity_trip_label": "Fahrt",
+	"journey_activity_seen_label": "Gesehen",
+	"journey_activity_label": "Fahrt {tripId}, ab {origin} um {departure} bis {terminus} um {arrival}",
+	"journey_activity_column_aimed": "Plan",
+	"journey_activity_column_real": "Ist",
+	"journey_activity_column_stop": "Haltestelle",
+	"journey_activity_no_calls": "Für diese Fahrt wurde kein Halt erfasst.",
+	"journey_activity_unknown_stop": "Unbekannte Haltestelle",
+	"journey_activity_skipped": "Entf.",
+	"journey_activity_real_unknown": "Durchfahrtszeit unbekannt",
+	"journey_activity_real_pending": "Noch keine Echtzeitdaten",
+	"journey_activity_group_voiture": "Wagen {number}",
+	"journey_activity_group_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Fahrt",
+				"countPlural=other": "{count} Fahrten"
+			}
+		}
+	],
+	"vehicle_day_title": "Aktivität am {date}",
+	"vehicle_day_empty": "An diesem Tag wurde keine Aktivität erfasst.",
 	"vehicle_activities_title": "Fahrzeugaktivitäten im {month}",
 	"vehicle_air_conditioning_absent": "Nicht vorhanden",
 	"vehicle_air_conditioning_out_of_service": "Außer Betrieb",

@@ -16,6 +16,7 @@ import { importNetwork } from "./import/import-network.js";
 import { importVehicles } from "./import/import-vehicles.js";
 import { registerActivities } from "./register-activities.js";
 import { registerDestinations } from "./register-destinations.js";
+import { registerJourneyActivities } from "./register-journey-activities.js";
 
 /**
  * Réseaux traités en parallèle. Un réseau n'apparaît qu'une fois par lot, quel que soit le nombre de
@@ -151,6 +152,9 @@ async function handleNetworkJourneys(networkRef: string, vehicleJourneys: Vehicl
 
 	if (network.hasVehiclesFeature) {
 		await registerActivities(registerableActivities);
+		if (network.activityLevel !== "LINE") {
+			await registerJourneyActivities(registerableActivities, { id: network.id, activityLevel: network.activityLevel });
+		}
 	}
 
 	await registerDestinations(processedJourneys, now);

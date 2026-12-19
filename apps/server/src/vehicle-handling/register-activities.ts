@@ -1,8 +1,8 @@
-import { DrizzleQueryError, sql } from "drizzle-orm";
-import postgres from "postgres";
+import { sql } from "drizzle-orm";
 
-import { database } from "../core/database/database.js";
 import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
+
+import { executeRegistration } from "./execute-registration.js";
 
 const ACTIVITY_THRESHOLD_MNS = 90;
 
@@ -42,30 +42,6 @@ function sweepLastWrites(nowMs: number) {
 	}
 }
 
-const performRegistration = async (inputs: RegisterActivityInput[], retryCount = 3): Promise<boolean> => {
-	try {
-		await database.execute(
-			sql`SELECT register_activities(${JSON.stringify(inputs)}::jsonb, ${ACTIVITY_THRESHOLD_MNS}::integer)`,
-		);
-		return true;
-	} catch (error) {
-		if (
-			error instanceof DrizzleQueryError &&
-			error.cause instanceof postgres.PostgresError &&
-			error.cause?.code === "40P01"
-		) {
-			if (retryCount === 0) {
-				return false;
-			}
-
-			return performRegistration(inputs, retryCount - 1);
-		}
-
-		console.error(error);
-		return false;
-	}
-};
-
 export async function registerActivities(vehicleJourneys: DisposeableVehicleJourney[]) {
 	const nowMs = Date.now();
 	sweepLastWrites(nowMs);
@@ -104,7 +80,10 @@ export async function registerActivities(vehicleJourneys: DisposeableVehicleJour
 	// Ordre stable des verrous de ligne : deux transactions concurrentes les prennent dans le même ordre.
 	activities.sort((a, b) => a.vehicle_id - b.vehicle_id);
 
-	if (await performRegistration(activities)) {
+	const registered = await executeRegistration(
+		sql`SELECT register_activities(${JSON.stringify(activities)}::jsonb, ${ACTIVITY_THRESHOLD_MNS}::integer)`,
+	);
+	if (registered) {
 		for (const [vehicleId, write] of writes) lastWrites.set(vehicleId, write);
 	}
 }

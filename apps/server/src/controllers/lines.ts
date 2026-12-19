@@ -4,6 +4,7 @@ import * as z from "zod";
 import { database } from "../core/database/database.js";
 import { lineActivitiesTable, linesTable, vehiclesTable } from "../core/database/schema.js";
 import { redis } from "../core/redis.js";
+import { findLineJourneysByVehicle } from "../core/services/journey-activity-service.js";
 import { findLineVehicleAssignments } from "../core/services/line-assignment-service.js";
 import { findRecentLineDestinations } from "../core/services/line-destination-service.js";
 import { findLineDetails, findLinePath } from "../core/services/line-details-service.js";
@@ -180,6 +181,19 @@ hono.get(
 
 		const { date } = c.req.valid("query");
 
-		return c.json(await findLineVehicleAssignments(id, date));
+		const assignments = await findLineVehicleAssignments(id, date);
+		const journeysByVehicle = await findLineJourneysByVehicle(
+			id,
+			assignments.vehicles.map((vehicle) => vehicle.id),
+			date,
+		);
+
+		return c.json({
+			...assignments,
+			vehicles: assignments.vehicles.map((vehicle) => ({
+				...vehicle,
+				journeys: journeysByVehicle.get(vehicle.id) ?? [],
+			})),
+		});
 	},
 );

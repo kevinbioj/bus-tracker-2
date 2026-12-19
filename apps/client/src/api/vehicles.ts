@@ -83,6 +83,42 @@ export type VehicleTimelineDayActivity = {
 	updatedAt: string;
 };
 
+export type JourneyActivitySummary = {
+	id: number;
+	lineId: number;
+	tripId: string;
+	voitureNumber: string | null;
+	origin: { name: string | null; aimedTime: string | null };
+	terminus: { name: string | null; aimedTime: string | null };
+	startedAt: string;
+	updatedAt: string;
+	ongoing: boolean;
+	hasCalls: boolean;
+};
+
+export type JourneyActivityCall = {
+	order: number;
+	stopRef: string;
+	stopId: string;
+	stopName: string;
+	callStatus: "SCHEDULED" | "UNSCHEDULED" | "SKIPPED";
+	aimedTime: string;
+	realTime: string | null;
+	realTimeStatus: "OBSERVED" | "UNKNOWN" | "PENDING";
+};
+
+export type JourneyActivity = JourneyActivitySummary & {
+	serviceDate: string;
+	calls: JourneyActivityCall[];
+};
+
+export type VehicleDay = {
+	date: string;
+	activeDays: string[];
+	journeys: JourneyActivitySummary[];
+	lineActivities: { lineId: number; startedAt: string; updatedAt: string }[];
+};
+
 export const GetVehiclesQuery = (networkId?: number) =>
 	queryOptions({
 		enabled: networkId !== undefined,
@@ -109,6 +145,24 @@ export const GetVehicleActivitiesQuery = (vehicleId: number, month?: string) =>
 			client
 				.get(`/vehicles/${vehicleId}/activities`, { searchParams: { month } })
 				.then((response) => response.json<VehicleTimeline>()),
+	});
+
+export const GetVehicleDayQuery = (vehicleId: number, date?: string) =>
+	queryOptions({
+		refetchInterval: 20_000,
+		queryKey: ["vehicles", vehicleId, "day", date ?? null],
+		queryFn: () =>
+			client
+				.get(`/vehicles/${vehicleId}/day`, { searchParams: { date } })
+				.then((response) => response.json<VehicleDay>()),
+	});
+
+export const GetJourneyActivityQuery = (journeyActivityId: number) =>
+	queryOptions({
+		refetchInterval: 20_000,
+		queryKey: ["journey-activities", journeyActivityId],
+		queryFn: () =>
+			client.get(`/journey-activities/${journeyActivityId}`).then((response) => response.json<JourneyActivity>()),
 	});
 
 export const UpdateVehicleMutation = (vehicleId: number) =>

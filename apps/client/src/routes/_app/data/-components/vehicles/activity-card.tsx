@@ -7,15 +7,10 @@ import { GetLineQuery } from "~/api/lines";
 import { GetNetworkQuery } from "~/api/networks";
 import type { VehicleTimelineDayActivity } from "~/api/vehicles";
 import * as m from "~/paraglide/messages";
+import { ActivityLineBadge, activityLineStyle } from "~/routes/_app/data/-components/vehicles/activity-line-badge";
 import { dayjsTz } from "~/utils/timezone";
 
 type ActivityCardProps = { activity: VehicleTimelineDayActivity; day: string };
-
-function lineNumberTextSize(number: string) {
-	if (number.length > 12) return "text-sm";
-	if (number.length > 8) return "text-lg";
-	return "text-2xl";
-}
 
 const TimeDisplay = ({ at, showDate }: { at: dayjs.Dayjs; showDate: boolean }) => (
 	<div className="flex flex-col gap-0.5">
@@ -55,23 +50,7 @@ export function ActivityCard({ activity, day }: Readonly<ActivityCardProps>) {
 	const cardContent = (
 		<>
 			<span className="sr-only">{accessibleLabel}</span>
-			<div aria-hidden="true" className="flex items-center justify-center h-full min-w-12 shrink- overflow-hidden">
-				{line?.cartridgeHref ? (
-					<img className="h-full max-w-16 object-contain" alt="" src={line.cartridgeHref} />
-				) : (
-					<p
-						className={`font-bold text-center leading-tight wrap-break-words line-clamp-2 ${lineNumberTextSize(line?.number ?? "")}`}
-					>
-						{line?.number}
-					</p>
-				)}
-			</div>
-			<div
-				className="border-l mx-2"
-				style={{
-					borderColor: line?.textColor ? `#${line.textColor}` : undefined,
-				}}
-			/>
+			<ActivityLineBadge line={line} />
 			<div aria-hidden="true" className="flex-1 flex items-center gap-1 my-auto text-2xl">
 				{ongoing ? (
 					<>
@@ -88,10 +67,7 @@ export function ActivityCard({ activity, day }: Readonly<ActivityCardProps>) {
 		</>
 	);
 
-	const style = {
-		backgroundColor: line?.color ? `#${line.color}` : undefined,
-		color: line?.textColor ? `#${line.textColor}` : undefined,
-	};
+	const style = activityLineStyle(line);
 
 	if (line) {
 		return (
