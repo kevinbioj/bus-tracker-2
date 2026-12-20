@@ -14,7 +14,7 @@ import { Skeleton } from "~/components/ui/skeleton";
 import * as m from "~/paraglide/messages";
 import { activityLineStyle } from "~/routes/_app/data/-components/vehicles/activity-line-badge";
 import {
-	formatJourneySeen,
+	formatJourneyAccessibleLabel,
 	formatJourneyTime,
 	JourneyMeta,
 	JourneyRoute,
@@ -113,7 +113,9 @@ type JourneyCallsTitleProps = {
 function JourneyCallsTitle({ journey, line, timezone }: Readonly<JourneyCallsTitleProps>) {
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
+			<span className="sr-only">{formatJourneyAccessibleLabel(journey, line, timezone)}</span>
 			<JourneyRoute
+				aria-hidden
 				className="text-base"
 				journey={journey}
 				line={line}
@@ -122,20 +124,17 @@ function JourneyCallsTitle({ journey, line, timezone }: Readonly<JourneyCallsTit
 				timeClassName="text-xl"
 				timezone={timezone}
 			/>
-			<JourneyMeta className="text-xs opacity-80" journey={journey} showTripLabel />
+			<JourneyMeta aria-hidden className="text-xs opacity-80" journey={journey} showTripLabel />
 		</div>
 	);
 }
 
 function JourneySeen({ journey, timezone }: Readonly<{ journey: JourneyActivity; timezone?: string }>) {
 	return (
-		<p className="flex items-center justify-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
-			<span className="sr-only">{formatJourneySeen(journey, timezone)}</span>
-			<EyeIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-			<span aria-hidden="true" className="text-muted-foreground">
-				{m.journey_activity_seen_label()}
-			</span>
-			<span aria-hidden="true" className="flex items-center gap-1.5 font-bold tabular-nums">
+		<p aria-hidden="true" className="flex items-center justify-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
+			<EyeIcon className="size-4 text-muted-foreground" />
+			<span className="text-muted-foreground">{m.journey_activity_seen_label()}</span>
+			<span className="flex items-center gap-1.5 font-bold tabular-nums">
 				{formatJourneyTime(journey.startedAt, timezone)}
 				<ArrowRight className="size-3.5" strokeWidth={2.4} />
 				{journey.ongoing ? "…" : formatJourneyTime(journey.updatedAt, timezone)}
@@ -166,12 +165,26 @@ function JourneyCallsBody({ journey, timezone }: Readonly<{ journey: JourneyActi
 	);
 }
 
+function formatCallAccessibleLabel(call: JourneyActivityCall, timezone?: string) {
+	const stop = call.stopName;
+	const aimed = dayjsTz(call.aimedTime, timezone).format("HH:mm");
+	if (call.callStatus === "SKIPPED") return m.journey_activity_call_skipped_label({ stop, aimed });
+	if (call.realTimeStatus === "OBSERVED" && call.realTime !== null) {
+		const real = dayjsTz(call.realTime, timezone).format("HH:mm");
+		return m.journey_activity_call_observed_label({ stop, aimed, real });
+	}
+	return m.journey_activity_call_no_data_label({ stop, aimed });
+}
+
 function JourneyCallRow({ call, timezone }: Readonly<{ call: JourneyActivityCall; timezone?: string }>) {
 	return (
 		<li className="col-span-3 grid grid-cols-subgrid items-baseline border-b border-border/60 py-1.5 last:border-b-0">
-			<span className="tabular-nums">{dayjsTz(call.aimedTime, timezone).format("HH:mm")}</span>
+			<span className="sr-only">{formatCallAccessibleLabel(call, timezone)}</span>
+			<span aria-hidden="true" className="tabular-nums">
+				{dayjsTz(call.aimedTime, timezone).format("HH:mm")}
+			</span>
 			<RealTime call={call} timezone={timezone} />
-			<span className="min-w-0">
+			<span aria-hidden="true" className="min-w-0">
 				<span className="block wrap-break-word">{call.stopName}</span>
 				<span className="block truncate font-mono text-[11px] text-muted-foreground/80" title={call.stopId}>
 					{call.stopId}
@@ -184,7 +197,7 @@ function JourneyCallRow({ call, timezone }: Readonly<{ call: JourneyActivityCall
 function RealTime({ call, timezone }: Readonly<{ call: JourneyActivityCall; timezone?: string }>) {
 	if (call.callStatus === "SKIPPED") {
 		return (
-			<span className="font-bold text-red-600 dark:text-red-500" title={m.stop_call_skipped()}>
+			<span aria-hidden="true" className="font-bold text-red-600 dark:text-red-500" title={m.stop_call_skipped()}>
 				{m.journey_activity_skipped()}
 			</span>
 		);
@@ -194,9 +207,8 @@ function RealTime({ call, timezone }: Readonly<{ call: JourneyActivityCall; time
 		const unknown = call.realTimeStatus === "UNKNOWN";
 		const label = unknown ? m.journey_activity_real_unknown() : m.journey_activity_real_pending();
 		return (
-			<span className="font-bold text-muted-foreground" title={label}>
-				<span aria-hidden="true">{unknown ? "?" : "—"}</span>
-				<span className="sr-only">{label}</span>
+			<span aria-hidden="true" className="font-bold text-muted-foreground" title={label}>
+				{unknown ? "?" : "—"}
 			</span>
 		);
 	}
@@ -211,6 +223,7 @@ function RealTime({ call, timezone }: Readonly<{ call: JourneyActivityCall; time
 
 	return (
 		<span
+			aria-hidden="true"
 			className={clsx(
 				"flex flex-col items-end justify-self-start font-bold tabular-nums",
 				delay > 0

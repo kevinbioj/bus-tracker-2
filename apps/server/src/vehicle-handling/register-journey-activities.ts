@@ -27,6 +27,7 @@ type RegisterJourneyActivityInput = {
 	line_id: number;
 	service_date: string;
 	trip_id: string;
+	direction_id: 0 | 1 | null;
 	voiture_number: string | null;
 	origin_stop_id: number | null;
 	departure_minute: number | null;
@@ -178,6 +179,7 @@ export async function registerJourneyActivities(
 				line_id: lineId,
 				service_date: serviceDate,
 				trip_id: tripId,
+				direction_id: journey.direction === undefined ? null : journey.direction === "OUTBOUND" ? 0 : 1,
 				voiture_number: journey.voitureNumber ?? null,
 				origin_stop_id: firstCall ? (stopIdOf(firstCall.stopRef, firstCall.stopName) ?? null) : null,
 				departure_minute: departure !== null && isSmallint(departure) ? departure : null,

@@ -16,6 +16,7 @@ const journeySummaryColumns = {
 	lineId: journeyActivitiesTable.lineId,
 	serviceDate: journeyActivitiesTable.serviceDate,
 	tripId: journeyActivitiesTable.tripId,
+	directionId: journeyActivitiesTable.directionId,
 	voitureNumber: journeyActivitiesTable.voitureNumber,
 	originName: originStops.name,
 	departureMinute: journeyActivitiesTable.departureMinute,
@@ -32,6 +33,7 @@ type JourneySummaryRow = {
 	lineId: number;
 	serviceDate: string;
 	tripId: string;
+	directionId: number | null;
 	voitureNumber: string | null;
 	originName: string | null;
 	departureMinute: number | null;
@@ -67,6 +69,7 @@ function toJourneySummary(row: JourneySummaryRow, ongoing: boolean) {
 		id: row.id,
 		lineId: row.lineId,
 		tripId: row.tripId,
+		direction: row.directionId === null ? null : row.directionId === 0 ? ("OUTBOUND" as const) : ("INBOUND" as const),
 		voitureNumber: row.voitureNumber,
 		origin: { name: row.originName, aimedTime: toInstant(row.serviceDate, row.departureMinute) },
 		terminus: { name: row.terminusName, aimedTime: toInstant(row.serviceDate, row.arrivalMinute) },

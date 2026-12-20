@@ -4,13 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { GetLineQuery } from "~/api/lines";
 import { GetNetworkQuery } from "~/api/networks";
 import type { JourneyActivitySummary } from "~/api/vehicles";
-import * as m from "~/paraglide/messages";
 import { activityLineStyle } from "~/routes/_app/data/-components/vehicles/activity-line-badge";
-import {
-	formatJourneySeen,
-	formatJourneyTime,
-	JourneyRoute,
-} from "~/routes/_app/data/-components/vehicles/journey-route";
+import { formatJourneyAccessibleLabel, JourneyRoute } from "~/routes/_app/data/-components/vehicles/journey-route";
 
 type JourneyActivityCardProps = {
 	journey: JourneyActivitySummary;
@@ -26,24 +21,12 @@ export function JourneyActivityCard({ journey, day, onOpenCalls }: Readonly<Jour
 	const { data: line } = useQuery(GetLineQuery(journey.lineId));
 	const { data: network } = useQuery(GetNetworkQuery(line?.networkId, true));
 
-	const accessibleLabel = [
-		line ? m.network_lines_label({ lineNumber: line.number }) : undefined,
-		m.journey_activity_label({
-			tripId: journey.tripId,
-			origin: journey.origin.name ?? m.journey_activity_unknown_stop(),
-			departure: formatJourneyTime(journey.origin.aimedTime, network?.timezone),
-			terminus: journey.terminus.name ?? m.journey_activity_unknown_stop(),
-			arrival: formatJourneyTime(journey.terminus.aimedTime, network?.timezone),
-		}),
-		formatJourneySeen(journey, network?.timezone),
-	]
-		.filter(Boolean)
-		.join(", ");
+	const accessibleLabel = formatJourneyAccessibleLabel(journey, line, network?.timezone);
 
 	const cardContent = (
 		<>
 			<span className="sr-only">{accessibleLabel}</span>
-			<JourneyRoute aria-hidden journey={journey} line={line} showSeen timezone={network?.timezone} />
+			<JourneyRoute aria-hidden journey={journey} line={line} showDirection showSeen timezone={network?.timezone} />
 		</>
 	);
 

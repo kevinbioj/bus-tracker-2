@@ -13,6 +13,7 @@ type JourneyRouteProps = {
 	lineNumberClassName?: string;
 	timezone?: string;
 	showSeen?: boolean;
+	showDirection?: boolean;
 	className?: string;
 	timeClassName?: string;
 	"aria-hidden"?: boolean;
@@ -21,7 +22,43 @@ type JourneyRouteProps = {
 export const formatJourneyTime = (value: string | null, timezone?: string) =>
 	value ? dayjsTz(value, timezone).format("HH:mm") : "--:--";
 
-export function formatJourneySeen(journey: JourneyActivitySummary, timezone?: string) {
+function formatJourneyDirection(journey: Pick<JourneyActivitySummary, "direction">) {
+	if (journey.direction === null) return;
+	return journey.direction === "OUTBOUND"
+		? m.journey_activity_direction_outbound()
+		: m.journey_activity_direction_inbound();
+}
+
+export function formatJourneyAccessibleLabel(
+	journey: JourneyActivitySummary,
+	line?: Pick<Line, "number">,
+	timezone?: string,
+) {
+	const start = formatJourneyTime(journey.startedAt, timezone);
+	return [
+		line ? m.network_lines_label({ lineNumber: line.number }) : undefined,
+		journey.direction === null
+			? undefined
+			: journey.direction === "OUTBOUND"
+				? m.journey_activity_direction_outbound_label()
+				: m.journey_activity_direction_inbound_label(),
+		m.journey_activity_label({
+			origin: journey.origin.name ?? m.journey_activity_unknown_stop(),
+			departure: formatJourneyTime(journey.origin.aimedTime, timezone),
+			terminus: journey.terminus.name ?? m.journey_activity_unknown_stop(),
+			arrival: formatJourneyTime(journey.terminus.aimedTime, timezone),
+		}),
+		journey.ongoing
+			? m.journey_activity_observed_since({ start })
+			: m.journey_activity_observed_range({ start, end: formatJourneyTime(journey.updatedAt, timezone) }),
+		m.journey_activity_trip_number({ tripId: journey.tripId }),
+		journey.voitureNumber === null ? undefined : m.journey_activity_voiture({ number: journey.voitureNumber }),
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function formatJourneySeen(journey: JourneyActivitySummary, timezone?: string) {
 	const start = formatJourneyTime(journey.startedAt, timezone);
 	return journey.ongoing
 		? m.journey_activity_seen_since({ start })
@@ -33,6 +70,7 @@ export function JourneyRoute({
 	line,
 	timezone,
 	showSeen = false,
+	showDirection = false,
 	pictoClassName,
 	lineNumberClassName,
 	className,
@@ -40,6 +78,7 @@ export function JourneyRoute({
 	"aria-hidden": ariaHidden,
 }: Readonly<JourneyRouteProps>) {
 	const timeClass = cn("text-base font-bold tabular-nums", timeClassName);
+	const direction = formatJourneyDirection(journey);
 
 	return (
 		<span
@@ -77,6 +116,16 @@ export function JourneyRoute({
 					{formatJourneySeen(journey, timezone)}
 				</span>
 			)}
+			{showDirection && direction !== undefined && (
+				<span
+					className={cn(
+						"col-start-1 row-start-3 self-center justify-self-center pt-0.5 text-xs whitespace-nowrap opacity-80",
+						!line?.cartridgeHref && "mr-1.5",
+					)}
+				>
+					{direction}
+				</span>
+			)}
 		</span>
 	);
 }
@@ -108,6 +157,16 @@ export function JourneyMeta({
 					<span className="font-mono">{journey.tripId}</span>
 				)}
 			</span>
+			{journey.direction !== null && (
+				<>
+					<span aria-hidden="true">·</span>
+					<span className="whitespace-nowrap">
+						{journey.direction === "OUTBOUND"
+							? m.journey_activity_direction_outbound_meta()
+							: m.journey_activity_direction_inbound_meta()}
+					</span>
+				</>
+			)}
 			{journey.voitureNumber !== null && (
 				<>
 					<span aria-hidden="true">·</span>

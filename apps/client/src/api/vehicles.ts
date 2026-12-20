@@ -87,6 +87,7 @@ export type JourneyActivitySummary = {
 	id: number;
 	lineId: number;
 	tripId: string;
+	direction: "OUTBOUND" | "INBOUND" | null;
 	voitureNumber: string | null;
 	origin: { name: string | null; aimedTime: string | null };
 	terminus: { name: string | null; aimedTime: string | null };

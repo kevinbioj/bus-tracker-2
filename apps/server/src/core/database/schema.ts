@@ -234,6 +234,7 @@ export const journeyActivitiesTable = pgTable(
 			.notNull()
 			.references(() => linesTable.id),
 		serviceDate: date("service_date", { mode: "string" }).notNull(),
+		directionId: smallint("direction_id"),
 		originStopId: integer("origin_stop_id").references(() => journeyStopsTable.id),
 		terminusStopId: integer("terminus_stop_id").references(() => journeyStopsTable.id),
 		departureMinute: smallint("departure_minute"),
