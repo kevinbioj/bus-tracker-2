@@ -1,14 +1,13 @@
+use super::feeds::tdg_proxy;
 use super::shared::{
-    configuration, constant, detach_hubup_service_trips, id_vehicle_ref, label_vehicle_ref, last_served_stop_name,
-    licence_ouverte_2, named, odbl, rt, rt_polled, source, split_nth, split_nth_or_undefined, zenbus,
+    constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_vehicle_ref, last_served_stop_name,
+    licence_ouverte_2, odbl, rt, rt_polled, source, split_nth, split_nth_or_undefined, zenbus,
 };
-use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
-use crate::model::rt::VehicleDescriptor;
+use super::{Configuration, ExcludeScheduled, JourneyView, Mode, SourceOptions};
+use crate::realtime::rt::VehicleDescriptor;
 use crate::util::js::js_slice;
 
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-
-fn slice_three(vehicle: Option<&VehicleDescriptor>) -> Option<String> {
+fn slice_three(vehicle: Option<&VehicleDescriptor>, _: Option<&JourneyView>) -> Option<String> {
     Some(js_slice(vehicle?.id.as_deref()?, 3, None).to_owned())
 }
 
@@ -32,8 +31,8 @@ fn oise(id: &'static str, provider: &'static str) -> SourceOptions {
     source.exclude_scheduled = ExcludeScheduled::Always;
     source.mode = Mode::NoTu;
     source.get_network_ref = constant("OISE");
-    source.get_operator_ref = Some(Box::new(move |_, _| Some(provider.to_owned())));
-    source.get_vehicle_ref = Some(Box::new(|vehicle, _| slice_three(vehicle)));
+    source.get_operator_ref = Some(constant_operator(provider));
+    source.get_vehicle_ref = Some(Box::new(slice_three));
     source
 }
 
@@ -43,7 +42,7 @@ fn third_segment(value: &mut Option<String>) {
     }
 }
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut amiens = source(
         "amiens",
         licence_ouverte_2(),
@@ -77,29 +76,22 @@ pub fn load() -> Configuration {
     beauvais.exclude_scheduled = ExcludeScheduled::Always;
     beauvais.mode = Mode::NoTu;
     beauvais.get_network_ref = constant("COROLIS");
-    beauvais.get_vehicle_ref = Some(Box::new(|vehicle, _| slice_three(vehicle)));
+    beauvais.get_vehicle_ref = Some(Box::new(slice_three));
 
     let mut boulogne = source(
         "boulogne",
         licence_ouverte_2(),
         "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/boulogne/exports/medias.zip",
         vec![
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/marineo-boulonnais-gtfs-rt-trip-update?token={TDG_TOKEN}"
-            )),
-            rt_polled(
-                &format!(
-                    "https://proxy.transport.data.gouv.fr/resource/marineo-boulonnais-gtfs-rt-alerts?token={TDG_TOKEN}"
-                ),
-                120_000,
-            ),
+            rt(&tdg_proxy("marineo-boulonnais-gtfs-rt-trip-update")),
+            rt_polled(&tdg_proxy("marineo-boulonnais-gtfs-rt-alerts"), 120_000),
         ],
     );
     boulogne.get_network_ref = constant("MARINEO");
     boulogne.get_destination = Some(last_served_stop_name());
     label_vehicle_ref(&mut boulogne);
 
-    let mut calais = zenbus("calais", "sitac-calais-rt", None);
+    let mut calais = zenbus("calais", "sitac-calais-rt", None, None);
     calais.mode = Mode::VpOnly;
     calais.get_network_ref = constant("SITAC");
 
@@ -140,7 +132,7 @@ pub fn load() -> Configuration {
     compiegne.exclude_scheduled = ExcludeScheduled::Always;
     compiegne.mode = Mode::NoTu;
     compiegne.get_network_ref = constant("TIC");
-    compiegne.get_vehicle_ref = Some(Box::new(|vehicle, _| slice_three(vehicle)));
+    compiegne.get_vehicle_ref = Some(Box::new(slice_three));
 
     let mut compiegne_int = source(
         "compiegne-int",
@@ -150,7 +142,7 @@ pub fn load() -> Configuration {
     );
     compiegne_int.mode = Mode::NoTu;
     compiegne_int.get_network_ref = constant("TIC");
-    compiegne_int.get_vehicle_ref = Some(Box::new(|vehicle, _| slice_three(vehicle)));
+    compiegne_int.get_vehicle_ref = Some(Box::new(slice_three));
 
     let mut creil = source(
         "creil",
@@ -161,7 +153,7 @@ pub fn load() -> Configuration {
     creil.exclude_scheduled = ExcludeScheduled::Always;
     creil.mode = Mode::NoTu;
     creil.get_network_ref = constant("AXO");
-    creil.get_vehicle_ref = Some(Box::new(|vehicle, _| slice_three(vehicle)));
+    creil.get_vehicle_ref = Some(Box::new(slice_three));
 
     let mut douai =
         source("douai", odbl(), "https://www.data.gouv.fr/fr/datasets/r/99cf5e2f-87c2-4ff1-bc0d-32f04cc213ab", vec![]);
@@ -195,12 +187,8 @@ pub fn load() -> Configuration {
         licence_ouverte_2(),
         "https://www.data.gouv.fr/api/1/datasets/r/a490d239-942a-4206-bed5-cef5a2007bcd",
         vec![
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-vehicle-position?token={TDG_TOKEN}"
-            )),
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update?token={TDG_TOKEN}"
-            )),
+            rt(&tdg_proxy("mouveo-saint-omer-gtfs-rt-vehicle-position")),
+            rt(&tdg_proxy("mouveo-saint-omer-gtfs-rt-trip-update")),
         ],
     );
     saint_omer.mode = Mode::NoTu;
@@ -220,14 +208,11 @@ pub fn load() -> Configuration {
     tohm.get_network_ref = constant("TOHM");
     tohm.get_vehicle_ref = Some(Box::new(|vehicle, _| Some(vehicle?.id.as_deref()?.replacen("KOI", "", 1))));
 
-    let mut valenciennes = named(
-        source(
-            "valenciennes",
-            None,
-            "https://gtfs.bus-tracker.fr/valenciennes.zip",
-            vec![rt("https://ara-api.enroute.mobi/transvilles/gtfs")],
-        ),
+    let mut valenciennes = source(
+        "valenciennes",
         licence_ouverte_2(),
+        "https://gtfs.bus-tracker.fr/valenciennes.zip",
+        vec![rt("https://ara-api.enroute.mobi/transvilles/gtfs")],
     );
     valenciennes.gtfs.always_compute_shape_dist_traveled = true;
     valenciennes.mode = Mode::NoTu;
@@ -249,10 +234,10 @@ pub fn load() -> Configuration {
         Some(trip_update)
     }));
 
-    configuration(
-        "hdf",
-        30_000,
-        vec![
+    Configuration {
+        id: "hdf",
+        compute_delay_ms: 30_000,
+        sources: vec![
             amiens,
             arras,
             beauvais,
@@ -274,5 +259,5 @@ pub fn load() -> Configuration {
             tohm,
             valenciennes,
         ],
-    )
+    }
 }

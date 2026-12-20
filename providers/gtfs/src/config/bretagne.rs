@@ -1,16 +1,16 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use super::feeds::bus_tracker_gtfs_rt;
+use super::feeds::tdg_proxy;
 use super::shared::{
-    configuration, constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name,
-    licence_ouverte_2, named, odbl, pysae, pysae_with, rt, rt_polled, source, split_nth_or_undefined,
-    strip_bearing_and_use_label,
+    constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name, licence_ouverte_2, odbl,
+    pysae, rt, rt_polled, source, split_nth_or_undefined, strip_bearing_and_use_label,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
-use crate::model::gtfs::RouteType;
+use crate::static_gtfs::RouteType;
 use crate::util::js::{js_number, number_to_string};
 
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
 const ANONYMIZATION_OFFSET: f64 = 268_435_456.0;
 
 fn bibus_number(id: Option<&str>) -> String {
@@ -21,7 +21,7 @@ fn bibus_number(id: Option<&str>) -> String {
     number_to_string(number)
 }
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut bzh22 = source(
         "breizhgo-22",
         licence_ouverte_2(),
@@ -55,7 +55,7 @@ pub fn load() -> Configuration {
         source("breizhgo-ns", odbl(), "https://www.transdev-bretagne.com/bzh/open-data/breizhgo-lrr-ns/gtfs", vec![]);
     bzh_ns.get_network_ref = constant("BREIZHGO");
 
-    let mut bzh_rp = named(pysae("breizhgo-rp", "breizhgo-lrr"), odbl());
+    let mut bzh_rp = pysae("breizhgo-rp", "breizhgo-lrr", odbl());
     bzh_rp.mode = Mode::All;
     bzh_rp.exclude_scheduled = ExcludeScheduled::Never;
     bzh_rp.get_network_ref = constant("BREIZHGO");
@@ -119,19 +119,15 @@ pub fn load() -> Configuration {
         odbl(),
         "https://www.data.gouv.fr/api/1/datasets/r/52057eec-3786-444c-8696-8473c4c6888e",
         vec![
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/axeo-guingamp-gtfs-rt-vehicle-position?token={TDG_TOKEN}"
-            )),
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/axeo-guingamp-gtfs-rt-trip-update?token={TDG_TOKEN}"
-            )),
+            rt(&tdg_proxy("axeo-guingamp-gtfs-rt-vehicle-position")),
+            rt(&tdg_proxy("axeo-guingamp-gtfs-rt-trip-update")),
         ],
     );
     guingamp.mode = Mode::NoTu;
     guingamp.get_network_ref = constant("GUINGAMP-PAIMPOL");
     label_vehicle_ref(&mut guingamp);
 
-    let mut landerneau = pysae("landerneau", "ar-bus");
+    let mut landerneau = pysae("landerneau", "ar-bus", None);
     landerneau.exclude_scheduled = ExcludeScheduled::Never;
     landerneau.get_network_ref = constant("LANDERNEAU");
 
@@ -152,23 +148,20 @@ pub fn load() -> Configuration {
         "morlaix",
         odbl(),
         "https://www.korrigo.bzh/ftp/OPENDATA/LINEOTIM_Complet.gtfs.zip",
-        vec![
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/morlaix/trip-updates"),
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/morlaix/vehicle-positions"),
-        ],
+        bus_tracker_gtfs_rt("morlaix"),
     );
     morlaix.mode = Mode::NoTu;
     morlaix.get_network_ref = constant("MORLAIX");
     id_vehicle_ref(&mut morlaix);
     morlaix.get_destination = Some(label_or_headsign());
 
-    let mut pontivy = named(pysae("pontivy", "pondibus"), odbl());
+    let mut pontivy = pysae("pontivy", "pondibus", odbl());
     pontivy.exclude_scheduled = ExcludeScheduled::Never;
     pontivy.gtfs.always_compute_shape_dist_traveled = true;
     pontivy.get_network_ref = constant("PONTIVY");
     pontivy.get_destination = Some(last_served_stop_name());
 
-    let mut quiberon = named(pysae("quiberon", "glazgo"), odbl());
+    let mut quiberon = pysae("quiberon", "glazgo", odbl());
     quiberon.exclude_scheduled = ExcludeScheduled::Never;
     quiberon.gtfs.always_compute_shape_dist_traveled = true;
     quiberon.get_network_ref = constant("QUIBERON");
@@ -185,19 +178,13 @@ pub fn load() -> Configuration {
     );
     quimper.mode = Mode::NoTu;
     quimper.get_network_ref = constant("QUB");
-    quimper.map_vehicle_position = Some(Box::new(|vehicle, _| Some(strip_bearing_and_use_label(vehicle))));
+    quimper.map_vehicle_position = Some(Box::new(strip_bearing_and_use_label));
 
-    let mut quimperle = named(
-        pysae_with(
-            "quimperle",
-            "quimperle",
-            vec![rt_polled(
-                "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
-                120_000,
-            )],
-        ),
-        licence_ouverte_2(),
-    );
+    let mut quimperle = pysae("quimperle", "quimperle", licence_ouverte_2());
+    quimperle.realtime_resources.push(rt_polled(
+        "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
+        120_000,
+    ));
     quimperle.get_network_ref = constant("TBK");
     quimperle.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 0)));
     quimperle.map_alert = Some(Box::new(|mut alert, _| {
@@ -221,7 +208,7 @@ pub fn load() -> Configuration {
             rt_polled("https://proxy.transport.data.gouv.fr/resource/star-rennes-integration-gtfs-rt-alerts", 120_000),
         ],
     );
-    rennes.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| route.route_type != RouteType::Subway));
+    rennes.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| route.route_type != RouteType::Subway));
     rennes.mode = Mode::NoTu;
     rennes.get_network_ref = constant("STAR");
     rennes.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 1)));
@@ -238,7 +225,7 @@ pub fn load() -> Configuration {
         "saint-malo",
         licence_ouverte_2(),
         "https://www.data.gouv.fr/api/1/datasets/r/3bd31fbe-93f4-432d-ade7-ee8d69897880",
-        vec![rt(&format!("https://proxy.transport.data.gouv.fr/resource/mat-st-malo-gtfs-rt?token={TDG_TOKEN}"))],
+        vec![rt(&tdg_proxy("mat-st-malo-gtfs-rt"))],
     );
     saint_malo.mode = Mode::NoTu;
     saint_malo.exclude_scheduled = ExcludeScheduled::Always;
@@ -279,24 +266,17 @@ pub fn load() -> Configuration {
             || journey.calls.as_ref().is_some_and(|calls| calls.iter().any(|call| call.call_status == "UNSCHEDULED"))
     }));
 
-    let mut vitre = source(
-        "vitre",
-        licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/vitre.zip",
-        vec![
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/vitre/trip-updates"),
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/vitre/vehicle-positions"),
-        ],
-    );
+    let mut vitre =
+        source("vitre", licence_ouverte_2(), "https://gtfs.bus-tracker.fr/vitre.zip", bus_tracker_gtfs_rt("vitre"));
     vitre.mode = Mode::NoTu;
     vitre.get_network_ref = constant("VITRE");
     id_vehicle_ref(&mut vitre);
     vitre.get_destination = Some(label_or_headsign());
 
-    configuration(
-        "bretagne",
-        30_000,
-        vec![
+    Configuration {
+        id: "bretagne",
+        compute_delay_ms: 30_000,
+        sources: vec![
             bzh22,
             bzh29,
             bzh35,
@@ -320,5 +300,5 @@ pub fn load() -> Configuration {
             vannes,
             vitre,
         ],
-    )
+    }
 }

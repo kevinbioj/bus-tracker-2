@@ -1,29 +1,23 @@
+use super::feeds::tdg_proxy;
 use super::shared::{
-    configuration, constant, env_or_undefined, env_truthy, label_vehicle_ref, last_served_stop_name,
-    last_served_stop_name_or_headsign, licence_ouverte_2, named, odbl, pysae, rt, rt_polled, source,
-    split_nth_or_undefined, vehicle_id_from_label,
+    constant, env_key, label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign, licence_ouverte_2,
+    odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, vehicle_id_from_label,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut beaune = source(
         "beaune",
         licence_ouverte_2(),
         "https://www.data.gouv.fr/fr/datasets/r/c00d487c-4766-4ca1-b736-e7de110331d9",
         vec![
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/beaune-cote-et-bus-gtfs-rt-trip-update?token={TDG_TOKEN}"
-            )),
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/beaune-cote-et-bus-gtfs-rt-vehicle-position?token={TDG_TOKEN}"
-            )),
+            rt(&tdg_proxy("beaune-cote-et-bus-gtfs-rt-trip-update")),
+            rt(&tdg_proxy("beaune-cote-et-bus-gtfs-rt-vehicle-position")),
         ],
     );
     beaune.mode = Mode::NoTu;
     beaune.exclude_scheduled = ExcludeScheduled::Always;
-    beaune.map_vehicle_position = Some(Box::new(|vehicle, _| Some(vehicle_id_from_label(vehicle))));
+    beaune.map_vehicle_position = Some(Box::new(vehicle_id_from_label));
     beaune.get_network_ref = constant("BEAUNE");
 
     let mut belfort = source(
@@ -34,8 +28,7 @@ pub fn load() -> Configuration {
     );
     belfort.get_network_ref = constant("BELFORT");
 
-    let ginko = if env_truthy("GINKO_API_KEY") {
-        let key = env_or_undefined("GINKO_API_KEY");
+    let ginko = if let Some(key) = env_key("GINKO_API_KEY") {
         vec![
             rt(&format!("https://api.ginko.voyage/GTFSRT/tripUpdates.do?apiKey={key}")),
             rt_polled(&format!("https://api.ginko.voyage/GTFSRT/serviceAlerts.do?apiKey={key}"), 300_000),
@@ -51,7 +44,7 @@ pub fn load() -> Configuration {
         Some(trip_update)
     }));
 
-    let mut coeur_loire = named(pysae("coeur-de-loire", "coeur-de-loire"), licence_ouverte_2());
+    let mut coeur_loire = pysae("coeur-de-loire", "coeur-de-loire", licence_ouverte_2());
     coeur_loire.get_network_ref = constant("COEUR-LOIRE");
 
     let mut dijon = source(
@@ -126,9 +119,9 @@ pub fn load() -> Configuration {
     vesoul.mode = Mode::NoTu;
     vesoul.get_network_ref = constant("MOOVA");
 
-    configuration(
-        "bfc",
-        30_000,
-        vec![beaune, belfort, besancon, coeur_loire, dijon, dole, creusot, macon, montbeliard, vesoul],
-    )
+    Configuration {
+        id: "bfc",
+        compute_delay_ms: 30_000,
+        sources: vec![beaune, belfort, besancon, coeur_loire, dijon, dole, creusot, macon, montbeliard, vesoul],
+    }
 }

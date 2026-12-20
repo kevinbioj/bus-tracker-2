@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use super::support::*;
-use crate::model::rt::{
+use crate::geometry::shape::Shape;
+use crate::journeys::journey::PositionKind;
+use crate::realtime::rt::{
     Modification, ModifiedTripSelector, ReplacementStop, SelectedTrips, StopSelector, StopTimeProperties,
     TripDescriptor, TripModifications, TripProperties, TripUpdate, schedule_relationship,
 };
-use crate::model::shape::Shape;
 
 #[test]
 fn publishes_scheduled_platforms_on_realtime_vehicle_positions() {
@@ -81,36 +82,36 @@ fn lets_the_running_block_journey_go_before_the_awaited_one() {
 }
 
 #[test]
-fn restores_a_skipped_stop_as_soon_as_the_trip_update_leaves_the_feed() {
-    let source = scheduled_source(|options| options.trip_update_ttl_ms = Some(0));
-    let skipped = cycle_at(
+fn keeps_a_skipped_stop_until_the_trip_update_expires() {
+    let source = scheduled_source(|_| {});
+    cycle_at(
         &source,
-        "08:02:00",
-        Realtime { trip_updates: vec![skipped_trip_update("08:02:00")], ..Default::default() },
+        "07:59:00",
+        Realtime { trip_updates: vec![skipped_trip_update("07:59:00")], ..Default::default() },
     );
-    assert_eq!(status_of_b(&skipped), Some("SKIPPED"));
-    assert_eq!(status_of_b(&cycle_at(&source, "08:03:00", Realtime::default())), Some("SCHEDULED"));
+    assert_eq!(status_of_b(&cycle_at(&source, "08:01:00", Realtime::default())), Some("SKIPPED"));
+    assert_eq!(status_of_b(&cycle_at(&source, "08:09:01", Realtime::default())), Some("SCHEDULED"));
 }
 
 #[test]
 fn expires_nothing_during_a_cycle_where_a_feed_failed() {
-    let source = scheduled_source(|options| options.trip_update_ttl_ms = Some(0));
+    let source = scheduled_source(|_| {});
     cycle_at(
         &source,
-        "08:02:00",
-        Realtime { trip_updates: vec![skipped_trip_update("08:02:00")], ..Default::default() },
+        "07:59:00",
+        Realtime { trip_updates: vec![skipped_trip_update("07:59:00")], ..Default::default() },
     );
-    let failed = cycle_at(&source, "08:03:00", Realtime { failed_feed_count: 1, ..Default::default() });
+    let failed = cycle_at(&source, "08:09:01", Realtime { failed_feed_count: 1, ..Default::default() });
     assert_eq!(status_of_b(&failed), Some("SKIPPED"));
-    assert_eq!(status_of_b(&cycle_at(&source, "08:04:00", Realtime::default())), Some("SCHEDULED"));
+    assert_eq!(status_of_b(&cycle_at(&source, "08:09:02", Realtime::default())), Some("SCHEDULED"));
 }
 
 #[test]
 fn restores_scheduled_times_and_bounds() {
-    let source = scheduled_source(|options| options.trip_update_ttl_ms = Some(0));
+    let source = scheduled_source(|_| {});
     cycle_at(&source, "08:05:00", Realtime { trip_updates: vec![delayed_trip_update(300)], ..Default::default() });
     assert_eq!(journey_of(&source, "original"), (true, at("08:25:00")));
-    let restored = cycle_at(&source, "08:06:00", Realtime::default());
+    let restored = cycle_at(&source, "08:15:01", Realtime::default());
     assert_eq!(journey_of(&source, "original"), (false, at("08:20:00")));
     assert!(restored.journeys[0].calls.as_ref().unwrap().iter().all(|call| call.expected_time.is_none()));
 }
@@ -127,7 +128,10 @@ fn frozen() -> Realtime {
 fn publishes_a_frozen_position_until_its_maximum_age() {
     let source = scheduled_source(|options| options.max_vehicle_position_age_ms = Some(600_000));
     let result = cycle_at(&source, "08:14:00", frozen());
-    assert_eq!((result.journeys[0].position.kind, result.journeys[0].position.longitude), ("GPS", 0.005f32 as f64));
+    assert_eq!(
+        (result.journeys[0].position.kind, result.journeys[0].position.longitude),
+        (PositionKind::Gps, 0.005f32 as f64)
+    );
 }
 
 #[test]
@@ -136,7 +140,7 @@ fn drops_a_frozen_position_and_falls_back_to_the_schedule() {
     let result = cycle_at(&source, "08:16:00", frozen());
     assert!(!journey_of(&source, "original").0);
     assert_eq!(result.journeys.len(), 1);
-    assert_eq!(result.journeys[0].position.kind, "COMPUTED");
+    assert_eq!(result.journeys[0].position.kind, PositionKind::Computed);
     assert!(result.journeys[0].calls.as_ref().unwrap().iter().all(|call| call.expected_time.is_none()));
 }
 
@@ -184,7 +188,7 @@ fn detaches_a_non_commercial_vehicle_from_its_line() {
     assert_eq!(result.journeys.len(), 1);
     assert!(result.journeys[0].line.is_none());
     assert_eq!(result.journeys[0].destination.as_deref(), Some("Non commercial"));
-    assert_eq!(result.journeys[0].position.kind, "GPS");
+    assert_eq!(result.journeys[0].position.kind, PositionKind::Gps);
 }
 
 #[test]
@@ -195,11 +199,11 @@ fn keeps_the_line_without_the_non_commercial_option() {
 
 #[test]
 fn removes_a_realtime_journey_whose_trip_update_expired() {
-    let source = realtime_source(|options| options.trip_update_ttl_ms = Some(0));
+    let source = realtime_source(|_| {});
     let tracked =
         cycle_at(&source, "08:05:00", Realtime { trip_updates: vec![delayed_trip_update(300)], ..Default::default() });
     assert_eq!(tracked.journeys.len(), 1);
-    assert!(cycle_at(&source, "08:06:00", Realtime::default()).journeys.is_empty());
+    assert!(cycle_at(&source, "08:15:01", Realtime::default()).journeys.is_empty());
     assert_eq!(journey_count(&source), 0);
 }
 
@@ -351,7 +355,7 @@ fn signals_a_realtime_stop_of_the_same_station_as_temporary() {
     };
     let mut modifications = detour(None);
     modifications.1.modifications[0].replacement_stops[0].stop_id = Some("RT".to_owned());
-    let stops = vec![crate::model::realtime_stop::RealtimeStop {
+    let stops = vec![crate::realtime::stop::RealtimeStop {
         id: "RT".to_owned(),
         name: "B (provisoire)".to_owned(),
         latitude: 0.001,
@@ -427,10 +431,10 @@ fn shifted(minutes: i64) -> TripUpdate {
         trip_update.stop_time_update = ["A", "B", "C"]
             .iter()
             .enumerate()
-            .map(|(index, stop)| crate::model::rt::StopTimeUpdate {
+            .map(|(index, stop)| crate::realtime::rt::StopTimeUpdate {
                 stop_id: Some((*stop).to_owned()),
                 stop_sequence: Some(index as u32 + 1),
-                arrival: Some(crate::model::rt::StopTimeEvent {
+                arrival: Some(crate::realtime::rt::StopTimeEvent {
                     delay: None,
                     time: Some(secs("08:00:00") + (index as i64 * 10 + minutes) * 60),
                 }),

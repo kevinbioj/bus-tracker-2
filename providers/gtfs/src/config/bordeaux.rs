@@ -1,23 +1,20 @@
-use super::shared::{constant, licence_ouverte_1};
-use super::{Configuration, ExcludeScheduled, Mode, RealtimeResource, SourceOptions};
-use crate::model::journey::CallStatus;
+use super::shared::{constant, licence_ouverte_1, rt, rt_polled, source};
+use super::{Configuration, ExcludeScheduled, Mode};
+use crate::journeys::journey::CallStatus;
 use crate::util::js::js_number;
 
 pub fn configuration() -> Configuration {
     const KEY: &str = "opendata-bordeaux-metropole-flux-gtfs-rt";
-    let mut bordeaux = SourceOptions::new(
+    let mut bordeaux = source(
         "bordeaux",
+        licence_ouverte_1(),
         &format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey={KEY}"),
+        vec![
+            rt(&format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/vehicles/bordeaux?apiKey={KEY}")),
+            rt(&format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/realtime/bordeaux?apiKey={KEY}")),
+            rt_polled(&format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/alerts/bordeaux?apiKey={KEY}"), 120_000),
+        ],
     );
-    bordeaux.license = licence_ouverte_1();
-    bordeaux.realtime_resources = vec![
-        RealtimeResource::new(&format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/vehicles/bordeaux?apiKey={KEY}")),
-        RealtimeResource::new(&format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/realtime/bordeaux?apiKey={KEY}")),
-        RealtimeResource::polled(
-            &format!("https://bdx.mecatran.com/utw/ws/gtfsfeed/alerts/bordeaux?apiKey={KEY}"),
-            120_000,
-        ),
-    ];
     bordeaux.mode = Mode::NoTu;
     bordeaux.exclude_scheduled = ExcludeScheduled::Always;
     bordeaux.get_network_ref = constant("TBM");
@@ -47,11 +44,5 @@ pub fn configuration() -> Configuration {
         }
     }));
 
-    Configuration {
-        id: "bordeaux",
-        compute_delay_ms: 30_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![bordeaux],
-    }
+    Configuration { id: "bordeaux", compute_delay_ms: 30_000, sources: vec![bordeaux] }
 }

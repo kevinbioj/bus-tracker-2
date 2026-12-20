@@ -1,7 +1,7 @@
-use super::shared::{configuration, constant, label_vehicle_ref, licence_ouverte_2, named, pysae, rt, source};
+use super::shared::{constant, label_vehicle_ref, licence_ouverte_2, pysae, rt, source};
 use super::{Configuration, ExcludeScheduled, Mode};
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut sud = source(
         "interurbain-sud",
         licence_ouverte_2(),
@@ -16,8 +16,8 @@ pub fn load() -> Configuration {
     sud.get_network_ref = constant("VIA-STRADA");
     label_vehicle_ref(&mut sud);
 
-    let mut porto_vecchio = named(pysae("porto-vecchio", "porto-vecchio"), licence_ouverte_2());
+    let mut porto_vecchio = pysae("porto-vecchio", "porto-vecchio", licence_ouverte_2());
     porto_vecchio.get_network_ref = constant("A-CITADINA");
 
-    configuration("corse", 30_000, vec![sud, porto_vecchio])
+    Configuration { id: "corse", compute_delay_ms: 30_000, sources: vec![sud, porto_vecchio] }
 }

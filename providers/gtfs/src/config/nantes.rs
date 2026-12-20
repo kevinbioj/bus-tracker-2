@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 
-use super::shared::{after_last, constant, env_or_undefined, last_served_stop_name, licence_ouverte_2, zenbus};
-use super::{Configuration, ExcludeScheduled, RealtimeResource, SourceOptions};
+use super::shared::{
+    after_last, constant, env_or_undefined, last_served_stop_name, licence_ouverte_2, no_vehicle_ref, rt_polled,
+    source, zenbus,
+};
+use super::{Configuration, ExcludeScheduled};
 
 const EXCLUDED_LINES: &[&str] = &[
     "27", "28", "33", "40", "42", "47", "59", "60", "66", "67", "71", "75", "77", "78", "79", "80", "81", "87", "88",
@@ -74,21 +77,24 @@ fn is_excluded(line: &str) -> bool {
 }
 
 pub fn configuration() -> Configuration {
-    let mut nantes = SourceOptions::new("nantes", "https://gtfs.bus-tracker.fr/naolib.zip");
-    nantes.license = licence_ouverte_2();
-    nantes.realtime_resources = vec![
-        RealtimeResource::polled(
-            &format!(
-                "https://api.okina.fr/gateway/semgtfsrt/realtime/trip-updates/NAOLIBORG?api-key={}",
-                env_or_undefined("GRAVITEE_NAOLIBORG_API_KEY")
+    let mut nantes = source(
+        "nantes",
+        licence_ouverte_2(),
+        "https://gtfs.bus-tracker.fr/naolib.zip",
+        vec![
+            rt_polled(
+                &format!(
+                    "https://api.okina.fr/gateway/semgtfsrt/realtime/trip-updates/NAOLIBORG?api-key={}",
+                    env_or_undefined("GRAVITEE_NAOLIBORG_API_KEY")
+                ),
+                60_000,
             ),
-            60_000,
-        ),
-        RealtimeResource::polled("https://proxy.transport.data.gouv.fr/resource/naolib-nantes-gtfs-rt-alerts", 120_000),
-    ];
-    nantes.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| is_excluded(&route.name)));
+            rt_polled("https://proxy.transport.data.gouv.fr/resource/naolib-nantes-gtfs-rt-alerts", 120_000),
+        ],
+    );
+    nantes.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| is_excluded(&route.name)));
     nantes.get_network_ref = constant("NAOLIB");
-    nantes.get_vehicle_ref = Some(Box::new(|_, _| None));
+    no_vehicle_ref(&mut nantes);
     nantes.get_destination = Some(last_served_stop_name());
     nantes.is_valid_journey = Some(Box::new(|journey| match &journey.line {
         Some(line) => !is_excluded(&line.number),
@@ -106,16 +112,10 @@ pub fn configuration() -> Configuration {
     }));
 
     let vehicles: HashMap<&'static str, &'static str> = ZENBUS_VEHICLES.iter().copied().collect();
-    let mut zenbus_source = zenbus("nantes-zenbus", "tan", Some(vehicles));
+    let mut zenbus_source = zenbus("nantes-zenbus", "tan", Some(vehicles), None);
     zenbus_source.exclude_scheduled = ExcludeScheduled::Never;
     zenbus_source.get_network_ref = constant("NAOLIB");
     zenbus_source.get_destination = Some(last_served_stop_name());
 
-    Configuration {
-        id: "nantes",
-        compute_delay_ms: 15_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![nantes, zenbus_source],
-    }
+    Configuration { id: "nantes", compute_delay_ms: 15_000, sources: vec![nantes, zenbus_source] }
 }

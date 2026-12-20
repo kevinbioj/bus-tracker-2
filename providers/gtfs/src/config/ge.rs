@@ -1,33 +1,10 @@
+use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    configuration, constant, licence_ouverte_2, named, odbl, pysae, rt, rt_polled, source, split_nth_or_undefined,
+    constant, licence_ouverte_2, odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, strip_alert_prefixes,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-
-fn tdg_resource(id: u32) -> String {
-    format!("https://transport.data.gouv.fr/resources/{id}/download?token={TDG_TOKEN}")
-}
-
-fn tdg_proxy(resource: &str) -> String {
-    format!("https://proxy.transport.data.gouv.fr/resource/{resource}?token={TDG_TOKEN}")
-}
-
-fn netex_alert(line_prefix: &'static str, stop_prefix: &'static str) -> super::MapRealtime<crate::model::rt::Alert> {
-    Box::new(move |mut alert, _| {
-        for entity in &mut alert.informed_entity {
-            if let Some(route_id) = &entity.route_id {
-                entity.route_id = Some(route_id.strip_prefix(line_prefix).unwrap_or(route_id).to_owned());
-            }
-            if let Some(stop_id) = &entity.stop_id {
-                entity.stop_id = Some(stop_id.strip_prefix(stop_prefix).unwrap_or(stop_id).to_owned());
-            }
-        }
-        Some(alert)
-    })
-}
-
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut ardenne =
         source("ardenne", licence_ouverte_2(), &tdg_resource(80451), vec![rt(&tdg_proxy("fluo-tac-ardenne-gtfs-rt"))]);
     ardenne.get_network_ref = constant("ARDENNE");
@@ -50,11 +27,11 @@ pub fn load() -> Configuration {
     epinal.gtfs.always_compute_shape_dist_traveled = true;
     epinal.get_network_ref = constant("EPINAL");
 
-    let mut fluo68 = pysae("fluo68", "fluo68-transdev");
+    let mut fluo68 = pysae("fluo68", "fluo68-transdev", None);
     fluo68.get_network_ref = constant("FLUO-68");
-    let mut luneville = named(pysae("luneville", "luneo"), odbl());
+    let mut luneville = pysae("luneville", "luneo", odbl());
     luneville.get_network_ref = constant("LUNEO");
-    let mut thionville = named(pysae("thionville", "smitu"), licence_ouverte_2());
+    let mut thionville = pysae("thionville", "smitu", licence_ouverte_2());
     thionville.get_network_ref = constant("CITELINE");
 
     let mut metz = source(
@@ -98,7 +75,7 @@ pub fn load() -> Configuration {
     reims.exclude_scheduled = ExcludeScheduled::Always;
     reims.get_network_ref = constant("GRM");
 
-    let mut reims_express = pysae("reims-express", "transdev-4k4N");
+    let mut reims_express = pysae("reims-express", "transdev-4k4N", None);
     reims_express.get_network_ref = constant("GRM");
     reims_express.get_vehicle_ref = Some(Box::new(|vehicle, _| {
         let label = vehicle?.label.as_deref()?;
@@ -117,9 +94,9 @@ pub fn load() -> Configuration {
             rt_polled(&tdg_proxy("solea-mulhouse-gtfs-rt-service-alert"), 120_000),
         ],
     );
-    solea.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| &*route.id == "93"));
+    solea.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| &*route.id == "93"));
     solea.get_network_ref = constant("SOLEA");
-    solea.map_alert = Some(netex_alert("SITRAM:Line:", "SITRAM:StopPoint:"));
+    solea.map_alert = Some(strip_alert_prefixes("SITRAM:Line:", "SITRAM:StopPoint:"));
 
     let mut strasbourg = source(
         "strasbourg",
@@ -152,10 +129,10 @@ pub fn load() -> Configuration {
     troyes.exclude_scheduled = ExcludeScheduled::Always;
     troyes.get_network_ref = constant("TCAT");
 
-    configuration(
-        "ge",
-        30_000,
-        vec![
+    Configuration {
+        id: "ge",
+        compute_delay_ms: 30_000,
+        sources: vec![
             ardenne,
             chalons,
             epinal,
@@ -173,5 +150,5 @@ pub fn load() -> Configuration {
             toul,
             troyes,
         ],
-    )
+    }
 }

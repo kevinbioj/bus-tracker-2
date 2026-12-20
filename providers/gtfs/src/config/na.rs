@@ -1,11 +1,13 @@
 use std::collections::HashMap;
 
+use super::feeds::bus_tracker_gtfs_rt;
+use super::feeds::tdg_proxy;
 use super::shared::{
-    configuration, constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name,
-    licence_ouverte_2, named, no_vehicle_ref, odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, zenbus,
+    constant, id_vehicle_ref, label_or_headsign, label_or_last_served_stop_name, label_vehicle_ref,
+    last_served_stop_name, licence_ouverte_2, no_vehicle_ref, odbl, pysae, rt, rt_polled, source,
+    split_nth_or_undefined, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
-use crate::model::journey::CallStatus;
 use crate::util::js::{js_slice, nth_index_of};
 use crate::util::time::now_ms;
 
@@ -37,9 +39,9 @@ fn rrtl_network(agency: &str) -> Option<&'static str> {
 
 const PIGMA: &str = "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication";
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let vehicles: HashMap<&'static str, &'static str> = D30_VEHICLES.iter().copied().collect();
-    let mut d30 = named(zenbus("30direct-bordeaux", "bordeaux-navettes-aeroport", Some(vehicles)), odbl());
+    let mut d30 = zenbus("30direct-bordeaux", "bordeaux-navettes-aeroport", Some(vehicles), odbl());
     d30.map_vehicle_position = Some(Box::new(|vehicle, _| {
         let timestamp = vehicle.timestamp.unwrap_or(0) as i64;
         ((now_ms() - timestamp * 1000) as f64 / 60_000.0 < 60.0).then_some(vehicle)
@@ -47,7 +49,7 @@ pub fn load() -> Configuration {
     d30.get_network_ref = constant("30D-BORDEAUX");
     d30.get_destination = Some(last_served_stop_name());
 
-    let mut agen = named(pysae("agen", "agen"), licence_ouverte_2());
+    let mut agen = pysae("agen", "agen", licence_ouverte_2());
     agen.get_network_ref = constant("TEMPOBUS");
     agen.get_destination = Some(last_served_stop_name());
 
@@ -55,9 +57,7 @@ pub fn load() -> Configuration {
         "angouleme",
         odbl(),
         "https://www.data.gouv.fr/api/1/datasets/r/021fd4a3-ba9a-4d78-aa65-71d4d289f389",
-        vec![rt(
-            "https://proxy.transport.data.gouv.fr/resource/mobius-angouleme?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
-        )],
+        vec![rt(&tdg_proxy("mobius-angouleme"))],
     );
     angouleme.gtfs.always_compute_shape_dist_traveled = true;
     angouleme.exclude_scheduled = ExcludeScheduled::Always;
@@ -83,32 +83,17 @@ pub fn load() -> Configuration {
     no_vehicle_ref(&mut basque);
     basque.get_ahead_time = Some(Box::new(|_| 120.0));
 
-    let mut calibus = pysae("calibus", "calibus");
+    let mut calibus = pysae("calibus", "calibus", None);
     calibus.exclude_scheduled = ExcludeScheduled::Never;
     calibus.gtfs.always_compute_shape_dist_traveled = true;
     calibus.get_network_ref = constant("CALIBUS");
 
-    let mut la_rochelle = source(
-        "la-rochelle",
-        odbl(),
-        &format!("{PIGMA}/ca_la_rochelle-aggregated-gtfs.zip"),
-        vec![],
-    );
+    let mut la_rochelle = source("la-rochelle", odbl(), &format!("{PIGMA}/ca_la_rochelle-aggregated-gtfs.zip"), vec![]);
     la_rochelle.exclude_scheduled = ExcludeScheduled::Always;
     la_rochelle.mode = Mode::NoTu;
     la_rochelle.get_network_ref = constant("YELO");
     id_vehicle_ref(&mut la_rochelle);
-    la_rochelle.get_destination = Some(Box::new(|journey, vehicle| {
-        vehicle.and_then(|vehicle| vehicle.label.clone()).or_else(|| {
-            let journey = journey?;
-            journey
-                .calls()
-                .iter()
-                .rev()
-                .find(|call| call.status != CallStatus::Skipped)
-                .map(|call| journey.stop_name(call))
-        })
-    }));
+    la_rochelle.get_destination = Some(label_or_last_served_stop_name());
     la_rochelle.map_line_ref =
         Some(Box::new(|line_ref| js_slice(line_ref, nth_index_of(line_ref, ":", 2) + 1, None).to_owned()));
     la_rochelle.map_stop_ref =
@@ -125,23 +110,16 @@ pub fn load() -> Configuration {
     limoges.map_stop_ref = Some(Box::new(|stop_ref| split_nth_or_undefined(stop_ref, ":", 2)));
     limoges.map_trip_ref = Some(Box::new(|trip_ref| split_nth_or_undefined(trip_ref, ":", 2)));
 
-    let mut correze = named(pysae("na-19-transdevlr19", "transdev-lignes-regulieres-correze"), odbl());
+    let mut correze = pysae("na-19-transdevlr19", "transdev-lignes-regulieres-correze", odbl());
     correze.get_network_ref = constant("NA-19");
 
-    let mut na79 = named(pysae("na-79", "deux-sevres"), odbl());
+    let mut na79 = pysae("na-79", "deux-sevres", odbl());
     na79.get_ahead_time = Some(Box::new(|_| 300.0));
     na79.get_network_ref = constant("NA-79");
     na79.get_destination = Some(last_served_stop_name());
 
-    let mut niort = source(
-        "niort",
-        odbl(),
-        &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"),
-        vec![
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/niort/trip-updates"),
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/niort/vehicle-positions"),
-        ],
-    );
+    let mut niort =
+        source("niort", odbl(), &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"), bus_tracker_gtfs_rt("niort"));
     niort.exclude_scheduled = ExcludeScheduled::Always;
     niort.mode = Mode::NoTu;
     niort.get_network_ref = constant("NIORT");
@@ -149,7 +127,7 @@ pub fn load() -> Configuration {
     niort.get_destination = Some(label_or_headsign());
     niort.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, ":", 2)));
 
-    let mut niort_int = pysae("niort-int", "tanlib");
+    let mut niort_int = pysae("niort-int", "tanlib", None);
     niort_int.get_network_ref = constant("NIORT");
     niort_int.map_line_ref = Some(Box::new(|line_ref| format!("INT-{line_ref}")));
 
@@ -163,7 +141,7 @@ pub fn load() -> Configuration {
     );
     poitiers.get_network_ref = constant("VITALIS");
 
-    let mut respire = named(zenbus("respire", "iledere75923021", None), odbl());
+    let mut respire = zenbus("respire", "iledere75923021", None, odbl());
     respire.exclude_scheduled = ExcludeScheduled::Never;
     respire.get_network_ref = constant("RESPIRE");
     respire.get_destination = Some(last_served_stop_name());
@@ -181,13 +159,13 @@ pub fn load() -> Configuration {
     label_vehicle_ref(&mut rrtl);
     rrtl.get_destination = Some(last_served_stop_name());
 
-    let mut saintes = named(zenbus("saintes", "buss-cdasaintes", None), odbl());
+    let mut saintes = zenbus("saintes", "buss-cdasaintes", None, odbl());
     saintes.get_network_ref = constant("SAINTES");
 
-    configuration(
-        "na",
-        30_000,
-        vec![
+    Configuration {
+        id: "na",
+        compute_delay_ms: 30_000,
+        sources: vec![
             d30,
             agen,
             angouleme,
@@ -204,5 +182,5 @@ pub fn load() -> Configuration {
             rrtl,
             saintes,
         ],
-    )
+    }
 }

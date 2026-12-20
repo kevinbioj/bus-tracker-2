@@ -1,16 +1,19 @@
 use regex::Regex;
 
-use super::shared::{constant, odbl};
-use super::{Configuration, Mode, RealtimeResource, SourceOptions};
+use super::shared::{constant, odbl, rt, rt_polled, source};
+use super::{Configuration, Mode};
 
 pub fn configuration() -> Configuration {
-    let mut montpellier = SourceOptions::new("montpellier", "https://gtfs.bus-tracker.fr/tam.zip");
-    montpellier.license = odbl();
-    montpellier.realtime_resources = vec![
-        RealtimeResource::polled("https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb", 30_000),
-        RealtimeResource::new("https://gtfsproxy.e-tam.fr/COMMON/VehiclePosition.pb"),
-        RealtimeResource::polled("https://gtfsproxy.e-tam.fr/COMMON/Alert.pb", 120_000),
-    ];
+    let mut montpellier = source(
+        "montpellier",
+        odbl(),
+        "https://gtfs.bus-tracker.fr/tam.zip",
+        vec![
+            rt_polled("https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb", 30_000),
+            rt("https://gtfsproxy.e-tam.fr/COMMON/VehiclePosition.pb"),
+            rt_polled("https://gtfsproxy.e-tam.fr/COMMON/Alert.pb", 120_000),
+        ],
+    );
     montpellier.mode = Mode::NoTu;
     montpellier.added_trip_shape_matching = true;
     montpellier.get_network_ref = constant("TAM");
@@ -25,11 +28,5 @@ pub fn configuration() -> Configuration {
         Some(trip_update)
     }));
 
-    Configuration {
-        id: "montpellier",
-        compute_delay_ms: 10_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![montpellier],
-    }
+    Configuration { id: "montpellier", compute_delay_ms: 10_000, sources: vec![montpellier] }
 }

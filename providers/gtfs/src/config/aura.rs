@@ -1,18 +1,17 @@
+use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    configuration, constant, constant_operator, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name,
-    last_stop_name, licence_ouverte_2, named, odbl, pysae, rt, rt_polled, source, split_nth, split_nth_or_undefined,
-    strip_bearing_and_use_label, vehicle_id_from_label, zenbus,
+    constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_or_last_served_stop_name,
+    label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, odbl, pysae, rt, rt_polled, source,
+    split_nth, split_nth_or_undefined, strip_alert_prefixes, strip_bearing_and_use_label, vehicle_id_from_label,
+    zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
-use crate::model::journey::CallStatus;
 
 const CLERMONT_INTERURBAIN_LINES: &[&str] = &[
     "36", "27", "38", "42", "26", "31", "7", "34", "40", "28", "37", "41", "N-P", "L31", "L28", "L29", "L30", "L32",
     "L33", "L34", "L36", "L37", "L38", "L39", "L40", "L41", "L42", "L43", "L44", "L45", "L46", "L47", "L48", "L49",
     "L50", "L51", "L52",
 ];
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-
 fn cars_region(id: &'static str, provider: &str, network_ref: &'static str) -> SourceOptions {
     let mut source = source(
         id,
@@ -38,19 +37,11 @@ fn cars_region(id: &'static str, provider: &str, network_ref: &'static str) -> S
     source
 }
 
-fn tdg_proxy(resource: &str) -> String {
-    format!("https://proxy.transport.data.gouv.fr/resource/{resource}?token={TDG_TOKEN}")
-}
-
-fn montelimar_vehicle(vehicle: crate::model::rt::VehiclePosition) -> Option<crate::model::rt::VehiclePosition> {
-    Some(strip_bearing_and_use_label(vehicle))
-}
-
 fn route_starts_with_e(route_id: Option<&str>) -> bool {
     route_id.is_some_and(|route_id| route_id.starts_with('E'))
 }
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut annecy =
         source("annecy", odbl(), "https://www.data.gouv.fr/fr/datasets/r/8b12f6db-9aa7-43dc-a179-013998a1c4c0", vec![]);
     annecy.get_network_ref = constant("SIBRA");
@@ -77,21 +68,21 @@ pub fn load() -> Configuration {
     aura_e18.mode = Mode::NoTu;
     aura_e18.exclude_scheduled = ExcludeScheduled::Always;
     aura_e18.get_network_ref = constant("AURA-07");
-    aura_e18.map_vehicle_position = Some(Box::new(|vehicle, _| {
+    aura_e18.map_vehicle_position = Some(Box::new(|vehicle, gtfs| {
         if !route_starts_with_e(vehicle.trip.as_ref().and_then(|trip| trip.route_id.as_deref())) {
             return None;
         }
-        montelimar_vehicle(vehicle)
+        strip_bearing_and_use_label(vehicle, gtfs)
     }));
 
-    let mut x73 = pysae("aura-express-x73", "x73");
+    let mut x73 = pysae("aura-express-x73", "x73", None);
     x73.exclude_scheduled = ExcludeScheduled::Never;
     x73.get_network_ref = constant("AURA-EXPRESS");
 
     let mut bourg = source(
         "bourg-en-bresse",
         licence_ouverte_2(),
-        &format!("https://transport.data.gouv.fr/resources/84267/download?token={TDG_TOKEN}"),
+        &tdg_resource(84267),
         vec![
             rt("https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-vehicle-position"),
             rt("https://proxy.transport.data.gouv.fr/resource/rubis-bourg-en-bresse-gtfs-rt-trip-update"),
@@ -136,7 +127,7 @@ pub fn load() -> Configuration {
     );
     chambery.get_network_ref = constant("SYNCHRO");
 
-    let mut chamonix = named(pysae("chamonix", "chamonix-bus"), licence_ouverte_2());
+    let mut chamonix = pysae("chamonix", "chamonix-bus", licence_ouverte_2());
     chamonix.get_network_ref = constant("CHAMONIX");
     chamonix.get_destination = Some(last_served_stop_name());
 
@@ -247,7 +238,7 @@ pub fn load() -> Configuration {
         vehicle.label.clone()
     }));
 
-    let mut issoire = zenbus("issoire", "agglopaysdissoire", None);
+    let mut issoire = zenbus("issoire", "agglopaysdissoire", None, None);
     issoire.exclude_scheduled = ExcludeScheduled::Never;
     issoire.get_network_ref = constant("ISSOIRE");
 
@@ -291,23 +282,23 @@ pub fn load() -> Configuration {
         }
         Some(trip_update)
     }));
-    montelimar.map_vehicle_position = Some(Box::new(|vehicle, _| {
+    montelimar.map_vehicle_position = Some(Box::new(|vehicle, gtfs| {
         if route_starts_with_e(vehicle.trip.as_ref().and_then(|trip| trip.route_id.as_deref())) {
             return None;
         }
-        montelimar_vehicle(vehicle)
+        strip_bearing_and_use_label(vehicle, gtfs)
     }));
 
-    let mut morzine = pysae("morzine-avoriaz", "skibus_morzine-avoriaz");
+    let mut morzine = pysae("morzine-avoriaz", "skibus_morzine-avoriaz", None);
     morzine.exclude_scheduled = ExcludeScheduled::Never;
     morzine.get_network_ref = constant("MORZINE-AVORIAZ");
     morzine.get_destination = Some(last_served_stop_name());
 
-    let mut moulins = named(pysae("moulins", "moulins"), licence_ouverte_2());
+    let mut moulins = pysae("moulins", "moulins", licence_ouverte_2());
     moulins.get_network_ref = constant("MOULINS");
     moulins.get_destination = Some(last_served_stop_name());
 
-    let mut porte_isere = named(pysae("porte-isere", "keolis-9cc4"), odbl());
+    let mut porte_isere = pysae("porte-isere", "keolis-9cc4", odbl());
     porte_isere.get_network_ref = constant("RUBAN");
     porte_isere.get_destination = Some(Box::new(|journey, _| {
         let journey = journey?;
@@ -341,18 +332,8 @@ pub fn load() -> Configuration {
         }
     }));
     roanne.get_network_ref = constant("ROANNE");
-    roanne.get_destination = Some(Box::new(|journey, vehicle| {
-        vehicle.and_then(|vehicle| vehicle.label.clone()).or_else(|| {
-            let journey = journey?;
-            journey
-                .calls()
-                .iter()
-                .rev()
-                .find(|call| call.status != CallStatus::Skipped)
-                .map(|call| journey.stop_name(call))
-        })
-    }));
-    roanne.get_vehicle_ref = Some(Box::new(|vehicle, _| vehicle?.id.clone()));
+    roanne.get_destination = Some(label_or_last_served_stop_name());
+    id_vehicle_ref(&mut roanne);
 
     let mut rumilly = source(
         "rumilly",
@@ -367,7 +348,7 @@ pub fn load() -> Configuration {
     rumilly.mode = Mode::NoTu;
     rumilly.get_network_ref = constant("RUMILLY");
 
-    let mut st_die = pysae("st-die-des-vosges", "saint-die-des-vosges");
+    let mut st_die = pysae("st-die-des-vosges", "saint-die-des-vosges", None);
     st_die.get_network_ref = constant("ST-DIE-DES-VOSGES");
 
     let mut st_etienne = source(
@@ -386,17 +367,7 @@ pub fn load() -> Configuration {
     st_etienne.mode = Mode::NoTu;
     st_etienne.get_network_ref = constant("STAS");
     st_etienne.get_destination = Some(last_served_stop_name());
-    st_etienne.map_alert = Some(Box::new(|mut alert, _| {
-        for entity in &mut alert.informed_entity {
-            if let Some(route_id) = &entity.route_id {
-                entity.route_id = Some(route_id.strip_prefix("STAS:Line:").unwrap_or(route_id).to_owned());
-            }
-            if let Some(stop_id) = &entity.stop_id {
-                entity.stop_id = Some(stop_id.strip_prefix("STAS:StopPoint:").unwrap_or(stop_id).to_owned());
-            }
-        }
-        Some(alert)
-    }));
+    st_etienne.map_alert = Some(strip_alert_prefixes("STAS:Line:", "STAS:StopPoint:"));
 
     let mut valence = source(
         "valence",
@@ -411,7 +382,7 @@ pub fn load() -> Configuration {
     valence.exclude_scheduled = ExcludeScheduled::Always;
     valence.get_network_ref = constant("CITEA");
 
-    let mut valloire = pysae("valloire", "valloire");
+    let mut valloire = pysae("valloire", "valloire", None);
     valloire.get_network_ref = constant("VALLOIRE");
 
     let mut vichy = source(
@@ -425,7 +396,7 @@ pub fn load() -> Configuration {
     );
     vichy.mode = Mode::NoTu;
     vichy.exclude_scheduled = ExcludeScheduled::Always;
-    vichy.map_vehicle_position = Some(Box::new(|vehicle, _| Some(vehicle_id_from_label(vehicle))));
+    vichy.map_vehicle_position = Some(Box::new(vehicle_id_from_label));
     vichy.get_network_ref = constant("MOBIVIE");
 
     let mut vienne = source(
@@ -441,10 +412,10 @@ pub fn load() -> Configuration {
     vienne.get_network_ref = constant("VIENNE");
     label_vehicle_ref(&mut vienne);
 
-    configuration(
-        "aura",
-        30_000,
-        vec![
+    Configuration {
+        id: "aura",
+        compute_delay_ms: 30_000,
+        sources: vec![
             annecy,
             aubenas,
             aura_e18,
@@ -482,5 +453,5 @@ pub fn load() -> Configuration {
             vichy,
             vienne,
         ],
-    )
+    }
 }

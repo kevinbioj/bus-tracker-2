@@ -1,11 +1,12 @@
 use std::collections::HashMap;
 
 use super::{
-    ExcludeScheduled, JourneyVehicleHook, JourneyView, License, Mode, NetworkRefHook, RealtimeResource, SourceOptions,
+    ExcludeScheduled, JourneyVehicleHook, License, MapRealtime, Mode, NetworkRefHook, RealtimeResource, SourceOptions,
     StaleCheck,
 };
-use crate::model::rt::VehiclePosition;
-use crate::util::js::{js_number, js_slice, nth_index_of, number_to_string};
+use crate::realtime::rt::{Alert, VehiclePosition};
+use crate::static_gtfs::StaticGtfs;
+use crate::util::js::{js_slice, nth_index_of};
 
 pub fn licence_ouverte_1() -> Option<License> {
     Some(License {
@@ -40,8 +41,8 @@ pub fn env_or_undefined(name: &str) -> String {
     env(name).unwrap_or_else(|| "undefined".to_owned())
 }
 
-pub fn env_truthy(name: &str) -> bool {
-    env(name).is_some_and(|value| !value.is_empty())
+pub fn env_key(name: &str) -> Option<String> {
+    env(name).filter(|value| !value.is_empty())
 }
 
 pub fn constant(value: &'static str) -> NetworkRefHook {
@@ -64,6 +65,12 @@ pub fn last_served_stop_name_or_headsign() -> JourneyVehicleHook {
     Box::new(|journey, _| {
         let journey = journey?;
         journey.last_served_stop_name().or_else(|| journey.headsign().map(str::to_owned))
+    })
+}
+
+pub fn label_or_last_served_stop_name() -> JourneyVehicleHook {
+    Box::new(|journey, vehicle| {
+        vehicle.and_then(|vehicle| vehicle.label.clone()).or_else(|| journey?.last_served_stop_name())
     })
 }
 
@@ -113,10 +120,6 @@ pub fn after_first(value: &str, pattern: &str) -> String {
     }
 }
 
-pub fn js_number_string(value: &str) -> String {
-    number_to_string(js_number(value))
-}
-
 pub fn pad_start(value: &str, length: usize, fill: char) -> String {
     let count = value.encode_utf16().count();
     if count >= length {
@@ -139,17 +142,14 @@ pub fn no_vehicle_ref(source: &mut SourceOptions) {
     source.get_vehicle_ref = Some(Box::new(|_, _| None));
 }
 
-pub fn vehicle_id_from_label(mut vehicle: VehiclePosition) -> VehiclePosition {
+pub fn vehicle_id_from_label(mut vehicle: VehiclePosition, _: &StaticGtfs) -> Option<VehiclePosition> {
     if let Some(descriptor) = vehicle.vehicle.as_mut() {
         descriptor.id = descriptor.label.clone();
     }
-    vehicle
+    Some(vehicle)
 }
 
-pub fn detach_hubup_service_trips(
-    mut vehicle: VehiclePosition,
-    _: &crate::model::gtfs::StaticGtfs,
-) -> Option<VehiclePosition> {
+pub fn detach_hubup_service_trips(mut vehicle: VehiclePosition, _: &StaticGtfs) -> Option<VehiclePosition> {
     static PATTERN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     let pattern = PATTERN.get_or_init(|| regex::Regex::new(r"(?:DM|MISC|[0-9]{6})-.+").unwrap());
     let route_id = vehicle.trip.as_ref().map(|trip| trip.route_id.as_deref().unwrap_or("undefined"));
@@ -159,11 +159,16 @@ pub fn detach_hubup_service_trips(
     Some(vehicle)
 }
 
-pub fn zenbus(id: &'static str, dataset: &str, vehicles: Option<HashMap<&'static str, &'static str>>) -> SourceOptions {
+pub fn zenbus(
+    id: &'static str,
+    dataset: &str,
+    vehicles: Option<HashMap<&'static str, &'static str>>,
+    license: Option<License>,
+) -> SourceOptions {
     let mut source = SourceOptions::new(id, &format!("https://zenbus.net/gtfs/static/download.zip?dataset={dataset}"));
+    source.license = license;
     source.stale_check = StaleCheck::Zenbus;
-    source.realtime_resources =
-        vec![RealtimeResource::new(&format!("https://zenbus.net/gtfs/rt/poll.proto?dataset={dataset}"))];
+    source.realtime_resources = vec![rt(&format!("https://zenbus.net/gtfs/rt/poll.proto?dataset={dataset}"))];
     source.max_vehicle_position_age_ms = Some(10 * 60_000);
     source.mode = Mode::NoTu;
     source.exclude_scheduled = ExcludeScheduled::Always;
@@ -178,32 +183,24 @@ pub fn zenbus(id: &'static str, dataset: &str, vehicles: Option<HashMap<&'static
     source
 }
 
-pub fn pysae(id: &'static str, group: &str) -> SourceOptions {
-    pysae_with(id, group, Vec::new())
-}
-
-pub fn pysae_with(id: &'static str, group: &str, additional: Vec<RealtimeResource>) -> SourceOptions {
+pub fn pysae(id: &'static str, group: &str, license: Option<License>) -> SourceOptions {
     const API: &str = "https://api.pysae.com/api/v4";
     let mut source = SourceOptions::new(id, &format!("{API}/groups/{group}/gtfs/pub"));
     source.stale_check = StaleCheck::Pysae;
-    source.realtime_resources = vec![RealtimeResource::new(&format!("{API}/groups/{group}/gtfs-rt"))];
-    source.realtime_resources.extend(additional);
+    source.license = license;
+    source.realtime_resources = vec![rt(&format!("{API}/groups/{group}/gtfs-rt"))];
     source.mode = Mode::NoTu;
     source.exclude_scheduled = ExcludeScheduled::Always;
     label_vehicle_ref(&mut source);
     source
 }
 
-pub fn view_route_name<'a>(journey: Option<&'a JourneyView>) -> Option<&'a str> {
-    journey.map(|journey| &*journey.route().name)
-}
-
 pub fn rt(href: &str) -> RealtimeResource {
-    RealtimeResource::new(href)
+    RealtimeResource { href: href.to_owned(), poll_ms: None }
 }
 
 pub fn rt_polled(href: &str, poll_ms: i64) -> RealtimeResource {
-    RealtimeResource::polled(href, poll_ms)
+    RealtimeResource { href: href.to_owned(), poll_ms: Some(poll_ms) }
 }
 
 pub fn source(
@@ -218,20 +215,23 @@ pub fn source(
     source
 }
 
-pub fn named(mut source: SourceOptions, license: Option<License>) -> SourceOptions {
-    if license.is_some() {
-        source.license = license;
-    }
-    source
-}
-
-pub fn configuration(id: &'static str, compute_delay_ms: u64, sources: Vec<SourceOptions>) -> super::Configuration {
-    super::Configuration { id, compute_delay_ms, compute_concurrency: 6, compute_timeout_ms: None, sources }
-}
-
-pub fn strip_bearing_and_use_label(mut vehicle: VehiclePosition) -> VehiclePosition {
+pub fn strip_bearing_and_use_label(mut vehicle: VehiclePosition, gtfs: &StaticGtfs) -> Option<VehiclePosition> {
     if let Some(position) = vehicle.position.as_mut() {
         position.bearing = None;
     }
-    vehicle_id_from_label(vehicle)
+    vehicle_id_from_label(vehicle, gtfs)
+}
+
+pub fn strip_alert_prefixes(line_prefix: &'static str, stop_prefix: &'static str) -> MapRealtime<Alert> {
+    Box::new(move |mut alert, _| {
+        for entity in &mut alert.informed_entity {
+            if let Some(route_id) = &entity.route_id {
+                entity.route_id = Some(route_id.strip_prefix(line_prefix).unwrap_or(route_id).to_owned());
+            }
+            if let Some(stop_id) = &entity.stop_id {
+                entity.stop_id = Some(stop_id.strip_prefix(stop_prefix).unwrap_or(stop_id).to_owned());
+            }
+        }
+        Some(alert)
+    })
 }

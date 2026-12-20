@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use super::shared::{
-    configuration, constant, label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign,
-    licence_ouverte_2, named, pysae, rt, source,
+    constant, label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign, licence_ouverte_2, pysae,
+    rt, source,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
-use crate::model::gtfs::StaticGtfs;
+use crate::static_gtfs::StaticGtfs;
 
 fn guadeloupe_time_zone(gtfs: &mut StaticGtfs) {
     let zone: Arc<str> = Arc::from("America/Guadeloupe");
@@ -15,7 +15,7 @@ fn guadeloupe_time_zone(gtfs: &mut StaticGtfs) {
     }
 }
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut karulis = source(
         "971-karulis",
         licence_ouverte_2(),
@@ -64,16 +64,20 @@ pub fn load() -> Configuration {
     alterneo.get_network_ref = constant("ALTERNEO");
     alterneo.get_destination = Some(last_served_stop_name_or_headsign());
 
-    let mut car_jaune = named(pysae("974-car-jaune", "car-jaune"), licence_ouverte_2());
+    let mut car_jaune = pysae("974-car-jaune", "car-jaune", licence_ouverte_2());
     car_jaune.get_network_ref = constant("CAR-JAUNE");
 
     let mut citalis = source("974-citalis", None, "https://gtfs.bus-tracker.fr/citalis.zip", vec![]);
     citalis.get_network_ref = constant("CITALIS");
 
-    let mut karouest = pysae("974-karouest", "semto-2");
+    let mut karouest = pysae("974-karouest", "semto-2", None);
     karouest.exclude_scheduled = ExcludeScheduled::Never;
     karouest.get_network_ref = constant("KAROUEST");
     karouest.get_destination = Some(last_served_stop_name());
 
-    configuration("outremer", 30_000, vec![karulis, tungt, sud_lib, alterneo, car_jaune, citalis, karouest])
+    Configuration {
+        id: "outremer",
+        compute_delay_ms: 30_000,
+        sources: vec![karulis, tungt, sud_lib, alterneo, car_jaune, citalis, karouest],
+    }
 }

@@ -1,7 +1,11 @@
-use super::shared::{constant, licence_mobilites, pysae, zenbus};
-use super::{Configuration, RealtimeResource, SourceOptions};
-use crate::model::gtfs::RouteType;
-use crate::model::journey::CallStatus;
+use super::Configuration;
+use super::feeds::{tdg_proxy, tdg_resource};
+use super::shared::{
+    constant, constant_operator, label_vehicle_ref, licence_mobilites, no_vehicle_ref, pysae, rt, rt_polled, source,
+    zenbus,
+};
+use crate::journeys::journey::CallStatus;
+use crate::static_gtfs::RouteType;
 
 const GPSO_VEHICLES: [(&str, &str); 54] = [
     ("887490002", "0066"),
@@ -91,28 +95,27 @@ fn idfm_trip_filter(view: &mut super::TripFilterView) -> bool {
 }
 
 pub fn configuration() -> Configuration {
-    const CDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-    let mut cdg = SourceOptions::new(
+    let mut cdg = source(
         "cdg-express",
-        &format!("https://transport.data.gouv.fr/resources/84347/download?token={CDG_TOKEN}"),
+        None,
+        &tdg_resource(84347),
+        ["trip-update", "vehicle-position", "service-alert"]
+            .iter()
+            .map(|kind| rt(&tdg_proxy(&format!("cdg-express-gtfs-rt-{kind}"))))
+            .collect(),
     );
-    cdg.realtime_resources = ["trip-update", "vehicle-position", "service-alert"]
-        .iter()
-        .map(|kind| {
-            RealtimeResource::new(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/cdg-express-gtfs-rt-{kind}?token={CDG_TOKEN}"
-            ))
-        })
-        .collect();
     cdg.get_network_ref = constant("CDG-EXPRESS");
-    cdg.get_vehicle_ref = Some(Box::new(|vehicle, _| vehicle?.label.clone()));
+    label_vehicle_ref(&mut cdg);
 
-    let mut idfm = SourceOptions::new("idfm", "http://gtfsidfm.clarifygdps.com/gtfs");
-    idfm.license = licence_mobilites();
-    idfm.realtime_resources = vec![
-        RealtimeResource::polled("http://gtfsidfm.clarifygdps.com/gtfs-rt-trips-idfm", 60_000),
-        RealtimeResource::polled("http://gtfsidfm.clarifygdps.com/gtfs-rt-alerts-idfm", 120_000),
-    ];
+    let mut idfm = source(
+        "idfm",
+        licence_mobilites(),
+        "http://gtfsidfm.clarifygdps.com/gtfs",
+        vec![
+            rt_polled("http://gtfsidfm.clarifygdps.com/gtfs-rt-trips-idfm", 60_000),
+            rt_polled("http://gtfsidfm.clarifygdps.com/gtfs-rt-alerts-idfm", 120_000),
+        ],
+    );
     idfm.append_trip_update_information = true;
     idfm.publish_unserved_platforms =
         Some(Box::new(|gtfs, area| area.stops.iter().any(|&stop| gtfs.stop(stop).id.contains(":monomodalStopPlace:"))));
@@ -141,7 +144,7 @@ pub fn configuration() -> Configuration {
         }
         Some(agency.to_owned())
     });
-    idfm.get_vehicle_ref = Some(Box::new(|_, _| None));
+    no_vehicle_ref(&mut idfm);
     idfm.get_mission_code = Some(Box::new(|journey, _| {
         let journey = journey?;
         if !matches!(journey.agency_id(), "IDFM:71" | "IDFM:1046") || journey.route_type() != RouteType::Rail {
@@ -162,28 +165,26 @@ pub fn configuration() -> Configuration {
         calls.iter().rev().find(|call| call.status != CallStatus::Skipped).map(|call| journey.stop_name(call))
     }));
 
-    let mut gpso = zenbus("gpso", "gpso-rt", Some(GPSO_VEHICLES.into_iter().collect()));
+    let mut gpso = zenbus("gpso", "gpso-rt", Some(GPSO_VEHICLES.into_iter().collect()), None);
     gpso.get_network_ref = constant("IDFMx1088");
-    let mut saclay = zenbus("saclay", "caee", None);
+    let mut saclay = zenbus("saclay", "caee", None, None);
     saclay.get_network_ref = constant("IDFMx885");
-    let mut clichy = pysae("clichy", "clichy");
+    let mut clichy = pysae("clichy", "clichy", None);
     clichy.get_network_ref = constant("CLICHY");
-    let mut houilles = pysae("houilles", "keolis-ph48");
+    let mut houilles = pysae("houilles", "keolis-ph48", None);
     houilles.map_line_ref = Some(Box::new(|line_ref| format!("KEOLIS-PH48_{line_ref}")));
     houilles.get_network_ref = constant("IDFMx1054");
-    houilles.get_operator_ref = Some(Box::new(|_, _| Some("KEOLIS-PH48".to_owned())));
-    let mut ksoe = pysae("keolis-seine-oise-est", "keolis-seine-oise-est-8Bw7");
+    houilles.get_operator_ref = Some(constant_operator("KEOLIS-PH48"));
+    let mut ksoe = pysae("keolis-seine-oise-est", "keolis-seine-oise-est-8Bw7", None);
     ksoe.map_line_ref = Some(Box::new(|line_ref| format!("KSOE_{line_ref}")));
     ksoe.get_network_ref = constant("IDFMx1051");
-    ksoe.get_operator_ref = Some(Box::new(|_, _| Some("KSOE".to_owned())));
-    let mut vallee_sud = pysae("transdev-vallee-sud", "Transdev-Cr92");
+    ksoe.get_operator_ref = Some(constant_operator("KSOE"));
+    let mut vallee_sud = pysae("transdev-vallee-sud", "Transdev-Cr92", None);
     vallee_sud.get_network_ref = constant("IDFMx1064");
 
     Configuration {
         id: "idf",
         compute_delay_ms: 30_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
         sources: vec![cdg, idfm, gpso, saclay, clichy, houilles, ksoe, vallee_sud],
     }
 }

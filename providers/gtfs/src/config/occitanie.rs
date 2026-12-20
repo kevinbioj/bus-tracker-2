@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 
+use super::feeds::tdg_resource;
 use super::shared::{
-    configuration, constant, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, named, odbl,
-    pysae, rt, source, strip_bearing_and_use_label, zenbus,
+    constant, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, odbl, pysae, rt, source,
+    strip_bearing_and_use_label, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 
@@ -36,12 +37,12 @@ const LIO_AGENCIES: &[(&str, &str)] = &[
     (".liO 82", "LIO-82"),
 ];
 
-pub fn load() -> Configuration {
-    let mut airbus = pysae("airbus-tlz", "airbus-toulouse");
+pub fn configuration() -> Configuration {
+    let mut airbus = pysae("airbus-tlz", "airbus-toulouse", None);
     airbus.get_network_ref = constant("AIRBUS-TLZ");
 
     let vehicles: HashMap<&'static str, &'static str> = AGDE_VEHICLES.iter().copied().collect();
-    let mut agde = named(zenbus("agde", "agdecapbus68429531", Some(vehicles)), licence_ouverte_2());
+    let mut agde = zenbus("agde", "agdecapbus68429531", Some(vehicles), licence_ouverte_2());
     agde.mode = Mode::VpOnly;
     agde.get_network_ref = constant("CAPBUS");
 
@@ -72,7 +73,7 @@ pub fn load() -> Configuration {
     arles.exclude_scheduled = ExcludeScheduled::Always;
     arles.get_network_ref = constant("ENVIA");
 
-    let mut auch = named(zenbus("auch", "auch-alliance", None), licence_ouverte_2());
+    let mut auch = zenbus("auch", "auch-alliance", None, licence_ouverte_2());
     auch.get_network_ref = constant("AUCH");
 
     let mut bagnols = source(
@@ -100,9 +101,9 @@ pub fn load() -> Configuration {
     );
     beziers.mode = Mode::NoTu;
     beziers.get_network_ref = constant("BEEMOB");
-    beziers.map_vehicle_position = Some(Box::new(|vehicle, _| Some(strip_bearing_and_use_label(vehicle))));
+    beziers.map_vehicle_position = Some(Box::new(strip_bearing_and_use_label));
 
-    let mut castres = named(zenbus("castres", "castreslignesurbaines", None), odbl());
+    let mut castres = zenbus("castres", "castreslignesurbaines", None, odbl());
     castres.exclude_scheduled = ExcludeScheduled::Never;
     castres.get_network_ref = constant("LIBELLUS");
 
@@ -136,7 +137,7 @@ pub fn load() -> Configuration {
     let mut lunel = source(
         "lunel",
         licence_ouverte_2(),
-        "https://transport.data.gouv.fr/resources/83852/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
+        &tdg_resource(83852),
         vec![
             rt("https://ole.plateforme-2cloud.com/api/gtfsrt/2.0/vehiclepositions/OLE-2187-9024-3517/bin"),
             rt("https://ole.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/OLE-2187-9024-3517/bin"),
@@ -205,11 +206,11 @@ pub fn load() -> Configuration {
     sete.get_network_ref = constant("SAM");
     sete.map_vehicle_position = Some(Box::new(|vehicle, _| vehicle.trip.is_some().then_some(vehicle)));
 
-    configuration(
-        "occitanie",
-        30_000,
-        vec![
+    Configuration {
+        id: "occitanie",
+        compute_delay_ms: 30_000,
+        sources: vec![
             airbus, agde, ales, arles, auch, bagnols, beziers, castres, lio, lunel, narbonne, pays_or, perpignan, sete,
         ],
-    )
+    }
 }

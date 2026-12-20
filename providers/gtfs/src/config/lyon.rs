@@ -1,16 +1,21 @@
 use regex::Regex;
 
-use super::{Configuration, Mode, RealtimeResource, SourceOptions};
+use super::shared::{constant, rt, source};
+use super::{Configuration, Mode};
 
 pub fn configuration() -> Configuration {
     let trip_id_pattern = Regex::new(r"^[0-9]+_[^_]+_([0-9]{3})[0-9]{5}$").unwrap();
 
-    let mut tcl = SourceOptions::new("tcl", "https://gtfs.bus-tracker.fr/tcl.zip");
-    tcl.realtime_resources = vec![RealtimeResource::new("https://gtfs.bus-tracker.fr/gtfs-rt/tcl/")];
+    let mut tcl = source(
+        "tcl",
+        None,
+        "https://gtfs.bus-tracker.fr/tcl.zip",
+        vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/tcl/")],
+    );
     tcl.gtfs.filter_trips = Some(Box::new(|view| &*view.route.id != "T36"));
     tcl.mode = Mode::NoTu;
     tcl.append_trip_update_information = true;
-    tcl.get_network_ref = Box::new(|_, _, _| Some("TCL".to_owned()));
+    tcl.get_network_ref = constant("TCL");
     tcl.get_operator_ref = Some(Box::new(|_, vehicle| {
         let id = vehicle?.id.as_deref().filter(|id| !id.is_empty())?;
         id.split(':').next().filter(|operator| !operator.is_empty()).map(str::to_owned)
@@ -29,11 +34,5 @@ pub fn configuration() -> Configuration {
         Some(format!("{number:02}"))
     }));
 
-    Configuration {
-        id: "lyon",
-        compute_delay_ms: 10_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![tcl],
-    }
+    Configuration { id: "lyon", compute_delay_ms: 10_000, sources: vec![tcl] }
 }

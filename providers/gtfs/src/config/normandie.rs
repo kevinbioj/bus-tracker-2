@@ -1,14 +1,16 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use super::feeds::bus_tracker_gtfs_rt;
 use super::shared::{
-    configuration, constant, detach_hubup_service_trips, env, env_or_undefined, env_truthy, id_vehicle_ref,
-    label_or_headsign, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, named,
+    constant, detach_hubup_service_trips, env, env_key, env_or_undefined, id_vehicle_ref, label_or_headsign,
+    label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign, last_stop_name, licence_ouverte_2,
     netex_line_ref, netex_stop_ref, netex_trip_ref, odbl, pad_start, pysae, rt, rt_polled, source, zenbus,
 };
-use super::{Auth, Configuration, ExcludeScheduled, Mode, SourceOptions};
-use crate::model::gtfs::Stop;
-use crate::model::journey::CallStatus;
+use super::{Configuration, ExcludeScheduled, Mode, PassedCallDetection, SourceOptions};
+use crate::http::Auth;
+use crate::journeys::journey::CallStatus;
+use crate::static_gtfs::Stop;
 use crate::util::js::{js_number, js_slice, nth_index_of};
 use crate::util::time::now_ms;
 
@@ -85,7 +87,7 @@ fn map_hours(time: &str) -> String {
     format!("{}{}", pad_start(&modulo, 2, '0'), js_slice(time, separator, None))
 }
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let prefix_networks: HashMap<&str, &str> =
         [("1", "NOMAD-14"), ("2", "NOMAD-27"), ("3", "NOMAD-50"), ("4", "NOMAD-61"), ("5", "NOMAD-76")].into();
     let line_networks: HashMap<&str, &str> = [
@@ -111,9 +113,9 @@ pub fn load() -> Configuration {
         ],
     );
     nomad.mode = Mode::NoTu;
-    nomad.passed_call_detection = Some("VEHICLE");
+    nomad.passed_call_detection = PassedCallDetection::Vehicle;
     nomad.get_ahead_time = Some(Box::new(|_| 300.0));
-    nomad.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| &*route.name == "530"));
+    nomad.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| &*route.name == "530"));
     nomad.get_network_ref = Box::new(move |journey, _, trip| {
         if let Some(journey) = journey {
             let name = &journey.route().name;
@@ -141,7 +143,7 @@ pub fn load() -> Configuration {
     );
     lia.mode = Mode::NoTu;
     lia.get_ahead_time = Some(Box::new(|_| 60.0));
-    lia.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| {
+    lia.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| {
         !["12", "13", "21", "60", "70", "71", "91", "FUNI", "NB"].contains(&&*route.id)
     }));
     lia.get_network_ref = constant("LIA");
@@ -157,7 +159,7 @@ pub fn load() -> Configuration {
     }));
     id_vehicle_ref(&mut lia);
 
-    let mut cap_cotentin = named(pysae("cap-cotentin", "transdev-cotentin"), licence_ouverte_2());
+    let mut cap_cotentin = pysae("cap-cotentin", "transdev-cotentin", licence_ouverte_2());
     cap_cotentin.get_network_ref = constant("CAP-COTENTIN");
     cap_cotentin.get_voiture_number = Some(Box::new(|journey, _| {
         let block = journey?.block()?;
@@ -293,33 +295,27 @@ pub fn load() -> Configuration {
     netex_ids(&mut sngo);
     sngo.get_network_ref = constant("SNGO");
 
-    let mut sngo_giverny = pysae("sngo-giverny", "SNGO-Giverny");
+    let mut sngo_giverny = pysae("sngo-giverny", "SNGO-Giverny", None);
     sngo_giverny.get_network_ref = constant("SNGO");
 
-    let mut astrobus = named(zenbus("astrobus", "astrobus", None), odbl());
+    let mut astrobus = zenbus("astrobus", "astrobus", None, odbl());
     astrobus.mode = Mode::VpOnly;
     astrobus.get_network_ref = constant("ASTROBUS");
     astrobus.get_destination = Some(last_served_stop_name());
 
-    let mut rezobus = named(pysae("rezobus", "caux-seine-agglo"), odbl());
+    let mut rezobus = pysae("rezobus", "caux-seine-agglo", odbl());
     rezobus.exclude_scheduled = ExcludeScheduled::Never;
     rezobus.get_network_ref = constant("REZOBUS");
-    rezobus.get_destination = Some(Box::new(|journey, _| {
-        let journey = journey?;
-        journey.last_served_stop_name().or_else(|| journey.headsign().map(str::to_owned))
-    }));
+    rezobus.get_destination = Some(last_served_stop_name_or_headsign());
 
-    let mut neva = named(zenbus("neva", "granville", None), licence_ouverte_2());
+    let mut neva = zenbus("neva", "granville", None, licence_ouverte_2());
     neva.get_network_ref = constant("NEVA");
 
     let mut ficibus = source(
         "ficibus",
         licence_ouverte_2(),
         "https://gtfs.bus-tracker.fr/ficibus.zip",
-        vec![
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/ficibus/trip-updates"),
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/ficibus/vehicle-positions"),
-        ],
+        bus_tracker_gtfs_rt("ficibus"),
     );
     ficibus.mode = Mode::NoTu;
     ficibus.get_network_ref = constant("FICIBUS");
@@ -343,14 +339,14 @@ pub fn load() -> Configuration {
     flers.mode = Mode::NoTu;
     flers.get_network_ref = constant("NEMUS");
 
-    let mut moca = named(pysae("moca", "moca"), licence_ouverte_2());
+    let mut moca = pysae("moca", "moca", licence_ouverte_2());
     moca.get_network_ref = constant("MOCA");
-    let mut hobus = pysae("hobus", "hobus");
+    let mut hobus = pysae("hobus", "hobus", None);
     hobus.get_network_ref = constant("HOBUS");
-    let mut bybus = pysae("bybus", "keolis-bayeux");
+    let mut bybus = pysae("bybus", "keolis-bayeux", None);
     bybus.get_network_ref = constant("BYBUS");
 
-    let mut ibus = named(zenbus("ibus", "bernay", None), odbl());
+    let mut ibus = zenbus("ibus", "bernay", None, odbl());
     ibus.get_network_ref = constant("IBUS");
     ibus.get_vehicle_ref = Some(Box::new(|_, _| Some("227033".to_owned())));
 
@@ -405,8 +401,7 @@ pub fn load() -> Configuration {
         vikibus,
     ];
 
-    if env_truthy("ALTOBUS_API_KEY") {
-        let key = env_or_undefined("ALTOBUS_API_KEY");
+    if let Some(key) = env_key("ALTOBUS_API_KEY") {
         let mut altobus = source(
             "altobus",
             None,
@@ -422,8 +417,7 @@ pub fn load() -> Configuration {
         sources.push(altobus);
     }
 
-    if env_truthy("BOUBET_API_KEY") {
-        let key = env_or_undefined("BOUBET_API_KEY");
+    if let Some(key) = env_key("BOUBET_API_KEY") {
         let mut bagnoles = source(
             "bagnoles",
             None,
@@ -470,7 +464,7 @@ pub fn load() -> Configuration {
     lebus.get_network_ref = constant("LEBUS");
     netex_refs(&mut lebus);
 
-    let mut paluel = pysae("paluel-navettes", "keolis-navettes-paluel");
+    let mut paluel = pysae("paluel-navettes", "keolis-navettes-paluel", None);
     paluel.get_network_ref = constant("PALUEL-NAVETTES");
 
     let mut bac76 = source("bac76", None, "https://gtfs.bus-tracker.fr/bac76.zip", vec![]);
@@ -482,5 +476,5 @@ pub fn load() -> Configuration {
     bac76.get_destination = Some(last_stop_name());
 
     sources.extend([argentan, cosibus, amibus, lebus, paluel, bac76]);
-    configuration("normandie", 10_000, sources)
+    Configuration { id: "normandie", compute_delay_ms: 10_000, sources: sources }
 }

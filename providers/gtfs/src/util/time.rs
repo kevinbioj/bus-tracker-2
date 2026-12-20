@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock, RwLock};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
-use super::date::Day;
+use crate::util::date::Day;
 
 #[cfg(test)]
 thread_local! {
@@ -60,6 +60,27 @@ pub fn local_to_epoch_ms(zone: &str, day: Day, secs_in_day: u32) -> i64 {
         .compatible()
         .map(|timestamp| timestamp.as_millisecond())
         .unwrap_or_default()
+}
+
+pub fn system_today() -> Day {
+    let datetime = TimeZone::system().to_datetime(Timestamp::from_millisecond(now_ms()).unwrap());
+    Day::from_ymd(datetime.year() as i32, datetime.month() as u32, datetime.day() as u32)
+}
+
+pub fn system_hour() -> i32 {
+    TimeZone::system().to_datetime(Timestamp::from_millisecond(now_ms()).unwrap()).hour() as i32
+}
+
+pub fn millis_until_next_system_midnight() -> u64 {
+    let zone = TimeZone::system();
+    let now = now_ms();
+    let tomorrow = zone.to_datetime(Timestamp::from_millisecond(now).unwrap()).date().tomorrow().unwrap();
+    let midnight = zone
+        .to_ambiguous_timestamp(tomorrow.at(0, 0, 0, 0))
+        .compatible()
+        .map(|timestamp| timestamp.as_millisecond())
+        .unwrap_or(now + 86_400_000);
+    (midnight - now).max(1_000) as u64
 }
 
 pub fn local_day(zone: &str, epoch_ms: i64) -> Day {
@@ -175,15 +196,15 @@ pub fn instant_string(epoch_ms: i64) -> String {
     out
 }
 
-use super::js::js_slice;
+use crate::util::js::js_slice;
 
 pub fn parse_gtfs_time(time: &str) -> f64 {
     let c1 = time.find(':').map(|index| index as i64).unwrap_or(-1);
     let from = (c1 + 1) as usize;
     let c2 = time.get(from..).and_then(|rest| rest.find(':')).map(|index| (index + from) as i64).unwrap_or(-1);
-    let h = super::js::js_number(js_slice(time, 0, Some(c1)));
-    let m = super::js::js_number(js_slice(time, c1 + 1, Some(c2)));
-    let s = super::js::js_number(js_slice(time, c2 + 1, None));
+    let h = crate::util::js::js_number(js_slice(time, 0, Some(c1)));
+    let m = crate::util::js::js_number(js_slice(time, c1 + 1, Some(c2)));
+    let s = crate::util::js::js_number(js_slice(time, c2 + 1, None));
     h * 3600.0 + m * 60.0 + s
 }
 

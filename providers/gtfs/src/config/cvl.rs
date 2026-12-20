@@ -1,14 +1,14 @@
+use super::feeds::bus_tracker_gtfs_rt;
+use super::feeds::tdg_proxy;
 use super::shared::{
-    after_last, configuration, constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name,
-    last_served_stop_name_or_headsign, licence_ouverte_2, named, odbl, pysae, rt, rt_polled, source,
+    after_last, constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name,
+    last_served_stop_name_or_headsign, licence_ouverte_2, odbl, pysae, rt, rt_polled, source,
 };
 use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
 use crate::util::js::{js_number, number_to_string};
 
-const TDG_TOKEN: &str = "KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY";
-
 fn remi(id: &'static str, group: &str, network: &'static str) -> SourceOptions {
-    let mut source = named(pysae(id, group), odbl());
+    let mut source = pysae(id, group, odbl());
     source.exclude_scheduled = ExcludeScheduled::Never;
     source.get_network_ref = constant(network);
     source.get_vehicle_ref = Some(Box::new(|vehicle, _| {
@@ -18,14 +18,7 @@ fn remi(id: &'static str, group: &str, network: &'static str) -> SourceOptions {
     source
 }
 
-fn gtfs_rt_pair(network: &str) -> Vec<super::RealtimeResource> {
-    vec![
-        rt(&format!("https://gtfs.bus-tracker.fr/gtfs-rt/{network}/trip-updates")),
-        rt(&format!("https://gtfs.bus-tracker.fr/gtfs-rt/{network}/vehicle-positions")),
-    ]
-}
-
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     const BLOIS_KEY: &str = "7a0d1031460836674e76041e7a78011813347f04";
     let mut blois = source(
         "blois",
@@ -47,15 +40,8 @@ pub fn load() -> Configuration {
         odbl(),
         "https://gtfs.bus-tracker.fr/bourges-agglobus.zip",
         vec![
-            rt(&format!(
-                "https://proxy.transport.data.gouv.fr/resource/agglobus-bourges-gtfs-rt-trip-update?token={TDG_TOKEN}"
-            )),
-            rt_polled(
-                &format!(
-                    "https://proxy.transport.data.gouv.fr/resource/agglobus-bourges-gtfs-rt-alerts?token={TDG_TOKEN}"
-                ),
-                120_000,
-            ),
+            rt(&tdg_proxy("agglobus-bourges-gtfs-rt-trip-update")),
+            rt_polled(&tdg_proxy("agglobus-bourges-gtfs-rt-alerts"), 120_000),
         ],
     );
     bourges.get_network_ref = constant("BOURGES");
@@ -79,7 +65,7 @@ pub fn load() -> Configuration {
         "chateauroux",
         licence_ouverte_2(),
         "https://data.chateauroux-metropole.fr/api/v2/catalog/datasets/reseau-de-bus-urbain_horizon/alternative_exports/gtfs_20260901_zip",
-        gtfs_rt_pair("chateauroux"),
+        bus_tracker_gtfs_rt("chateauroux"),
     );
     chateauroux.exclude_scheduled = ExcludeScheduled::Always;
     chateauroux.mode = Mode::NoTu;
@@ -91,7 +77,7 @@ pub fn load() -> Configuration {
         "dreux",
         odbl(),
         "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/DREUX.zip",
-        gtfs_rt_pair("dreux"),
+        bus_tracker_gtfs_rt("dreux"),
     );
     dreux.exclude_scheduled = ExcludeScheduled::Always;
     dreux.mode = Mode::NoTu;
@@ -103,7 +89,7 @@ pub fn load() -> Configuration {
         "montargis",
         licence_ouverte_2(),
         "https://www.data.gouv.fr/api/1/datasets/r/39240e80-d3f4-4702-ba93-520fae414649",
-        gtfs_rt_pair("amelys"),
+        bus_tracker_gtfs_rt("amelys"),
     );
     montargis.exclude_scheduled = ExcludeScheduled::Always;
     montargis.mode = Mode::NoTu;
@@ -157,7 +143,7 @@ pub fn load() -> Configuration {
     tours.map_line_ref = Some(Box::new(|line_ref| after_last(line_ref, ":")));
     tours.map_stop_ref = Some(Box::new(|stop_ref| after_last(stop_ref, ":")));
 
-    let mut vendome = named(pysae("vendome", "vendome"), licence_ouverte_2());
+    let mut vendome = pysae("vendome", "vendome", licence_ouverte_2());
     vendome.get_network_ref = constant("MOVE");
 
     let mut vierzon = source(
@@ -175,10 +161,10 @@ pub fn load() -> Configuration {
     vierzon.get_network_ref = constant("LEVIB");
     label_vehicle_ref(&mut vierzon);
 
-    configuration(
-        "cvl",
-        20_000,
-        vec![
+    Configuration {
+        id: "cvl",
+        compute_delay_ms: 20_000,
+        sources: vec![
             blois,
             bourges,
             chartres,
@@ -194,5 +180,5 @@ pub fn load() -> Configuration {
             vendome,
             vierzon,
         ],
-    )
+    }
 }

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use super::shared::{constant, licence_ouverte_2, pad_start};
-use super::{Configuration, Mode, RealtimeResource, SourceOptions};
-use crate::model::gtfs::RouteType;
-use crate::model::journey::CallStatus;
+use super::shared::{constant, licence_ouverte_2, pad_start, rt, source};
+use super::{Configuration, Mode, PassedCallDetection};
+use crate::journeys::journey::CallStatus;
+use crate::static_gtfs::RouteType;
 use crate::util::js::js_number;
 
 const TNI_OPERATED_LINE_IDS: &[&str] = &[
@@ -73,11 +73,14 @@ fn voiture_number(block: &str, route_id: &str) -> Option<String> {
 }
 
 pub fn configuration() -> Configuration {
-    let mut astuce = SourceOptions::new("astuce", "https://gtfs.bus-tracker.fr/astuce-global.zip");
-    astuce.license = licence_ouverte_2();
-    astuce.realtime_resources = vec![RealtimeResource::new("https://gtfs.bus-tracker.fr/gtfs-rt/tcar/?tae=1&tni=1")];
+    let mut astuce = source(
+        "astuce",
+        licence_ouverte_2(),
+        "https://gtfs.bus-tracker.fr/astuce-global.zip",
+        vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/tcar/?tae=1&tni=1")],
+    );
     astuce.mode = Mode::NoTu;
-    astuce.passed_call_detection = Some("VEHICLE");
+    astuce.passed_call_detection = PassedCallDetection::Vehicle;
     astuce.gtfs.post_load = Some(Box::new(|gtfs| {
         if let Some(&metro) = gtfs.route_by_id.get("TCAR:90") {
             gtfs.routes[metro as usize].route_type = RouteType::Subway;
@@ -145,28 +148,18 @@ pub fn configuration() -> Configuration {
         }
     }));
     astuce.map_line_ref = Some(Box::new(strip_agency_prefix));
-    astuce.is_potentially_canceled = Some(Box::new(|context| {
-        let journey = context.journey;
+    astuce.is_potentially_canceled = Some(Box::new(|journey, now_ms| {
         if !["TCAR", "TAE"].iter().any(|prefix| journey.block().is_some_and(|block| block.starts_with(prefix))) {
             return false;
         }
         if journey.vehicle_descriptor().is_some() {
             return false;
         }
-        if journey
-            .last_vehicle_position_at_ms()
-            .is_some_and(|at| context.now_ms - at <= ASSIGNED_VEHICLE_MAX_POSITION_AGE_MS)
-        {
+        if journey.last_vehicle_position_at_ms().is_some_and(|at| now_ms - at <= ASSIGNED_VEHICLE_MAX_POSITION_AGE_MS) {
             return false;
         }
-        context.now_ms - journey.origin_departure_ms() >= UNHONORED_DEPARTED_SINCE_MS
+        now_ms - journey.origin_departure_ms() >= UNHONORED_DEPARTED_SINCE_MS
     }));
 
-    Configuration {
-        id: "rouen",
-        compute_delay_ms: 5_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![astuce],
-    }
+    Configuration { id: "rouen", compute_delay_ms: 5_000, sources: vec![astuce] }
 }

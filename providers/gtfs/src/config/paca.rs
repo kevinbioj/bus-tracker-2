@@ -1,11 +1,11 @@
+use super::feeds::bus_tracker_gtfs_rt;
 use super::shared::{
-    configuration, constant, detach_hubup_service_trips, headsign, label_vehicle_ref, last_served_stop_name,
-    licence_ouverte_2, named, netex_line_ref, odbl, pad_start, pysae, rt, rt_polled, source, vehicle_id_from_label,
-    zenbus,
+    constant, detach_hubup_service_trips, headsign, label_vehicle_ref, last_served_stop_name, licence_ouverte_2,
+    netex_line_ref, odbl, pad_start, pysae, rt, rt_polled, source, vehicle_id_from_label, zenbus,
 };
-use super::{Configuration, ExcludeScheduled, Mode, StopArrivals};
+use super::{Configuration, ExcludeScheduled, Mode};
 
-pub fn load() -> Configuration {
+pub fn configuration() -> Configuration {
     let mut avignon = source(
         "avignon",
         licence_ouverte_2(),
@@ -40,11 +40,11 @@ pub fn load() -> Configuration {
     cannes.mode = Mode::NoTu;
     cannes.get_network_ref = constant("PALMBUS");
 
-    let mut cavaillon = named(pysae("cavaillon", "cavaillon"), licence_ouverte_2());
+    let mut cavaillon = pysae("cavaillon", "cavaillon", licence_ouverte_2());
     cavaillon.get_network_ref = constant("CAVAILLON");
     cavaillon.map_line_ref = Some(Box::new(netex_line_ref));
 
-    let mut coeur_var = named(pysae("coeur-var", "lr-coeurduvar"), licence_ouverte_2());
+    let mut coeur_var = pysae("coeur-var", "lr-coeurduvar", licence_ouverte_2());
     coeur_var.exclude_scheduled = ExcludeScheduled::Never;
     coeur_var.gtfs.always_compute_shape_dist_traveled = true;
     coeur_var.get_network_ref = constant("COEUR-VAR");
@@ -59,7 +59,7 @@ pub fn load() -> Configuration {
     digne.get_network_ref = constant("DIGNE-LES-BAINS");
     digne.get_destination = Some(last_served_stop_name());
 
-    let mut draguignan = named(pysae("draguignan", "draguignan"), licence_ouverte_2());
+    let mut draguignan = pysae("draguignan", "draguignan", licence_ouverte_2());
     draguignan.get_network_ref = constant("DRAGUIGNAN");
 
     let mut durance = source(
@@ -72,7 +72,7 @@ pub fn load() -> Configuration {
     durance.gtfs.filter_trips = Some(Box::new(|view| !view.route.name.starts_with("PMR")));
     durance.get_network_ref = constant("DURANCE-LUBERON-VERDON");
 
-    let mut esterel = named(pysae("esterel", "agglobus-cavem"), licence_ouverte_2());
+    let mut esterel = pysae("esterel", "agglobus-cavem", licence_ouverte_2());
     esterel.exclude_scheduled = ExcludeScheduled::Never;
     esterel.gtfs.always_compute_shape_dist_traveled = true;
     esterel.get_network_ref = constant("ESTEREL");
@@ -89,7 +89,7 @@ pub fn load() -> Configuration {
     gap.get_network_ref = constant("GAP");
     label_vehicle_ref(&mut gap);
 
-    let mut mende = named(zenbus("mende", "MAX", None), odbl());
+    let mut mende = zenbus("mende", "MAX", None, odbl());
     mende.exclude_scheduled = ExcludeScheduled::Never;
     mende.get_network_ref = constant("MENDE");
 
@@ -104,7 +104,7 @@ pub fn load() -> Configuration {
     );
     menton.exclude_scheduled = ExcludeScheduled::Always;
     menton.mode = Mode::NoTu;
-    menton.map_vehicle_position = Some(Box::new(|vehicle, _| Some(vehicle_id_from_label(vehicle))));
+    menton.map_vehicle_position = Some(Box::new(vehicle_id_from_label));
     menton.get_network_ref = constant("ZESTBUS");
 
     let mut nice = source(
@@ -123,16 +123,13 @@ pub fn load() -> Configuration {
         "nimes",
         licence_ouverte_2(),
         "https://transport-data-gouv-fr-resource-history-prod.cellar-c2.services.clever-cloud.com/82911/82911.20260915.041545.105896.zip",
-        vec![
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/tango/trip-updates"),
-            rt("https://gtfs.bus-tracker.fr/gtfs-rt/tango/vehicle-positions"),
-        ],
+        bus_tracker_gtfs_rt("tango"),
     );
     nimes.exclude_scheduled = ExcludeScheduled::Always;
     nimes.mode = Mode::NoTu;
     nimes.get_network_ref = constant("TANGO");
 
-    let mut ecrins = named(pysae("pays-ecrins", "pays-des-ecrins"), licence_ouverte_2());
+    let mut ecrins = pysae("pays-ecrins", "pays-des-ecrins", licence_ouverte_2());
     ecrins.get_network_ref = constant("PAYS-ECRINS");
 
     let mut serre_poncon = source(
@@ -174,8 +171,8 @@ pub fn load() -> Configuration {
         "https://gtfs.bus-tracker.fr/transdev-trsi.zip",
         vec![rt("https://www.data.gouv.fr/api/1/datasets/r/74db080b-3d7c-4f30-8811-b344e79f4092")],
     );
-    trsi.has_real_vehicles = Some(false);
-    trsi.stop_arrivals = StopArrivals::All;
+    trsi.has_real_vehicles = false;
+    trsi.stop_arrivals = true;
     trsi.get_network_ref = constant("SNCF-15");
     trsi.get_vehicle_ref =
         Some(Box::new(|_, journey| Some(journey?.trip_id().split('@').next().unwrap_or("").to_owned())));
@@ -213,10 +210,10 @@ pub fn load() -> Configuration {
     zou_express.get_network_ref = constant("ZOU");
     zou_express.map_line_ref = Some(Box::new(|line_ref| line_ref.replacen("ZOE:", "", 1)));
 
-    configuration(
-        "paca",
-        30_000,
-        vec![
+    Configuration {
+        id: "paca",
+        compute_delay_ms: 30_000,
+        sources: vec![
             avignon,
             briancon,
             cannes,
@@ -239,5 +236,5 @@ pub fn load() -> Configuration {
             zou_proximite,
             zou_express,
         ],
-    )
+    }
 }

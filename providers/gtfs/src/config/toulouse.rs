@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use super::shared::{constant, odbl};
-use super::{Configuration, ExcludeScheduled, Mode, RealtimeResource, SourceOptions};
-use crate::model::gtfs::{StaticGtfs, Stop};
+use super::shared::{after_first, constant, odbl, rt, source};
+use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
+use crate::static_gtfs::{StaticGtfs, Stop};
 use crate::util::js::js_number;
 
 const STATIC_HREF: &str =
@@ -21,11 +21,7 @@ fn enrich_stops(gtfs: &mut StaticGtfs) {
         return;
     };
     let text = handle.block_on(async {
-        let response = crate::download::http()
-            .get(crate::download::fetched_url("https://gtfs.bus-tracker.fr/tisseo_stops.txt"))
-            .send()
-            .await
-            .ok()?;
+        let response = crate::http::get("https://gtfs.bus-tracker.fr/tisseo_stops.txt").send().await.ok()?;
         if !response.status().is_success() {
             return None;
         }
@@ -61,21 +57,11 @@ fn enrich_stops(gtfs: &mut StaticGtfs) {
 }
 
 fn common(id: &'static str) -> SourceOptions {
-    let mut source = SourceOptions::new(id, STATIC_HREF);
-    source.license = odbl();
+    let mut source = source(id, odbl(), STATIC_HREF, vec![]);
     source.append_trip_update_information = true;
     source.gtfs.post_load = Some(Box::new(enrich_stops));
-    source.map_line_ref = Some(Box::new(|line_ref| {
-        let rest = match line_ref.find(':') {
-            Some(index) => &line_ref[index + 1..],
-            None => line_ref,
-        };
-        format!("GTFS:{rest}")
-    }));
-    source.map_stop_ref = Some(Box::new(|stop_ref| match stop_ref.find(':') {
-        Some(index) => stop_ref[index + 1..].to_owned(),
-        None => stop_ref.to_owned(),
-    }));
+    source.map_line_ref = Some(Box::new(|line_ref| format!("GTFS:{}", after_first(line_ref, ":"))));
+    source.map_stop_ref = Some(Box::new(|stop_ref| after_first(stop_ref, ":")));
     source.get_network_ref = constant("TISSEO");
     source.get_operator_ref = Some(Box::new(|_, vehicle| {
         let id = vehicle?.id.as_deref()?;
@@ -107,23 +93,17 @@ fn common(id: &'static str) -> SourceOptions {
 
 pub fn configuration() -> Configuration {
     let mut toulouse = common("toulouse");
-    toulouse.realtime_resources = vec![RealtimeResource::new("https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb")];
+    toulouse.realtime_resources = vec![rt("https://api.tisseo.fr/opendata/gtfsrt/GtfsRt.pb")];
     toulouse.added_trip_shape_matching = true;
-    toulouse.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| !matches!(&*route.name, "A" | "B")));
+    toulouse.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| !matches!(&*route.name, "A" | "B")));
 
     let mut toulouse_st = common("toulouse-st");
     toulouse_st.realtime_resources = vec![
-        RealtimeResource::new("https://1.gtfs.download/tisseo/vehicle_positions.pb"),
-        RealtimeResource::new("https://1.gtfs.download/tisseo/trip_updates.pb"),
+        rt("https://1.gtfs.download/tisseo/vehicle_positions.pb"),
+        rt("https://1.gtfs.download/tisseo/trip_updates.pb"),
     ];
     toulouse_st.mode = Mode::NoTu;
-    toulouse_st.exclude_scheduled = ExcludeScheduled::When(Box::new(|_, route| !ST_LINES.contains(&&*route.name)));
+    toulouse_st.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| !ST_LINES.contains(&&*route.name)));
 
-    Configuration {
-        id: "toulouse",
-        compute_delay_ms: 10_000,
-        compute_concurrency: 6,
-        compute_timeout_ms: None,
-        sources: vec![toulouse, toulouse_st],
-    }
+    Configuration { id: "toulouse", compute_delay_ms: 10_000, sources: vec![toulouse, toulouse_st] }
 }

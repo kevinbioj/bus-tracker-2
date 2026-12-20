@@ -1,8 +1,9 @@
 use regex::Regex;
 
+use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    configuration, constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, last_stop_name,
-    licence_ouverte_2, named, odbl, pysae, rt, rt_polled, source, zenbus,
+    constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2,
+    odbl, pysae, rt, rt_polled, source, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 use crate::util::js::{js_number, number_to_string};
@@ -37,10 +38,10 @@ fn aleop_vehicle_ref(label: Option<&str>, license_plate: Option<&str>, digit: &R
     Some(label.to_owned())
 }
 
-pub fn load() -> Configuration {
-    let mut airbus_nantes = pysae("airbus-nantes", "airbus-nantes");
+pub fn configuration() -> Configuration {
+    let mut airbus_nantes = pysae("airbus-nantes", "airbus-nantes", None);
     airbus_nantes.get_network_ref = constant("AIRBUS-NTE");
-    let mut airbus_snr = pysae("airbus-st-nazaire", "airbus-st-nazaire");
+    let mut airbus_snr = pysae("airbus-st-nazaire", "airbus-st-nazaire", None);
     airbus_snr.get_network_ref = constant("AIRBUS-SNR");
 
     let mut aleop = source(
@@ -88,7 +89,7 @@ pub fn load() -> Configuration {
     }));
     angers.get_network_ref = constant("IRIGO");
 
-    let mut angers_sub = pysae("angers-sub", "irigo");
+    let mut angers_sub = pysae("angers-sub", "irigo", None);
     angers_sub.get_network_ref = constant("IRIGO");
     angers_sub.get_vehicle_ref = Some(Box::new(|vehicle, _| {
         let label = vehicle?.label.as_deref()?.trim();
@@ -96,7 +97,7 @@ pub fn load() -> Configuration {
         if number.is_nan() { None } else { Some(number_to_string(number)) }
     }));
 
-    let mut brevibus = named(pysae("brevibus", "brevibus"), odbl());
+    let mut brevibus = pysae("brevibus", "brevibus", odbl());
     brevibus.get_network_ref = constant("BREVIBUS");
 
     let mut cbus = source(
@@ -126,23 +127,17 @@ pub fn load() -> Configuration {
     );
     cholet.get_network_ref = constant("CHOLETBUS");
 
-    let mut fontelys = pysae("fontelys", "sovetours-navettes-fontelys");
+    let mut fontelys = pysae("fontelys", "sovetours-navettes-fontelys", None);
     fontelys.get_network_ref = constant("FONTELYS");
 
-    let mut guerande = source(
-        "guerande",
-        odbl(),
-        "https://transport.data.gouv.fr/resources/83762/download?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
-        vec![rt(
-            "https://proxy.transport.data.gouv.fr/resource/lila-presquile-cap-atlantique-gtfs-rt?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
-        )],
-    );
+    let mut guerande =
+        source("guerande", odbl(), &tdg_resource(83762), vec![rt(&tdg_proxy("lila-presquile-cap-atlantique-gtfs-rt"))]);
     guerande.mode = Mode::NoTu;
     guerande.get_network_ref = constant("GUERANDE-ATLANTIQUE");
 
-    let mut heoh = pysae("heoh", "heoh");
+    let mut heoh = pysae("heoh", "heoh", None);
     heoh.get_network_ref = constant("HEOH");
-    let mut illygo = named(pysae("illygo", "illygo"), odbl());
+    let mut illygo = pysae("illygo", "illygo", odbl());
     illygo.get_network_ref = constant("ILLYGO");
 
     let mut laval = source(
@@ -153,10 +148,10 @@ pub fn load() -> Configuration {
     );
     laval.get_network_ref = constant("LAVAL");
 
-    let mut maybus = named(zenbus("maybus", "maybus", None), odbl());
+    let mut maybus = zenbus("maybus", "maybus", None, odbl());
     maybus.get_network_ref = constant("MAYBUS");
 
-    let mut pornic = pysae("pornic-agglo", "navettes_pornicagglo");
+    let mut pornic = pysae("pornic-agglo", "navettes_pornicagglo", None);
     pornic.get_network_ref = constant("PORNIC-AGGLO");
 
     let mut reso = source(
@@ -203,13 +198,13 @@ pub fn load() -> Configuration {
     saumur.get_network_ref = constant("OGALO");
     saumur.get_destination = Some(last_stop_name());
 
-    let mut yole = named(pysae("yole", "challans"), licence_ouverte_2());
+    let mut yole = pysae("yole", "challans", licence_ouverte_2());
     yole.get_network_ref = constant("YOLE");
 
-    configuration(
-        "pdl",
-        30_000,
-        vec![
+    Configuration {
+        id: "pdl",
+        compute_delay_ms: 30_000,
+        sources: vec![
             airbus_nantes,
             airbus_snr,
             aleop,
@@ -231,5 +226,5 @@ pub fn load() -> Configuration {
             saumur,
             yole,
         ],
-    )
+    }
 }

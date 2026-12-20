@@ -1,4 +1,4 @@
-use super::js::ref_part;
+use crate::util::js::ref_part;
 
 fn join(parts: &[&str]) -> String {
     parts.iter().map(|part| ref_part(part)).collect::<Vec<_>>().join(":")

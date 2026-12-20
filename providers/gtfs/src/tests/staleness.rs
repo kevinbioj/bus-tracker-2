@@ -1,4 +1,4 @@
-use crate::source::{is_zenbus_stale, pysae_is_stale, pysae_listing_url};
+use crate::static_gtfs::resource::{is_zenbus_stale, pysae_is_stale, pysae_listing_url};
 
 fn versions() -> Vec<serde_json::Value> {
     serde_json::from_str(

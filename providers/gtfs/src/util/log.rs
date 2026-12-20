@@ -21,7 +21,7 @@ fn real_iso_now() -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)
         .unwrap_or_default();
-    let base = super::time::fast_format_iso(now, 0);
+    let base = crate::util::time::fast_format_iso(now, 0);
     format!("{}.{:03}Z", &base[..base.len() - 6], now.rem_euclid(1000))
 }
 

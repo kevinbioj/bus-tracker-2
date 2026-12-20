@@ -5,15 +5,16 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 
 use crate::config::{ImportOptions, SourceOptions};
-use crate::download::{FeedContents, RealtimeContents};
-use crate::jobs::compute_journeys::{ComputeResult, compute};
-use crate::model::journey::Journey;
-use crate::model::rt::{
+use crate::geometry::shape::Shape;
+use crate::journeys::JourneyKey;
+use crate::journeys::compute::{ComputeResult, compute};
+use crate::journeys::journey::Journey;
+use crate::realtime::feeds::{FeedContents, RealtimeContents};
+use crate::realtime::rt::{
     Position, StopTimeEvent, StopTimeUpdate, TripDescriptor, TripModifications, TripUpdate, VehicleDescriptor,
     VehiclePosition,
 };
-use crate::model::shape::Shape;
-use crate::source::{Gtfs, JourneyKey, Source};
+use crate::source::{Gtfs, Source};
 use crate::util::date::Day;
 
 pub const DATE: Day = Day::from_ymd(2026, 5, 18);
@@ -59,14 +60,14 @@ fn base_files(trips: &str, stop_times: &str, shapes: &str, timezone: &str, stops
 const STOPS: &str = "stop_id,stop_name,stop_lat,stop_lon,platform_code\nA,A,0,0,1\nB,B,0,0.01,2\nC,C,0,0.02,3\nX,Replacement,0.01,0.01,4\n";
 const SHAPES: &str = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\nshape:original,0,0,1,0\nshape:original,0,0.01,2,1000\nshape:original,0,0.02,3,2000\n";
 
-pub fn import(files: Vec<(&'static str, String)>, options: &ImportOptions) -> crate::model::gtfs::StaticGtfs {
+pub fn import(files: Vec<(&'static str, String)>, options: &ImportOptions) -> crate::static_gtfs::StaticGtfs {
     let path = zip_of(&files);
-    let gtfs = crate::import::import_gtfs(&path, options, (DATE.add(-1), DATE.add(7))).unwrap();
+    let gtfs = crate::static_gtfs::import::import_gtfs(&path, options, (DATE.add(-1), DATE.add(7))).unwrap();
     let _ = std::fs::remove_file(path);
     gtfs
 }
 
-pub fn make_gtfs(options: &ImportOptions) -> crate::model::gtfs::StaticGtfs {
+pub fn make_gtfs(options: &ImportOptions) -> crate::static_gtfs::StaticGtfs {
     import(
         base_files(
             "route_id,service_id,trip_id,trip_headsign,direction_id,shape_id\nline:1,service,original,Terminus,0,shape:original\n",
@@ -79,7 +80,7 @@ pub fn make_gtfs(options: &ImportOptions) -> crate::model::gtfs::StaticGtfs {
     )
 }
 
-pub fn block_gtfs(layover_secs: u32) -> crate::model::gtfs::StaticGtfs {
+pub fn block_gtfs(layover_secs: u32) -> crate::static_gtfs::StaticGtfs {
     let time = |secs: u32| format!("{:02}:{:02}:{:02}", secs / 3600, secs % 3600 / 60, secs % 60);
     let base = 8 * 3600;
     let times = [
@@ -118,7 +119,7 @@ pub fn options(configure: impl FnOnce(&mut SourceOptions)) -> SourceOptions {
     options
 }
 
-pub fn source_with(options: SourceOptions, st: crate::model::gtfs::StaticGtfs, scheduled: &[&str]) -> Source {
+pub fn source_with(options: SourceOptions, st: crate::static_gtfs::StaticGtfs, scheduled: &[&str]) -> Source {
     let source = Source::new(options);
     let st = Arc::new(st);
     let mut journeys = IndexMap::new();
@@ -152,7 +153,7 @@ pub struct Realtime {
     pub vehicle_positions: Vec<VehiclePosition>,
     pub trip_modifications: Vec<(String, TripModifications)>,
     pub shapes: Vec<Arc<Shape>>,
-    pub stops: Vec<crate::model::realtime_stop::RealtimeStop>,
+    pub stops: Vec<crate::realtime::stop::RealtimeStop>,
     pub failed_feed_count: usize,
 }
 
@@ -225,7 +226,7 @@ pub fn skipped_trip_update(time: &str) -> TripUpdate {
         stop_time_update: vec![StopTimeUpdate {
             stop_id: Some("B".to_owned()),
             stop_sequence: Some(2),
-            schedule_relationship: Some(crate::model::rt::stop_relationship::SKIPPED),
+            schedule_relationship: Some(crate::realtime::rt::stop_relationship::SKIPPED),
             ..Default::default()
         }],
         ..Default::default()
