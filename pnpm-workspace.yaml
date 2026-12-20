@@ -4,10 +4,8 @@ packages:
   - libraries/contracts
   - libraries/monitoring
   - libraries/redis
-  - providers/idelis
   - providers/flowly
   - providers/hawk
-  - providers/rtm
 
 allowBuilds:
   "@posthog/cli": true

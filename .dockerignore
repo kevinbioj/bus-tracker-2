@@ -4,3 +4,5 @@
 **/.env*
 !**/.env.example
 providers/gtfs/target/
+providers/rtm/target/
+providers/idelis/target/

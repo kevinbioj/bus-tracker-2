@@ -1,39 +1,12 @@
-# Build from the repository root: docker build -f providers/idelis/Dockerfile -t bus-tracker-idelis .
+FROM rust:1.100.1 AS build
+WORKDIR /idelis-processor
+COPY providers/idelis/Cargo.toml providers/idelis/Cargo.lock ./
+COPY providers/idelis/src/ ./src/
+RUN cargo build --release --locked
 
-FROM node:26.13.1-alpine AS base
-RUN npm install -g --force corepack@latest
-RUN corepack enable
-
-#####################################
-# STAGE 1 - Build project artifacts #
-#####################################
-
-FROM base AS build
-WORKDIR /bus-tracker
-
-# Install project dependencies
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm fetch
-COPY libraries/contracts/ ./libraries/contracts/
-COPY libraries/monitoring/ ./libraries/monitoring/
-COPY libraries/redis/ ./libraries/redis/
-COPY providers/idelis/ ./providers/idelis/
-RUN pnpm install --offline --filter "@bus-tracker/processor-idelis..."
-
-# Build project artifacts
-RUN pnpm --filter "@bus-tracker/processor-idelis..." run build
-RUN pnpm deploy --legacy --filter=@bus-tracker/processor-idelis --prod idelis-deployment
-
-#####################################
-# STAGE 2 - Run project artifacts   #
-#####################################
-
-FROM base
-WORKDIR /bus-tracker
-
-COPY --from=build /bus-tracker/idelis-deployment/node_modules ./node_modules/
-COPY --from=build /bus-tracker/idelis-deployment/dist ./dist/
-COPY --from=build /bus-tracker/idelis-deployment/package.json ./package.json
-
-ENV NODE_ENV=production
-ENTRYPOINT ["node", "--enable-source-maps", "dist/index.js"]
+FROM debian:13.8-slim
+RUN apt-get update \
+	&& apt-get install --yes --no-install-recommends ca-certificates tzdata \
+	&& rm -rf /var/lib/apt/lists/*
+COPY --from=build /idelis-processor/target/release/idelis-processor /usr/local/bin/idelis-processor
+ENTRYPOINT ["idelis-processor"]
