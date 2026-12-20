@@ -1,0 +1,18 @@
+[Unit]
+Description=Bus-Tracker - GTFS (Rust) - %i
+DefaultDependencies=no
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=bustracker
+WorkingDirectory=/home/bustracker/bus-tracker/providers/gtfs-rust
+ExecStart=/home/bustracker/bus-tracker/providers/gtfs-rust/target/release/gtfs-processor %i
+EnvironmentFile=-/etc/default/bus-tracker/gtfs-%i.env
+TimeoutStartSec=10
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
