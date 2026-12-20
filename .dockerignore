@@ -7,3 +7,4 @@ providers/gtfs/target/
 providers/rtm/target/
 providers/idelis/target/
 providers/hawk/target/
+providers/flowly/target/

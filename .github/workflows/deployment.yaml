@@ -48,7 +48,6 @@ jobs:
           set -euo pipefail
 
           all='client server flowly gtfs hawk idelis rtm'
-          providers='flowly gtfs hawk idelis rtm'
           selected=''
 
           add() {
@@ -81,12 +80,13 @@ jobs:
                 # of them built for the current SHA even if only the stack changed.
                 docker/*)                                        add 'client server' ;;
                 scripts/*)                                       add 'client server' ;;
-                libraries/contracts/*)                           add "${all}" ;;
-                libraries/monitoring/* | libraries/redis/*)      add "server ${providers}" ;;
+                libraries/*)                                     add 'client server' ;;
                 # Configurations are mounted at runtime, they never enter an image.
                 providers/*/configurations/*)                   ;;
                 providers/*)                                     add "$(echo "${file}" | cut -d/ -f2)" ;;
-                package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .dockerignore | .github/workflows/deployment.yaml)
+                package.json | pnpm-lock.yaml | pnpm-workspace.yaml)
+                                                                 add 'client server' ;;
+                .dockerignore | .github/workflows/deployment.yaml)
                                                                  add "${all}" ;;
               esac
             done <<< "${files}"

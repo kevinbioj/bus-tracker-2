@@ -4,7 +4,6 @@ packages:
   - libraries/contracts
   - libraries/monitoring
   - libraries/redis
-  - providers/flowly
 
 allowBuilds:
   "@posthog/cli": true

@@ -7,6 +7,7 @@
 		"dev:client": "pnpm -C apps/client dev",
 		"dev:client:prod": "pnpm -C apps/client dev:prod",
 		"dev:server": "pnpm -C apps/server dev",
+		"dev:flowly": "cargo run --manifest-path providers/flowly/Cargo.toml --",
 		"dev:idelis": "cargo run --manifest-path providers/idelis/Cargo.toml",
 		"dev:gtfs": "cargo run --manifest-path providers/gtfs/Cargo.toml --",
 		"dev:hawk": "cargo run --manifest-path providers/hawk/Cargo.toml",
