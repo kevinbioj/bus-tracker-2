@@ -193,7 +193,7 @@ pub fn load() -> Configuration {
     let mut saint_omer = source(
         "saint-omer",
         licence_ouverte_2(),
-        "https://www.data.gouv.fr/api/1/datasets/r/584491f9-0ace-4ee2-a49e-23caedb6f3f1",
+        "https://www.data.gouv.fr/api/1/datasets/r/a490d239-942a-4206-bed5-cef5a2007bcd",
         vec![
             rt(&format!(
                 "https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-vehicle-position?token={TDG_TOKEN}"

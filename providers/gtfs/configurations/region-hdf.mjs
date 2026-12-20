@@ -190,7 +190,7 @@ const sources = [
 	{
 		id: "saint-omer",
 		license: LICENCE_OUVERTE_2,
-		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/584491f9-0ace-4ee2-a49e-23caedb6f3f1",
+		staticResourceHref: "https://www.data.gouv.fr/api/1/datasets/r/a490d239-942a-4206-bed5-cef5a2007bcd",
 		realtimeResourceHrefs: [
 			"https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-vehicle-position?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
 			"https://proxy.transport.data.gouv.fr/resource/mouveo-saint-omer-gtfs-rt-trip-update?token=KZL1tb49w8EZODCIq8b3RpI8DKoUB6iV27Cfw_KBoWY",
