@@ -5,7 +5,6 @@ packages:
   - libraries/monitoring
   - libraries/redis
   - providers/flowly
-  - providers/hawk
 
 allowBuilds:
   "@posthog/cli": true

@@ -504,34 +504,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  providers/hawk:
-    dependencies:
-      '@bus-tracker/monitoring':
-        specifier: workspace:*
-        version: link:../../libraries/monitoring
-      '@bus-tracker/redis':
-        specifier: workspace:*
-        version: link:../../libraries/redis
-      dayjs:
-        specifier: ^1.11.23
-        version: 1.11.23
-    devDependencies:
-      '@bus-tracker/contracts':
-        specifier: workspace:*
-        version: link:../../libraries/contracts
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      tsx:
-        specifier: ^4.23.16
-        version: 4.23.16
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
-
 packages:
 
   '@alloc/quick-lru@5.3.0':

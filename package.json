@@ -9,7 +9,7 @@
 		"dev:server": "pnpm -C apps/server dev",
 		"dev:idelis": "cargo run --manifest-path providers/idelis/Cargo.toml",
 		"dev:gtfs": "cargo run --manifest-path providers/gtfs/Cargo.toml --",
-		"dev:hawk": "pnpm -C providers/hawk dev",
+		"dev:hawk": "cargo run --manifest-path providers/hawk/Cargo.toml",
 		"dev:rtm": "cargo run --manifest-path providers/rtm/Cargo.toml",
 		"check": "biome check",
 		"check:fix": "biome check --write"

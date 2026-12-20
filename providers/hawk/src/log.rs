@@ -1,0 +1,26 @@
+fn line(level: &str, scope: &str, message: &str, error: Option<&anyhow::Error>) -> String {
+    let timestamp = format!("{:.3}", jiff::Timestamp::now());
+    match error {
+        Some(error) => format!("{timestamp} {level:<5} [{scope}] {message}: {error:#}"),
+        None => format!("{timestamp} {level:<5} [{scope}] {message}"),
+    }
+}
+
+#[derive(Clone)]
+pub struct Logger {
+    scope: String,
+}
+
+impl Logger {
+    pub fn new(scope: &str) -> Logger {
+        Logger { scope: scope.to_owned() }
+    }
+
+    pub fn info(&self, message: &str) {
+        println!("{}", line("INFO", &self.scope, message, None));
+    }
+
+    pub fn error(&self, message: &str, error: &anyhow::Error) {
+        eprintln!("{}", line("ERROR", &self.scope, message, Some(error)));
+    }
+}
