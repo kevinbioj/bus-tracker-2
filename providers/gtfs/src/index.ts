@@ -9,6 +9,7 @@ import pLimit from "p-limit";
 import { loadConfiguration } from "./configuration/load-configuration.js";
 import { createJourneyPathPublisher } from "./jobs/publish-journey-paths.js";
 import { runSourceLoop, STUCK_SOURCE_ITERATION_MS } from "./jobs/run-source-loop.js";
+import { serveJourneyCalls } from "./jobs/serve-journey-calls.js";
 import { serveStopDepartures } from "./jobs/serve-stop-departures.js";
 import type { Source } from "./model/source.js";
 import { configurationPath } from "./options.js";
@@ -55,6 +56,11 @@ serveStopDepartures(redis, configuration.id, configuration.sources).catch((error
 	// Les prochains passages sont un service d'appoint : leur indisponibilité ne doit pas empêcher
 	// la publication des courses.
 	providerLog.error("Failed to serve stop departures requests", error);
+	captureException(error);
+});
+
+serveJourneyCalls(redis, configuration.id, configuration.sources).catch((error) => {
+	providerLog.error("Failed to serve journey calls requests", error);
 	captureException(error);
 });
 

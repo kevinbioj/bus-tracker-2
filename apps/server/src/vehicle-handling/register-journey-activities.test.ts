@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { fromServiceMinute, toServiceMinute } from "../utils/service-minutes.js";
-import { isJourneyActivityWriteDue, toCompactCalls } from "./register-journey-activities.js";
+import { toCompactCalls } from "./compact-calls.js";
+import { isJourneyActivityWriteDue } from "./register-journey-activities.js";
 
 vi.mock("../core/database/database.js", () => ({ database: {} }));
 

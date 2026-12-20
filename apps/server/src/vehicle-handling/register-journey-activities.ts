@@ -4,23 +4,18 @@ import { sql } from "drizzle-orm";
 import type { NetworkActivityLevel } from "../core/database/schema.js";
 import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
 import { isSmallint, toServiceMinute } from "../utils/service-minutes.js";
-
+import { type CompactCalls, noCalls, toCompactCalls } from "./compact-calls.js";
+import { completeJourneyActivities, type JourneyActivityCompletion } from "./complete-journey-activities.js";
 import { executeRegistration } from "./execute-registration.js";
 import { importJourneyStops, type JourneyStopKey } from "./import/import-journey-stops.js";
 
 const LAST_WRITE_RETENTION_MS = 90 * 60_000;
 
+const MAX_COMPLETIONS_PER_BATCH = 100;
+
 type LastWrite = { tripId: string; headOrder: number | undefined; recordedMinute: number; recordedAtMs: number };
 
 type JourneyCall = NonNullable<DisposeableVehicleJourney["calls"]>[number];
-
-type CompactCalls = {
-	call_orders: number[];
-	call_stop_ids: number[];
-	call_aimed_minutes: number[];
-	call_expected_minutes: (number | null)[];
-	call_skipped_orders: number[];
-};
 
 type RegisterJourneyActivityInput = {
 	vehicle_id: number;
@@ -38,6 +33,8 @@ type RegisterJourneyActivityInput = {
 } & (CompactCalls | { [K in keyof CompactCalls]: null });
 
 const lastWrites = new Map<number, LastWrite>();
+const completedJourneys = new Map<number, { journeyKey: string; settledAtMs: number }>();
+const pendingCompletions = new Set<string>();
 let lastSweepAtMs = Date.now();
 
 export function isJourneyActivityWriteDue(
@@ -54,55 +51,36 @@ export function isJourneyActivityWriteDue(
 	);
 }
 
-export function toCompactCalls(
-	calls: JourneyCall[],
-	serviceDate: string,
-	stopIdOf: (ref: string, name: string) => number | undefined,
-): CompactCalls | undefined {
-	const compact: CompactCalls = {
-		call_orders: [],
-		call_stop_ids: [],
-		call_aimed_minutes: [],
-		call_expected_minutes: [],
-		call_skipped_orders: [],
-	};
-
-	for (const call of calls) {
-		const stopId = stopIdOf(call.stopRef, call.stopName);
-		const aimed = toServiceMinute(serviceDate, call.aimedTime);
-		const expected = call.expectedTime !== undefined ? toServiceMinute(serviceDate, call.expectedTime) : null;
-		if (
-			stopId === undefined ||
-			!isSmallint(call.stopOrder) ||
-			!isSmallint(aimed) ||
-			(expected !== null && !isSmallint(expected))
-		) {
-			return undefined;
-		}
-
-		compact.call_orders.push(call.stopOrder);
-		compact.call_stop_ids.push(stopId);
-		compact.call_aimed_minutes.push(aimed);
-		compact.call_expected_minutes.push(expected);
-		if (call.callStatus === "SKIPPED") compact.call_skipped_orders.push(call.stopOrder);
-	}
-
-	return compact;
-}
-
-const noCalls = {
-	call_orders: null,
-	call_stop_ids: null,
-	call_aimed_minutes: null,
-	call_expected_minutes: null,
-	call_skipped_orders: null,
-} as const;
-
 function sweepLastWrites(nowMs: number) {
 	if (nowMs - lastSweepAtMs < LAST_WRITE_RETENTION_MS) return;
 	lastSweepAtMs = nowMs;
 	for (const [vehicleId, { recordedAtMs }] of lastWrites) {
 		if (nowMs - recordedAtMs >= LAST_WRITE_RETENTION_MS) lastWrites.delete(vehicleId);
+	}
+	for (const [vehicleId, { settledAtMs }] of completedJourneys) {
+		if (nowMs - settledAtMs >= LAST_WRITE_RETENTION_MS) completedJourneys.delete(vehicleId);
+	}
+}
+
+const journeyKeyOf = ({ serviceDate, tripId }: { serviceDate: string; tripId: string }) => `${serviceDate}|${tripId}`;
+const completionKeyOf = (completion: JourneyActivityCompletion) =>
+	`${completion.vehicleId}|${journeyKeyOf(completion)}`;
+
+async function runCompletions(
+	network: { id: number; activityLevel: Exclude<NetworkActivityLevel, "LINE"> },
+	completions: JourneyActivityCompletion[],
+) {
+	for (const completion of completions) pendingCompletions.add(completionKeyOf(completion));
+	try {
+		const settled = await completeJourneyActivities(network, completions);
+		const settledAtMs = Date.now();
+		for (const completion of settled) {
+			completedJourneys.set(completion.vehicleId, { journeyKey: journeyKeyOf(completion), settledAtMs });
+		}
+	} catch (error) {
+		console.error("✘ Failed to complete journey activities:", error);
+	} finally {
+		for (const completion of completions) pendingCompletions.delete(completionKeyOf(completion));
 	}
 }
 
@@ -197,7 +175,21 @@ export async function registerJourneyActivities(
 	const registered = await executeRegistration(
 		sql`SELECT register_journey_activities(${JSON.stringify(inputs)}::jsonb)`,
 	);
-	if (registered) {
-		for (const { vehicleId, write } of dueJourneys) lastWrites.set(vehicleId, write);
+	if (!registered) return;
+
+	for (const { vehicleId, write } of dueJourneys) lastWrites.set(vehicleId, write);
+
+	const completions: JourneyActivityCompletion[] = [];
+	for (const { journey, vehicleId, serviceDate, tripId } of dueJourneys) {
+		if (completions.length >= MAX_COMPLETIONS_PER_BATCH) break;
+		const completion = { vehicleId, serviceDate, tripId, journeyRef: journey.journeyRef! };
+		if (
+			journey.isAdded ||
+			completedJourneys.get(vehicleId)?.journeyKey === journeyKeyOf(completion) ||
+			pendingCompletions.has(completionKeyOf(completion))
+		)
+			continue;
+		completions.push(completion);
 	}
+	if (completions.length > 0) void runCompletions(network, completions);
 }

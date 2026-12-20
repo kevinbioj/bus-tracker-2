@@ -400,6 +400,13 @@
 			"when": 1797751849169,
 			"tag": "0056_journey_activity_direction",
 			"breakpoints": true
+		},
+		{
+			"idx": 57,
+			"version": "7",
+			"when": 1797753385309,
+			"tag": "0057_journey_activity_completion",
+			"breakpoints": true
 		}
 	]
 }
