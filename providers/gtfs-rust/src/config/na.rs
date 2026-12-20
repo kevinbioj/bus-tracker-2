@@ -92,7 +92,7 @@ pub fn load() -> Configuration {
         "la-rochelle",
         odbl(),
         &format!("{PIGMA}/ca_la_rochelle-aggregated-gtfs.zip"),
-        vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/yelo/")],
+        vec![],
     );
     la_rochelle.exclude_scheduled = ExcludeScheduled::Always;
     la_rochelle.mode = Mode::NoTu;

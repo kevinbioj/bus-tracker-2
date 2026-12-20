@@ -90,7 +90,7 @@ const sources = [
 		license: ODBL,
 		staticResourceHref:
 			"https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication/ca_la_rochelle-aggregated-gtfs.zip",
-		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/yelo/"],
+		realtimeResourceHrefs: [],
 		excludeScheduled: true,
 		mode: "NO-TU",
 		getNetworkRef: () => "YELO",
