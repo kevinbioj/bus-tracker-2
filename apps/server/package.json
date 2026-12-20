@@ -21,7 +21,7 @@
 		"@types/node": "^26.6.12",
 		"@types/ws": "^8.18.2",
 		"drizzle-kit": "^0.31.11",
-		"typescript": "^7.0.2",
+		"typescript": "^7.1.2",
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
@@ -29,15 +29,15 @@
 		"@bus-tracker/redis": "workspace:*",
 		"@hono/node-server": "^2.1.13",
 		"@modelcontextprotocol/hono": "^2.0.2",
-		"@modelcontextprotocol/server": "^2.5.0",
-		"@posthog/mcp": "1.16.0",
-		"arktype": "^3.0.10",
+		"@modelcontextprotocol/server": "^2.6.0",
+		"@posthog/mcp": "1.16.2",
+		"arktype": "^3.0.11",
 		"drizzle-orm": "^0.45.4",
 		"hono": "^5.0.3",
 		"postgres": "^4.3.0",
-		"posthog-node": "^6.10.1",
+		"posthog-node": "^6.13.1",
 		"ts-pattern": "^5.9.2",
-		"ws": "^8.23.3",
+		"ws": "^8.23.4",
 		"zod": "^4.6.7"
 	}
 }
