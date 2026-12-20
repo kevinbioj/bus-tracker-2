@@ -23,7 +23,3 @@ permissions:
     skills: true
   arktype:
     skills: true
-
-skills:
-  dirs:
-    - .claude/skills

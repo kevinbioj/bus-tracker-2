@@ -23,6 +23,7 @@
 			"!**/.git",
 			"!**/paraglide/*",
 			"!**/project.inlang/*",
+			"!**/target/*",
 			"!apps/client/src/routeTree.gen.ts",
 			"!apps/client/public/map-styles/liberty-*.json"
 		]
