@@ -6,9 +6,7 @@ packages:
   - libraries/redis
   - providers/idelis
   - providers/flowly
-  - providers/gtfs
   - providers/hawk
-  - providers/twisto
   - providers/rtm
 
 allowBuilds:

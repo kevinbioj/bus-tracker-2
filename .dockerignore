@@ -3,3 +3,4 @@
 **/*.tsbuildinfo
 **/.env*
 !**/.env.example
+providers/gtfs/target/

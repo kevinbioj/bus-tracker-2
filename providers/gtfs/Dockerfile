@@ -1,40 +1,12 @@
-# Build from the repository root: docker build -f providers/gtfs/Dockerfile -t bus-tracker-gtfs .
+FROM rust:1.100.1 AS build
+WORKDIR /gtfs-processor
+COPY providers/gtfs/Cargo.toml providers/gtfs/Cargo.lock ./
+COPY providers/gtfs/src/ ./src/
+RUN cargo build --release --locked
 
-FROM node:26.13.1-alpine AS base
-RUN npm install -g --force corepack@latest
-RUN corepack enable
-
-#####################################
-# STAGE 1 - Build project artifacts #
-#####################################
-
-FROM base AS build
-WORKDIR /bus-tracker
-
-# Install project dependencies
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm fetch
-COPY libraries/contracts/ ./libraries/contracts/
-COPY libraries/monitoring/ ./libraries/monitoring/
-COPY libraries/redis/ ./libraries/redis/
-COPY providers/gtfs/ ./providers/gtfs/
-RUN pnpm install --offline --filter "@bus-tracker/processor-gtfs..."
-
-# Build project artifacts
-RUN pnpm --filter "@bus-tracker/processor-gtfs..." run build
-RUN pnpm deploy --legacy --filter=@bus-tracker/processor-gtfs --prod gtfs-deployment
-
-#####################################
-# STAGE 2 - Run project artifacts   #
-#####################################
-
-FROM base
-WORKDIR /bus-tracker
-
-COPY --from=build /bus-tracker/gtfs-deployment/node_modules ./node_modules/
-COPY --from=build /bus-tracker/gtfs-deployment/dist ./dist/
-COPY --from=build /bus-tracker/gtfs-deployment/package.json ./package.json
-
-ENV NODE_ENV=production
-ENV CONFIGURATION_PATH=/opt/gtfs-processor/configuration.mjs
-CMD ["node", "--expose-gc", "--enable-source-maps", "dist/index.js"]
+FROM debian:13.8-slim
+RUN apt-get update \
+	&& apt-get install --yes --no-install-recommends ca-certificates tzdata \
+	&& rm -rf /var/lib/apt/lists/*
+COPY --from=build /gtfs-processor/target/release/gtfs-processor /usr/local/bin/gtfs-processor
+ENTRYPOINT ["gtfs-processor"]

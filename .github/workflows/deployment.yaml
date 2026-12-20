@@ -47,8 +47,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          all='client server flowly gtfs hawk idelis rtm twisto'
-          providers='flowly gtfs hawk idelis rtm twisto'
+          all='client server flowly gtfs hawk idelis rtm'
+          providers='flowly gtfs hawk idelis rtm'
           selected=''
 
           add() {
