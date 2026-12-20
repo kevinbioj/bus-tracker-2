@@ -5,7 +5,7 @@ use crate::util::js::parse_int;
 pub fn configuration() -> Configuration {
     let mut caen = SourceOptions::new(
         "caen",
-        "https://data.twisto.fr/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
+        "https://gtfs.bus-tracker.fr/twisto-20261218.zip",
     );
     caen.realtime_resources = vec![RealtimeResource::new("https://gtfs.bus-tracker.fr/gtfs-rt/caen/")];
     caen.gtfs.always_compute_shape_dist_traveled = true;

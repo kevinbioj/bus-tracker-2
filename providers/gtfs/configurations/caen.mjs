@@ -2,8 +2,7 @@
 const sources = [
 	{
 		id: "caen",
-		staticResourceHref:
-			"https://data.twisto.fr/api/v2/catalog/datasets/fichier-gtfs-du-reseau-twisto/alternative_exports/gtfs_twisto_zip",
+		staticResourceHref: "https://gtfs.bus-tracker.fr/twisto-20261218.zip",
 		realtimeResourceHrefs: ["https://gtfs.bus-tracker.fr/gtfs-rt/caen/"],
 		gtfsOptions: {
 			computeShapeDistTraveled: "always",
