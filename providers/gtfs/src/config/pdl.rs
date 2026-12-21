@@ -134,6 +134,11 @@ pub fn configuration() -> Configuration {
         source("guerande", odbl(), &tdg_resource(83762), vec![rt(&tdg_proxy("lila-presquile-cap-atlantique-gtfs-rt"))]);
     guerande.mode = Mode::NoTu;
     guerande.get_network_ref = constant("GUERANDE-ATLANTIQUE");
+    guerande.get_vehicle_ref = Some(Box::new(|vehicle, _| {
+        let vehicle = vehicle?;
+        let number = vehicle.label.clone().or_else(|| vehicle.id.clone())?;
+        if number.starts_with("u_") || number.starts_with("tablet") { None } else { Some(number) }
+    }));
 
     let mut heoh = pysae("heoh", "heoh", None);
     heoh.get_network_ref = constant("HEOH");
