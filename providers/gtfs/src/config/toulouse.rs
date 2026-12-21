@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::shared::{after_first, constant, odbl, rt, source};
+use super::shared::{after_first, constant, odbl, opendatasoft, rt};
 use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
 use crate::static_gtfs::{StaticGtfs, Stop};
 use crate::util::js::js_number;
@@ -57,7 +57,7 @@ fn enrich_stops(gtfs: &mut StaticGtfs) {
 }
 
 fn common(id: &'static str) -> SourceOptions {
-    let mut source = source(id, odbl(), STATIC_HREF, vec![]);
+    let mut source = opendatasoft(id, odbl(), STATIC_HREF, vec![]);
     source.append_trip_update_information = true;
     source.gtfs.post_load = Some(Box::new(enrich_stops));
     source.map_line_ref = Some(Box::new(|line_ref| format!("GTFS:{}", after_first(line_ref, ":"))));

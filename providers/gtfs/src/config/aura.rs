@@ -1,6 +1,6 @@
 use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_or_last_served_stop_name,
+    cityway, constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_or_last_served_stop_name,
     label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, odbl, pysae, rt, rt_polled, source,
     split_nth, split_nth_or_undefined, strip_alert_prefixes, strip_bearing_and_use_label, vehicle_id_from_label,
     zenbus,
@@ -13,7 +13,7 @@ const CLERMONT_INTERURBAIN_LINES: &[&str] = &[
     "L50", "L51", "L52",
 ];
 fn cars_region(id: &'static str, provider: &str, network_ref: &'static str) -> SourceOptions {
-    let mut source = source(
+    let mut source = cityway(
         id,
         odbl(),
         &format!("https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider={provider}&dataFormat=gtfs"),
@@ -315,7 +315,7 @@ pub fn configuration() -> Configuration {
     puy.gtfs.always_compute_shape_dist_traveled = true;
     puy.get_network_ref = constant("PUY-EN-VELAY");
 
-    let mut roanne = source(
+    let mut roanne = cityway(
         "roanne",
         odbl(),
         "https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=STAR&dataFormat=GTFS&dataProfil=OPENDATA",
@@ -351,7 +351,7 @@ pub fn configuration() -> Configuration {
     let mut st_die = pysae("st-die-des-vosges", "saint-die-des-vosges", None);
     st_die.get_network_ref = constant("ST-DIE-DES-VOSGES");
 
-    let mut st_etienne = source(
+    let mut st_etienne = cityway(
         "st-etienne",
         licence_ouverte_2(),
         "https://api.stas3.cityway.fr/dataflow/offre-tc/download?provider=STAS&dataFormat=GTFS",

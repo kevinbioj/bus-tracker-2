@@ -2,7 +2,7 @@ use super::feeds::bus_tracker_gtfs_rt;
 use super::feeds::tdg_proxy;
 use super::shared::{
     after_last, constant, id_vehicle_ref, label_or_headsign, label_vehicle_ref, last_served_stop_name,
-    last_served_stop_name_or_headsign, licence_ouverte_2, odbl, pysae, rt, rt_polled, source,
+    last_served_stop_name_or_headsign, licence_ouverte_2, odbl, opendatasoft, pysae, rt, rt_polled, source,
 };
 use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
 use crate::util::js::{js_number, number_to_string};
@@ -61,7 +61,7 @@ pub fn configuration() -> Configuration {
     chartres.get_network_ref = constant("CHARTRES");
     chartres.get_destination = Some(last_served_stop_name_or_headsign());
 
-    let mut chateauroux = source(
+    let mut chateauroux = opendatasoft(
         "chateauroux",
         licence_ouverte_2(),
         "https://data.chateauroux-metropole.fr/api/v2/catalog/datasets/reseau-de-bus-urbain_horizon/alternative_exports/gtfs_20260901_zip",
@@ -127,7 +127,7 @@ pub fn configuration() -> Configuration {
     let remi41 = remi("remi-41", "remi-41", "REMI-41");
     let remi45 = remi("remi-45", "remi-45", "REMI-45");
 
-    let mut tours = source(
+    let mut tours = opendatasoft(
         "tours",
         licence_ouverte_2(),
         "https://data.tours-metropole.fr/api/v2/catalog/datasets/horaires-temps-reel-gtfsrt-reseau-filbleu-tmvl/alternative_exports/filbleu_gtfszip",

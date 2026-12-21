@@ -215,6 +215,28 @@ pub fn source(
     source
 }
 
+pub fn cityway(
+    id: &'static str,
+    license: Option<License>,
+    static_href: &str,
+    realtime: Vec<RealtimeResource>,
+) -> SourceOptions {
+    let mut source = source(id, license, static_href, realtime);
+    source.stale_check = StaleCheck::Cityway;
+    source
+}
+
+pub fn opendatasoft(
+    id: &'static str,
+    license: Option<License>,
+    static_href: &str,
+    realtime: Vec<RealtimeResource>,
+) -> SourceOptions {
+    let mut source = source(id, license, static_href, realtime);
+    source.stale_check = StaleCheck::Opendatasoft;
+    source
+}
+
 pub fn strip_bearing_and_use_label(mut vehicle: VehiclePosition, gtfs: &StaticGtfs) -> Option<VehiclePosition> {
     if let Some(position) = vehicle.position.as_mut() {
         position.bearing = None;

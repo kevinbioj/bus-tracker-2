@@ -1,12 +1,12 @@
 use super::feeds::bus_tracker_gtfs_rt;
 use super::shared::{
-    constant, detach_hubup_service_trips, headsign, label_vehicle_ref, last_served_stop_name, licence_ouverte_2,
-    netex_line_ref, odbl, pad_start, pysae, rt, rt_polled, source, vehicle_id_from_label, zenbus,
+    cityway, constant, detach_hubup_service_trips, headsign, label_vehicle_ref, last_served_stop_name,
+    licence_ouverte_2, netex_line_ref, odbl, pad_start, pysae, rt, rt_polled, source, vehicle_id_from_label, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 
 pub fn configuration() -> Configuration {
-    let mut avignon = source(
+    let mut avignon = cityway(
         "avignon",
         licence_ouverte_2(),
         "https://api.maas-fr.cityway.fr/dataflow/offre-tc/download?provider=ORIZO&dataFormat=GTFS",
@@ -186,7 +186,7 @@ pub fn configuration() -> Configuration {
     let mut zou_proximite = source(
         "zou-proximite",
         licence_ouverte_2(),
-        "https://www.datasud.fr/fr/dataset/datasets/3745/resource/5016/download/",
+        "https://proxy-data.zou.maregionsud.fr/GTFS/GTFS_sibr_production_zou_proximite.zip",
         vec![
             rt("https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_proximite.pb"),
             rt_polled("https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_SA_ZOU_proximite.pb", 120_000),
@@ -199,7 +199,7 @@ pub fn configuration() -> Configuration {
     let mut zou_express = source(
         "zou-express",
         licence_ouverte_2(),
-        "https://www.datasud.fr/fr/dataset/datasets/3743/resource/5153/download/",
+        "https://proxy-data.zou.maregionsud.fr/GTFS/GTFS_sibr_production_zou_express.zip",
         vec![
             rt("https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_trips_ZOU_express.pb"),
             rt_polled("https://proxy-data.zou.maregionsud.fr/GTFS-RT/GTFS-RT_SA_ZOU_express.pb", 120_000),

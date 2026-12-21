@@ -1,7 +1,7 @@
 use super::feeds::tdg_proxy;
 use super::shared::{
-    constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_vehicle_ref, last_served_stop_name,
-    licence_ouverte_2, odbl, rt, rt_polled, source, split_nth, split_nth_or_undefined, zenbus,
+    cityway, constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_vehicle_ref,
+    last_served_stop_name, licence_ouverte_2, odbl, rt, rt_polled, source, split_nth, split_nth_or_undefined, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, JourneyView, Mode, SourceOptions};
 use crate::realtime::rt::VehicleDescriptor;
@@ -22,7 +22,7 @@ fn oisemob_static(provider: &str) -> String {
 }
 
 fn oise(id: &'static str, provider: &'static str) -> SourceOptions {
-    let mut source = source(
+    let mut source = cityway(
         id,
         licence_ouverte_2(),
         &oisemob("offre-tc", provider, "GTFS"),
@@ -64,7 +64,7 @@ pub fn configuration() -> Configuration {
     );
     arras.get_network_ref = constant("ARTIS");
 
-    let mut beauvais = source(
+    let mut beauvais = cityway(
         "beauvais",
         licence_ouverte_2(),
         &oisemob_static("COROLIS_URB"),
@@ -95,7 +95,7 @@ pub fn configuration() -> Configuration {
     calais.mode = Mode::VpOnly;
     calais.get_network_ref = constant("SITAC");
 
-    let mut clermont = source(
+    let mut clermont = cityway(
         "clermont",
         licence_ouverte_2(),
         &oisemob_static("LEBUS"),
@@ -123,7 +123,7 @@ pub fn configuration() -> Configuration {
     flandres.get_network_ref = constant("HOP-BUS");
     label_vehicle_ref(&mut flandres);
 
-    let mut compiegne = source(
+    let mut compiegne = cityway(
         "compiegne",
         licence_ouverte_2(),
         &oisemob_static("TIC_URB"),
@@ -134,7 +134,7 @@ pub fn configuration() -> Configuration {
     compiegne.get_network_ref = constant("TIC");
     compiegne.get_vehicle_ref = Some(Box::new(slice_three));
 
-    let mut compiegne_int = source(
+    let mut compiegne_int = cityway(
         "compiegne-int",
         licence_ouverte_2(),
         &oisemob_static("TIC_INT"),
@@ -144,7 +144,7 @@ pub fn configuration() -> Configuration {
     compiegne_int.get_network_ref = constant("TIC");
     compiegne_int.get_vehicle_ref = Some(Box::new(slice_three));
 
-    let mut creil = source(
+    let mut creil = cityway(
         "creil",
         licence_ouverte_2(),
         &oisemob_static("AXO"),
@@ -198,7 +198,7 @@ pub fn configuration() -> Configuration {
         if line_ref.contains("geo") { split_nth_or_undefined(line_ref, "_", 0) } else { line_ref.to_owned() }
     }));
 
-    let mut tohm = source(
+    let mut tohm = cityway(
         "tohm",
         None,
         &oisemob_static("TOHM"),

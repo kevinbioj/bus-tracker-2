@@ -33,9 +33,10 @@ impl Archive {
         let directory = tempfile_dir(id)?;
         let path = directory.join("resource.zip");
         let mut archive = Archive { directory, path, resource: LoadedResource::default() };
+        let version = published_version(options).await.ok().flatten();
         let download = crate::http::download(&options.static_href, options.static_auth.as_ref(), &archive.path).await?;
         archive.resource =
-            LoadedResource { freshness: download.freshness, hash: download.hash, checked_at_ms: now_ms() };
+            LoadedResource { freshness: download.freshness, hash: download.hash, version, checked_at_ms: now_ms() };
         Ok(archive)
     }
 }
@@ -50,6 +51,7 @@ impl Drop for Archive {
 pub struct LoadedResource {
     pub freshness: Freshness,
     pub hash: String,
+    pub version: Option<String>,
     pub checked_at_ms: i64,
 }
 
@@ -82,6 +84,12 @@ pub async fn is_stale(options: &SourceOptions, resource: &LoadedResource, log: &
             )
         }
         StaleCheck::Pysae => is_pysae_stale(options, resource).await,
+        StaleCheck::Cityway | StaleCheck::Opendatasoft => {
+            let Some(loaded) = &resource.version else {
+                return expired();
+            };
+            published_version(options).await.map(|published| published.as_ref() != Some(loaded))
+        }
     };
     match result {
         Ok(stale) => stale,
@@ -141,6 +149,73 @@ pub fn pysae_is_stale(list: &[serde_json::Value], last_modified: Option<&str>) -
         .and_then(|value| value.parse::<jiff::Timestamp>().ok())
         .map(|timestamp| timestamp.as_millisecond().div_euclid(1000) * 1000);
     Ok(!same_instant(modified, parse_http_date(last_modified)))
+}
+
+async fn published_version(options: &SourceOptions) -> Result<Option<String>> {
+    match options.stale_check {
+        StaleCheck::Cityway => cityway_version(&options.static_href).await.map(Some),
+        StaleCheck::Opendatasoft => opendatasoft_modified(&options.static_href).await.map(Some),
+        StaleCheck::Freshness | StaleCheck::Zenbus | StaleCheck::Pysae => Ok(None),
+    }
+}
+
+async fn cityway_version(href: &str) -> Result<String> {
+    let info = cityway_info_url(href)?;
+    let response = crate::http::get(&info).timeout(LISTING_TIMEOUT).send().await?;
+    if !response.status().is_success() {
+        anyhow::bail!("Unable to get Cityway dataset info from '{info}' (status {}).", response.status().as_u16());
+    }
+    let list: Vec<serde_json::Value> = serde_json::from_slice(&response.bytes().await?)?;
+    cityway_published_version(&list)
+}
+
+pub fn cityway_info_url(href: &str) -> Result<String> {
+    let mut url = url::Url::parse(href)?;
+    let dataset = url
+        .path()
+        .strip_suffix("/download")
+        .ok_or_else(|| anyhow::anyhow!("No Cityway download path in '{href}'."))?
+        .to_owned();
+    url.set_path(&format!("{dataset}/info"));
+    Ok(url.into())
+}
+
+pub fn cityway_published_version(list: &[serde_json::Value]) -> Result<String> {
+    let versions: Vec<&str> = list.iter().filter_map(|dataset| dataset["version"].as_str()).collect();
+    if versions.is_empty() {
+        anyhow::bail!("No Cityway dataset version.");
+    }
+    Ok(versions.join(","))
+}
+
+async fn opendatasoft_modified(href: &str) -> Result<String> {
+    let metadata = opendatasoft_metadata_url(href)?;
+    let response = crate::http::get(&metadata).timeout(LISTING_TIMEOUT).send().await?;
+    if !response.status().is_success() {
+        anyhow::bail!(
+            "Unable to get Opendatasoft dataset metadata from '{metadata}' (status {}).",
+            response.status().as_u16()
+        );
+    }
+    let dataset: serde_json::Value = serde_json::from_slice(&response.bytes().await?)?;
+    opendatasoft_published_modified(&dataset)
+}
+
+pub fn opendatasoft_metadata_url(href: &str) -> Result<String> {
+    let dataset = regex::Regex::new(r"/datasets?/([^/]+)/")
+        .unwrap()
+        .captures(href)
+        .map(|captures| captures[1].to_owned())
+        .ok_or_else(|| anyhow::anyhow!("No Opendatasoft dataset in '{href}'."))?;
+    let origin = url::Url::parse(href)?.origin().ascii_serialization();
+    Ok(format!("{origin}/api/explore/v2.1/catalog/datasets/{dataset}"))
+}
+
+pub fn opendatasoft_published_modified(dataset: &serde_json::Value) -> Result<String> {
+    dataset["metas"]["default"]["modified"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| anyhow::anyhow!("No modification date in Opendatasoft dataset metadata."))
 }
 
 pub fn is_zenbus_stale(published: Option<&str>, loaded: Option<&str>) -> bool {

@@ -168,6 +168,8 @@ pub enum StaleCheck {
     Freshness,
     Zenbus,
     Pysae,
+    Cityway,
+    Opendatasoft,
 }
 
 pub struct RealtimeResource {

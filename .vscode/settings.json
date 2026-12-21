@@ -3,5 +3,12 @@
 	"sonarlint.connectedMode.project": {
 		"connectionId": "kevinbioj",
 		"projectKey": "bus-tracker-app"
-	}
+	},
+	"rust-analyzer.linkedProjects": [
+		"providers/flowly/Cargo.toml",
+		"providers/gtfs/Cargo.toml",
+		"providers/hawk/Cargo.toml",
+		"providers/idelis/Cargo.toml",
+		"providers/rtm/Cargo.toml"
+	]
 }

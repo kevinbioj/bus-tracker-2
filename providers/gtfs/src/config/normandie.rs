@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use super::feeds::bus_tracker_gtfs_rt;
 use super::shared::{
-    constant, detach_hubup_service_trips, env, env_key, env_or_undefined, id_vehicle_ref, label_or_headsign,
+    cityway, constant, detach_hubup_service_trips, env, env_key, env_or_undefined, id_vehicle_ref, label_or_headsign,
     label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign, last_stop_name, licence_ouverte_2,
     netex_line_ref, netex_stop_ref, netex_trip_ref, odbl, pad_start, pysae, rt, rt_polled, source, zenbus,
 };
@@ -176,7 +176,7 @@ pub fn configuration() -> Configuration {
     }));
 
     let semo_positions: Arc<Mutex<HashMap<String, SemoPosition>>> = Arc::new(Mutex::new(HashMap::new()));
-    let mut semo = source(
+    let mut semo = cityway(
         "semo",
         licence_ouverte_2(),
         &atm_static("SEMO"),
@@ -226,7 +226,7 @@ pub fn configuration() -> Configuration {
     netex_refs(&mut semo);
     semo.get_destination = Some(last_served_stop_name());
 
-    let mut transurbain = source(
+    let mut transurbain = cityway(
         "transurbain",
         licence_ouverte_2(),
         &atm_static("TRANSURBAIN"),
@@ -245,7 +245,7 @@ pub fn configuration() -> Configuration {
     transurbain.get_vehicle_ref = Some(Box::new(|vehicle, _| Some(pad_start(vehicle?.id.as_deref()?, 2, '0'))));
     netex_refs(&mut transurbain);
 
-    let mut deepmob = source(
+    let mut deepmob = cityway(
         "deepmob",
         licence_ouverte_2(),
         &atm_static("DEEPMOB"),
@@ -281,7 +281,7 @@ pub fn configuration() -> Configuration {
     deepmob.mode = Mode::NoTu;
     deepmob.get_network_ref = constant("DEEPMOB");
 
-    let mut sngo = source(
+    let mut sngo = cityway(
         "sngo",
         licence_ouverte_2(),
         &atm_static("SNGO"),
