@@ -703,6 +703,7 @@
 	"line_girouettes_form_bitmap_mode_draw": "Edition",
 	"line_girouettes_form_bitmap_mode_erase": "Deletion",
 	"line_girouettes_form_bitmap_pattern_free": "Freehand",
+	"line_girouettes_form_bitmap_select_all": "Select all",
 	"line_girouettes_form_bitmap_copy": "Copy",
 	"line_girouettes_form_bitmap_cut": "Cut",
 	"line_girouettes_form_bitmap_paste": "Paste",

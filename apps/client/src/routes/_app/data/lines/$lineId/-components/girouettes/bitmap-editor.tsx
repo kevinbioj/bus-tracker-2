@@ -1,4 +1,5 @@
 import {
+	BoxSelectIcon,
 	BrushIcon,
 	ClipboardPasteIcon,
 	CopyIcon,
@@ -19,6 +20,7 @@ import {
 	UndoIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLocalStorage } from "usehooks-ts";
 
 import { Button } from "~/components/ui/button";
 import { ColorPicker } from "~/components/ui/color-picker";
@@ -294,7 +296,9 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 		y: number;
 	} | null>(null);
 	const [hoveringSelection, setHoveringSelection] = useState(false);
-	const [clipboard, setClipboard] = useState<{ width: number; height: number; cells: Cell[] } | null>(null);
+	// Conservé dans le navigateur plutôt qu'en mémoire : une zone copiée se colle
+	// ainsi dans un éditeur ouvert dans une autre fenêtre.
+	const [clipboard, setClipboard] = useLocalStorage<GirouetteBitmap | null>("girouette-bitmap-clipboard", null);
 
 	const [stamp, setStamp] = useState<Stamp | null>(null);
 	const [stampPosition, setStampPosition] = useState<{ x: number; y: number } | null>(null);
@@ -405,7 +409,8 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 
 	const copySelection = () => {
 		if (selection === null) return;
-		setClipboard({ width: selection.width, height: selection.height, cells: regionCells(selection, grid) });
+		const { x, y, width: regionWidth, height: regionHeight } = selection;
+		setClipboard(encodeBitmap(grid.slice(y, y + regionHeight).map((row) => row.slice(x, x + regionWidth))));
 	};
 
 	const cutSelection = () => {
@@ -417,7 +422,16 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 
 	const pasteClipboard = () => {
 		if (clipboard === null) return;
-		setStamp({ ...clipboard, inheritColor: false });
+		const { width: copiedWidth, height: copiedHeight } = clipboard;
+		const cells = regionCells({ x: 0, y: 0, width: copiedWidth, height: copiedHeight }, decodeBitmap(clipboard));
+		// Une zone qui couvre tout le panneau n'a qu'un emplacement possible : la
+		// faire placer obligerait à viser exactement le premier pixel.
+		if (copiedWidth >= width && copiedHeight >= height) {
+			commit(cells);
+			setSelection(null);
+			return;
+		}
+		setStamp({ width: copiedWidth, height: copiedHeight, cells, inheritColor: false });
 		setStampPosition(null);
 	};
 
@@ -717,7 +731,16 @@ export function BitmapEditor({ className, height, ledColor, onChange, value, wid
 					inert={mode === "erase"}
 				>
 					{mode === "select" ? (
-						<div className="flex items-center gap-1">
+						<div className="flex flex-wrap items-center gap-1">
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => setSelection({ x: 0, y: 0, width, height })}
+							>
+								<BoxSelectIcon />
+								{m.line_girouettes_form_bitmap_select_all()}
+							</Button>
 							<Button type="button" variant="outline" size="sm" disabled={selection === null} onClick={copySelection}>
 								<CopyIcon />
 								{m.line_girouettes_form_bitmap_copy()}
