@@ -8,12 +8,11 @@ import {
 	serviceAlertsSnapshotEnvelopeSchema,
 } from "@bus-tracker/contracts";
 import { ArkErrors } from "arktype";
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
 import { useCache } from "../../utils/use-cache.js";
+import type { DisposeableVehicleJourney } from "../journey.js";
 import { redis } from "../redis.js";
-import { resolveLineRefs } from "./line-ref-service.js";
+import { resolveLineRefs, resolveNetworkIds } from "./ref-service.js";
 import type { StopArea } from "./stop-area-service.js";
-import { resolveNetworkIds } from "./stop-area-service.js";
 
 /**
  * Âge au-delà duquel l'instantané d'une source est tenu pour abandonné : son provider le réécrit au
@@ -43,12 +42,12 @@ type LoadedServiceAlert = {
 const alertsCache = useCache<LoadedServiceAlert[]>(30_000);
 
 async function loadServiceAlerts() {
-	if (!redis.isReady) return alertsCache.get("all") ?? [];
+	if (!redis.connected) return alertsCache.get("all") ?? [];
 	return alertsCache.getOrLoad("all", readServiceAlerts);
 }
 
 async function readServiceAlerts(): Promise<LoadedServiceAlert[]> {
-	const rawSnapshots = await redis.hGetAll(SERVICE_ALERTS_KEY);
+	const rawSnapshots = await redis.hgetall(SERVICE_ALERTS_KEY);
 	const nowMs = Date.now();
 
 	const alerts: ServiceAlert[] = [];
@@ -83,7 +82,7 @@ async function readServiceAlerts(): Promise<LoadedServiceAlert[]> {
 	}
 
 	if (staleFields.length > 0) {
-		void redis.hDel(SERVICE_ALERTS_KEY, staleFields).catch(() => void 0);
+		void redis.send("HDEL", [SERVICE_ALERTS_KEY, ...staleFields]).catch(() => void 0);
 	}
 
 	const entities = alerts.flatMap(({ informedEntities }) => informedEntities);
@@ -126,7 +125,6 @@ const EFFECT_RANKS: Record<ServiceAlertEffect, number> = {
 const startOf = (alert: ExposedServiceAlert) =>
 	Math.min(...alert.activePeriods.map(({ start }) => (start !== undefined ? Date.parse(start) : 0)), Infinity);
 
-/** Alertes actives dont une entité satisfait le prédicat, les plus pénalisantes puis les plus récentes d'abord. */
 async function findServiceAlerts(predicate: (entity: ResolvedInformedEntity) => boolean) {
 	const nowMs = Date.now();
 	return (await loadServiceAlerts())
@@ -178,7 +176,7 @@ export function findJourneyAlerts(journey: DisposeableVehicleJourney) {
 	});
 }
 
-export type LineAlertsFilter = {
+type LineAlertsFilter = {
 	direction?: "OUTBOUND" | "INBOUND";
 	stop?: { stopAreaRef: string; stopRefs: Set<string> };
 };

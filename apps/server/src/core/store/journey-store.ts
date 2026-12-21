@@ -1,8 +1,94 @@
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
 import { createStringPool } from "../../utils/string-pool.js";
-import { indexJourney, unindexJourney } from "./journey-index.js";
+import { useCache } from "../../utils/use-cache.js";
+import { type DisposeableVehicleJourney, effectiveTime } from "../journey.js";
 
-export const journeyStore = new Map<string, DisposeableVehicleJourney>();
+const journeys = new Map<string, DisposeableVehicleJourney>();
+
+const CELLS_PER_DEGREE = 10;
+const LAT_OFFSET = 90 * CELLS_PER_DEGREE;
+const LON_OFFSET = 180 * CELLS_PER_DEGREE;
+const LON_SPAN = 2 * LON_OFFSET + 1;
+
+type IndexEntry = { cell: number; lineId: number | undefined; networkId: number; vehicleId: number | undefined };
+
+const entries = new Map<string, IndexEntry>();
+const byCell = new Map<number, Set<string>>();
+const byLine = new Map<number, Set<string>>();
+const byNetwork = new Map<number, Set<string>>();
+const byVehicle = new Map<number, Set<string>>();
+
+const latIndexOf = (latitude: number) =>
+	Math.min(Math.max(Math.floor(latitude * CELLS_PER_DEGREE), -LAT_OFFSET), LAT_OFFSET);
+
+const lonIndexOf = (longitude: number) =>
+	Math.min(Math.max(Math.floor(longitude * CELLS_PER_DEGREE), -LON_OFFSET), LON_OFFSET);
+
+const cellOf = (latIndex: number, lonIndex: number) => (latIndex + LAT_OFFSET) * LON_SPAN + (lonIndex + LON_OFFSET);
+
+function addTo<K>(index: Map<K, Set<string>>, key: K | undefined, journeyId: string) {
+	if (key === undefined) return;
+	let ids = index.get(key);
+	if (ids === undefined) {
+		ids = new Set();
+		index.set(key, ids);
+	}
+	ids.add(journeyId);
+}
+
+function removeFrom<K>(index: Map<K, Set<string>>, key: K | undefined, journeyId: string) {
+	if (key === undefined) return;
+	const ids = index.get(key);
+	if (ids === undefined) return;
+	ids.delete(journeyId);
+	if (ids.size === 0) index.delete(key);
+}
+
+function unindex(journeyId: string) {
+	const entry = entries.get(journeyId);
+	if (entry === undefined) return;
+	entries.delete(journeyId);
+	removeFrom(byCell, entry.cell, journeyId);
+	removeFrom(byLine, entry.lineId, journeyId);
+	removeFrom(byNetwork, entry.networkId, journeyId);
+	removeFrom(byVehicle, entry.vehicleId, journeyId);
+}
+
+function index(journey: DisposeableVehicleJourney) {
+	const entry: IndexEntry = {
+		cell: cellOf(latIndexOf(journey.position.latitude), lonIndexOf(journey.position.longitude)),
+		lineId: journey.lineId,
+		networkId: journey.networkId,
+		vehicleId: journey.vehicle?.id,
+	};
+	const known = entries.get(journey.id);
+	if (
+		known !== undefined &&
+		known.cell === entry.cell &&
+		known.lineId === entry.lineId &&
+		known.networkId === entry.networkId &&
+		known.vehicleId === entry.vehicleId
+	) {
+		return;
+	}
+
+	unindex(journey.id);
+	entries.set(journey.id, entry);
+	addTo(byCell, entry.cell, journey.id);
+	addTo(byLine, entry.lineId, journey.id);
+	addTo(byNetwork, entry.networkId, journey.id);
+	addTo(byVehicle, entry.vehicleId, journey.id);
+}
+
+function remove(journeyId: string) {
+	journeys.delete(journeyId);
+	unindex(journeyId);
+}
+
+function* journeysOf<K>(index: Map<K, Set<string>>, keys: K[]) {
+	for (const key of keys) {
+		for (const journeyId of index.get(key) ?? []) yield journeys.get(journeyId)!;
+	}
+}
 
 type JourneysChangedListener = (journeyIds: string[]) => void;
 
@@ -18,33 +104,6 @@ function notifyJourneysChanged(journeyIds: string[]) {
 	for (const listener of journeysChangedListeners) listener(journeyIds);
 }
 
-setInterval(() => {
-	const now = Temporal.Now.instant();
-	const sweptJourneyIds: string[] = [];
-	for (const [key, journey] of journeyStore) {
-		let shouldDelete = false;
-
-		if (journey.position.type === "GPS") {
-			const lastCall = journey.calls?.at(-1);
-			shouldDelete =
-				(lastCall === undefined || now.since(lastCall.expectedTime ?? lastCall.aimedTime).total("minutes") >= 5) &&
-				now.since(journey.position.recordedAt).total("minutes") >= 10;
-		} else {
-			shouldDelete = now.since(journey.updatedAt).total("minutes") >= 2;
-		}
-
-		if (shouldDelete) {
-			journeyStore.delete(key);
-			unindexJourney(key);
-			sweptJourneyIds.push(key);
-		}
-	}
-	notifyJourneysChanged(sweptJourneyIds);
-	console.log("► Swept %d outdated vehicle journeys.", sweptJourneyIds.length);
-}, 60_000);
-
-export type JourneyStore = typeof journeyStore;
-
 const strings = createStringPool();
 
 /**
@@ -52,8 +111,8 @@ const strings = createStringPool();
  * chaînes : celles qui se répètent d'une course à l'autre (arrêts, destinations, statuts) sont
  * ramenées à une instance partagée avant d'être conservées.
  */
-export function storeJourneys(journeys: DisposeableVehicleJourney[]) {
-	for (const journey of journeys) {
+export function storeJourneys(received: DisposeableVehicleJourney[]) {
+	for (const journey of received) {
 		journey.countryCode = strings.intern(journey.countryCode);
 		journey.direction = strings.intern(journey.direction);
 		journey.destination = strings.intern(journey.destination);
@@ -67,77 +126,126 @@ export function storeJourneys(journeys: DisposeableVehicleJourney[]) {
 			call.platformName = strings.intern(call.platformName);
 			call.callStatus = strings.intern(call.callStatus);
 		}
-		journeyStore.set(journey.id, journey);
-		indexJourney(journey);
+		journeys.set(journey.id, journey);
+		index(journey);
 		recordLineSighting(journey);
 	}
-	notifyJourneysChanged(journeys.map((journey) => journey.id));
+	notifyJourneysChanged(received.map((journey) => journey.id));
 }
 
 export function withdrawJourneys(journeyIds: string[]) {
 	const withdrawnJourneyIds: string[] = [];
 	for (const journeyId of journeyIds) {
-		const journey = journeyStore.get(journeyId);
+		const journey = journeys.get(journeyId);
 		if (journey === undefined || journey.position.type === "GPS") continue;
-		journeyStore.delete(journeyId);
-		unindexJourney(journeyId);
+		remove(journeyId);
 		withdrawnJourneyIds.push(journeyId);
 	}
 	notifyJourneysChanged(withdrawnJourneyIds);
+}
+
+function isOutdated(journey: DisposeableVehicleJourney, now: Temporal.Instant) {
+	if (journey.position.type !== "GPS") return now.since(journey.updatedAt).total("minutes") >= 2;
+	const lastCall = journey.calls?.at(-1);
+	return (
+		(lastCall === undefined || now.since(effectiveTime(lastCall)).total("minutes") >= 5) &&
+		now.since(journey.position.recordedAt).total("minutes") >= 10
+	);
+}
+
+setInterval(() => {
+	const now = Temporal.Now.instant();
+	const sweptJourneyIds: string[] = [];
+	for (const journey of journeys.values()) {
+		if (!isOutdated(journey, now)) continue;
+		remove(journey.id);
+		sweptJourneyIds.push(journey.id);
+	}
+	notifyJourneysChanged(sweptJourneyIds);
+	console.log("► Swept %d outdated vehicle journeys.", sweptJourneyIds.length);
+}, 60_000).unref();
+
+export const getJourney = (journeyId: string) => journeys.get(journeyId);
+
+export const allJourneys = () => journeys.values();
+
+export const journeysOfLine = (lineId: number) => [...journeysOf(byLine, [lineId])];
+
+export const journeysOfNetwork = (networkId: number) => [...journeysOf(byNetwork, [networkId])];
+
+/**
+ * Course du véhicule. Un véhicule publié sous deux clés à la fois (le temps qu'une source bascule de
+ * l'une à l'autre) est rattaché à sa position la plus récente.
+ */
+export function journeyOfVehicle(vehicleId: number) {
+	let latest: DisposeableVehicleJourney | undefined;
+	for (const journey of journeysOf(byVehicle, [vehicleId])) {
+		if (latest === undefined || Date.parse(journey.position.recordedAt) > Date.parse(latest.position.recordedAt)) {
+			latest = journey;
+		}
+	}
+	return latest;
+}
+
+export type JourneyView = {
+	swLat: number;
+	swLon: number;
+	neLat: number;
+	neLon: number;
+	lineIds?: number[];
+	networkIds?: number[];
+};
+
+export function isInView(journey: DisposeableVehicleJourney, view: JourneyView) {
+	if (view.lineIds !== undefined) return journey.lineId !== undefined && view.lineIds.includes(journey.lineId);
+	if (view.networkIds !== undefined) return view.networkIds.includes(journey.networkId);
+	const { latitude, longitude } = journey.position;
+	return view.swLat <= latitude && latitude <= view.neLat && view.swLon <= longitude && longitude <= view.neLon;
+}
+
+function* candidatesOf(view: JourneyView): Generator<DisposeableVehicleJourney> {
+	if (view.lineIds !== undefined) return yield* journeysOf(byLine, view.lineIds);
+	if (view.networkIds !== undefined) return yield* journeysOf(byNetwork, view.networkIds);
+
+	const minLat = latIndexOf(view.swLat);
+	const maxLat = latIndexOf(view.neLat);
+	const minLon = lonIndexOf(view.swLon);
+	const maxLon = lonIndexOf(view.neLon);
+	if (minLat > maxLat || minLon > maxLon) return;
+	if ((maxLat - minLat + 1) * (maxLon - minLon + 1) > byCell.size) return yield* journeys.values();
+
+	for (let lat = minLat; lat <= maxLat; lat++) {
+		for (let lon = minLon; lon <= maxLon; lon++) {
+			for (const journeyId of byCell.get(cellOf(lat, lon)) ?? []) yield journeys.get(journeyId)!;
+		}
+	}
+}
+
+export function journeysInView(view: JourneyView) {
+	return candidatesOf(view).filter((journey) => isInView(journey, view));
 }
 
 /**
  * Délai pendant lequel un véhicule reste en ligne sur la dernière ligne où il a été vu, y compris s'il
  * circule depuis sans ligne (haut-le-pied, ligne inconnue) ou n'est plus publié.
  */
-const ONLINE_SIGHTING_MAX_AGE_MS = 10 * 60_000;
+export const ONLINE_SIGHTING_MAX_AGE_MS = 10 * 60_000;
 
-/**
- * Dernière ligne où chaque véhicule a été vu, et l'instant de la position qui l'y montrait. C'est ce
- * que disait `line_activity.updated_at`, que les routes n'interrogent plus : il n'est plus indexé, et
- * cette mémoire n'ajoute aucune requête.
- */
-const lineSightings = new Map<number, { lineId: number; recordedAtMs: number }>();
+const lineSightings = useCache<{ lineId: number; recordedAtMs: number }>(ONLINE_SIGHTING_MAX_AGE_MS);
 
 function recordLineSighting(journey: DisposeableVehicleJourney) {
 	const vehicleId = journey.vehicle?.id;
 	if (vehicleId === undefined || journey.lineId === undefined) return;
 
 	const recordedAtMs = Date.parse(journey.position.recordedAt);
-	const known = lineSightings.get(vehicleId);
+	const known = lineSightings.get(String(vehicleId));
 	if (known === undefined || recordedAtMs >= known.recordedAtMs) {
-		lineSightings.set(vehicleId, { lineId: journey.lineId, recordedAtMs });
+		lineSightings.set(String(vehicleId), { lineId: journey.lineId, recordedAtMs });
 	}
 }
 
-setInterval(() => {
-	const nowMs = Date.now();
-	for (const [vehicleId, { recordedAtMs }] of lineSightings) {
-		if (nowMs - recordedAtMs >= ONLINE_SIGHTING_MAX_AGE_MS) lineSightings.delete(vehicleId);
-	}
-}, 60_000).unref();
-
-/** Ligne sur laquelle le véhicule est en ligne, ou `undefined` s'il ne l'est pas. */
-export function findOnlineLineId(vehicleId: number, nowMs = Date.now()) {
-	const sighting = lineSightings.get(vehicleId);
-	if (sighting === undefined || nowMs - sighting.recordedAtMs >= ONLINE_SIGHTING_MAX_AGE_MS) return undefined;
+export function findOnlineLineId(vehicleId: number) {
+	const sighting = lineSightings.get(String(vehicleId));
+	if (sighting === undefined || Date.now() - sighting.recordedAtMs >= ONLINE_SIGHTING_MAX_AGE_MS) return undefined;
 	return sighting.lineId;
-}
-
-/**
- * Course de chaque véhicule suivi. Un véhicule publié sous deux clés à la fois (le temps qu'une
- * source bascule de l'une à l'autre) est rattaché à sa position la plus récente.
- */
-export function findJourneysByVehicleId() {
-	const journeys = new Map<number, DisposeableVehicleJourney>();
-	for (const journey of journeyStore.values()) {
-		const vehicleId = journey.vehicle?.id;
-		if (vehicleId === undefined) continue;
-
-		const known = journeys.get(vehicleId);
-		if (known === undefined || Date.parse(journey.position.recordedAt) > Date.parse(known.position.recordedAt)) {
-			journeys.set(vehicleId, journey);
-		}
-	}
-	return journeys;
 }

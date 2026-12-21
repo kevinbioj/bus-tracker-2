@@ -1,10 +1,10 @@
 import { inArray } from "drizzle-orm";
-
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
 import { type Coordinates, distanceMeters } from "../../utils/geo.js";
 import { database } from "../database/database.js";
 import { networksTable, vehiclesTable } from "../database/schema.js";
-import { journeyStore } from "../store/journey-store.js";
+import { type DisposeableVehicleJourney, effectiveTime } from "../journey.js";
+import { unlessRedisUnavailable } from "../redis.js";
+import { allJourneys, getJourney } from "../store/journey-store.js";
 import { findStopAreaOfStopPoint } from "./stop-area-service.js";
 
 const MAX_POSITION_AGE_SECONDS = 90;
@@ -51,16 +51,16 @@ export function pickUpcomingCalls(journey: DisposeableVehicleJourney, now: Tempo
 		.filter(
 			(call) =>
 				call.callStatus !== "SKIPPED" &&
-				Temporal.Instant.compare(Temporal.Instant.from(call.expectedTime ?? call.aimedTime), earliest) >= 0,
+				Temporal.Instant.compare(Temporal.Instant.from(effectiveTime(call)), earliest) >= 0,
 		)
 		.slice(0, MAX_STOP_CALLS);
 }
 
-export type ShowcaseStop = { ref: string; latitude: number; longitude: number };
+type ShowcaseStop = { ref: string; latitude: number; longitude: number };
 
 async function findShowcaseStop(journey: DisposeableVehicleJourney, now: Temporal.Instant) {
 	for (const call of pickUpcomingCalls(journey, now)) {
-		const stopArea = await findStopAreaOfStopPoint(call.stopRef);
+		const stopArea = await unlessRedisUnavailable(findStopAreaOfStopPoint(call.stopRef));
 		if (stopArea !== undefined) {
 			return { ref: stopArea.ref, latitude: stopArea.latitude, longitude: stopArea.longitude } satisfies ShowcaseStop;
 		}
@@ -84,7 +84,7 @@ export async function findShowcase(near?: Coordinates) {
 	}
 
 	if (cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS) {
-		const journey = journeyStore.get(cached.journeyId);
+		const journey = getJourney(cached.journeyId);
 		if (journey !== undefined) return { journey, stop: cached.stop };
 	}
 
@@ -118,8 +118,7 @@ async function rankShowcaseJourneys(
 	now: Temporal.Instant,
 	isEligible: (journey: DisposeableVehicleJourney) => boolean = () => true,
 ) {
-	const shortlist = journeyStore
-		.values()
+	const shortlist = allJourneys()
 		.filter(isEligible)
 		.map((journey) => ({ journey, score: scoreShowcaseCandidate(journey, now) }))
 		.filter(

@@ -1,11 +1,11 @@
-import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { database } from "../database/database.js";
 import { lineActivitiesTable, vehiclesTable } from "../database/schema.js";
+import { ONLINE_SIGHTING_MAX_AGE_MS } from "../store/journey-store.js";
+import { findActiveDays } from "./line-activity-service.js";
 
-const ONGOING_ACTIVITY_GRACE_MINUTES = 10;
-
-export type LineVehicleAssignments = {
+type LineVehicleAssignments = {
 	activeDays: string[];
 	vehicles: {
 		id: number;
@@ -42,26 +42,14 @@ export async function findLineVehicleAssignments(lineId: number, date: Temporal.
 			activities: (lineActivitiesByVehicleId.get(vehicle.id) ?? []).map((lineActivity) => ({
 				startedAt: lineActivity.startedAt,
 				endedAt:
-					now.since(lineActivity.endedAt).total("minutes") >= ONGOING_ACTIVITY_GRACE_MINUTES
+					now.since(lineActivity.endedAt).total("milliseconds") >= ONLINE_SIGHTING_MAX_AGE_MS
 						? lineActivity.endedAt
 						: null,
 			})),
 		}));
 	}
 
-	// Bornes du mois plutôt qu'un EXTRACT : l'index (line_id, service_date) peut alors servir.
-	const monthStart = date.with({ day: 1 });
-	const activeDays = await database
-		.select({ serviceDate: lineActivitiesTable.serviceDate })
-		.from(lineActivitiesTable)
-		.where(
-			and(
-				eq(lineActivitiesTable.lineId, lineId),
-				gte(lineActivitiesTable.serviceDate, monthStart.toString()),
-				lt(lineActivitiesTable.serviceDate, monthStart.add({ months: 1 }).toString()),
-			),
-		)
-		.groupBy(lineActivitiesTable.serviceDate);
+	const activeDays = await findActiveDays({ lineId }, date);
 
-	return { activeDays: activeDays.map((day) => day.serviceDate), vehicles } satisfies LineVehicleAssignments;
+	return { activeDays, vehicles } satisfies LineVehicleAssignments;
 }

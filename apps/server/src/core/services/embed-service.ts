@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { database } from "../database/database.js";
 import { linesTable, networksTable } from "../database/schema.js";
 
-export const EMBED_PATTERN = /\{\{\s*(network|line)\s*:\s*(\d+)\s*\}\}/g;
+const EMBED_PATTERN = /\{\{\s*(network|line)\s*:\s*(\d+)\s*\}\}/g;
 
 export async function resolveEmbeds(contents: (string | null)[]) {
 	const networkIds = new Set<number>();

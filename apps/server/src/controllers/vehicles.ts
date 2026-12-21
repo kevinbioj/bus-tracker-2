@@ -1,28 +1,32 @@
-import { createHmac } from "node:crypto";
 import { vehicleJourneyLineTypeZodEnum } from "@bus-tracker/contracts";
-import { and, asc, desc, eq, gt, ilike, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { match } from "ts-pattern";
+import { and, asc, desc, eq, ilike, isNotNull, isNull } from "drizzle-orm";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import { database } from "../core/database/database.js";
 import {
-	editionLogsTable,
-	lineActivitiesTable,
 	networksTable,
 	operatorsTable,
 	vehicleAirConditioningStatuses,
 	vehicleArchiveReasons,
-	vehicleReportsTable,
 	vehiclesTable,
 } from "../core/database/schema.js";
-import { canManageNetwork } from "../core/services/editor-permissions.js";
-import { isFeatureEnabled } from "../core/services/feature-flag-service.js";
+import { recordEdition } from "../core/services/edition-service.js";
 import { findVehicleDay } from "../core/services/journey-activity-service.js";
-import { findActiveMonths, findActivityStarts } from "../core/services/line-activity-service.js";
-import { findVehicleActivityTimeline } from "../core/services/vehicle-activity-service.js";
-import { findJourneysByVehicleId, findOnlineLineId } from "../core/store/journey-store.js";
-import { hono } from "../server.js";
+import { findActiveMonths, findLatestServiceDate } from "../core/services/line-activity-service.js";
+import {
+	findVehicleActivities,
+	findVehicleActivityTimeline,
+	markerOf,
+} from "../core/services/vehicle-activity-service.js";
+import {
+	findLastVehicleReport,
+	recordVehicleReport,
+	vehicleReportSchema,
+} from "../core/services/vehicle-report-service.js";
+import { journeyOfVehicle } from "../core/store/journey-store.js";
 import { getClientIp } from "../utils/client-ip.js";
+import { httpError, orNotFound } from "../utils/http-errors.js";
 import {
 	createJsonValidator,
 	createParamValidator,
@@ -30,13 +34,9 @@ import {
 	idSchema,
 	jsonIdSchema,
 } from "../utils/validator-helpers.js";
-import { editorMiddleware } from "./middlewares/editor-middleware.js";
+import { assertCanManageNetwork, requireEditor } from "./middlewares/editor-middleware.js";
 
 const currentMonth = () => Temporal.Now.plainDateISO().toPlainYearMonth();
-const vehicleReportWindow = sql`NOW() - INTERVAL '7 days'`;
-const vehicleReportThreshold = 2;
-const reportHashSecret = process.env.REPORT_HASH_SECRET ?? "";
-if (reportHashSecret === "") throw new Error("REPORT_HASH_SECRET must be set.");
 
 const searchVehiclesSchema = z.object({
 	limit: z.coerce
@@ -71,9 +71,7 @@ const searchVehiclesSchema = z.object({
 		.optional(),
 });
 
-const getVehicleByIdParamSchema = z.object({
-	id: idSchema,
-});
+const vehicleParams = createParamValidator(z.object({ id: idSchema }));
 
 const getVehicleActivitiesQuerySchema = z.object({
 	month: z
@@ -115,452 +113,174 @@ const archiveVehicleBodySchema = z.object({
 		.transform((value) => (value ? Temporal.Instant.from(value) : Temporal.Now.instant())),
 });
 
-const createVehicleReportBodySchema = z.object({
-	field: z.literal("airConditioning"),
-	value: z.enum(["PRESENT", "OUT_OF_SERVICE"]),
-});
+/** Libère la référence d'un véhicule archivé : un véhicule publié sous cette référence en devient un nouveau. */
+const ARCHIVED_REF_SUFFIX = ":ARCHIVED";
 
-function getReporterHash(clientIp: string) {
-	return createHmac("sha256", reportHashSecret).update(clientIp).digest("hex");
+const noVehicle = (id: number) => `No vehicle found with id '${id}'.`;
+
+async function findVehicle(id: number) {
+	const [vehicle] = await database.select().from(vehiclesTable).where(eq(vehiclesTable.id, id));
+	return orNotFound(vehicle, noVehicle(id));
 }
 
-hono.get("/vehicles", createQueryValidator(searchVehiclesSchema), async (c) => {
-	const { limit, page, networkId, operatorId, number, designation, sortBy, sortOrder, archived } = c.req.valid("query");
+async function findEditableVehicle(id: number, editor: Parameters<typeof assertCanManageNetwork>[0]) {
+	const vehicle = await findVehicle(id);
+	assertCanManageNetwork(editor, vehicle.networkId, "Your privileges do not allow you to edit this vehicle");
+	return vehicle;
+}
 
-	const vehiclesListWhereClause = and(
-		networkId ? eq(vehiclesTable.networkId, networkId) : undefined,
-		operatorId ? eq(vehiclesTable.operatorId, operatorId) : undefined,
-		number ? ilike(vehiclesTable.number, `%${number}%`) : undefined,
-		designation ? ilike(vehiclesTable.designation, `%${designation}%`) : undefined,
-		match(archived)
-			.with(true, () => isNotNull(vehiclesTable.archivedAt))
-			.with(false, () => isNull(vehiclesTable.archivedAt))
-			.otherwise(() => undefined),
-	);
+export const vehicleRoutes = new Hono()
+	.get("/vehicles", createQueryValidator(searchVehiclesSchema), async (c) => {
+		const { limit, page, networkId, operatorId, number, designation, sortBy, sortOrder, archived } =
+			c.req.valid("query");
 
-	const vehicleList = await database
-		.select()
-		.from(vehiclesTable)
-		.where(vehiclesListWhereClause)
-		.orderBy(sortOrder === "asc" ? asc(vehiclesTable[sortBy]) : desc(vehiclesTable[sortBy]), vehiclesTable.operatorId)
-		.offset(page * limit)
-		.limit(limit);
+		const vehicleList = await database
+			.select()
+			.from(vehiclesTable)
+			.where(
+				and(
+					networkId ? eq(vehiclesTable.networkId, networkId) : undefined,
+					operatorId ? eq(vehiclesTable.operatorId, operatorId) : undefined,
+					number ? ilike(vehiclesTable.number, `%${number}%`) : undefined,
+					designation ? ilike(vehiclesTable.designation, `%${designation}%`) : undefined,
+					archived === undefined
+						? undefined
+						: archived
+							? isNotNull(vehiclesTable.archivedAt)
+							: isNull(vehiclesTable.archivedAt),
+				),
+			)
+			.orderBy(sortOrder === "asc" ? asc(vehiclesTable[sortBy]) : desc(vehiclesTable[sortBy]), vehiclesTable.operatorId)
+			.offset(page * limit)
+			.limit(limit);
 
-	// Les courses reçues disent quels véhicules sont en ligne et sur quelle ligne : seul le début de
-	// leur activité est à chercher en base.
-	const onlineLineIds = new Map<number, number>();
-	for (const vehicle of vehicleList) {
-		const lineId = findOnlineLineId(vehicle.id);
-		if (lineId !== undefined) onlineLineIds.set(vehicle.id, lineId);
-	}
-
-	const activityStarts = await findActivityStarts(
-		Array.from(onlineLineIds, ([vehicleId, lineId]) => ({ vehicleId, lineId })),
-	);
-
-	const vehicleWithActivityList = vehicleList.map(({ lastSeenAt, ...vehicle }) => {
-		const lineId = onlineLineIds.get(vehicle.id);
-
-		return {
-			...vehicle,
-			activity: {
-				status: lineId !== undefined ? "online" : "offline",
-				since: lineId !== undefined ? (activityStarts.get(vehicle.id) ?? lastSeenAt) : lastSeenAt,
-				lineId,
-			},
-		};
-	});
-
-	return c.json(vehicleWithActivityList);
-});
-
-hono.get("/vehicles/:id", createParamValidator(getVehicleByIdParamSchema), async (c) => {
-	const { id } = c.req.valid("param");
-
-	const [data] = await database
-		.select()
-		.from(vehiclesTable)
-		.innerJoin(networksTable, eq(networksTable.id, vehiclesTable.networkId))
-		.leftJoin(operatorsTable, eq(operatorsTable.id, vehiclesTable.operatorId))
-		.where(eq(vehiclesTable.id, id));
-	if (data === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
-	const { vehicle, network, operator } = data;
-
-	const journey = findJourneysByVehicleId().get(vehicle.id);
-	const lineId = findOnlineLineId(vehicle.id);
-	const activityStart =
-		lineId !== undefined ? (await findActivityStarts([{ vehicleId: vehicle.id, lineId }])).get(vehicle.id) : undefined;
-
-	const activeMonths = await findActiveMonths("vehicle_id", vehicle.id);
-
-	return c.json({
-		...vehicle,
-		operator,
-		activity: {
-			status: lineId !== undefined ? "online" : "offline",
-			since: (activityStart ?? vehicle.lastSeenAt)?.toZonedDateTimeISO(network.timezone) ?? null,
-			lineId,
-			markerId: journey?.id,
-			position: journey
-				? {
-						latitude: journey.position.latitude,
-						longitude: journey.position.longitude,
-					}
-				: undefined,
-		},
-		activeMonths,
-	});
-});
-
-hono.get(
-	"/vehicles/:id/activities",
-	createParamValidator(getVehicleByIdParamSchema),
-	createQueryValidator(getVehicleActivitiesQuerySchema),
-	async (c) => {
+		const activities = await findVehicleActivities(vehicleList);
+		return c.json(
+			vehicleList.map(({ lastSeenAt, ...vehicle }) => ({ ...vehicle, activity: activities.get(vehicle.id) })),
+		);
+	})
+	.get("/vehicles/:id", vehicleParams, async (c) => {
 		const { id } = c.req.valid("param");
-		const { month } = c.req.valid("query");
 
 		const [data] = await database
 			.select()
 			.from(vehiclesTable)
 			.innerJoin(networksTable, eq(networksTable.id, vehiclesTable.networkId))
+			.leftJoin(operatorsTable, eq(operatorsTable.id, vehiclesTable.operatorId))
 			.where(eq(vehiclesTable.id, id));
-		if (data === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
+		const { vehicle, network, operator } = orNotFound(data, noVehicle(id));
 
-		const { vehicle, network } = data;
+		const [activities, activeMonths] = await Promise.all([
+			findVehicleActivities([vehicle]),
+			findActiveMonths({ vehicleId: vehicle.id }),
+		]);
+		const activity = activities.get(vehicle.id)!;
 
-		return c.json({ timeline: await findVehicleActivityTimeline(vehicle.id, month, network.timezone) });
-	},
-);
+		return c.json({
+			...vehicle,
+			operator,
+			activity: {
+				...activity,
+				since: activity.since?.toZonedDateTimeISO(network.timezone) ?? null,
+				...markerOf(journeyOfVehicle(vehicle.id)),
+			},
+			activeMonths,
+		});
+	})
+	.get("/vehicles/:id/activities", vehicleParams, createQueryValidator(getVehicleActivitiesQuerySchema), async (c) => {
+		const { id } = c.req.valid("param");
+		const { month } = c.req.valid("query");
 
-hono.get(
-	"/vehicles/:id/day",
-	createParamValidator(getVehicleByIdParamSchema),
-	createQueryValidator(getVehicleDayQuerySchema),
-	async (c) => {
+		const [data] = await database
+			.select({ timezone: networksTable.timezone })
+			.from(vehiclesTable)
+			.innerJoin(networksTable, eq(networksTable.id, vehiclesTable.networkId))
+			.where(eq(vehiclesTable.id, id));
+		const { timezone } = orNotFound(data, noVehicle(id));
+
+		return c.json({ timeline: await findVehicleActivityTimeline(id, month, timezone) });
+	})
+	.get("/vehicles/:id/day", vehicleParams, createQueryValidator(getVehicleDayQuerySchema), async (c) => {
 		const { id } = c.req.valid("param");
 		const { date } = c.req.valid("query");
 
-		const [vehicle] = await database
-			.select({ id: vehiclesTable.id })
-			.from(vehiclesTable)
-			.where(eq(vehiclesTable.id, id));
-		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
-		const [latestActivity] =
-			date === undefined
-				? await database
-						.select({ serviceDate: lineActivitiesTable.serviceDate })
-						.from(lineActivitiesTable)
-						.where(eq(lineActivitiesTable.vehicleId, vehicle.id))
-						.orderBy(desc(lineActivitiesTable.serviceDate))
-						.limit(1)
-				: [];
-
+		const vehicle = await findVehicle(id);
+		const latestServiceDate = date === undefined ? await findLatestServiceDate({ vehicleId: vehicle.id }) : undefined;
 		const day =
-			date ?? (latestActivity ? Temporal.PlainDate.from(latestActivity.serviceDate) : Temporal.Now.plainDateISO());
+			date ??
+			(latestServiceDate !== undefined ? Temporal.PlainDate.from(latestServiceDate) : Temporal.Now.plainDateISO());
 
 		return c.json({ date: day.toString(), ...(await findVehicleDay(vehicle.id, day)) });
-	},
-);
-
-hono.get("/vehicles/:id/reports/last", createParamValidator(getVehicleByIdParamSchema), async (c) => {
-	const { id } = c.req.valid("param");
-
-	// Les signalements de plus de sept jours étant purgés, l'absence de résultat est le cas courant.
-	const [lastReport] = await database
-		.select({
-			field: vehicleReportsTable.field,
-			value: vehicleReportsTable.value,
-			reportedAt: vehicleReportsTable.createdAt,
-		})
-		.from(vehicleReportsTable)
-		.where(eq(vehicleReportsTable.vehicleId, id))
-		.orderBy(desc(vehicleReportsTable.createdAt))
-		.limit(1);
-
-	return c.json(lastReport ?? null);
-});
-
-hono.post(
-	"/vehicles/:id/reports",
-	createParamValidator(getVehicleByIdParamSchema),
-	createJsonValidator(createVehicleReportBodySchema),
-	async (c) => {
-		if (!(await isFeatureEnabled("air-conditioning"))) {
-			return c.json({ error: "Air conditioning reports are currently disabled." }, 403);
+	})
+	.get("/vehicles/:id/reports/last", vehicleParams, async (c) => {
+		return c.json((await findLastVehicleReport(c.req.valid("param").id)) ?? null);
+	})
+	.post("/vehicles/:id/reports", vehicleParams, createJsonValidator(vehicleReportSchema), async (c) => {
+		const vehicle = await findVehicle(c.req.valid("param").id);
+		const result = await recordVehicleReport(vehicle, c.req.valid("json"), getClientIp(c));
+		switch (result.status) {
+			case "disabled":
+				throw httpError(403, "Air conditioning reports are currently disabled.");
+			case "ineligible":
+				throw httpError(400, "This vehicle is not eligible for air conditioning reports.");
+			case "duplicate":
+				return c.json(result, 409);
+			default:
+				return c.json(result);
 		}
-
-		const { id } = c.req.valid("param");
-		const { field, value } = c.req.valid("json");
-
-		const [vehicle] = await database.select().from(vehiclesTable).where(eq(vehiclesTable.id, id));
-		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
-		if (vehicle.airConditioning !== "PRESENT" && vehicle.airConditioning !== "OUT_OF_SERVICE") {
-			return c.json({ error: "This vehicle is not eligible for air conditioning reports." }, 400);
-		}
-
-		const reporterHash = getReporterHash(getClientIp(c));
-
-		const recentReport = await database
-			.select({ id: vehicleReportsTable.id })
-			.from(vehicleReportsTable)
-			.where(
-				and(
-					eq(vehicleReportsTable.vehicleId, vehicle.id),
-					eq(vehicleReportsTable.field, field),
-					eq(vehicleReportsTable.reporterHash, reporterHash),
-					gt(vehicleReportsTable.createdAt, vehicleReportWindow),
-				),
-			)
-			.limit(1);
-
-		if (recentReport.length > 0) {
-			return c.json({ status: "duplicate" }, 409);
-		}
-
-		await database.insert(vehicleReportsTable).values({
-			vehicleId: vehicle.id,
-			field,
-			value,
-			reporterHash,
-		});
-
-		const concordantReports = await database
-			.select({ reporterHash: vehicleReportsTable.reporterHash })
-			.from(vehicleReportsTable)
-			.where(
-				and(
-					eq(vehicleReportsTable.vehicleId, vehicle.id),
-					eq(vehicleReportsTable.field, field),
-					eq(vehicleReportsTable.value, value),
-					eq(vehicleReportsTable.status, "PENDING"),
-					gt(vehicleReportsTable.createdAt, vehicleReportWindow),
-				),
-			);
-
-		const reportCount = new Set(concordantReports.map((report) => report.reporterHash)).size;
-		if (reportCount < vehicleReportThreshold) {
-			return c.json({ status: "recorded", reportCount, threshold: vehicleReportThreshold });
-		}
-
-		const appliedAt = Temporal.Now.instant();
-		await database
-			.update(vehicleReportsTable)
-			.set({ status: "APPLIED", appliedAt })
-			.where(
-				and(
-					eq(vehicleReportsTable.vehicleId, vehicle.id),
-					eq(vehicleReportsTable.field, field),
-					eq(vehicleReportsTable.value, value),
-					eq(vehicleReportsTable.status, "PENDING"),
-					gt(vehicleReportsTable.createdAt, vehicleReportWindow),
-				),
-			);
-
-		await database
-			.update(vehicleReportsTable)
-			.set({ status: "IGNORED", appliedAt })
-			.where(
-				and(
-					eq(vehicleReportsTable.vehicleId, vehicle.id),
-					eq(vehicleReportsTable.field, field),
-					ne(vehicleReportsTable.value, value),
-					eq(vehicleReportsTable.status, "PENDING"),
-					gt(vehicleReportsTable.createdAt, vehicleReportWindow),
-				),
-			);
-
-		if (vehicle.airConditioning !== value) {
-			await database.update(vehiclesTable).set({ airConditioning: value }).where(eq(vehiclesTable.id, vehicle.id));
-
-			await database.insert(editionLogsTable).values({
-				editorId: null,
-				networkId: vehicle.networkId,
-				vehicleId: vehicle.id,
-				updatedFields: [
-					{
-						field,
-						oldValue: vehicle.airConditioning,
-						newValue: value,
-						source: "community_report",
-						reportCount,
-					},
-				],
-			});
-		}
-
-		return c.json({ status: "applied", reportCount, threshold: vehicleReportThreshold });
-	},
-);
-
-hono.put(
-	"/vehicles/:id",
-	editorMiddleware({ required: true }),
-	createParamValidator(getVehicleByIdParamSchema),
-	createJsonValidator(updateVehicleBodySchema),
-	async (c) => {
-		const { id } = c.req.valid("param");
-
-		const [vehicle] = await database
-			.select()
-			.from(vehiclesTable)
-			.where(and(eq(vehiclesTable.id, id)));
-		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
+	})
+	.put("/vehicles/:id", requireEditor, vehicleParams, createJsonValidator(updateVehicleBodySchema), async (c) => {
 		const editor = c.get("editor");
-
-		if (!canManageNetwork(editor, vehicle.networkId)) {
-			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
-		}
-
+		const vehicle = await findEditableVehicle(c.req.valid("param").id, editor);
 		const data = c.req.valid("json");
-		const updatedFields: {
-			field: string;
-			oldValue: boolean | string | number | null;
-			newValue: boolean | string | number | null;
-		}[] = [];
 
-		if (vehicle.number !== data.number) {
-			updatedFields.push({ field: "number", oldValue: vehicle.number, newValue: data.number });
-		}
-
-		if (vehicle.designation !== data.designation) {
-			updatedFields.push({ field: "designation", oldValue: vehicle.designation, newValue: data.designation });
-		}
-
-		if (vehicle.tcId !== data.tcId) {
-			updatedFields.push({ field: "tcId", oldValue: vehicle.tcId, newValue: data.tcId });
-		}
-
-		if (vehicle.type !== data.type) {
-			updatedFields.push({ field: "type", oldValue: vehicle.type, newValue: data.type });
-		}
-
-		if (vehicle.operatorId !== data.operatorId) {
-			updatedFields.push({ field: "operatorId", oldValue: vehicle.operatorId, newValue: data.operatorId });
-		}
-
-		if (vehicle.airConditioning !== data.airConditioning) {
-			updatedFields.push({
-				field: "airConditioning",
-				oldValue: vehicle.airConditioning,
-				newValue: data.airConditioning,
-			});
-		}
-
-		if (vehicle.usbPorts !== data.usbPorts) {
-			updatedFields.push({ field: "usbPorts", oldValue: vehicle.usbPorts, newValue: data.usbPorts });
-		}
+		const updatedFields = (Object.keys(updateVehicleBodySchema.shape) as (keyof typeof data)[])
+			.filter((field) => vehicle[field] !== data[field])
+			.map((field) => ({ field, oldValue: vehicle[field], newValue: data[field] }));
 
 		await database.update(vehiclesTable).set(data).where(eq(vehiclesTable.id, vehicle.id));
-
-		await database.insert(editionLogsTable).values({
-			editorId: editor.id,
-			networkId: vehicle.networkId,
-			vehicleId: vehicle.id,
-			updatedFields,
-		});
-
+		await recordEdition(editor.id, { networkId: vehicle.networkId, vehicleId: vehicle.id }, updatedFields);
 		return c.body(null, 204);
-	},
-);
+	})
+	.post(
+		"/vehicles/:id/archive",
+		requireEditor,
+		vehicleParams,
+		createJsonValidator(archiveVehicleBodySchema),
+		async (c) => {
+			const editor = c.get("editor");
+			const vehicle = await findEditableVehicle(c.req.valid("param").id, editor);
+			const { reason, wipeReference, archivedAt } = c.req.valid("json");
+			if (vehicle.archivedAt !== null) throw httpError(400, "This vehicle has already been archived");
 
-hono.post(
-	"/vehicles/:id/archive",
-	editorMiddleware({ required: true }),
-	createParamValidator(getVehicleByIdParamSchema),
-	createJsonValidator(archiveVehicleBodySchema),
-	async (c) => {
-		const { id } = c.req.valid("param");
-		const { reason, wipeReference, archivedAt } = c.req.valid("json");
-
-		const [vehicle] = await database
-			.select()
-			.from(vehiclesTable)
-			.where(and(eq(vehiclesTable.id, id)));
-		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
-		const editor = c.get("editor");
-
-		if (!canManageNetwork(editor, vehicle.networkId)) {
-			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
-		}
-
-		if (vehicle.archivedAt !== null) {
-			return c.json({ error: "This vehicle has already been archived" }, 400);
-		}
-
-		const fields = {
-			archivedAt,
-			archivedFor: reason,
-			ref: wipeReference ? `${vehicle.ref}:ARCHIVED` : vehicle.ref,
-		};
-
-		await database.update(vehiclesTable).set(fields).where(eq(vehiclesTable.id, vehicle.id));
-
-		await database.insert(editionLogsTable).values({
-			editorId: editor.id,
-			networkId: vehicle.networkId,
-			vehicleId: vehicle.id,
-			updatedFields: [
-				{ type: "archivedAt", oldValue: null, newValue: fields.archivedAt },
+			const ref = wipeReference ? `${vehicle.ref}${ARCHIVED_REF_SUFFIX}` : vehicle.ref;
+			await database
+				.update(vehiclesTable)
+				.set({ archivedAt, archivedFor: reason, ref })
+				.where(eq(vehiclesTable.id, vehicle.id));
+			await recordEdition(editor.id, { networkId: vehicle.networkId, vehicleId: vehicle.id }, [
+				{ type: "archivedAt", oldValue: null, newValue: archivedAt },
 				{ type: "archivedFor", oldValue: null, newValue: reason },
-				...(wipeReference ? [{ type: "ref", oldValue: vehicle.ref, newValue: fields.ref }] : []),
-			],
-		});
-
-		return c.body(null, 204);
-	},
-);
-
-hono.post(
-	"/vehicles/:id/unarchive",
-	editorMiddleware({ required: true }),
-	createParamValidator(getVehicleByIdParamSchema),
-	async (c) => {
-		const { id } = c.req.valid("param");
-
-		const [vehicle] = await database
-			.select()
-			.from(vehiclesTable)
-			.where(and(eq(vehiclesTable.id, id)));
-		if (vehicle === undefined) return c.json({ error: `No vehicle found with id '${id}'.` }, 404);
-
+				...(wipeReference ? [{ type: "ref", oldValue: vehicle.ref, newValue: ref }] : []),
+			]);
+			return c.body(null, 204);
+		},
+	)
+	.post("/vehicles/:id/unarchive", requireEditor, vehicleParams, async (c) => {
 		const editor = c.get("editor");
-
-		if (!canManageNetwork(editor, vehicle.networkId)) {
-			return c.json({ error: "Your privileges do not allow you to edit this vehicle" }, 403);
-		}
-
-		if (vehicle.archivedAt === null) {
-			return c.json({ error: "This vehicle is not archived" }, 400);
-		}
-
-		if (vehicle.ref.endsWith(":ARCHIVED")) {
-			return c.json({ error: "Cannot unarchive a vehicle whose reference ends with :ARCHIVED" }, 400);
+		const vehicle = await findEditableVehicle(c.req.valid("param").id, editor);
+		if (vehicle.archivedAt === null) throw httpError(400, "This vehicle is not archived");
+		if (vehicle.ref.endsWith(ARCHIVED_REF_SUFFIX)) {
+			throw httpError(400, `Cannot unarchive a vehicle whose reference ends with ${ARCHIVED_REF_SUFFIX}`);
 		}
 
 		await database
 			.update(vehiclesTable)
-			.set({
-				archivedAt: null,
-				archivedFor: null,
-			})
+			.set({ archivedAt: null, archivedFor: null })
 			.where(eq(vehiclesTable.id, vehicle.id));
-
-		await database.insert(editionLogsTable).values({
-			editorId: editor.id,
-			networkId: vehicle.networkId,
-			vehicleId: vehicle.id,
-			updatedFields: [
-				{ type: "archivedAt", oldValue: vehicle.archivedAt, newValue: null },
-				{ type: "archivedFor", oldValue: vehicle.archivedFor, newValue: null },
-			],
-		});
-
+		await recordEdition(editor.id, { networkId: vehicle.networkId, vehicleId: vehicle.id }, [
+			{ type: "archivedAt", oldValue: vehicle.archivedAt, newValue: null },
+			{ type: "archivedFor", oldValue: vehicle.archivedFor, newValue: null },
+		]);
 		return c.body(null, 204);
-	},
-);
+	});

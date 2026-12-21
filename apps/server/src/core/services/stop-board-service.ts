@@ -1,33 +1,21 @@
 import {
 	getCallOnDemand,
-	isRefOf,
-	localIdOf,
-	type StopAreaMode,
 	type StopCallDirection,
-	type StopDeparture,
 	type StopPoint,
 	type VehicleJourneyCall,
-	type VehicleJourneyLineType,
 } from "@bus-tracker/contracts";
 import { inArray } from "drizzle-orm";
 
 import { useCache } from "../../utils/use-cache.js";
 import { database } from "../database/database.js";
 import { vehiclesTable } from "../database/schema.js";
-import { journeyStore } from "../store/journey-store.js";
-import { findLinesRefs, type ResolvedLine, resolveLineRefs } from "./line-ref-service.js";
+import { effectiveTime } from "../journey.js";
+import { journeysOfNetwork } from "../store/journey-store.js";
+import { journeyKeyOf, type ResolvedDeparture, toPublicDeparture } from "./departure.js";
+import { findLinesRefs, resolveLineRefs } from "./ref-service.js";
 import { findStopAlerts } from "./service-alert-service.js";
-import {
-	findStopArea,
-	findStopAreaOfStopPoint,
-	findStopAreasWithin,
-	invalidateStopAreaManifests,
-	type StopArea,
-} from "./stop-area-service.js";
+import { onStopAreasInvalidated, resolveStop, type StopArea } from "./stop-area-service.js";
 import { requestStopDepartures, type StopDeparturesResult } from "./stop-departures-service.js";
-
-/** Plafond de stations servies en une fois : au-delà, l'emprise est trop large pour être lisible. */
-const MARKERS_LIMIT = 1_500;
 
 /** Portée du tableau de passages, alignée sur celle du processeur. */
 const DEPARTURES_HORIZON_MS = 2 * 60 * 60 * 1000;
@@ -39,142 +27,6 @@ export const DEPARTURES_LIMIT = 15;
  * plus ni où il en est de sa course, ni s'il stationne à l'arrêt.
  */
 const STALE_POSITION_MS = 5 * 60 * 1000;
-
-export type StopMarker = {
-	ref: string;
-	name: string;
-	latitude: number;
-	longitude: number;
-	lineRefs: string[];
-	mode: StopAreaMode;
-	/** Réseau principal : il distingue sur la carte deux stations homonymes de réseaux différents. */
-	networkId: number;
-	stopPoints?: PublicStopPoint[];
-};
-
-type PublicStopPoint = Omit<StopPoint, "lineRefs"> & { lines?: ResolvedLine[] };
-
-/** Quais tels que servis au client : leurs lignes n'ont servi qu'au filtre. */
-const publicStopPoints = (stopPoints: StopPoint[]) => stopPoints.map(({ lineRefs, ...stopPoint }) => stopPoint);
-
-const markerStopPoints = (
-	stopPoints: StopPoint[],
-	areaLineRefs: string[],
-	lines: Map<string, ResolvedLine>,
-): PublicStopPoint[] =>
-	stopPoints.map(({ lineRefs = areaLineRefs, ...stopPoint }) => ({
-		...stopPoint,
-		lines: lineRefs.flatMap((lineRef) => lines.get(lineRef) ?? []),
-	}));
-
-/** Source d'une station, sous la forme `${providerId}:${sourceId}`. */
-const sourceKeyOf = ({ providerId, sourceId }: { providerId: string; sourceId: string }) => `${providerId}:${sourceId}`;
-
-/**
- * L'inventaire ne bouge qu'au rythme des ressources GTFS : une minute de cache est sans risque. Chaque
- * entrée retient les sources de ses stations, pour n'être oubliée qu'à la republication de l'une d'elles.
- */
-const markersCache = useCache<{ items: StopMarker[]; sourceKeys: Set<string> }>(60_000, 64);
-
-export type StopMarkersFilter = {
-	swLat: number;
-	swLon: number;
-	neLat: number;
-	neLon: number;
-	networkIds?: number[];
-	lineIds?: number[];
-	withStopPoints: boolean;
-};
-
-export async function buildStopMarkers({
-	swLat,
-	swLon,
-	neLat,
-	neLon,
-	networkIds,
-	lineIds,
-	withStopPoints,
-}: StopMarkersFilter) {
-	const lineRefs = lineIds !== undefined ? new Set(await findLinesRefs(lineIds)) : undefined;
-	const stopAreas = await findStopAreasWithin(
-		{ swLat, swLon, neLat, neLon },
-		{ limit: MARKERS_LIMIT, networkIds, lineRefs: lineRefs !== undefined ? [...lineRefs] : undefined },
-	);
-
-	const lines =
-		lineRefs !== undefined || withStopPoints
-			? await resolveLineRefs(
-					stopAreas.flatMap((stopArea) =>
-						(stopArea.stopPoints ?? []).flatMap((stopPoint) => stopPoint.lineRefs ?? stopArea.lineRefs),
-					),
-				)
-			: new Map<string, ResolvedLine>();
-
-	const items: StopMarker[] = stopAreas.map(
-		({ ref, name, latitude, longitude, lineRefs: areaLineRefs, mode, networkId: areaNetworkId, stopPoints = [] }) => ({
-			ref,
-			name,
-			latitude,
-			longitude,
-			lineRefs: areaLineRefs,
-			// Fiche publiée avant l'apparition du mode : un bus, le temps qu'elle soit republiée.
-			mode: mode ?? "BUS",
-			networkId: areaNetworkId,
-			// Sur une ligne filtrée, la carte ne montre que ses quais, à tout zoom : ils sont toujours servis.
-			// Un quai publié sans ses lignes reprend celles de sa station, qui en est.
-			...(lineRefs !== undefined
-				? {
-						stopPoints: markerStopPoints(
-							stopPoints.filter(
-								(stopPoint) =>
-									stopPoint.lineRefs === undefined || stopPoint.lineRefs.some((lineRef) => lineRefs.has(lineRef)),
-							),
-							areaLineRefs,
-							lines,
-						),
-					}
-				: withStopPoints
-					? { stopPoints: markerStopPoints(stopPoints, areaLineRefs, lines) }
-					: {}),
-		}),
-	);
-
-	return { items, sourceKeys: new Set(stopAreas.map(sourceKeyOf)) };
-}
-
-export type ResolvedDeparture = Omit<StopDeparture, "lineRef"> & {
-	/** Absente d'un passage qui ne vient que du suivi : la ligne y est déjà résolue. */
-	lineRef?: string;
-	/**
-	 * Seule l'identité de la ligne voyage avec le passage : son numéro, ses couleurs et son
-	 * pictogramme sont connus du client par `/networks/:id`, qu'il garde en cache.
-	 */
-	lineId?: number;
-	/**
-	 * Réseau de la ligne : il n'est pas forcément parmi ceux de la station, et le client doit savoir
-	 * quel réseau demander pour la retrouver.
-	 */
-	lineNetworkId?: number;
-	/** Vrai lorsque la course est effectivement suivie par l'application à cet instant. */
-	tracked: boolean;
-	/** Vrai lorsque le véhicule stationne en ce moment à l'arrêt. */
-	atStop: boolean;
-	/** Identifiant du véhicule qui assure la course suivie, pour en trouver le type. */
-	vehicleId?: number;
-	/** Numéro du véhicule qui assure la course suivie. */
-	vehicleNumber?: string;
-	vehicleType?: VehicleJourneyLineType;
-};
-
-/**
- * Clé de rapprochement entre un passage théorique et la course qui l'assure. L'identifiant de
- * publication ne suffit pas : une course suivie en GPS est publiée sous une clé de véhicule, que le
- * processeur ne peut pas deviner. Sa course théorique, elle, est la même de part et d'autre.
- */
-function journeyKeyOf(departure: { journeyRef?: string; serviceDate?: string }) {
-	if (departure.journeyRef === undefined) return;
-	return `${departure.journeyRef}|${departure.serviceDate ?? ""}`;
-}
 
 /**
  * Heures d'un passage dans le sens du tableau. L'arrivée n'est publiée à part que lorsqu'elle diffère
@@ -227,12 +79,9 @@ function mergeTrackedJourneys(
 		}),
 	);
 
-	// Passages que le véhicule associé a déjà dépassés, d'après sa progression plutôt que l'heure.
 	const passed = new Set<ResolvedDeparture>();
 
-	for (const journey of journeyStore.values()) {
-		if (!stopArea.networkIds.includes(journey.networkId)) continue;
-
+	for (const journey of stopArea.networkIds.flatMap(journeysOfNetwork)) {
 		const journeyKey = journeyKeyOf(journey);
 		if (excludedJourneyIds.has(journey.id) || (journeyKey !== undefined && excludedJourneyKeys.has(journeyKey))) {
 			continue;
@@ -255,7 +104,6 @@ function mergeTrackedJourneys(
 		const lastCall = journey.calls?.at(-1);
 		// Terminus effectif : une déviation ou le temps réel peuvent avoir retiré les derniers arrêts.
 		const terminusCall = journey.calls?.findLast((call) => call.callStatus !== "SKIPPED");
-		// Course en temps réel : au moins une de ses dessertes publiées en porte un horaire.
 		const realtime = journey.calls?.some((call) => call.expectedTime !== undefined) ? true : undefined;
 
 		// Une déviation peut troquer un quai de la station contre un arrêt provisoire : la course la dessert
@@ -366,9 +214,7 @@ function mergeTrackedJourneys(
 	return merged.filter(
 		(departure) =>
 			!passed.has(departure) &&
-			(departure.tracked ||
-				departure.origin !== true ||
-				Date.parse(departure.expectedTime ?? departure.aimedTime) >= nowMs),
+			(departure.tracked || departure.origin !== true || Date.parse(effectiveTime(departure)) >= nowMs),
 	);
 }
 
@@ -405,77 +251,17 @@ async function resolveVehicleTypes(departures: ResolvedDeparture[]) {
 	}
 }
 
+/** Quais tels que servis au client : leurs lignes n'ont servi qu'au filtre. */
+const publicStopPoints = (stopPoints: StopPoint[]) => stopPoints.map(({ lineRefs, ...stopPoint }) => stopPoint);
+
 /**
  * Le client sonde le tableau toutes les 5 s : le cache, plus court, ne fait que mutualiser les
  * demandes simultanées de plusieurs visiteurs sur une même station sans rendre de réponse périmée.
  */
-const departuresCache = useCache<StopBoard>(4_000, 1_024);
+const boardsCache = useCache<StopBoardResult>(4_000, 1_024);
 
-/** La station elle-même ne change qu'avec la ressource GTFS. */
-const stopAreasCache = useCache<StopArea | null>(300_000, 4_096);
-
-/**
- * Oublie stations, marqueurs et tableaux en cache : appelé dès qu'un provider republie l'inventaire
- * d'une source, pour ne pas servir quelques minutes encore une station que sa ressource a supprimée.
- *
- * Seul ce qui provient de la source est oublié : des dizaines de sources republient chacune à leur
- * rythme, et tout vider à chaque fois laisserait les caches presque toujours froids. Une station que la
- * source vient d'ajouter n'apparaît donc dans un cadrage déjà en cache qu'à son expiration, une minute
- * au plus. Sans source désignée, tout est oublié.
- */
-const stopAreasInvalidationListeners = new Set<() => void>();
-
-export function onStopAreasInvalidated(listener: () => void) {
-	stopAreasInvalidationListeners.add(listener);
-	return () => stopAreasInvalidationListeners.delete(listener);
-}
-
-export function invalidateStopAreaCaches(source?: { providerId: string; sourceId: string }) {
-	invalidateStopAreaManifests(source);
-	for (const listener of stopAreasInvalidationListeners) listener();
-	// Les tableaux ne vivent que quelques secondes : inutile de les trier par source.
-	departuresCache.clear();
-
-	if (source === undefined) {
-		markersCache.clear();
-		stopAreasCache.clear();
-		return;
-	}
-
-	const sourceKey = sourceKeyOf(source);
-	markersCache.deleteWhere(({ sourceKeys }) => sourceKeys.has(sourceKey));
-	// Une référence restée sans station a pu être créée par cette publication.
-	stopAreasCache.deleteWhere((stopArea) => stopArea === null || sourceKeyOf(stopArea) === sourceKey);
-}
-
-/**
- * Références des quais sur lesquels porte le tableau. Un quai n'est publié que sous le réseau
- * principal de sa station, alors que chaque course désigne ses dessertes sous le sien : il est
- * retrouvé sous tous les réseaux de la station.
- */
-function stopRefsOf(stopArea: StopArea, stopPointRef?: string) {
-	if (stopPointRef === undefined) return new Set(stopArea.stopRefs);
-	const stopId = localIdOf(stopPointRef, "StopPoint");
-	return new Set([stopPointRef, ...stopArea.stopRefs.filter((stopRef) => localIdOf(stopRef, "StopPoint") === stopId)]);
-}
-
-/**
- * Station désignée par `ref`, et le quai sur lequel se restreindre si `ref` en désigne un : le client
- * n'a ainsi qu'une référence à porter, quelle que soit la sélection. `stopRefs` sont les références des
- * quais concernés, sous tous les réseaux de la station.
- */
-export async function resolveStop(ref: string) {
-	const stopPointRef = isRefOf(ref, "StopPoint") ? ref : undefined;
-	if (stopPointRef === undefined && !isRefOf(ref, "StopArea")) return undefined;
-
-	const stopArea = await stopAreasCache.getOrLoad(
-		ref,
-		async () => (await (stopPointRef !== undefined ? findStopAreaOfStopPoint(ref) : findStopArea(ref))) ?? null,
-	);
-	if (stopArea === null) return undefined;
-
-	return { stopArea, stopPointRef, stopRefs: stopRefsOf(stopArea, stopPointRef) };
-}
+// Les tableaux ne vivent que quelques secondes : inutile de les trier par source.
+onStopAreasInvalidated(() => boardsCache.clear());
 
 function toStopDeparturesPayload(
 	stopArea: StopArea,
@@ -490,7 +276,7 @@ function toStopDeparturesPayload(
 			name: stopArea.name,
 			latitude: stopArea.latitude,
 			longitude: stopArea.longitude,
-			mode: stopArea.mode ?? "BUS",
+			mode: stopArea.mode,
 			// Le tableau propose aussi les arrivées : la source l'a voulu pour cette station.
 			arrivals: stopArea.arrivals === true,
 			networkId: stopArea.networkId,
@@ -498,9 +284,7 @@ function toStopDeparturesPayload(
 			networkIds: stopArea.networkIds,
 			stopPoints: publicStopPoints(stopArea.stopPoints ?? []),
 		},
-		// Quai sur lequel le tableau est restreint, s'il l'est.
 		stopPointRef,
-		// Les références internes n'ont servi qu'au rapprochement : le client n'en a pas l'usage.
 		// Un passage dont la ligne reste inconnue n'aurait qu'un « ? » à montrer : il est écarté, avant la
 		// limite pour que le tableau reste plein — comme, sur une ligne filtrée, ceux des autres lignes.
 		departures: departures
@@ -508,7 +292,7 @@ function toStopDeparturesPayload(
 				(departure) => departure.lineId !== undefined && (lineIds === undefined || lineIds.includes(departure.lineId)),
 			)
 			.slice(0, DEPARTURES_LIMIT)
-			.map(({ lineRef, journeyRef, serviceDate, vehicleId, ...departure }) => departure),
+			.map(toPublicDeparture),
 		at: Temporal.Now.instant(),
 	};
 }
@@ -524,23 +308,13 @@ export type StopBoard = {
 
 type StopBoardResult = { board: StopBoard } | { status: 400 | 404; error: string };
 
-const departuresInFlight = new Map<string, Promise<StopBoardResult>>();
+export const stopBoardKeyOf = (ref: string, direction: StopCallDirection, lineIds?: number[]) =>
+	`${ref}|${direction}|${lineIds?.join(",") ?? ""}`;
 
-export async function loadStopBoard(
-	ref: string,
-	direction: StopCallDirection,
-	lineIds?: number[],
-): Promise<StopBoardResult> {
-	const cacheKey = `${ref}|${direction}|${lineIds?.join(",") ?? ""}`;
-	const cached = departuresCache.get(cacheKey);
-	if (cached !== undefined) return { board: cached };
-
-	let inFlight = departuresInFlight.get(cacheKey);
-	if (inFlight === undefined) {
-		inFlight = computeStopBoard(cacheKey, ref, direction, lineIds).finally(() => departuresInFlight.delete(cacheKey));
-		departuresInFlight.set(cacheKey, inFlight);
-	}
-	return inFlight;
+export function loadStopBoard(ref: string, direction: StopCallDirection, lineIds?: number[]) {
+	return boardsCache.getOrLoad(stopBoardKeyOf(ref, direction, lineIds), () =>
+		computeStopBoard(ref, direction, lineIds),
+	);
 }
 
 export async function buildStopDepartures(ref: string, direction: StopCallDirection, lineIds?: number[]) {
@@ -550,7 +324,6 @@ export async function buildStopDepartures(ref: string, direction: StopCallDirect
 }
 
 async function computeStopBoard(
-	cacheKey: string,
 	ref: string,
 	direction: StopCallDirection,
 	lineIds: number[] | undefined,
@@ -587,17 +360,16 @@ async function computeStopBoard(
 	);
 	await Promise.all([resolveLineIds(departures), resolveVehicleTypes(departures)]);
 
-	departures.sort((a, b) => Date.parse(a.expectedTime ?? a.aimedTime) - Date.parse(b.expectedTime ?? b.aimedTime));
+	departures.sort((a, b) => Date.parse(effectiveTime(a)) - Date.parse(effectiveTime(b)));
 
-	const board: StopBoard = {
-		stopArea,
-		stopPointRef,
-		departures,
-		payload: toStopDeparturesPayload(stopArea, stopPointRef, departures, lineIds),
+	return {
+		board: {
+			stopArea,
+			stopPointRef,
+			departures,
+			payload: toStopDeparturesPayload(stopArea, stopPointRef, departures, lineIds),
+		},
 	};
-
-	departuresCache.set(cacheKey, board);
-	return { board };
 }
 
 export async function buildStopAlerts(ref: string) {
@@ -606,15 +378,4 @@ export async function buildStopAlerts(ref: string) {
 
 	// Un quai choisi ne perd pas l'info trafic de sa station : celle-ci le vise aussi.
 	return findStopAlerts(stop.stopArea, stop.stopRefs);
-}
-
-/** Marqueurs de l'emprise, arrondie pour que deux cadrages voisins partagent la même entrée de cache. */
-export async function findStopMarkers(filter: StopMarkersFilter) {
-	const { swLat, swLon, neLat, neLon, networkIds, lineIds, withStopPoints } = filter;
-	const cacheKey = [swLat, swLon, neLat, neLon]
-		.map((bound) => bound.toFixed(3))
-		.concat(networkIds?.join(",") ?? "", lineIds?.join(",") ?? "", String(withStopPoints))
-		.join("|");
-
-	return (await markersCache.getOrLoad(cacheKey, () => buildStopMarkers(filter))).items;
 }

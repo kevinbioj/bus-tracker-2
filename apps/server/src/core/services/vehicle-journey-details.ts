@@ -1,8 +1,7 @@
 import { eq } from "drizzle-orm";
-
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
 import { database } from "../database/database.js";
 import { vehiclesTable } from "../database/schema.js";
+import { type DisposeableVehicleJourney, directionIdOf } from "../journey.js";
 import { findGirouette } from "./girouette-service.js";
 
 export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
@@ -23,7 +22,7 @@ export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
 	const girouette = await findGirouette({
 		networkId: journey.networkId,
 		lineId: journey.lineId,
-		directionId: journey.direction === "OUTBOUND" ? 0 : 1,
+		directionId: directionIdOf(journey.direction),
 		destination: journey.destination ?? journey.calls?.findLast((call) => call.callStatus !== "SKIPPED")?.stopName,
 	});
 

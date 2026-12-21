@@ -1,12 +1,20 @@
 import type { VehicleJourneyPaths } from "@bus-tracker/contracts";
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
-import { redis } from "../redis.js";
 
-export async function loadJourneyPaths(journey: DisposeableVehicleJourney) {
+import type { DisposeableVehicleJourney } from "../journey.js";
+import { assertRedisConnected, redis } from "../redis.js";
+
+export async function findPath(pathRef: string) {
+	assertRedisConnected("Paths");
+	const rawPath = await redis.get(pathRef);
+	return rawPath !== null ? JSON.parse(rawPath) : undefined;
+}
+
+export async function findJourneyPaths(journey: DisposeableVehicleJourney) {
 	if (journey.pathRef === undefined) return undefined;
+	assertRedisConnected("Paths");
 
 	const refs = journey.cancelledPathRef !== undefined ? [journey.pathRef, journey.cancelledPathRef] : [journey.pathRef];
-	const [rawPath, rawCancelledPath] = await redis.mGet(refs);
+	const [rawPath, rawCancelledPath] = await redis.mget(...refs);
 
 	// Les tracés expirent d'eux-mêmes : une course encore suivie peut en avoir perdu le sien si son
 	// producteur a cessé de le republier.
@@ -16,6 +24,5 @@ export async function loadJourneyPaths(journey: DisposeableVehicleJourney) {
 	if (rawCancelledPath !== null && rawCancelledPath !== undefined) {
 		paths.cancelled = JSON.parse(rawCancelledPath);
 	}
-
 	return paths;
 }

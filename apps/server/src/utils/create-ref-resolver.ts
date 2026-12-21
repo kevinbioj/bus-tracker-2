@@ -21,7 +21,6 @@ export function createRefResolver<T>(lookup: (refs: string[]) => Promise<Map<str
 		unknownUntil.clear();
 	}, RESET_INTERVAL_MS).unref();
 
-	/** Correspondances connues parmi les références demandées : une référence sans entité en est absente. */
 	return async (refs: Iterable<string>) => {
 		const nowMs = Date.now();
 		const requestedRefs = [...new Set(refs)];

@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import { database } from "../../core/database/database.js";
 import { type LineEntity, linesTable } from "../../core/database/schema.js";
-import { resolveLineRefs } from "../../core/services/line-ref-service.js";
+import { resolveLineRefs } from "../../core/services/ref-service.js";
 import { ToolFailure } from "../define-tool.js";
 
 export type LineLabel = Pick<LineEntity, "id" | "number" | "type" | "networkId">;
@@ -35,5 +35,3 @@ export async function getLine(lineId: number) {
 		throw new ToolFailure(`No line found with id ${lineId}. Use search_lines or get_network_lines.`);
 	return line;
 }
-
-export const compareLineNumbers = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });

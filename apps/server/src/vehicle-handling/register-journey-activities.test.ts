@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fromServiceMinute, toServiceMinute } from "../utils/service-minutes.js";
-import { toCompactCalls } from "./compact-calls.js";
+import { toCompactCalls } from "./journey-activity-rows.js";
 import { isJourneyActivityWriteDue } from "./register-journey-activities.js";
 
 vi.mock("../core/database/database.js", () => ({ database: {} }));
@@ -24,15 +23,6 @@ describe("isJourneyActivityWriteDue", () => {
 	it("n'écrit pas deux fois la même minute", () => {
 		expect(isJourneyActivityWriteDue(lastWrite, "T1", 3, 600)).toBe(false);
 		expect(isJourneyActivityWriteDue(lastWrite, "T1", 3, 601)).toBe(true);
-	});
-});
-
-describe("service minutes", () => {
-	it("compte les minutes depuis minuit UTC du jour de service, dans les deux sens", () => {
-		expect(toServiceMinute("2026-12-19", "2026-12-19T10:05:00+01:00")).toBe(545);
-		expect(toServiceMinute("2026-12-19", "2026-12-19T00:30:00+01:00")).toBe(-30);
-		expect(toServiceMinute("2026-12-19", "2026-12-20T01:10:00+01:00")).toBe(1450);
-		expect(fromServiceMinute("2026-12-19", 545).toString()).toBe("2026-12-19T09:05:00Z");
 	});
 });
 

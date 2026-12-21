@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 import { findJourneyAlerts } from "../../../core/services/service-alert-service.js";
-import { journeyStore } from "../../../core/store/journey-store.js";
+import { getJourney } from "../../../core/store/journey-store.js";
 import { defineTool, ToolFailure } from "../../define-tool.js";
 import { loadLineLabels } from "../../lookups/lines.js";
 import { getNetwork } from "../../lookups/networks.js";
@@ -34,7 +34,7 @@ export const getJourneyTool = defineTool({
 		alerts: z.array(alertSchema),
 	}),
 	handler: async ({ journeyId }) => {
-		const journey = journeyStore.get(journeyId);
+		const journey = getJourney(journeyId);
 		if (journey === undefined) {
 			throw new ToolFailure(`Journey ${journeyId} is not tracked anymore: it has probably ended.`);
 		}

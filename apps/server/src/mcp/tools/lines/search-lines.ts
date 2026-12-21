@@ -1,13 +1,13 @@
-import { and, ilike, inArray, isNull } from "drizzle-orm";
+import { and, ilike, inArray } from "drizzle-orm";
 import * as z from "zod";
 
 import { database } from "../../../core/database/database.js";
 import { linesTable } from "../../../core/database/schema.js";
-import { journeyStore } from "../../../core/store/journey-store.js";
+import { activeLineCondition, compareLineNumbers, isActiveLine } from "../../../core/lines.js";
+import { journeysOfLine } from "../../../core/store/journey-store.js";
 import { escapeLikePattern, normalizeSearchText } from "../../../utils/search-text.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
-import { compareLineNumbers } from "../../lookups/lines.js";
 import { loadNetworks, matchesNetwork } from "../../lookups/networks.js";
 import {
 	lineReferenceSchema,
@@ -69,18 +69,17 @@ export const searchLinesTool = defineTool({
 				and(
 					ilike(linesTable.number, `%${escapeLikePattern(line.trim())}%`),
 					networkIds !== undefined ? inArray(linesTable.networkId, networkIds) : undefined,
-					includeArchived ? undefined : isNull(linesTable.archivedAt),
+					includeArchived ? undefined : activeLineCondition(),
 				),
 			);
 
 		const exact = normalizeSearchText(line);
-		const trackedJourneys = Map.groupBy(journeyStore.values(), (journey) => journey.lineId);
 
 		const lines = rows
 			.toSorted(
 				(a, b) =>
 					Number(normalizeSearchText(b.number) === exact) - Number(normalizeSearchText(a.number) === exact) ||
-					(trackedJourneys.get(b.id)?.length ?? 0) - (trackedJourneys.get(a.id)?.length ?? 0) ||
+					journeysOfLine(b.id).length - journeysOfLine(a.id).length ||
 					compareLineNumbers(a.number, b.number),
 			)
 			.flatMap((row) => {
@@ -90,8 +89,8 @@ export const searchLinesTool = defineTool({
 					{
 						...presentLineReference(row),
 						network: presentNetworkReference(lineNetwork),
-						archived: row.archivedAt !== null,
-						trackedJourneysNow: trackedJourneys.get(row.id)?.length ?? 0,
+						archived: !isActiveLine(row),
+						trackedJourneysNow: journeysOfLine(row.id).length,
 					},
 				];
 			});

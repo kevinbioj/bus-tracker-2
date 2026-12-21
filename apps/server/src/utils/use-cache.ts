@@ -3,8 +3,6 @@ export function useCache<T>(ttl: number, maxEntries = Number.POSITIVE_INFINITY) 
 	const loading = new Map<string, Promise<T>>();
 	let lastSweepAt = Date.now();
 
-	// Une entrée expirée n'est retirée à la lecture que si sa clé est redemandée : celles qu'on ne
-	// relit jamais — un cadrage de carte, une station consultée une fois — sont balayées en bloc.
 	const sweep = (now: number) => {
 		if (now - lastSweepAt < ttl) return;
 		lastSweepAt = now;
@@ -40,7 +38,6 @@ export function useCache<T>(ttl: number, maxEntries = Number.POSITIVE_INFINITY) 
 	return {
 		get,
 		set,
-		/** Valeur en cache, à défaut chargée puis retenue ; des demandes simultanées partagent le même chargement. */
 		getOrLoad: async (key: string, load: () => Promise<T>) => {
 			const cached = get(key);
 			if (cached !== undefined) return cached;
@@ -57,7 +54,6 @@ export function useCache<T>(ttl: number, maxEntries = Number.POSITIVE_INFINITY) 
 			}
 			return pending;
 		},
-		/** Oublie les entrées dont la valeur satisfait le prédicat. */
 		deleteWhere: (predicate: (value: T) => boolean) => {
 			for (const [key, entry] of cache) {
 				if (predicate(entry.data)) cache.delete(key);

@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { minutesUntil } from "../../../core/journey.js";
 import { buildNearbyDepartures } from "../../../core/services/nearby-departures-service.js";
 import { defineTool } from "../../define-tool.js";
 import { loadLineLabels } from "../../lookups/lines.js";
@@ -71,10 +72,7 @@ export const getNearbyDeparturesTool = defineTool({
 					distanceMeters: departure.distance,
 					scheduled: toLocalTime(departure.aimedTime, timezone),
 					expected: departure.expectedTime !== undefined ? toLocalTime(departure.expectedTime, timezone) : undefined,
-					minutesAway: Math.max(
-						0,
-						Math.round((Date.parse(departure.expectedTime ?? departure.aimedTime) - nowMs) / 60_000),
-					),
+					minutesAway: Math.max(0, Math.round(minutesUntil(departure, nowMs))),
 					realtime: departure.realtime === true,
 					potentiallyCancelled: departure.potentiallyCanceled === true,
 					vehicleTracked: departure.tracked,

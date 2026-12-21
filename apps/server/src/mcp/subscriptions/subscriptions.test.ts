@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../server.js", () => ({ redactError: (error: unknown) => error }));
-
 const { createSubscriptionRegistry } = await import("./registry.js");
 const { createThrottledNotifier } = await import("./throttled-notifier.js");
 const { watchByPolling } = await import("./poll-watcher.js");

@@ -1,7 +1,8 @@
 import { stopAreaModes } from "@bus-tracker/contracts";
 import * as z from "zod";
 
-import { compareLineNumbers, lineNumbersOfRefs } from "../lookups/lines.js";
+import { compareLineNumbers } from "../../core/lines.js";
+import { lineNumbersOfRefs } from "../lookups/lines.js";
 import { networkNames } from "../lookups/networks.js";
 
 export const stopSummarySchema = z.object({

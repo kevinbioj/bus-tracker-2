@@ -1,5 +1,5 @@
 import type { CompleteResourceTemplateCallback, ListResourcesCallback } from "@modelcontextprotocol/server";
-
+import type { DisposeableVehicleJourney } from "../../core/journey.js";
 import {
 	completeJourneyIds,
 	completeLineIds,
@@ -10,6 +10,8 @@ import {
 import type { BusTrackerTool } from "../define-tool.js";
 import { type IconName, networkLogoIcons } from "../icons.js";
 import { loadNetworks } from "../lookups/networks.js";
+import { lineAlertsFingerprint, stopDeparturesFingerprint } from "../subscriptions/fingerprints.js";
+import type { Fingerprinter } from "../subscriptions/poll-watcher.js";
 import {
 	getJourneyTool,
 	getLineAlertsTool,
@@ -32,6 +34,15 @@ export type ResourceTemplateDefinition = {
 	argsOf: (id: string) => Record<string, unknown>;
 	complete: CompleteResourceTemplateCallback;
 	list?: ListResourcesCallback;
+	/**
+	 * Ce qui la fait changer : une course suivie (l'identifiant de la ressource concernée), ou rien
+	 * d'observable, et son empreinte est alors relevée périodiquement.
+	 */
+	changes:
+		| {
+				withJourney: (journeyId: string, journey: DisposeableVehicleJourney | undefined) => string | number | undefined;
+		  }
+		| { fingerprint: Fingerprinter };
 };
 
 const listNetworks: ListResourcesCallback = async () => ({
@@ -59,6 +70,7 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		argsOf: (id) => ({ networkId: Number(id) }),
 		complete: completeNetworkIds,
 		list: listNetworks,
+		changes: { withJourney: (_, journey) => journey?.networkId },
 	},
 	{
 		kind: "line",
@@ -69,6 +81,7 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		tool: getLineStatusTool,
 		argsOf: (id) => ({ lineId: Number(id) }),
 		complete: completeLineIds,
+		changes: { withJourney: (_, journey) => journey?.lineId },
 	},
 	{
 		kind: "lineAlerts",
@@ -79,6 +92,7 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		tool: getLineAlertsTool,
 		argsOf: (id) => ({ lineId: Number(id) }),
 		complete: completeLineIds,
+		changes: { fingerprint: lineAlertsFingerprint },
 	},
 	{
 		kind: "vehicle",
@@ -89,6 +103,7 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		tool: getVehicleTool,
 		argsOf: (id) => ({ vehicleId: Number(id) }),
 		complete: completeVehicleIds,
+		changes: { withJourney: (_, journey) => journey?.vehicle?.id },
 	},
 	{
 		kind: "journey",
@@ -99,6 +114,7 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		tool: getJourneyTool,
 		argsOf: (id) => ({ journeyId: id }),
 		complete: completeJourneyIds,
+		changes: { withJourney: (journeyId) => journeyId },
 	},
 	{
 		kind: "stopDepartures",
@@ -109,5 +125,6 @@ export const resourceTemplates: ResourceTemplateDefinition[] = [
 		tool: getStopDeparturesTool,
 		argsOf: (id) => ({ stopRef: id }),
 		complete: completeStopRefs,
+		changes: { fingerprint: stopDeparturesFingerprint },
 	},
 ];

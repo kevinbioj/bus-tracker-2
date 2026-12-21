@@ -6,20 +6,18 @@ import {
 	WITHDRAWN_JOURNEYS_CHANNEL,
 	withdrawnJourneysSchema,
 } from "@bus-tracker/contracts";
-import { createRedisClient } from "@bus-tracker/redis";
 import { ArkErrors } from "arktype";
 
+import type { DisposeableVehicleJourney } from "../core/journey.js";
+import { subscribe } from "../core/redis.js";
 import { handleVehicleBatch, keepLatestJourneys } from "./handle-vehicle-batch.js";
 
-const redisSubscriber = createRedisClient({ name: "worker subscriber" });
+export type VehicleWorkerBatch = { journeys: DisposeableVehicleJourney[]; withdrawnJourneyIds: string[] };
 
 const MAX_QUEUED_BYTES = 64 * 1024 * 1024;
 const DROP_WARNING_INTERVAL_MS = 60_000;
 
 async function start() {
-	console.log("► [Worker] Connecting to Redis.");
-	await redisSubscriber.connect();
-
 	console.log("► [Worker] Subscribing to journeys channel.");
 	let processingPromise: Promise<void> | null = null;
 	const messageQueue: { channel: string; message: string }[] = [];
@@ -74,12 +72,12 @@ async function start() {
 			const { journeys, withdrawnJourneyIds } = keepLatestJourneys(entries);
 			if (journeys.length > 0 || withdrawnJourneyIds.length > 0) {
 				const processedJourneys = journeys.length > 0 ? await handleVehicleBatch(journeys) : [];
-				parentPort?.postMessage({ journeys: processedJourneys, withdrawnJourneyIds });
+				parentPort?.postMessage({ journeys: processedJourneys, withdrawnJourneyIds } satisfies VehicleWorkerBatch);
 			}
 		}
 	};
 
-	await redisSubscriber.subscribe([VEHICLE_JOURNEYS_CHANNEL, WITHDRAWN_JOURNEYS_CHANNEL], (message, channel) => {
+	const enqueue = (channel: string, message: string) => {
 		messageQueue.push({ channel, message });
 		queuedBytes += message.length;
 
@@ -103,7 +101,11 @@ async function start() {
 			.finally(() => {
 				processingPromise = null;
 			});
-	});
+	};
+
+	for (const channel of [VEHICLE_JOURNEYS_CHANNEL, WITHDRAWN_JOURNEYS_CHANNEL]) {
+		await subscribe(channel, (message) => enqueue(channel, message));
+	}
 }
 
 start().catch((error) => {

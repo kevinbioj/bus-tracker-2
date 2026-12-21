@@ -2,8 +2,11 @@ import { and, between, eq } from "drizzle-orm";
 
 import { database } from "../database/database.js";
 import { lineActivitiesTable } from "../database/schema.js";
+import type { DisposeableVehicleJourney } from "../journey.js";
+import { findOnlineLineId } from "../store/journey-store.js";
+import { findActivityStarts } from "./line-activity-service.js";
 
-export type VehicleActivityTimeline = {
+type VehicleActivityTimeline = {
 	date: Temporal.PlainDate;
 	activities: { type: "LINE_ACTIVITY"; lineId: number; startedAt: string; updatedAt: string }[];
 }[];
@@ -46,4 +49,36 @@ export async function findVehicleActivityTimeline(
 				}))
 				.toSorted((a, b) => b.startedAt.localeCompare(a.startedAt)),
 		}));
+}
+
+export async function findVehicleActivities(vehicles: { id: number; lastSeenAt: Temporal.Instant | null }[]) {
+	const onlineLineIds = new Map<number, number>();
+	for (const vehicle of vehicles) {
+		const lineId = findOnlineLineId(vehicle.id);
+		if (lineId !== undefined) onlineLineIds.set(vehicle.id, lineId);
+	}
+
+	const activityStarts = await findActivityStarts(
+		Array.from(onlineLineIds, ([vehicleId, lineId]) => ({ vehicleId, lineId })),
+	);
+
+	return new Map(
+		vehicles.map((vehicle) => {
+			const lineId = onlineLineIds.get(vehicle.id);
+			return [
+				vehicle.id,
+				{
+					status: lineId !== undefined ? ("online" as const) : ("offline" as const),
+					since: (lineId !== undefined ? activityStarts.get(vehicle.id) : undefined) ?? vehicle.lastSeenAt,
+					lineId,
+				},
+			];
+		}),
+	);
+}
+
+export function markerOf(journey: DisposeableVehicleJourney | undefined) {
+	if (journey === undefined) return {};
+	const { latitude, longitude } = journey.position;
+	return { markerId: journey.id, position: { latitude, longitude } };
 }

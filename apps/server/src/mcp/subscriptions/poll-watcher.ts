@@ -1,4 +1,4 @@
-import { redactError } from "../../server.js";
+import { redactError } from "../../core/database/redact-error.js";
 import { mapWithConcurrency } from "../../utils/map-with-concurrency.js";
 import type { ResourceKind } from "../resources/uris.js";
 import type { SubscriptionRegistry } from "./registry.js";

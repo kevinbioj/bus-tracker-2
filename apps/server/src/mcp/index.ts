@@ -2,10 +2,10 @@ import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { Context } from "hono";
 
-import { siteUrl } from "../options.js";
-import { allowedOrigins, hono, redactError } from "../server.js";
+import { redactError } from "../core/database/redact-error.js";
+import { allowedOrigins, siteUrl } from "../options.js";
+import { resourceTemplates } from "./resources/templates.js";
 import { createBusTrackerServer } from "./server.js";
-import { lineAlertsFingerprint, stopDeparturesFingerprint } from "./subscriptions/fingerprints.js";
 import { watchJourneys } from "./subscriptions/journey-watcher.js";
 import { readListenedUris, trackListenStream } from "./subscriptions/listen-tracking.js";
 import { watchByPolling } from "./subscriptions/poll-watcher.js";
@@ -18,7 +18,7 @@ const MAX_URIS_PER_SUBSCRIPTION = 20;
 const NOTIFICATION_INTERVAL_MS = 30_000;
 const POLL_INTERVAL_MS = 30_000;
 
-export const mcpHandler = createMcpHandler(createBusTrackerServer, {
+const mcpHandler = createMcpHandler(createBusTrackerServer, {
 	maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
 	maxSubscriptions: MAX_SUBSCRIPTIONS,
 	onerror: (error) => console.error("✘ MCP request failed:", redactError(error)),
@@ -31,21 +31,23 @@ const notifier = createThrottledNotifier(
 	NOTIFICATION_INTERVAL_MS,
 );
 
-watchJourneys(subscriptions, notifier);
+watchJourneys(subscriptions, notifier, resourceTemplates);
 watchByPolling(subscriptions, notifier, {
 	intervalMs: POLL_INTERVAL_MS,
 	concurrency: 4,
 	maxResourcesPerKind: MAX_SUBSCRIPTIONS * MAX_URIS_PER_SUBSCRIPTION,
-	fingerprinters: { stopDepartures: stopDeparturesFingerprint, lineAlerts: lineAlertsFingerprint },
+	fingerprinters: Object.fromEntries(
+		resourceTemplates.flatMap(({ kind, changes }) => ("fingerprint" in changes ? [[kind, changes.fingerprint]] : [])),
+	),
 });
 
-const mcpApp = createMcpHonoApp({
+export const mcpRoutes = createMcpHonoApp({
 	host: "0.0.0.0",
 	allowedHosts: [...new Set([siteUrl, ...allowedOrigins].map((origin) => new URL(origin).hostname)), "127.0.0.1"],
 	maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
 });
 
-mcpApp.all("/", async (c: Context) => {
+mcpRoutes.all("/", async (c: Context) => {
 	const parsedBody = c.get("parsedBody");
 	const listenedUris = readListenedUris(parsedBody);
 	if (listenedUris !== undefined && listenedUris.length > MAX_URIS_PER_SUBSCRIPTION) {
@@ -64,5 +66,3 @@ mcpApp.all("/", async (c: Context) => {
 		? trackListenStream(response, c.req.raw.signal, () => subscriptions.track(listenedUris))
 		: response;
 });
-
-hono.route("/mcp", mcpApp);

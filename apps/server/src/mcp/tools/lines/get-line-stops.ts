@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { findLineRefs } from "../../../core/services/line-ref-service.js";
+import { findLineRefs } from "../../../core/services/ref-service.js";
 import { findStopAreasOfLine } from "../../../core/services/stop-search-service.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool, ToolFailure } from "../../define-tool.js";

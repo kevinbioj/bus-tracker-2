@@ -8,7 +8,7 @@ import {
 	vehicleNumberOf,
 } from "@bus-tracker/contracts";
 
-import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
+import type { DisposeableVehicleJourney } from "../core/journey.js";
 import { mapWithConcurrency } from "../utils/map-with-concurrency.js";
 
 import { importLines } from "./import/import-lines.js";

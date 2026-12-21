@@ -1,3 +1,5 @@
+import { Hono } from "hono";
+
 import {
 	type BreadcrumbItem,
 	type PageBody,
@@ -7,7 +9,6 @@ import {
 } from "../core/services/page-head-service.js";
 import { siteUrl } from "../options.js";
 import type { Locale } from "../paraglide/runtime.js";
-import { hono } from "../server.js";
 import { resolveRequestLocale } from "../utils/request-locale.js";
 
 const PAGE_HEAD_PREFIX = "/page-head";
@@ -65,24 +66,24 @@ function renderPageBody({ heading, links }: PageBody) {
 	].join("");
 }
 
-hono.get(`${PAGE_BODY_PREFIX}/*`, async (c) => {
-	const url = new URL(c.req.url);
-	const locale = resolveRequestLocale(c.req.header("user-agent"), c.req.header("accept-language"));
-	const body = await resolvePageBody(url.pathname.slice(PAGE_BODY_PREFIX.length) || "/", url.searchParams, locale);
+export const pageHeadRoutes = new Hono()
+	.get(`${PAGE_BODY_PREFIX}/*`, async (c) => {
+		const url = new URL(c.req.url);
+		const locale = resolveRequestLocale(c.req.header("user-agent"), c.req.header("accept-language"));
+		const body = await resolvePageBody(url.pathname.slice(PAGE_BODY_PREFIX.length) || "/", url.searchParams, locale);
 
-	return c.html(body === null ? "" : renderPageBody(body), 200, {
-		"Cache-Control": "no-store",
-		"Content-Language": locale,
+		return c.html(body === null ? "" : renderPageBody(body), 200, {
+			"Cache-Control": "no-store",
+			"Content-Language": locale,
+		});
+	})
+	.get(`${PAGE_HEAD_PREFIX}/*`, async (c) => {
+		const url = new URL(c.req.url);
+		const locale = resolveRequestLocale(c.req.header("user-agent"), c.req.header("accept-language"));
+		const head = await resolvePageHead(url.pathname.slice(PAGE_HEAD_PREFIX.length) || "/", url.searchParams, locale);
+
+		return c.html(renderPageHead(head, locale), 200, {
+			"Cache-Control": "no-store",
+			"Content-Language": locale,
+		});
 	});
-});
-
-hono.get(`${PAGE_HEAD_PREFIX}/*`, async (c) => {
-	const url = new URL(c.req.url);
-	const locale = resolveRequestLocale(c.req.header("user-agent"), c.req.header("accept-language"));
-	const head = await resolvePageHead(url.pathname.slice(PAGE_HEAD_PREFIX.length) || "/", url.searchParams, locale);
-
-	return c.html(renderPageHead(head, locale), 200, {
-		"Cache-Control": "no-store",
-		"Content-Language": locale,
-	});
-});

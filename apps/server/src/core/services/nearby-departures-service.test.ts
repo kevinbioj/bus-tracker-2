@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
+import type { ResolvedDeparture } from "./departure.js";
 import { computeNearbyDepartures } from "./nearby-departures-service.js";
 import type { StopArea } from "./stop-area-service.js";
-import { loadStopBoard, type ResolvedDeparture, type StopBoard } from "./stop-board-service.js";
+import { loadStopBoard, type StopBoard } from "./stop-board-service.js";
 
 vi.mock("./stop-area-service.js", () => ({ findStopAreasWithin: vi.fn(async () => stopAreas) }));
 vi.mock("./stop-board-service.js", () => ({ DEPARTURES_LIMIT: 15, loadStopBoard: vi.fn() }));
@@ -28,6 +28,7 @@ function stopAreaAt(id: string, meters: number): StopArea {
 		sourceId: "source",
 		lineRefs: [],
 		updatedAt: "2026-11-28",
+		mode: "BUS",
 		networkId: 1,
 		networkIds: [1],
 	};

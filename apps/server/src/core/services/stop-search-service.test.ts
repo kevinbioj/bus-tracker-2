@@ -1,43 +1,37 @@
-import type { StopAreaManifest } from "@bus-tracker/contracts";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../index.js", () => ({ redis: { isReady: false } }));
-vi.mock("./stop-area-service.js", () => ({ resolveNetworkIds: vi.fn() }));
+import type { StopArea } from "./stop-area-service.js";
+
+vi.mock("../redis.js", () => ({ redis: { connected: false } }));
+vi.mock("./stop-area-service.js", () => ({ onStopAreasInvalidated: vi.fn() }));
 
 const { buildStopSearchIndex, searchIndexedStopAreas } = await import("./stop-search-service.js");
 
-const manifest = (ref: string, name: string, networkRef: string, lineRefs: string[] = []): StopAreaManifest => ({
+const stopArea = (ref: string, name: string, networkId: number, lineRefs: string[] = []): StopArea => ({
 	ref,
 	name,
 	latitude: 49.44,
 	longitude: 1.09,
-	networkRef,
+	networkRef: ref.split(":")[0]!,
 	stopRefs: [],
 	providerId: "rouen",
 	sourceId: "tcar",
 	lineRefs,
 	updatedAt: "2026-11-18T08:00:00Z",
+	mode: "BUS",
+	networkId,
+	networkIds: [networkId],
 });
 
-const networkIdsByRef = new Map([
-	["ASTUCE", 1],
-	["TCL", 2],
+const index = buildStopSearchIndex([
+	stopArea("ASTUCE:StopArea:1", "Gare - Rue Verte", 1, ["ASTUCE:Line:T1"]),
+	stopArea("ASTUCE:StopArea:2", "Théâtre des Arts", 1, ["ASTUCE:Line:T1", "ASTUCE:Line:F1"]),
+	stopArea("ASTUCE:StopArea:3", "Gare", 1),
+	stopArea("TCL:StopArea:1", "Gare Part-Dieu", 2),
 ]);
 
-const index = buildStopSearchIndex(
-	[
-		manifest("ASTUCE:StopArea:1", "Gare - Rue Verte", "ASTUCE", ["ASTUCE:Line:T1"]),
-		manifest("ASTUCE:StopArea:2", "Théâtre des Arts", "ASTUCE", ["ASTUCE:Line:T1", "ASTUCE:Line:F1"]),
-		manifest("ASTUCE:StopArea:3", "Gare", "ASTUCE"),
-		manifest("TCL:StopArea:1", "Gare Part-Dieu", "TCL"),
-		manifest("UNKNOWN:StopArea:1", "Gare fantôme", "UNKNOWN"),
-	],
-	networkIdsByRef,
-);
-
 describe("buildStopSearchIndex", () => {
-	it("drops stop areas of unknown networks and indexes them by line", () => {
-		expect(index.stopAreas.map((stopArea) => stopArea.ref)).not.toContain("UNKNOWN:StopArea:1");
+	it("indexes stop areas by line", () => {
 		expect(index.byLineRef.get("ASTUCE:Line:T1")?.map((stopArea) => stopArea.ref)).toEqual([
 			"ASTUCE:StopArea:1",
 			"ASTUCE:StopArea:2",

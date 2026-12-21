@@ -4,7 +4,7 @@ import { type BusTrackerTool, ToolFailure } from "../define-tool.js";
 import { iconsOf } from "../icons.js";
 import { searchNetworksTool } from "../tools/index.js";
 import { RESOURCE_MIME_TYPE, resourceTemplates } from "./templates.js";
-import { NETWORKS_URI, uriTemplates } from "./uris.js";
+import { NETWORKS_URI, safeDecode, uriTemplateOf } from "./uris.js";
 
 async function readAsJson(uri: URL, tool: BusTrackerTool, args: unknown) {
 	try {
@@ -19,11 +19,7 @@ async function readAsJson(uri: URL, tool: BusTrackerTool, args: unknown) {
 const variableOf = (variables: Variables, name: string) => {
 	const value = variables[name];
 	const raw = Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
-	try {
-		return decodeURIComponent(raw);
-	} catch {
-		return raw;
-	}
+	return safeDecode(raw) ?? raw;
 };
 
 export function registerResources(server: McpServer) {
@@ -42,7 +38,7 @@ export function registerResources(server: McpServer) {
 	for (const template of resourceTemplates) {
 		server.registerResource(
 			template.kind,
-			new ResourceTemplate(uriTemplates[template.kind], {
+			new ResourceTemplate(uriTemplateOf(template.kind), {
 				list: template.list,
 				complete: { [template.variable]: template.complete },
 			}),

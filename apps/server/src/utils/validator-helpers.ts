@@ -1,7 +1,10 @@
+import type { MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { validator } from "hono/validator";
 import { type core, type ZodObject, z } from "zod";
 
 export const MAX_NETWORK_IDS = 10;
+export const MAX_LINE_IDS = 50;
 
 const MAX_DATABASE_ID = 2_147_483_647;
 
@@ -9,7 +12,8 @@ export const idSchema = z.coerce.number().int().min(0).max(MAX_DATABASE_ID);
 
 export const jsonIdSchema = z.number().int().min(0).max(MAX_DATABASE_ID);
 
-/** Un identifiant ou une liste d'identifiants, toujours rendus en liste. */
+export const bulkDeleteSchema = z.object({ ids: z.array(jsonIdSchema).min(1).max(1000) });
+
 export const idListSchema = (max: number) =>
 	z
 		.union([idSchema, z.array(idSchema).max(max)])
@@ -45,7 +49,18 @@ const createValidator =
 			return parsed.data;
 		});
 
-export const createJsonValidator = createValidator("json", "INVALID_JSON_PAYLOAD", "JSON payload is invalid");
+const validateJson = createValidator("json", "INVALID_JSON_PAYLOAD", "JSON payload is invalid");
+
+const DEFAULT_MAX_BODY_BYTES = 16 * 1024;
+
+export const createJsonValidator = <Shape extends core.$ZodShape, Config extends core.$ZodObjectConfig>(
+	schema: ZodObject<Shape, Config>,
+	maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
+) => {
+	const limit = bodyLimit({ maxSize: maxBodyBytes });
+	const validate = validateJson(schema);
+	return ((c, next) => limit(c, () => validate(c, next) as Promise<void>)) as MiddlewareHandler as typeof validate;
+};
 export const createParamValidator = createValidator("param", "INVALID_PATH_PARAMETERS", "Path parameters are invalid");
 export const createQueryValidator = createValidator(
 	"query",

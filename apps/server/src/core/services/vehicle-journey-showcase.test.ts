@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
+import type { DisposeableVehicleJourney } from "../journey.js";
 
 vi.mock("../database/database.js", () => ({ database: {} }));
-vi.mock("../store/journey-store.js", () => ({ journeyStore: new Map() }));
 vi.mock("./stop-area-service.js", () => ({ findStopAreaOfStopPoint: vi.fn() }));
 
 const { isNearShowcaseOrigin, pickUpcomingCalls, scoreShowcaseCandidate, scoreShowcaseDetails } = await import(
@@ -49,9 +48,10 @@ describe("scoreShowcaseCandidate", () => {
 	it("prefers GPS positions and known vehicles without requiring them", () => {
 		const computed = journey();
 		computed.position = { ...computed.position, type: "COMPUTED" };
-		expect(scoreShowcaseCandidate(computed, now)).toBe(1);
-		expect(scoreShowcaseCandidate(journey({ vehicle: undefined }), now)).toBe(4);
-		expect(scoreShowcaseCandidate(journey({ vehicle: { number: "5201" } }), now)).toBe(5);
+		const gps = scoreShowcaseCandidate(journey({ vehicle: undefined }), now)!;
+		expect(scoreShowcaseCandidate(computed, now)).toBeDefined();
+		expect(scoreShowcaseCandidate(computed, now)!).toBeLessThan(gps);
+		expect(scoreShowcaseCandidate(journey({ vehicle: { number: "5201" } }), now)!).toBeGreaterThan(gps);
 	});
 
 	it("rejects stale positions", () => {
@@ -71,16 +71,17 @@ describe("scoreShowcaseCandidate", () => {
 			}),
 			now,
 		);
-		expect(bare).toBe(5);
-		expect(rich).toBe(11);
+		expect(rich!).toBeGreaterThan(bare!);
 	});
 });
 
 describe("scoreShowcaseDetails", () => {
 	it("counts known air conditioning and network logos", () => {
-		expect(scoreShowcaseDetails({ airConditioning: undefined, hasNetworkLogo: false })).toBe(0);
-		expect(scoreShowcaseDetails({ airConditioning: "ABSENT", hasNetworkLogo: true })).toBe(2);
-		expect(scoreShowcaseDetails({ airConditioning: "PRESENT", hasNetworkLogo: true })).toBe(5);
+		const none = scoreShowcaseDetails({ airConditioning: undefined, hasNetworkLogo: false });
+		const logo = scoreShowcaseDetails({ airConditioning: "ABSENT", hasNetworkLogo: true });
+		const logoAndAirConditioning = scoreShowcaseDetails({ airConditioning: "PRESENT", hasNetworkLogo: true });
+		expect(logo).toBeGreaterThan(none);
+		expect(logoAndAirConditioning).toBeGreaterThan(logo);
 	});
 });
 

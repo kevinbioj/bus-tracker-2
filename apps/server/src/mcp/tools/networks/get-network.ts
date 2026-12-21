@@ -4,15 +4,16 @@ import {
 	type DataSourceStaticFeed,
 	getVehicleJourneyPositionType,
 } from "@bus-tracker/contracts";
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import * as z from "zod";
 
 import { database } from "../../../core/database/database.js";
 import { linesTable, operatorsTable } from "../../../core/database/schema.js";
+import { activeLineCondition } from "../../../core/lines.js";
 import { getNetworkDataSources } from "../../../core/services/data-source-service.js";
 import { resolveEmbeds } from "../../../core/services/embed-service.js";
 import { findNetworkNotes } from "../../../core/services/network-note-service.js";
-import { journeyStore } from "../../../core/store/journey-store.js";
+import { journeysOfNetwork } from "../../../core/store/journey-store.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
 import { getNetwork } from "../../lookups/networks.js";
@@ -76,16 +77,13 @@ export const getNetworkTool = defineTool({
 			database
 				.select({ value: count() })
 				.from(linesTable)
-				.where(and(eq(linesTable.networkId, networkId), isNull(linesTable.archivedAt))),
+				.where(and(eq(linesTable.networkId, networkId), activeLineCondition())),
 			getNetworkDataSources(),
 			findNetworkNotes(networkId),
 		]);
 		const resolveContent = await resolveEmbeds(notes.map(({ content }) => content));
 
-		const journeys = journeyStore
-			.values()
-			.filter((journey) => journey.networkId === networkId)
-			.toArray();
+		const journeys = journeysOfNetwork(networkId);
 		const positionTypes = journeys.map(getVehicleJourneyPositionType);
 		const sources = networkDataSources.find((entry) => entry.network.id === networkId)?.sources ?? [];
 

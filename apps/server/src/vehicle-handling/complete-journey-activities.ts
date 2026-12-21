@@ -4,23 +4,15 @@ import { sql } from "drizzle-orm";
 import type { NetworkActivityLevel } from "../core/database/schema.js";
 import { getNetworkDataSources } from "../core/services/data-source-service.js";
 import { requestJourneyCalls } from "../core/services/journey-calls-service.js";
-import { isSmallint, toServiceMinute } from "../utils/service-minutes.js";
-
-import { noCalls, toCompactCalls } from "./compact-calls.js";
 import { executeRegistration } from "./execute-registration.js";
-import { importJourneyStops, type JourneyStopKey } from "./import/import-journey-stops.js";
+import { importJourneyStops } from "./import/import-journey-stops.js";
+import { activityStopKeys, toActivityCalls } from "./journey-activity-rows.js";
 
 export type JourneyActivityCompletion = {
 	vehicleId: number;
 	serviceDate: string;
 	tripId: string;
 	journeyRef: string;
-};
-
-const minuteOf = (serviceDate: string, time: string | undefined) => {
-	if (time === undefined) return null;
-	const minute = toServiceMinute(serviceDate, time);
-	return isSmallint(minute) ? minute : null;
 };
 
 export async function completeJourneyActivities(
@@ -50,32 +42,20 @@ export async function completeJourneyActivities(
 	});
 	if (resolved.length === 0) return completions;
 
-	const stops = new Map<string, JourneyStopKey>();
-	for (const { calls } of resolved) {
-		for (const call of withCalls ? calls : [calls[0]!, calls.at(-1)!]) {
-			stops.set(`${call.stopRef}|${call.stopName}`, { ref: call.stopRef, name: call.stopName });
-		}
-	}
-	const stopIdOf = await importJourneyStops(network.id, [...stops.values()]);
+	const stopIdOf = await importJourneyStops(
+		network.id,
+		resolved.flatMap(({ calls }) => activityStopKeys(calls, withCalls)),
+	);
 
-	const inputs = resolved.map(({ vehicleId, serviceDate, tripId, calls }) => {
-		const firstCall = calls[0]!;
-		const lastCall = calls.at(-1)!;
-		const compactCalls = withCalls ? toCompactCalls(calls, serviceDate, stopIdOf) : undefined;
-		return {
-			vehicle_id: vehicleId,
-			service_date: serviceDate,
-			trip_id: tripId,
-			origin_stop_id: stopIdOf(firstCall.stopRef, firstCall.stopName) ?? null,
-			departure_minute: minuteOf(serviceDate, firstCall.aimedTime),
-			terminus_stop_id: stopIdOf(lastCall.stopRef, lastCall.stopName) ?? null,
-			arrival_minute: minuteOf(serviceDate, lastCall.aimedTime),
-			...(compactCalls ?? noCalls),
-		};
-	});
+	const inputs = resolved.map(({ vehicleId, serviceDate, tripId, calls }) => ({
+		vehicle_id: vehicleId,
+		service_date: serviceDate,
+		trip_id: tripId,
+		...toActivityCalls(calls, serviceDate, stopIdOf, withCalls),
+	}));
 
 	const completed = await executeRegistration(
-		sql`SELECT complete_journey_activities(${JSON.stringify(inputs)}::jsonb)`,
+		sql`SELECT complete_journey_activities(${JSON.stringify(inputs)}::text::jsonb)`,
 	);
 	return completed ? completions : [];
 }

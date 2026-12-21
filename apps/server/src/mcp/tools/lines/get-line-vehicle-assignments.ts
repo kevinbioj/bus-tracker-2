@@ -1,9 +1,9 @@
 import * as z from "zod";
-
+import { compareLineNumbers } from "../../../core/lines.js";
 import { findLineVehicleAssignments } from "../../../core/services/line-assignment-service.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool, ToolFailure } from "../../define-tool.js";
-import { compareLineNumbers, getLine } from "../../lookups/lines.js";
+import { getLine } from "../../lookups/lines.js";
 import { getNetwork } from "../../lookups/networks.js";
 import { vehicleUrl } from "../../presenters/links.js";
 import { lineReferenceSchema, presentLineReference } from "../../presenters/references.js";

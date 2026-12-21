@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { journeyStore } from "../../../core/store/journey-store.js";
+import { journeysOfNetwork } from "../../../core/store/journey-store.js";
 import { matchesSearchText } from "../../../utils/search-text.js";
 import { defineTool } from "../../define-tool.js";
 import { loadNetworks, matchesNetwork } from "../../lookups/networks.js";
@@ -42,7 +42,6 @@ export const searchNetworksTool = defineTool({
 	}),
 	handler: async ({ query, region, countryCode }) => {
 		const networks = [...(await loadNetworks()).values()];
-		const trackedJourneys = Map.groupBy(journeyStore.values(), (journey) => journey.networkId);
 
 		const matches = networks
 			.filter(
@@ -58,7 +57,7 @@ export const searchNetworksTool = defineTool({
 				region: network.region,
 				countryCode: network.countryCode,
 				hasFleetData: network.hasVehiclesFeature,
-				trackedJourneysNow: trackedJourneys.get(network.id)?.length ?? 0,
+				trackedJourneysNow: journeysOfNetwork(network.id).length,
 				url: networkUrl(network.id),
 			}))
 			.toSorted((a, b) => b.trackedJourneysNow - a.trackedJourneysNow || a.name.localeCompare(b.name));

@@ -1,8 +1,9 @@
 import * as z from "zod";
+import { isActiveLine } from "../../../core/lines.js";
 import { findRecentLineDestinations } from "../../../core/services/line-destination-service.js";
 import { findLineDetails } from "../../../core/services/line-details-service.js";
 import { findLineAlerts } from "../../../core/services/service-alert-service.js";
-import { journeyStore } from "../../../core/store/journey-store.js";
+import { journeysOfLine } from "../../../core/store/journey-store.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
 import { getLine } from "../../lookups/lines.js";
@@ -57,10 +58,9 @@ export const getLineStatusTool = defineTool({
 			findLineAlerts(line, { direction }),
 		]);
 
-		const journeys = journeyStore
-			.values()
-			.filter((journey) => journey.lineId === line.id && (direction === undefined || journey.direction === direction))
-			.toArray();
+		const journeys = journeysOfLine(line.id).filter(
+			(journey) => direction === undefined || journey.direction === direction,
+		);
 
 		const directions = Map.groupBy(journeys, (journey) => journey.direction ?? ("UNKNOWN" as const))
 			.entries()
@@ -82,7 +82,7 @@ export const getLineStatusTool = defineTool({
 			now: nowIn(network.timezone),
 			line: {
 				...presentLineReference(line),
-				archived: line.archivedAt !== null,
+				archived: !isActiveLine(line),
 				latestServiceDate: details?.latestServiceDate ?? null,
 			},
 			network: presentNetworkReference(network),

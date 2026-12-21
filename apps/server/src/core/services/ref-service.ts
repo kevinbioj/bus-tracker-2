@@ -1,14 +1,22 @@
-import { arrayOverlaps, eq } from "drizzle-orm";
+import { arrayOverlaps, eq, inArray } from "drizzle-orm";
 import { createRefResolver } from "../../utils/create-ref-resolver.js";
+import { useCache } from "../../utils/use-cache.js";
 import { database } from "../database/database.js";
-import { linesTable } from "../database/schema.js";
+import { linesTable, networksTable } from "../database/schema.js";
+import { isActiveLine } from "../lines.js";
 
 export type ResolvedLine = { id: number; networkId: number };
 
-/** Références de chaque ligne, dans l'autre sens : celles d'une ligne filtrée sur la carte. */
-const refsByLineId = new Map<number, string[]>();
+const refsByLineId = useCache<string[]>(30 * 60_000);
 
-setInterval(() => refsByLineId.clear(), 30 * 60_000).unref();
+/** Identifiants de réseau par référence : les fiches ne portent que la référence, le provider ignorant la base. */
+export const resolveNetworkIds = createRefResolver(async (refs) => {
+	const networks = await database
+		.select({ id: networksTable.id, ref: networksTable.ref })
+		.from(networksTable)
+		.where(inArray(networksTable.ref, refs));
+	return new Map(networks.map(({ id, ref }) => [ref, id]));
+});
 
 /** Ligne par référence. Une référence partagée par plusieurs lignes désigne celle qui n'est pas archivée. */
 export const resolveLineRefs = createRefResolver<ResolvedLine>(async (refs) => {
@@ -27,7 +35,7 @@ export const resolveLineRefs = createRefResolver<ResolvedLine>(async (refs) => {
 	for (const ref of refs) {
 		const candidates = lines.filter(({ references }) => references?.includes(ref));
 		const line =
-			candidates.find(({ archivedAt }) => archivedAt === null) ??
+			candidates.find(isActiveLine) ??
 			candidates.toSorted((a, b) => b.archivedAt!.epochMilliseconds - a.archivedAt!.epochMilliseconds).at(0);
 		if (line !== undefined) resolved.set(ref, { id: line.id, networkId: line.networkId });
 	}
@@ -39,14 +47,14 @@ export const resolveLineRefs = createRefResolver<ResolvedLine>(async (refs) => {
  * Une ligne inconnue n'en a aucune : rien ne s'y rapporte.
  */
 export async function findLineRefs(lineId: number) {
-	let refs = refsByLineId.get(lineId);
+	let refs = refsByLineId.get(String(lineId));
 	if (refs === undefined) {
 		const [line] = await database
 			.select({ references: linesTable.references })
 			.from(linesTable)
 			.where(eq(linesTable.id, lineId));
 		refs = line?.references ?? [];
-		if (refs.length > 0) refsByLineId.set(lineId, refs);
+		if (refs.length > 0) refsByLineId.set(String(lineId), refs);
 	}
 	return refs;
 }

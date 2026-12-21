@@ -4,11 +4,12 @@ import * as z from "zod";
 
 import { database } from "../../../core/database/database.js";
 import { operatorsTable, vehicleAirConditioningStatuses, vehiclesTable } from "../../../core/database/schema.js";
+import { compareLineNumbers } from "../../../core/lines.js";
 import { findOnlineLineId } from "../../../core/store/journey-store.js";
 import { escapeLikePattern } from "../../../utils/search-text.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
-import { compareLineNumbers, loadLineLabels } from "../../lookups/lines.js";
+import { loadLineLabels } from "../../lookups/lines.js";
 import { getNetwork } from "../../lookups/networks.js";
 import { vehicleUrl } from "../../presenters/links.js";
 import { networkReferenceSchema, presentNetworkReference } from "../../presenters/references.js";

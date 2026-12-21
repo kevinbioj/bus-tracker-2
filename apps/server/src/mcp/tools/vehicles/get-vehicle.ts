@@ -10,7 +10,7 @@ import {
 	vehicleArchiveReasons,
 	vehiclesTable,
 } from "../../../core/database/schema.js";
-import { findJourneysByVehicleId, findOnlineLineId } from "../../../core/store/journey-store.js";
+import { findOnlineLineId, journeyOfVehicle } from "../../../core/store/journey-store.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool, ToolFailure } from "../../define-tool.js";
 import { loadLineLabels } from "../../lookups/lines.js";
@@ -82,7 +82,7 @@ export const getVehicleTool = defineTool({
 			.orderBy(desc(lineActivitiesTable.startedAt))
 			.limit(RECENT_ASSIGNMENTS);
 
-		const journey = findJourneysByVehicleId().get(vehicle.id);
+		const journey = journeyOfVehicle(vehicle.id);
 		const onlineLineId = findOnlineLineId(vehicle.id);
 		const lines = await loadLineLabels([
 			...recentActivities.map((activity) => activity.lineId),

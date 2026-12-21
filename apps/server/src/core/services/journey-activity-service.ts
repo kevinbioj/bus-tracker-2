@@ -1,11 +1,13 @@
 import { localIdOf } from "@bus-tracker/contracts";
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { alias, type SelectedFields } from "drizzle-orm/pg-core";
 
 import { fromServiceMinute } from "../../utils/service-minutes.js";
 import { database } from "../database/database.js";
 import { journeyActivitiesTable, journeyStopsTable, lineActivitiesTable } from "../database/schema.js";
-import { findJourneysByVehicleId } from "../store/journey-store.js";
+import { directionOfId, tripIdOf } from "../journey.js";
+import { journeyOfVehicle } from "../store/journey-store.js";
+import { findActiveDays } from "./line-activity-service.js";
 
 const originStops = alias(journeyStopsTable, "origin_stop");
 const terminusStops = alias(journeyStopsTable, "terminus_stop");
@@ -44,21 +46,18 @@ type JourneySummaryRow = {
 	hasCalls: boolean;
 };
 
-export type JourneyActivitySummary = ReturnType<typeof toJourneySummary>;
+type JourneyActivitySummary = ReturnType<typeof toJourneySummary>;
 
-const selectJourneySummaries = () =>
+const selectJourneySummaries = <Extra extends SelectedFields = Record<never, never>>(extraColumns = {} as Extra) =>
 	database
-		.select(journeySummaryColumns)
+		.select({ ...journeySummaryColumns, ...extraColumns })
 		.from(journeyActivitiesTable)
 		.leftJoin(originStops, eq(originStops.id, journeyActivitiesTable.originStopId))
 		.leftJoin(terminusStops, eq(terminusStops.id, journeyActivitiesTable.terminusStopId));
 
-function createOngoingCheck() {
-	const currentJourneys = findJourneysByVehicleId();
-	return (row: { vehicleId: number; tripId: string }) => {
-		const journeyRef = currentJourneys.get(row.vehicleId)?.journeyRef;
-		return journeyRef !== undefined && (localIdOf(journeyRef, "ServiceJourney") ?? journeyRef) === row.tripId;
-	};
+function isOngoing(row: { vehicleId: number; tripId: string }) {
+	const journeyRef = journeyOfVehicle(row.vehicleId)?.journeyRef;
+	return journeyRef !== undefined && tripIdOf(journeyRef) === row.tripId;
 }
 
 const toInstant = (serviceDate: string, minute: number | null) =>
@@ -69,7 +68,7 @@ function toJourneySummary(row: JourneySummaryRow, ongoing: boolean) {
 		id: row.id,
 		lineId: row.lineId,
 		tripId: row.tripId,
-		direction: row.directionId === null ? null : row.directionId === 0 ? ("OUTBOUND" as const) : ("INBOUND" as const),
+		direction: directionOfId(row.directionId),
 		voitureNumber: row.voitureNumber,
 		origin: { name: row.originName, aimedTime: toInstant(row.serviceDate, row.departureMinute) },
 		terminus: { name: row.terminusName, aimedTime: toInstant(row.serviceDate, row.arrivalMinute) },
@@ -83,26 +82,9 @@ function toJourneySummary(row: JourneySummaryRow, ongoing: boolean) {
 const byDeparture = (a: JourneySummaryRow, b: JourneySummaryRow) =>
 	(a.departureMinute ?? a.firstSeenMinute) - (b.departureMinute ?? b.firstSeenMinute);
 
-async function findActiveDays(vehicleId: number, date: Temporal.PlainDate) {
-	const monthStart = date.with({ day: 1 });
-	const rows = await database
-		.select({ serviceDate: lineActivitiesTable.serviceDate })
-		.from(lineActivitiesTable)
-		.where(
-			and(
-				eq(lineActivitiesTable.vehicleId, vehicleId),
-				gte(lineActivitiesTable.serviceDate, monthStart.toString()),
-				lt(lineActivitiesTable.serviceDate, monthStart.add({ months: 1 }).toString()),
-			),
-		)
-		.groupBy(lineActivitiesTable.serviceDate)
-		.orderBy(asc(lineActivitiesTable.serviceDate));
-	return rows.map(({ serviceDate }) => serviceDate);
-}
-
 export async function findVehicleDay(vehicleId: number, date: Temporal.PlainDate) {
 	const [activeDays, journeyRows, lineActivityRows] = await Promise.all([
-		findActiveDays(vehicleId, date),
+		findActiveDays({ vehicleId }, date),
 		selectJourneySummaries().where(
 			and(eq(journeyActivitiesTable.vehicleId, vehicleId), eq(journeyActivitiesTable.serviceDate, date.toString())),
 		),
@@ -117,7 +99,6 @@ export async function findVehicleDay(vehicleId: number, date: Temporal.PlainDate
 			.orderBy(asc(lineActivitiesTable.startedAt)),
 	]);
 
-	const isOngoing = createOngoingCheck();
 	return {
 		activeDays,
 		journeys: journeyRows.toSorted((a, b) => byDeparture(b, a)).map((row) => toJourneySummary(row, isOngoing(row))),
@@ -136,7 +117,6 @@ export async function findLineJourneysByVehicle(lineId: number, vehicleIds: numb
 		),
 	);
 
-	const isOngoing = createOngoingCheck();
 	const journeysByVehicle = new Map<number, JourneyActivitySummary[]>();
 	for (const row of rows.toSorted(byDeparture)) {
 		const journeys = journeysByVehicle.get(row.vehicleId) ?? [];
@@ -146,26 +126,20 @@ export async function findLineJourneysByVehicle(lineId: number, vehicleIds: numb
 	return journeysByVehicle;
 }
 
-export type JourneyActivityCallStatus = "OBSERVED" | "UNKNOWN" | "PENDING";
+type JourneyActivityCallStatus = "OBSERVED" | "UNKNOWN" | "PENDING";
 
 export async function findJourneyActivity(id: number) {
-	const [summary] = await database
-		.select({
-			...journeySummaryColumns,
-			callOrders: journeyActivitiesTable.callOrders,
-			callStopIds: journeyActivitiesTable.callStopIds,
-			callAimedMinutes: journeyActivitiesTable.callAimedMinutes,
-			callObservedMinutes: journeyActivitiesTable.callObservedMinutes,
-			callSkippedOrders: journeyActivitiesTable.callSkippedOrders,
-			passedUntilOrder: journeyActivitiesTable.passedUntilOrder,
-		})
-		.from(journeyActivitiesTable)
-		.leftJoin(originStops, eq(originStops.id, journeyActivitiesTable.originStopId))
-		.leftJoin(terminusStops, eq(terminusStops.id, journeyActivitiesTable.terminusStopId))
-		.where(eq(journeyActivitiesTable.id, id));
+	const [summary] = await selectJourneySummaries({
+		callOrders: journeyActivitiesTable.callOrders,
+		callStopIds: journeyActivitiesTable.callStopIds,
+		callAimedMinutes: journeyActivitiesTable.callAimedMinutes,
+		callObservedMinutes: journeyActivitiesTable.callObservedMinutes,
+		callSkippedOrders: journeyActivitiesTable.callSkippedOrders,
+		passedUntilOrder: journeyActivitiesTable.passedUntilOrder,
+	}).where(eq(journeyActivitiesTable.id, id));
 	if (summary === undefined) return;
 
-	const ongoing = createOngoingCheck()(summary);
+	const ongoing = isOngoing(summary);
 
 	const orders = summary.callOrders ?? [];
 	const stopIds = summary.callStopIds ?? [];

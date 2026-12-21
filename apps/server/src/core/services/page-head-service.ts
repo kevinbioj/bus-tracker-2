@@ -5,7 +5,7 @@ import * as z from "zod";
 import * as m from "../../paraglide/messages.js";
 import type { Locale } from "../../paraglide/runtime.js";
 import { useCache } from "../../utils/use-cache.js";
-import { idSchema } from "../../utils/validator-helpers.js";
+import { idSchema, MAX_LINE_IDS } from "../../utils/validator-helpers.js";
 import { database } from "../database/database.js";
 import {
 	type LineEntity,
@@ -15,6 +15,8 @@ import {
 	regionsTable,
 	vehiclesTable,
 } from "../database/schema.js";
+import { compareLines, isActiveLine } from "../lines.js";
+import { localizedName } from "../regions.js";
 import { findLineDetails } from "./line-details-service.js";
 
 export type PageHead = {
@@ -62,9 +64,6 @@ const networkSummaryCache = useCache<NetworkSummary | null>(CACHE_TTL, MAX_CACHE
 const vehicleCache = useCache<VehiclePageData | null>(CACHE_TTL, MAX_CACHED_ENTITIES);
 const directoryCache = useCache<Awaited<ReturnType<typeof loadDirectory>>>(CACHE_TTL);
 const featuredNetworksCache = useCache<NetworkSummary[]>(CACHE_TTL);
-
-const isActiveLine = ({ archivedAt }: Pick<LineEntity, "archivedAt">) =>
-	archivedAt === null || Temporal.Instant.compare(Temporal.Now.instant(), archivedAt) < 0;
 
 const getNetworkLabel = ({ name, authority }: Pick<NetworkEntity, "name" | "authority">) => {
 	const trimmedAuthority = authority?.trim();
@@ -143,10 +142,7 @@ async function loadNetworkPageData(networkId: number): Promise<NetworkPageData |
 
 	return {
 		network,
-		lines: lines.toSorted((a, b) => {
-			const sortOrderDiff = (a.sortOrder ?? lines.length) - (b.sortOrder ?? lines.length);
-			return sortOrderDiff || Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10);
-		}),
+		lines: lines.toSorted(compareLines),
 		activeVehicleCount,
 	};
 }
@@ -185,7 +181,7 @@ async function resolveMapHead(search: URLSearchParams, locale: Locale): Promise<
 	const rawNetworkId = search.get("network-id");
 
 	if (rawLineId !== null) {
-		const lineIds = z.array(idSchema).min(1).max(50).safeParse(rawLineId.split(","));
+		const lineIds = z.array(idSchema).min(1).max(MAX_LINE_IDS).safeParse(rawLineId.split(","));
 		if (!lineIds.success) return notFoundHead(locale);
 
 		const lines = (await Promise.all(lineIds.data.map(findLineDetails))).filter((line) => line !== undefined);
@@ -202,10 +198,7 @@ async function resolveMapHead(search: URLSearchParams, locale: Locale): Promise<
 		if (network === null) return notFoundHead(locale);
 
 		const lineLabel = lines
-			.toSorted((a, b) => {
-				const sortOrderDiff = (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
-				return sortOrderDiff || Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10);
-			})
+			.toSorted(compareLines)
 			.map((line) => getLineLabel(line, locale))
 			.join(", ");
 		const networkLabel = getNetworkLabel(network);
@@ -269,7 +262,7 @@ async function resolveDataHead(search: URLSearchParams, locale: Locale): Promise
 
 	if (selectedGroup !== undefined) {
 		const { name } = selectedGroup.region;
-		const regionName = name[locale] ?? name.fr ?? Object.values(name)[0] ?? "";
+		const regionName = localizedName(name, locale);
 		return {
 			title: m.page_title_data_region({ regionName }, { locale }),
 			description: m.page_description_data_region(
@@ -367,7 +360,7 @@ async function resolveEmbedHead(networkId: number, locale: Locale) {
 	return { title: m.page_title_embed_map({ networkName: network.name }, { locale }), canonicalPath: null };
 }
 
-export type PageBodyLink = { label: string; path: string };
+type PageBodyLink = { label: string; path: string };
 
 export type PageBody = { heading: string; links: PageBodyLink[] };
 

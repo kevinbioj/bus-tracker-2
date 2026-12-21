@@ -2,25 +2,12 @@ import { sql } from "drizzle-orm";
 
 import { database } from "../core/database/database.js";
 import { lineDestinationsTable } from "../core/database/schema.js";
-import type { DisposeableVehicleJourney } from "../types/disposeable-vehicle-journey.js";
+import type { DisposeableVehicleJourney } from "../core/journey.js";
+import { useCache } from "../utils/use-cache.js";
 
-const DESTINATION_WRITE_INTERVAL_MS = 60 * 60_000;
-
-const lastWrites = new Map<string, number>();
-let lastSweepAtMs = Date.now();
-
-function sweepLastWrites(nowMs: number) {
-	if (nowMs - lastSweepAtMs < DESTINATION_WRITE_INTERVAL_MS) return;
-	lastSweepAtMs = nowMs;
-	for (const [key, writtenAtMs] of lastWrites) {
-		if (nowMs - writtenAtMs >= DESTINATION_WRITE_INTERVAL_MS) lastWrites.delete(key);
-	}
-}
+const recentlyWritten = useCache<true>(60 * 60_000);
 
 export async function registerDestinations(vehicleJourneys: DisposeableVehicleJourney[], now: Temporal.Instant) {
-	const nowMs = now.epochMilliseconds;
-	sweepLastWrites(nowMs);
-
 	const destinations = new Map<string, { lineId: number; destination: string }>();
 
 	for (const vehicleJourney of vehicleJourneys) {
@@ -28,10 +15,7 @@ export async function registerDestinations(vehicleJourneys: DisposeableVehicleJo
 		if (vehicleJourney.lineId === undefined || !destination) continue;
 
 		const key = `${vehicleJourney.lineId}:${destination}`;
-		const lastWriteMs = lastWrites.get(key);
-		if (lastWriteMs !== undefined && nowMs - lastWriteMs < DESTINATION_WRITE_INTERVAL_MS) continue;
-
-		destinations.set(key, { lineId: vehicleJourney.lineId, destination });
+		if (recentlyWritten.get(key) === undefined) destinations.set(key, { lineId: vehicleJourney.lineId, destination });
 	}
 
 	if (destinations.size === 0) return;
@@ -49,5 +33,5 @@ export async function registerDestinations(vehicleJourneys: DisposeableVehicleJo
 		return;
 	}
 
-	for (const key of destinations.keys()) lastWrites.set(key, nowMs);
+	for (const key of destinations.keys()) recentlyWritten.set(key, true);
 }

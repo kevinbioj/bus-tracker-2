@@ -3,6 +3,8 @@ const toRadians = Math.PI / 180;
 
 export type Coordinates = { latitude: number; longitude: number };
 
+export type Bounds = { swLat: number; swLon: number; neLat: number; neLon: number };
+
 export function distanceMeters(from: Coordinates, to: Coordinates) {
 	const dLat = (to.latitude - from.latitude) * toRadians;
 	const dLon = (to.longitude - from.longitude) * toRadians;
@@ -20,5 +22,14 @@ export function boundsAround({ latitude, longitude }: Coordinates, radiusMeters:
 		swLon: Math.max(longitude - longitudeDelta, -180),
 		neLat: Math.min(latitude + latitudeDelta, 90),
 		neLon: Math.min(longitude + longitudeDelta, 180),
+	};
+}
+
+export function measureBounds({ swLat, swLon, neLat, neLon }: Bounds) {
+	const center = { latitude: (swLat + neLat) / 2, longitude: (swLon + neLon) / 2 };
+	return {
+		center,
+		heightMeters: (neLat - swLat) * toRadians * EARTH_RADIUS_M,
+		widthMeters: (neLon - swLon) * toRadians * EARTH_RADIUS_M * Math.cos(center.latitude * toRadians),
 	};
 }

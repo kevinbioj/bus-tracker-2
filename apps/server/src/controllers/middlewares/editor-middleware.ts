@@ -1,13 +1,16 @@
 import { and, eq } from "drizzle-orm";
-import { getCookie, setCookie } from "hono/cookie";
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 
 import { database } from "../../core/database/database.js";
 import { type EditorEntity, editorsTable } from "../../core/database/schema.js";
+import { canManageNetwork } from "../../core/services/editor-permissions.js";
 import { getClientIp } from "../../utils/client-ip.js";
+import { httpError } from "../../utils/http-errors.js";
 
-export const EDITOR_AUTH_COOKIE_NAME = "auth";
-export const editorCookieOptions = {
+const AUTH_COOKIE_NAME = "auth";
+const authCookieOptions = {
 	httpOnly: true,
 	maxAge: 60 * 60 * 24 * 365,
 	path: "/",
@@ -27,12 +30,12 @@ setInterval(() => {
 	}
 }, FAILED_AUTHENTICATIONS_WINDOW_MS).unref();
 
-export function isAuthenticationBlocked(ip: string) {
+function isAuthenticationBlocked(ip: string) {
 	const entry = failedAuthentications.get(ip);
 	return entry !== undefined && entry.resetAt > Date.now() && entry.count >= MAX_FAILED_AUTHENTICATIONS;
 }
 
-export function recordFailedAuthentication(ip: string) {
+function recordFailedAuthentication(ip: string) {
 	const now = Date.now();
 	const entry = failedAuthentications.get(ip);
 	if (entry === undefined || entry.resetAt <= now) {
@@ -42,17 +45,7 @@ export function recordFailedAuthentication(ip: string) {
 	}
 }
 
-type EditorMiddlewareProps<Required extends boolean> = {
-	required?: Required;
-};
-
-export type EditorMiddlewareVariables<Required extends boolean> = {
-	Variables: {
-		editor: Required extends true ? EditorEntity : EditorEntity | undefined;
-	};
-};
-
-export async function authenticateEditor(editorToken: string) {
+async function authenticateEditor(editorToken: string) {
 	const [editor] = await database
 		.select()
 		.from(editorsTable)
@@ -66,25 +59,35 @@ export async function authenticateEditor(editorToken: string) {
 	return editor;
 }
 
-export const editorMiddleware = <Required extends boolean = false>({ required }: EditorMiddlewareProps<Required>) =>
-	createMiddleware<EditorMiddlewareVariables<Required>>(async (c, next) => {
-		const editorToken = getCookie(c, EDITOR_AUTH_COOKIE_NAME) ?? c.req.header("X-Editor-Token");
-		if (editorToken === undefined) {
-			if (required) return c.json({ error: "Please authenticate." }, 401);
-			await next();
-			return;
-		}
+/** Authentifie l'éditeur porteur du jeton et (re)pose son cookie de session. */
+export async function signInEditor(c: Context, token: string) {
+	const ip = getClientIp(c);
+	if (isAuthenticationBlocked(ip)) throw httpError(429, "Too many failed authentication attempts.");
 
-		const ip = getClientIp(c);
-		if (isAuthenticationBlocked(ip)) return c.json({ error: "Too many failed authentication attempts." }, 429);
+	const editor = await authenticateEditor(token);
+	if (editor === undefined) {
+		recordFailedAuthentication(ip);
+		throw httpError(401, "No editor was found using the supplied token.");
+	}
 
-		const editor = await authenticateEditor(editorToken);
-		if (editor === undefined) {
-			recordFailedAuthentication(ip);
-			return c.json({ error: "No editor was found using the supplied token." }, 401);
-		}
+	setCookie(c, AUTH_COOKIE_NAME, token, authCookieOptions);
+	return editor;
+}
 
-		c.set("editor", editor);
-		setCookie(c, EDITOR_AUTH_COOKIE_NAME, editorToken, editorCookieOptions);
-		await next();
-	});
+export function signOutEditor(c: Context) {
+	deleteCookie(c, AUTH_COOKIE_NAME, { path: authCookieOptions.path, secure: authCookieOptions.secure });
+}
+
+export type EditorVariables = { Variables: { editor: EditorEntity } };
+
+export const requireEditor = createMiddleware<EditorVariables>(async (c, next) => {
+	const token = getCookie(c, AUTH_COOKIE_NAME) ?? c.req.header("X-Editor-Token");
+	if (token === undefined) throw httpError(401, "Please authenticate.");
+
+	c.set("editor", await signInEditor(c, token));
+	await next();
+});
+
+export function assertCanManageNetwork(editor: EditorEntity, networkId: number, forbiddenMessage: string) {
+	if (!canManageNetwork(editor, networkId)) throw httpError(403, forbiddenMessage);
+}

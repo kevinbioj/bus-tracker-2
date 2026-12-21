@@ -1,4 +1,7 @@
-import { findVisibleAnnouncements } from "../core/services/announcement-service.js";
-import { hono } from "../server.js";
+import { Hono } from "hono";
 
-hono.get("/announcements", async (c) => c.json(await findVisibleAnnouncements()));
+import { findVisibleAnnouncements } from "../core/services/announcement-service.js";
+
+export const announcementRoutes = new Hono().get("/announcements", async (c) =>
+	c.json(await findVisibleAnnouncements()),
+);

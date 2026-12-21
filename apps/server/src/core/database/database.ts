@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { isMainThread } from "node:worker_threads";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { SQL } from "bun";
+import { drizzle } from "drizzle-orm/bun-sql";
 
 import * as schema from "./schema.js";
 
@@ -16,14 +16,15 @@ if (PG_PASSWORD_FILE !== undefined) {
 	PG_PASSWORD = (await readFile(PG_PASSWORD_FILE, "utf-8")).trim();
 }
 
-const connection = postgres({
-	host: process.env.PG_HOST,
-	user: process.env.PG_USER,
+const connection = new SQL({
+	hostname: process.env.PG_HOST,
+	port: process.env.PG_PORT,
+	username: process.env.PG_USER,
 	password: PG_PASSWORD,
 	database: process.env.PG_DATABASE,
 	path: process.env.PG_PATH,
 	max: isMainThread ? SERVER_POOL_MAX : WORKER_POOL_MAX,
-	idle_timeout: IDLE_TIMEOUT_SECONDS,
+	idleTimeout: IDLE_TIMEOUT_SECONDS,
 });
 
 export const database = drizzle(connection, {

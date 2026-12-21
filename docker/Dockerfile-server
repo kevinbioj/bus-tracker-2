@@ -1,16 +1,15 @@
-FROM node:26.15.1-alpine AS base
-
 ##########################################
 # STAGE 1 - Build project artifacts      #
 ##########################################
 
-FROM base AS builder
+FROM node:26.15.1-alpine AS builder
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 WORKDIR /bus-tracker
 
 RUN npm install -g --force corepack@latest
 RUN corepack enable
+COPY --from=oven/bun:1.5.0-alpine /usr/local/bin/bun /usr/local/bin/bun
 
 # Fetch dependencies
 # The root package.json must be present before the first pnpm invocation so that
@@ -27,38 +26,26 @@ COPY apps/client/messages/ ./apps/client/messages/
 COPY apps/server/ ./apps/server/
 RUN pnpm install -r
 
-# Inject build information
-ARG BUILD_HASH
-ENV BUILD_HASH=${BUILD_HASH}
-
-# Build server, then upload and remove source maps from the resulting image.
-RUN --mount=type=secret,id=posthog_cli_api_key,required=false \
-	--mount=type=secret,id=posthog_cli_project_id,required=false \
-	--mount=type=secret,id=posthog_cli_host,required=false \
-	pnpm -C apps/server exec tsc -b --clean && \
-	pnpm -r build && \
-	sh scripts/upload-posthog-sourcemaps.sh apps/server apps/server/dist bus-tracker-server "${BUILD_HASH:-dev}"
-
-# Deploy server
-RUN pnpm deploy --legacy --filter=@bus-tracker/server --prod server-deployment
+# Type-check, then compile the server and its vehicle worker to a single executable.
+RUN pnpm -C apps/server exec tsc -b --clean && \
+	pnpm --filter "@bus-tracker/server..." build && \
+	pnpm -C apps/server run compile
 
 ##########################################
 # STAGE 2 - Run distribution app         #
 ##########################################
 
-FROM base
+FROM alpine:3.25
 ENV NODE_ENV=production
 
-RUN apk add --no-cache curl tini
+RUN apk add --no-cache curl tini libstdc++ libgcc && \
+	addgroup -g 1000 node && adduser -D -u 1000 -G node node
 
 WORKDIR /bus-tracker/server
 
-# Copy project artifacts
-COPY --from=builder /bus-tracker/server-deployment/node_modules ./node_modules/
-COPY --from=builder /bus-tracker/server-deployment/drizzle ./drizzle/
-COPY --from=builder /bus-tracker/server-deployment/dist ./dist/
-COPY --from=builder /bus-tracker/server-deployment/package.json ./package.json
+COPY --from=builder /bus-tracker/apps/server/drizzle ./drizzle/
+COPY --from=builder /bus-tracker/apps/server/dist/server ./server
 
 USER node
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "--no-memory-reducer", "dist/index.js"]
+CMD ["./server"]

@@ -1,14 +1,13 @@
 import { eq } from "drizzle-orm";
+import { Hono } from "hono";
 import * as z from "zod";
+
 import { database } from "../core/database/database.js";
 import { linesTable, networksTable, operatorsTable } from "../core/database/schema.js";
-import { journeyStore } from "../core/store/journey-store.js";
-import { hono } from "../server.js";
+import { compareLines } from "../core/lines.js";
+import { journeysOfNetwork } from "../core/store/journey-store.js";
+import { orNotFound } from "../utils/http-errors.js";
 import { createParamValidator, createQueryValidator, idSchema } from "../utils/validator-helpers.js";
-
-const getNetworkByIdParamSchema = z.object({
-	id: idSchema,
-});
 
 const getNetworkByIdQuerySchema = z.object({
 	withDetails: z
@@ -17,50 +16,39 @@ const getNetworkByIdQuerySchema = z.object({
 		.transform((value) => value === "true"),
 });
 
-hono.get("/networks", async (c) => {
-	const networkList = await database.select().from(networksTable);
-	return c.json(networkList);
-});
+export const networkRoutes = new Hono()
+	.get("/networks", async (c) => c.json(await database.select().from(networksTable)))
+	.get(
+		"/networks/:id",
+		createParamValidator(z.object({ id: idSchema })),
+		createQueryValidator(getNetworkByIdQuerySchema),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { withDetails } = c.req.valid("query");
 
-hono.get(
-	"/networks/:id",
-	createParamValidator(getNetworkByIdParamSchema),
-	createQueryValidator(getNetworkByIdQuerySchema),
-	async (c) => {
-		const { id } = c.req.valid("param");
-		const { withDetails } = c.req.valid("query");
-
-		const [network] = await database.select().from(networksTable).where(eq(networksTable.id, id));
-		if (network === undefined) return c.json({ error: `No network found with id '${id}'.` }, 404);
-
-		if (withDetails) {
-			const onlineJourneysByLineId = Map.groupBy(
-				journeyStore.values().filter((journey) => journey.networkId === network.id),
-				(journey) => journey.lineId,
+			const network = orNotFound(
+				(await database.select().from(networksTable).where(eq(networksTable.id, id))).at(0),
+				`No network found with id '${id}'.`,
 			);
+			if (!withDetails) return c.json(network);
 
-			const operatorList = await database.select().from(operatorsTable).where(eq(operatorsTable.networkId, network.id));
-			const lineList = await database.select().from(linesTable).where(eq(linesTable.networkId, network.id));
+			const journeysByLineId = Map.groupBy(journeysOfNetwork(id), (journey) => journey.lineId);
+			const [operatorList, lineList] = await Promise.all([
+				database.select().from(operatorsTable).where(eq(operatorsTable.networkId, id)),
+				database.select().from(linesTable).where(eq(linesTable.networkId, id)),
+			]);
+
 			return c.json({
 				...network,
 				operators: operatorList.map(({ networkId, ...operator }) => operator),
-				lines: lineList
-					.toSorted((a, b) => {
-						const sortOrderDiff = (a.sortOrder ?? lineList.length) - (b.sortOrder ?? lineList.length);
-						return sortOrderDiff || Number.parseInt(a.number, 10) - Number.parseInt(b.number, 10);
-					})
-					.map(({ networkId, ...line }) => {
-						const onlineMarkers = onlineJourneysByLineId.get(line.id) ?? [];
-
-						return {
-							...line,
-							onlineMarkerCount: onlineMarkers.length,
-							onlineVehicleCount: onlineMarkers.filter((marker) => marker.vehicle?.id !== undefined).length,
-						};
-					}),
+				lines: lineList.toSorted(compareLines).map(({ networkId, ...line }) => {
+					const journeys = journeysByLineId.get(line.id) ?? [];
+					return {
+						...line,
+						onlineMarkerCount: journeys.length,
+						onlineVehicleCount: journeys.filter((journey) => journey.vehicle?.id !== undefined).length,
+					};
+				}),
 			});
-		} else {
-			return c.json(network);
-		}
-	},
-);
+		},
+	);

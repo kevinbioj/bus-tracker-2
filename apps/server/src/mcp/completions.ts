@@ -2,14 +2,14 @@ import { and, asc, ilike, inArray, isNull } from "drizzle-orm";
 
 import { database } from "../core/database/database.js";
 import { linesTable, vehiclesTable } from "../core/database/schema.js";
+import { activeLineCondition, compareLineNumbers } from "../core/lines.js";
 import { findRecentLineDestinations } from "../core/services/line-destination-service.js";
 import { searchStopAreas } from "../core/services/stop-search-service.js";
-import { journeyStore } from "../core/store/journey-store.js";
+import { allJourneys, journeysOfNetwork } from "../core/store/journey-store.js";
 import { escapeLikePattern, matchesSearchText, normalizeSearchText } from "../utils/search-text.js";
-import { compareLineNumbers } from "./lookups/lines.js";
 import { loadNetworks, matchesNetwork } from "./lookups/networks.js";
 
-export const MAX_COMPLETIONS = 100;
+const MAX_COMPLETIONS = 100;
 
 const MIN_STOP_QUERY_LENGTH = 2;
 const MAX_DESTINATION_LINES = 5;
@@ -19,14 +19,11 @@ const unique = (values: string[]) => [...new Set(values)].slice(0, MAX_COMPLETIO
 const prefixPattern = (value: string) => `${escapeLikePattern(value.trim())}%`;
 
 async function rankedNetworks(value: string) {
-	const trackedJourneys = Map.groupBy(journeyStore.values(), (journey) => journey.networkId);
 	return [...(await loadNetworks()).values()]
 		.filter((network) => matchesNetwork(network, value))
-		.toSorted(
-			(a, b) =>
-				(trackedJourneys.get(b.id)?.length ?? 0) - (trackedJourneys.get(a.id)?.length ?? 0) ||
-				a.name.localeCompare(b.name),
-		);
+		.map((network) => ({ network, trackedJourneys: journeysOfNetwork(network.id).length }))
+		.toSorted((a, b) => b.trackedJourneys - a.trackedJourneys || a.network.name.localeCompare(b.network.name))
+		.map(({ network }) => network);
 }
 
 async function networkIdsMatching(networkText: string | undefined) {
@@ -43,7 +40,7 @@ async function linesMatching(value: string, networkIds: number[] | undefined) {
 			and(
 				ilike(linesTable.number, prefixPattern(value)),
 				networkIds !== undefined ? inArray(linesTable.networkId, networkIds) : undefined,
-				isNull(linesTable.archivedAt),
+				activeLineCondition(),
 			),
 		)
 		.orderBy(asc(linesTable.number))
@@ -124,8 +121,7 @@ export async function completeVehicleIds(value: string) {
 export async function completeJourneyIds(value: string) {
 	const needle = value.trim().toLowerCase();
 	return unique(
-		journeyStore
-			.values()
+		allJourneys()
 			.filter(
 				(journey) =>
 					journey.id.toLowerCase().includes(needle) || journey.vehicle?.number.toLowerCase().startsWith(needle),

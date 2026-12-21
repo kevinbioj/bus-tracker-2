@@ -1,9 +1,10 @@
-import { sql } from "drizzle-orm";
-import type { Context } from "hono";
+import { and, eq, exists } from "drizzle-orm";
+import { type Context, Hono } from "hono";
 
 import { database } from "../core/database/database.js";
+import { lineActivitiesTable, linesTable } from "../core/database/schema.js";
+import { activeLineCondition } from "../core/lines.js";
 import { siteUrl } from "../options.js";
-import { hono } from "../server.js";
 import { useCache } from "../utils/use-cache.js";
 
 const MAX_URLS_PER_SITEMAP = 50_000;
@@ -22,17 +23,25 @@ function loadSections() {
 }
 
 async function computeSections() {
-	const networks = await database.execute<{ network_id: number }>(sql`
-		SELECT DISTINCT l.network_id
-		FROM line l
-		WHERE (l.archived_at IS NULL OR l.archived_at > NOW() AT TIME ZONE 'UTC')
-			AND EXISTS (SELECT 1 FROM line_activity a WHERE a.line_id = l.id)
-		ORDER BY l.network_id
-	`);
+	const networks = await database
+		.selectDistinct({ id: linesTable.networkId })
+		.from(linesTable)
+		.where(
+			and(
+				activeLineCondition(),
+				exists(
+					database
+						.select({ id: lineActivitiesTable.id })
+						.from(lineActivitiesTable)
+						.where(eq(lineActivitiesTable.lineId, linesTable.id)),
+				),
+			),
+		)
+		.orderBy(linesTable.networkId);
 
 	const sections: Record<SitemapSection, SitemapEntry[]> = {
 		pages: [{ path: "/" }, { path: "/data" }, { path: "/attributions" }],
-		map: Array.from(networks, ({ network_id }) => ({ path: `/?network-id=${network_id}` })),
+		map: networks.map(({ id }) => ({ path: `/?network-id=${id}` })),
 	};
 
 	return sections;
@@ -44,37 +53,40 @@ const xmlResponse = (c: Context, lines: string[]) =>
 		"Content-Type": "application/xml; charset=utf-8",
 	});
 
-hono.get("/sitemap.xml", async (c) => {
-	const sections = await loadSections();
-	const files = sitemapSections.flatMap((section) =>
-		Array.from(
-			{ length: Math.ceil(sections[section].length / MAX_URLS_PER_SITEMAP) },
-			(_, index) => `${siteUrl}/sitemaps/${section}-${index + 1}.xml`,
-		),
-	);
+export const sitemapRoutes = new Hono()
+	.get("/sitemap.xml", async (c) => {
+		const sections = await loadSections();
+		const files = sitemapSections.flatMap((section) =>
+			Array.from(
+				{ length: Math.ceil(sections[section].length / MAX_URLS_PER_SITEMAP) },
+				(_, index) => `${siteUrl}/sitemaps/${section}-${index + 1}.xml`,
+			),
+		);
 
-	return xmlResponse(c, [
-		'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-		...files.map((loc) => `<sitemap><loc>${loc}</loc></sitemap>`),
-		"</sitemapindex>",
-	]);
-});
+		return xmlResponse(c, [
+			'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+			...files.map((loc) => `<sitemap><loc>${loc}</loc></sitemap>`),
+			"</sitemapindex>",
+		]);
+	})
+	.get("/sitemaps/:file", async (c) => {
+		const match = sitemapFilePattern.exec(c.req.param("file"));
+		if (match === null) return c.notFound();
 
-hono.get("/sitemaps/:file", async (c) => {
-	const match = sitemapFilePattern.exec(c.req.param("file"));
-	if (match === null) return c.notFound();
+		const section = match[1] as SitemapSection;
+		const page = Number(match[2]);
+		const entries = (await loadSections())[section].slice(
+			(page - 1) * MAX_URLS_PER_SITEMAP,
+			page * MAX_URLS_PER_SITEMAP,
+		);
+		if (entries.length === 0) return c.notFound();
 
-	const section = match[1] as SitemapSection;
-	const page = Number(match[2]);
-	const entries = (await loadSections())[section].slice((page - 1) * MAX_URLS_PER_SITEMAP, page * MAX_URLS_PER_SITEMAP);
-	if (entries.length === 0) return c.notFound();
-
-	return xmlResponse(c, [
-		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-		...entries.map(
-			({ path, lastModified }) =>
-				`<url><loc>${siteUrl}${path}</loc>${lastModified === undefined ? "" : `<lastmod>${lastModified}</lastmod>`}</url>`,
-		),
-		"</urlset>",
-	]);
-});
+		return xmlResponse(c, [
+			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+			...entries.map(
+				({ path, lastModified }) =>
+					`<url><loc>${siteUrl}${path}</loc>${lastModified === undefined ? "" : `<lastmod>${lastModified}</lastmod>`}</url>`,
+			),
+			"</urlset>",
+		]);
+	});

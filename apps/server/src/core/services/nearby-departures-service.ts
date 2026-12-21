@@ -2,8 +2,10 @@ import { localIdOf } from "@bus-tracker/contracts";
 
 import { boundsAround, type Coordinates, distanceMeters } from "../../utils/geo.js";
 import { useCache } from "../../utils/use-cache.js";
+import { minutesUntil } from "../journey.js";
+import { journeyKeyOf, type ResolvedDeparture, toPublicDeparture } from "./departure.js";
 import { findStopAreasWithin, type StopArea } from "./stop-area-service.js";
-import { DEPARTURES_LIMIT, loadStopBoard, type ResolvedDeparture, type StopBoard } from "./stop-board-service.js";
+import { DEPARTURES_LIMIT, loadStopBoard, type StopBoard } from "./stop-board-service.js";
 
 const SEARCH_RADIUS_M = 15_000;
 const CANDIDATES_LIMIT = 40;
@@ -14,7 +16,7 @@ const WALKING_METERS_PER_MINUTE = 4_500 / 60;
 const STREET_DETOUR_FACTOR = 1.3;
 const POSITION_GRID_STEP = 0.0005;
 
-export const walkMinutesOf = (distance: number) => (distance * STREET_DETOUR_FACTOR) / WALKING_METERS_PER_MINUTE;
+const walkMinutesOf = (distance: number) => (distance * STREET_DETOUR_FACTOR) / WALKING_METERS_PER_MINUTE;
 
 const minimumScoreAt = (distance: number) => 2 * walkMinutesOf(distance);
 
@@ -35,10 +37,12 @@ export function nearbyKeyOf(position: Coordinates) {
 	return `${latitude}|${longitude}`;
 }
 
-function journeyKeyOf(departure: ResolvedDeparture) {
-	if (departure.journeyRef !== undefined) return `${departure.journeyRef}|${departure.serviceDate ?? ""}`;
-	if (departure.journeyId !== undefined) return departure.journeyId;
-	return `${departure.lineId}|${departure.destination ?? ""}|${departure.aimedTime}|${departure.stopRef}`;
+function dedupKeyOf(departure: ResolvedDeparture) {
+	return (
+		journeyKeyOf(departure) ??
+		departure.journeyId ??
+		`${departure.lineId}|${departure.destination ?? ""}|${departure.aimedTime}|${departure.stopRef}`
+	);
 }
 
 function locateStop(stopArea: StopArea, stopRef: string): Coordinates {
@@ -63,7 +67,7 @@ function collectCandidates(position: Coordinates, board: StopBoard, nowMs: numbe
 
 		const distance = distanceMeters(position, locateStop(board.stopArea, departure.stopRef));
 		const walkMinutes = walkMinutesOf(distance);
-		const delayMinutes = (Date.parse(departure.expectedTime ?? departure.aimedTime) - nowMs) / 60_000;
+		const delayMinutes = minutesUntil(departure, nowMs);
 		if (Number.isNaN(delayMinutes) || delayMinutes < walkMinutes) continue;
 
 		candidates.push({ departure, stopArea: board.stopArea, distance, score: delayMinutes + walkMinutes });
@@ -75,7 +79,7 @@ function saturationFloorOf(position: Coordinates, board: StopBoard, nowMs: numbe
 	const last = board.departures.at(-1);
 	if (!isSaturated(board) || last === undefined) return Number.POSITIVE_INFINITY;
 
-	const delayMinutes = (Date.parse(last.expectedTime ?? last.aimedTime) - nowMs) / 60_000;
+	const delayMinutes = minutesUntil(last, nowMs);
 	return delayMinutes + walkMinutesOf(distanceMeters(position, board.stopArea));
 }
 
@@ -119,7 +123,7 @@ export async function computeNearbyDepartures(position: Coordinates, nowMs = Dat
 
 			floor = Math.min(floor, saturationFloorOf(position, board, nowMs));
 			for (const candidate of collectCandidates(position, board, nowMs)) {
-				const key = journeyKeyOf(candidate.departure);
+				const key = dedupKeyOf(candidate.departure);
 				const known = best.get(key);
 				if (known === undefined || byScore(candidate, known) < 0) best.set(key, candidate);
 			}
@@ -127,14 +131,12 @@ export async function computeNearbyDepartures(position: Coordinates, nowMs = Dat
 	}
 
 	return {
-		departures: ranked().map(
-			({ departure: { lineRef, journeyRef, serviceDate, vehicleId, ...departure }, stopArea, distance }) => ({
-				...departure,
-				stopAreaRef: stopArea.ref,
-				stopAreaName: stopArea.name,
-				distance: Math.round(distance),
-			}),
-		),
+		departures: ranked().map(({ departure, stopArea, distance }) => ({
+			...toPublicDeparture(departure),
+			stopAreaRef: stopArea.ref,
+			stopAreaName: stopArea.name,
+			distance: Math.round(distance),
+		})),
 		at: Temporal.Now.instant(),
 	};
 }

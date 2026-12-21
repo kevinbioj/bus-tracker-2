@@ -1,10 +1,10 @@
 import { getVehicleJourneyPositionType, vehicleJourneyPositionTypes } from "@bus-tracker/contracts";
 import * as z from "zod";
 
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
+import type { DisposeableVehicleJourney } from "../../core/journey.js";
 import { minutesBetween, toLocalTime } from "./time.js";
 
-export const callSchema = z.object({
+const callSchema = z.object({
 	stop: z.string(),
 	stopRef: z.string(),
 	platform: z.string().optional(),
@@ -35,7 +35,7 @@ export const journeySchema = z.object({
 	calls: z.array(callSchema),
 });
 
-export type PresentedJourney = z.input<typeof journeySchema>;
+type PresentedJourney = z.input<typeof journeySchema>;
 
 function delayMinutesOf(journey: DisposeableVehicleJourney) {
 	const call = journey.calls?.find((candidate) => candidate.callStatus !== "SKIPPED");

@@ -1,9 +1,9 @@
 import { stopAreaModes } from "@bus-tracker/contracts";
 import * as z from "zod";
-
+import { compareLineNumbers } from "../../../core/lines.js";
 import { findStopAlerts } from "../../../core/services/service-alert-service.js";
 import { defineTool } from "../../define-tool.js";
-import { compareLineNumbers, lineNumbersOfRefs } from "../../lookups/lines.js";
+import { lineNumbersOfRefs } from "../../lookups/lines.js";
 import { networkNames, timezoneOf } from "../../lookups/networks.js";
 import { resolveStop } from "../../lookups/stops.js";
 import { alertSchema, presentAlert } from "../../presenters/alert.js";

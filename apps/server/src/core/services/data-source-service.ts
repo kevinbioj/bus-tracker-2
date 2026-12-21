@@ -1,9 +1,10 @@
-import { type DataSourceManifest, dataSourceManifestSchema } from "@bus-tracker/contracts";
+import { DATA_SOURCES_CHANNEL, type DataSourceManifest, dataSourceManifestSchema } from "@bus-tracker/contracts";
 import { ArkErrors } from "arktype";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { useCache } from "../../utils/use-cache.js";
 import { database } from "../database/database.js";
 import { type DataSourceEntity, dataSourcesTable, type NetworkEntity, networksTable } from "../database/schema.js";
+import { subscribe } from "../redis.js";
 
 /**
  * Durée au-delà de laquelle une source qui n'a plus été annoncée par son provider cesse d'être
@@ -12,8 +13,7 @@ import { type DataSourceEntity, dataSourcesTable, type NetworkEntity, networksTa
  */
 const DATA_SOURCE_FRESHNESS_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Valide un lot publié sur le canal Redis. Les entrées invalides sont signalées puis ignorées. */
-export function parseDataSourceManifests(payload: unknown): DataSourceManifest[] {
+function parseDataSourceManifests(payload: unknown): DataSourceManifest[] {
 	if (!Array.isArray(payload)) return [];
 
 	const manifests: DataSourceManifest[] = [];
@@ -35,7 +35,7 @@ export function parseDataSourceManifests(payload: unknown): DataSourceManifest[]
 	return manifests;
 }
 
-export async function upsertDataSources(manifests: DataSourceManifest[]) {
+async function upsertDataSources(manifests: DataSourceManifest[]) {
 	if (manifests.length === 0) return;
 
 	await database
@@ -69,8 +69,20 @@ export async function upsertDataSources(manifests: DataSourceManifest[]) {
 		});
 }
 
-/** Sources encore annoncées par leur provider et non masquées, triées de façon stable. */
-export async function getFreshDataSources(): Promise<DataSourceEntity[]> {
+/**
+ * Les providers annoncent périodiquement les flux qu'ils consomment : ils sont persistés pour la page
+ * d'attributions.
+ */
+export function startDataSourceSync() {
+	return subscribe(DATA_SOURCES_CHANNEL, (message) => {
+		const manifests = parseDataSourceManifests(JSON.parse(message));
+		void upsertDataSources(manifests).catch((error) => {
+			console.error("✘ Failed to persist data sources:", error);
+		});
+	});
+}
+
+async function getFreshDataSources(): Promise<DataSourceEntity[]> {
 	const freshSince = Temporal.Now.instant().subtract({ milliseconds: DATA_SOURCE_FRESHNESS_MS });
 
 	const dataSourceList = await database
@@ -83,7 +95,7 @@ export async function getFreshDataSources(): Promise<DataSourceEntity[]> {
 	);
 }
 
-export type NetworkDataSources = {
+type NetworkDataSources = {
 	network: NetworkEntity;
 	sources: DataSourceEntity[];
 };
@@ -91,7 +103,6 @@ export type NetworkDataSources = {
 /** L'inventaire ne bouge qu'au rythme des publications des providers : un cache court suffit. */
 const networkDataSourcesCache = useCache<NetworkDataSources[]>(60_000, 1);
 
-/** Sources de chaque réseau. Une source alimentant plusieurs réseaux est créditée sous chacun d'eux. */
 export function getNetworkDataSources() {
 	return networkDataSourcesCache.getOrLoad("all", loadNetworkDataSources);
 }

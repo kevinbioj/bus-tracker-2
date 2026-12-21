@@ -2,7 +2,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 
-vi.mock("../index.js", () => ({ redis: { isReady: false } }));
+vi.mock("../core/redis.js", () => ({ redis: { connected: false }, subscribe: vi.fn() }));
 
 vi.mock("./lookups/networks.js", async () => {
 	const { ToolFailure } = await import("./define-tool.js");

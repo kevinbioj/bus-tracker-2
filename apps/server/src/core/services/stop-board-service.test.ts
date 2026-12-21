@@ -1,13 +1,14 @@
 import type { StopDeparture } from "@bus-tracker/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DisposeableVehicleJourney } from "../../types/disposeable-vehicle-journey.js";
+import type { DisposeableVehicleJourney } from "../journey.js";
 import type { StopArea } from "./stop-area-service.js";
-import { buildStopDepartures, invalidateStopAreaCaches } from "./stop-board-service.js";
+import { buildStopDepartures } from "./stop-board-service.js";
 import { requestStopDepartures } from "./stop-departures-service.js";
 
-const { journeyStore, stopArea } = vi.hoisted(() => ({
-	journeyStore: new Map<string, DisposeableVehicleJourney>(),
+const { journeys, invalidationListeners, stopArea } = vi.hoisted(() => ({
+	journeys: new Map<string, DisposeableVehicleJourney>(),
+	invalidationListeners: [] as ((source: undefined) => void)[],
 	stopArea: {
 		ref: "NET:StopArea:S",
 		name: "Station",
@@ -19,22 +20,23 @@ const { journeyStore, stopArea } = vi.hoisted(() => ({
 		sourceId: "source",
 		lineRefs: ["NET:Line:1"],
 		updatedAt: "2026-11-25T09:00:00Z",
+		mode: "BUS",
 		networkId: 1,
 		networkIds: [1],
 	} satisfies StopArea,
 }));
 
-vi.mock("../store/journey-store.js", () => ({ journeyStore }));
-vi.mock("./line-ref-service.js", () => ({
+vi.mock("../store/journey-store.js", () => ({
+	journeysOfNetwork: (networkId: number) => [...journeys.values()].filter((journey) => journey.networkId === networkId),
+}));
+vi.mock("./ref-service.js", () => ({
 	findLinesRefs: vi.fn(),
 	resolveLineRefs: vi.fn(async (refs: string[]) => new Map(refs.map((ref) => [ref, { id: 10, networkId: 1 }]))),
 }));
 vi.mock("./service-alert-service.js", () => ({ findStopAlerts: vi.fn() }));
 vi.mock("./stop-area-service.js", () => ({
-	findStopArea: vi.fn(async () => stopArea),
-	findStopAreaOfStopPoint: vi.fn(),
-	findStopAreasWithin: vi.fn(),
-	invalidateStopAreaManifests: vi.fn(),
+	resolveStop: vi.fn(async () => ({ stopArea, stopPointRef: undefined, stopRefs: new Set(stopArea.stopRefs) })),
+	onStopAreasInvalidated: (listener: (source: undefined) => void) => invalidationListeners.push(listener),
 }));
 vi.mock("./stop-departures-service.js", () => ({ requestStopDepartures: vi.fn() }));
 
@@ -74,7 +76,7 @@ const trackedJourney = (type: "GPS" | "COMPUTED"): DisposeableVehicleJourney => 
 });
 
 async function departuresWith(departure: StopDeparture, journey: DisposeableVehicleJourney) {
-	journeyStore.set(journey.id, journey);
+	journeys.set(journey.id, journey);
 	vi.mocked(requestStopDepartures).mockResolvedValue({
 		departures: [departure],
 		excludedJourneys: [],
@@ -87,8 +89,8 @@ async function departuresWith(departure: StopDeparture, journey: DisposeableVehi
 
 describe("buildStopDepartures", () => {
 	beforeEach(() => {
-		journeyStore.clear();
-		invalidateStopAreaCaches();
+		journeys.clear();
+		for (const listener of invalidationListeners) listener(undefined);
 	});
 
 	it("rattache le passage à la course suivie", async () => {

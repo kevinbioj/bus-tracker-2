@@ -1,7 +1,7 @@
 import type { CallToolResult, McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type * as z from "zod";
 
-import { redactError } from "../server.js";
+import { redactError } from "../core/database/redact-error.js";
 import { type IconName, iconsOf } from "./icons.js";
 
 export class ToolFailure extends Error {}
@@ -36,7 +36,7 @@ const textResult = (text: string, isError?: true): CallToolResult => ({
 	...(isError ? { isError } : {}),
 });
 
-export function toToolResult(error: unknown, toolName: string): CallToolResult {
+function toToolResult(error: unknown, toolName: string): CallToolResult {
 	if (error instanceof ToolFailure) return textResult(error.message, true);
 	console.error("✘ MCP tool '%s' failed:", toolName, redactError(error));
 	return textResult(INTERNAL_ERROR_MESSAGE, true);

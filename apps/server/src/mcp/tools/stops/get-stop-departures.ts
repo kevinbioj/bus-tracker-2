@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { minutesUntil } from "../../../core/journey.js";
 import { buildStopDepartures } from "../../../core/services/stop-board-service.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool, ToolFailure } from "../../define-tool.js";
@@ -80,10 +81,7 @@ export const getStopDeparturesTool = defineTool({
 				platform: departure.platformName,
 				scheduled: toLocalTime(departure.aimedTime, timezone),
 				expected: departure.expectedTime !== undefined ? toLocalTime(departure.expectedTime, timezone) : undefined,
-				minutesAway: Math.max(
-					0,
-					Math.round((Date.parse(departure.expectedTime ?? departure.aimedTime) - nowMs) / 60_000),
-				),
+				minutesAway: Math.max(0, Math.round(minutesUntil(departure, nowMs))),
 				realtime: departure.realtime === true,
 				cancelled: departure.callStatus === "SKIPPED",
 				potentiallyCancelled: departure.potentiallyCanceled === true,

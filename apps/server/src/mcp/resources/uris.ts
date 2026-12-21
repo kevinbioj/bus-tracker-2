@@ -1,32 +1,33 @@
-export const RESOURCE_KINDS = ["network", "line", "lineAlerts", "vehicle", "journey", "stopDepartures"] as const;
+const resources = {
+	network: { template: "bus-tracker://networks/{networkId}", numeric: true },
+	line: { template: "bus-tracker://lines/{lineId}", numeric: true },
+	lineAlerts: { template: "bus-tracker://lines/{lineId}/alerts", numeric: true },
+	vehicle: { template: "bus-tracker://vehicles/{vehicleId}", numeric: true },
+	journey: { template: "bus-tracker://journeys/{journeyId}", numeric: false },
+	stopDepartures: { template: "bus-tracker://stops/{stopRef}/departures", numeric: false },
+} as const;
 
-export type ResourceKind = (typeof RESOURCE_KINDS)[number];
+export type ResourceKind = keyof typeof resources;
+
+const RESOURCE_KINDS = Object.keys(resources) as ResourceKind[];
 
 export const NETWORKS_URI = "bus-tracker://networks";
 
-export const uriTemplates: Record<ResourceKind, string> = {
-	network: "bus-tracker://networks/{networkId}",
-	line: "bus-tracker://lines/{lineId}",
-	lineAlerts: "bus-tracker://lines/{lineId}/alerts",
-	vehicle: "bus-tracker://vehicles/{vehicleId}",
-	journey: "bus-tracker://journeys/{journeyId}",
-	stopDepartures: "bus-tracker://stops/{stopRef}/departures",
-};
+export const uriTemplateOf = (kind: ResourceKind) => resources[kind].template;
 
-const patterns: Record<ResourceKind, RegExp> = {
-	network: /^bus-tracker:\/\/networks\/(\d+)$/,
-	line: /^bus-tracker:\/\/lines\/(\d+)$/,
-	lineAlerts: /^bus-tracker:\/\/lines\/(\d+)\/alerts$/,
-	vehicle: /^bus-tracker:\/\/vehicles\/(\d+)$/,
-	journey: /^bus-tracker:\/\/journeys\/([^/]+)$/,
-	stopDepartures: /^bus-tracker:\/\/stops\/([^/]+)\/departures$/,
-};
+const patterns = Object.fromEntries(
+	RESOURCE_KINDS.map((kind) => {
+		const { template, numeric } = resources[kind];
+		const [prefix, suffix] = template.split(/\{\w+\}/).map((part) => part.replace(/[/.]/g, "\\$&"));
+		return [kind, new RegExp(`^${prefix}(${numeric ? "\\d+" : "[^/]+"})${suffix}$`)];
+	}),
+) as Record<ResourceKind, RegExp>;
 
 export function resourceUri(kind: ResourceKind, id: string | number) {
-	return uriTemplates[kind].replace(/\{\w+\}/, encodeURIComponent(String(id)));
+	return uriTemplateOf(kind).replace(/\{\w+\}/, encodeURIComponent(String(id)));
 }
 
-const safeDecode = (value: string) => {
+export const safeDecode = (value: string) => {
 	try {
 		return decodeURIComponent(value);
 	} catch {

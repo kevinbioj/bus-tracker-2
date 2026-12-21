@@ -7,8 +7,6 @@ import {
 	date,
 	index,
 	integer,
-	json,
-	jsonb,
 	pgTable,
 	primaryKey,
 	serial,
@@ -20,7 +18,7 @@ import {
 
 export const timestamp = customType<{
 	data: Temporal.Instant;
-	driverData: string;
+	driverData: Date;
 	config: { precision?: number };
 }>({
 	dataType(config) {
@@ -28,12 +26,16 @@ export const timestamp = customType<{
 		return `timestamp${precision}`;
 	},
 	fromDriver(value) {
-		return Temporal.Instant.from(`${value.replace(" ", "T")}Z`);
+		return Temporal.Instant.fromEpochMilliseconds(value.getTime());
 	},
 	toDriver(value) {
-		return value.toString();
+		return new Date(value.epochMilliseconds);
 	},
 });
+
+export const json = customType<{ data: unknown; driverData: unknown }>({ dataType: () => "json" });
+
+export const jsonb = customType<{ data: unknown; driverData: unknown }>({ dataType: () => "jsonb" });
 
 export const regionsTable = pgTable("region", {
 	id: serial("id").primaryKey(),

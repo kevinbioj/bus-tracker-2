@@ -1,8 +1,8 @@
 import { getVehicleJourneyPositionType, vehicleJourneyPositionTypes } from "@bus-tracker/contracts";
 import * as z from "zod";
 
-import { journeyStore } from "../../../core/store/journey-store.js";
-import { distanceMeters } from "../../../utils/geo.js";
+import { journeysInView } from "../../../core/store/journey-store.js";
+import { boundsAround, distanceMeters } from "../../../utils/geo.js";
 import { idSchema } from "../../../utils/validator-helpers.js";
 import { defineTool } from "../../define-tool.js";
 import { loadLineLabels } from "../../lookups/lines.js";
@@ -34,13 +34,11 @@ export const findNearbyVehiclesTool = defineTool({
 	}),
 	handler: async ({ latitude, longitude, radiusMeters, networkId, positionTypes }) => {
 		const origin = { latitude, longitude };
-		const nearby = journeyStore
-			.values()
-			.filter(
-				(journey) =>
-					(networkId === undefined || journey.networkId === networkId) &&
-					positionTypes.includes(getVehicleJourneyPositionType(journey)),
-			)
+		const nearby = journeysInView({
+			...boundsAround(origin, radiusMeters),
+			networkIds: networkId !== undefined ? [networkId] : undefined,
+		})
+			.filter((journey) => positionTypes.includes(getVehicleJourneyPositionType(journey)))
 			.map((journey) => ({ journey, distance: distanceMeters(origin, journey.position) }))
 			.filter(({ distance }) => distance <= radiusMeters)
 			.toArray()
