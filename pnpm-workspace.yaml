@@ -18,8 +18,4 @@ minimumReleaseAgeExclude:
 
 permissions:
   "@tanstack/react-router":
-    skills: [router-query, migrate-from-react-router, react-router]
-  "@tanstack/router-plugin":
-    skills: true
-  arktype:
-    skills: true
+    skills: [router-query, react-router]
