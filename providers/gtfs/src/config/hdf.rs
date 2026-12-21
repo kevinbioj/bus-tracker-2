@@ -207,6 +207,14 @@ pub fn configuration() -> Configuration {
         if line_ref.contains("geo") { split_nth_or_undefined(line_ref, "_", 0) } else { line_ref.to_owned() }
     }));
 
+    let mut saint_quentin = source(
+        "saint-quentin",
+        licence_ouverte_2(),
+        "https://www.data.gouv.fr/api/1/datasets/r/42e3ea9d-251e-47c1-988d-f7227f0e2d0f",
+        vec![]
+    );
+    saint_quentin.get_network_ref = constant("SAINT-QUENTIN");
+
     let mut tohm = cityway(
         "tohm",
         None,
@@ -266,6 +274,7 @@ pub fn configuration() -> Configuration {
             trio3,
             rio4,
             saint_omer,
+            saint_quentin,
             tohm,
             valenciennes,
         ],
