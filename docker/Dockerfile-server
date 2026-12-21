@@ -61,4 +61,4 @@ COPY --from=builder /bus-tracker/server-deployment/package.json ./package.json
 
 USER node
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "dist/index.js"]
+CMD ["node", "--no-memory-reducer", "dist/index.js"]
