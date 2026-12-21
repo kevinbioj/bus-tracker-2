@@ -168,6 +168,15 @@ pub fn configuration() -> Configuration {
     dunkerque.exclude_scheduled = ExcludeScheduled::Always;
     dunkerque.get_network_ref = constant("DKBUS");
 
+    let mut laon = source(
+        "laon",
+        licence_ouverte_2(),
+        "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tul-gares/exports/medias.zip",
+        vec![]
+    );
+    laon.get_network_ref = constant("LAON");
+    laon.get_destination = Some(last_served_stop_name());
+
     let mut lens = source(
         "lens-bethune",
         odbl(),
@@ -250,6 +259,7 @@ pub fn configuration() -> Configuration {
             creil,
             douai,
             dunkerque,
+            laon,
             lens,
             trio1,
             ko2,
