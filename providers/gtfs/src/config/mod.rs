@@ -32,7 +32,6 @@ mod outremer;
 mod paca;
 mod pdl;
 mod prague;
-mod renfe;
 mod rouen;
 pub mod shared;
 mod sncf;
@@ -90,10 +89,6 @@ impl JourneyView<'_> {
 
     pub fn block(&self) -> Option<&str> {
         self.trip().block.as_deref()
-    }
-
-    pub fn short_name(&self) -> Option<&str> {
-        self.trip().short_name.as_deref()
     }
 
     pub fn vehicle_descriptor(&self) -> Option<&VehicleDescriptor> {
@@ -293,7 +288,6 @@ const CONFIGURATIONS: &[(&str, fn() -> Configuration)] = &[
     ("region-outremer", outremer::configuration),
     ("region-paca", paca::configuration),
     ("region-pdl", pdl::configuration),
-    ("renfe", renfe::configuration),
     ("rouen", rouen::configuration),
     ("sncf", sncf::configuration),
     ("toulouse", toulouse::configuration),

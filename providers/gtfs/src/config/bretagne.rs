@@ -134,7 +134,7 @@ pub fn configuration() -> Configuration {
     let mut lorient = source(
         "lorient",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/izilo.zip",
+        "https://gtfs.bus-tracker.fr/056-izilo.zip",
         vec![
             rt("https://feed-rdla-lorient.ratpdev.com/GTFS-RT"),
             rt_polled("https://proxy.transport.data.gouv.fr/resource/ctrl-lorient-gtfs-rt-alerts", 120_000),
@@ -267,7 +267,7 @@ pub fn configuration() -> Configuration {
     }));
 
     let mut vitre =
-        source("vitre", licence_ouverte_2(), "https://gtfs.bus-tracker.fr/vitre.zip", bus_tracker_gtfs_rt("vitre"));
+        source("vitre", licence_ouverte_2(), "https://gtfs.bus-tracker.fr/035-mova.zip", bus_tracker_gtfs_rt("vitre"));
     vitre.mode = Mode::NoTu;
     vitre.get_network_ref = constant("VITRE");
     id_vehicle_ref(&mut vitre);

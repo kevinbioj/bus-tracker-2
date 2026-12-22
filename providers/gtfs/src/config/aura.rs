@@ -134,7 +134,7 @@ pub fn configuration() -> Configuration {
     let mut clermont = source(
         "clermont-f",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/clermont-ferrand.zip",
+        "https://gtfs.bus-tracker.fr/063-t2c.zip",
         vec![rt(&tdg_proxy("t2c-clermont-gtfs-rt-trip-update"))],
     );
     clermont.allow_trip_guessing = true;
@@ -153,7 +153,7 @@ pub fn configuration() -> Configuration {
     let mut clermont_int = source(
         "clermont-f-int",
         None,
-        "https://gtfs.bus-tracker.fr/clermont-ferrand.zip",
+        "https://gtfs.bus-tracker.fr/063-t2c.zip",
         vec![rt("https://gtfs-rt.infra-hubup.fr/t2c/realtime")],
     );
     clermont_int.gtfs.filter_trips = Some(Box::new(|view| CLERMONT_INTERURBAIN_LINES.contains(&&*view.route.id)));
@@ -185,7 +185,7 @@ pub fn configuration() -> Configuration {
     let mut grenoble_sma = source(
         "grenoble-sma",
         None,
-        "https://gtfs.bus-tracker.fr/grenoble-sma.zip",
+        "https://gtfs.bus-tracker.fr/038-mreso.zip",
         vec![rt_polled("https://data.mobilites-m.fr/api/gtfs/realtime/alert/SMA", 500_000)],
     );
     grenoble_sma.gtfs.filter_trips = Some(Box::new(|view| &**view.agency_id != "TPV"));
@@ -195,7 +195,7 @@ pub fn configuration() -> Configuration {
     let mut grenoble_tpv = source(
         "grenoble-tpv",
         None,
-        "https://gtfs.bus-tracker.fr/grenoble-sma.zip",
+        "https://gtfs.bus-tracker.fr/038-mreso.zip",
         vec![rt("https://gtfs-rt.infra-hubup.fr/voiron/realtime")],
     );
     grenoble_tpv.mode = Mode::NoTu;

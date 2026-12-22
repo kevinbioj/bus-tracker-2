@@ -7,7 +7,7 @@ pub fn configuration() -> Configuration {
     let mut montpellier = source(
         "montpellier",
         odbl(),
-        "https://gtfs.bus-tracker.fr/tam.zip",
+        "https://gtfs.bus-tracker.fr/034-tam.zip",
         vec![
             rt_polled("https://gtfsproxy.e-tam.fr/COMMON/TripUpdate.pb", 30_000),
             rt("https://gtfsproxy.e-tam.fr/COMMON/VehiclePosition.pb"),

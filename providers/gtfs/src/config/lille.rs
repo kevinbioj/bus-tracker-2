@@ -7,7 +7,7 @@ pub fn configuration() -> Configuration {
     let mut lille = source(
         "lille",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/ilevia.zip",
+        "https://gtfs.bus-tracker.fr/059-ilevia.zip",
         vec![rt("https://proxy.transport.data.gouv.fr/resource/ilevia-lille-gtfs-rt")],
     );
     lille.append_trip_update_information = true;

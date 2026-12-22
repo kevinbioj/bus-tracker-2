@@ -76,7 +76,7 @@ pub fn configuration() -> Configuration {
     let mut astuce = source(
         "astuce",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/astuce-global.zip",
+        "https://gtfs.bus-tracker.fr/076-astuce.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/tcar/?tae=1&tni=1")],
     );
     astuce.mode = Mode::NoTu;

@@ -6,7 +6,7 @@ pub fn configuration() -> Configuration {
     let mut caen = source(
         "caen",
         None,
-        "https://gtfs.bus-tracker.fr/twisto-20261218.zip",
+        "https://gtfs.bus-tracker.fr/014-twisto.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/caen/")],
     );
     caen.gtfs.always_compute_shape_dist_traveled = true;

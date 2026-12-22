@@ -105,7 +105,7 @@ pub fn configuration() -> Configuration {
     let mut nomad = source(
         "nomad-car",
         None,
-        "https://gtfs.bus-tracker.fr/nomad.zip",
+        "https://gtfs.bus-tracker.fr/000-nomad.zip",
         vec![
             rt(&atm("horaire-tc-tr", "NOMAD")),
             rt(&atm("vehicule-tc-tr", "NOMAD")),
@@ -138,7 +138,7 @@ pub fn configuration() -> Configuration {
     let mut lia = source(
         "lia",
         odbl(),
-        "https://gtfs.bus-tracker.fr/lia.zip",
+        "https://gtfs.bus-tracker.fr/076-lia.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/lia/")],
     );
     lia.mode = Mode::NoTu;
@@ -314,7 +314,7 @@ pub fn configuration() -> Configuration {
     let mut ficibus = source(
         "ficibus",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/ficibus.zip",
+        "https://gtfs.bus-tracker.fr/076-ficibus.zip",
         bus_tracker_gtfs_rt("ficibus"),
     );
     ficibus.mode = Mode::NoTu;
@@ -354,7 +354,7 @@ pub fn configuration() -> Configuration {
     let mut slambus = source(
         "slambus",
         None,
-        "https://gtfs.bus-tracker.fr/private/saintlo.zip",
+        "https://gtfs.bus-tracker.fr/050-slam.zip",
         vec![
             rt(&format!(
                 "https://saintloagglo.plateforme-2cloud.com/api/gtfsrt/2.0/vehiclepositions/{slambus_key}/bin"
@@ -362,7 +362,6 @@ pub fn configuration() -> Configuration {
             rt(&format!("https://saintloagglo.plateforme-2cloud.com/api/gtfsrt/2.0/tripupdates/{slambus_key}/bin")),
         ],
     );
-    slambus.static_auth = private_auth();
     slambus.mode = Mode::NoTu;
     slambus.get_network_ref = constant("SLAMBUS");
     slambus.get_vehicle_ref = Some(Box::new(|vehicle, _| Some(pad_start(vehicle?.label.as_deref()?, 2, '0'))));
@@ -370,7 +369,7 @@ pub fn configuration() -> Configuration {
     let mut vikibus = source(
         "vikibus",
         None,
-        "https://gtfs.bus-tracker.fr/ccyn-yvetot.zip",
+        "https://gtfs.bus-tracker.fr/076-vikibus.zip",
         vec![rt("https://gtfs-rt.infra-hubup.fr/ccyn/realtime")],
     );
     vikibus.exclude_scheduled = ExcludeScheduled::Always;
@@ -421,7 +420,7 @@ pub fn configuration() -> Configuration {
         let mut bagnoles = source(
             "bagnoles",
             None,
-            "https://gtfs.bus-tracker.fr/private/bagnoles.zip",
+            "https://gtfs.bus-tracker.fr/private/061-bagnoles.zip",
             vec![rt(&format!("https://boubet2.maxtrip.fr/api/v1/Export/GtfsRealtime/boubet?apiKey={key}"))],
         );
         bagnoles.static_auth = private_auth();
@@ -456,18 +455,18 @@ pub fn configuration() -> Configuration {
     cosibus.get_network_ref = constant("COSIBUS");
     netex_refs(&mut cosibus);
 
-    let mut amibus = source("amibus", None, "https://gtfs.bus-tracker.fr/vire-normandie.zip", vec![]);
+    let mut amibus = source("amibus", None, "https://gtfs.bus-tracker.fr/014-amibus.zip", vec![]);
     amibus.get_network_ref = constant("AMIBUS-VIRE");
     netex_refs(&mut amibus);
 
-    let mut lebus = source("lebus", None, "https://gtfs.bus-tracker.fr/pontaudemer.zip", vec![]);
+    let mut lebus = source("lebus", None, "https://gtfs.bus-tracker.fr/027-lebus.zip", vec![]);
     lebus.get_network_ref = constant("LEBUS");
     netex_refs(&mut lebus);
 
     let mut paluel = pysae("paluel-navettes", "keolis-navettes-paluel", None);
     paluel.get_network_ref = constant("PALUEL-NAVETTES");
 
-    let mut bac76 = source("bac76", None, "https://gtfs.bus-tracker.fr/bac76.zip", vec![]);
+    let mut bac76 = source("bac76", None, "https://gtfs.bus-tracker.fr/076-bac76.zip", vec![]);
     bac76.gtfs.filter_trips = Some(Box::new(|view| {
         view.trip.block = Some(view.route.id.clone());
         true

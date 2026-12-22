@@ -43,7 +43,7 @@ pub fn configuration() -> Configuration {
     let mut sud_lib = source(
         "972-sud-lib",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/sudlib.zip",
+        "https://gtfs.bus-tracker.fr/972-sudlib.zip",
         vec![rt("https://pysae.com/api/v2/groups/sud_lib/gtfs-rt")],
     );
     sud_lib.mode = Mode::NoTu;
@@ -67,7 +67,7 @@ pub fn configuration() -> Configuration {
     let mut car_jaune = pysae("974-car-jaune", "car-jaune", licence_ouverte_2());
     car_jaune.get_network_ref = constant("CAR-JAUNE");
 
-    let mut citalis = source("974-citalis", None, "https://gtfs.bus-tracker.fr/citalis.zip", vec![]);
+    let mut citalis = source("974-citalis", None, "https://gtfs.bus-tracker.fr/974-citalis.zip", vec![]);
     citalis.get_network_ref = constant("CITALIS");
 
     let mut karouest = pysae("974-karouest", "semto-2", None);

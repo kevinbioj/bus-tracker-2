@@ -38,7 +38,7 @@ pub fn configuration() -> Configuration {
     let mut bourges = source(
         "bourges",
         odbl(),
-        "https://gtfs.bus-tracker.fr/bourges-agglobus.zip",
+        "https://gtfs.bus-tracker.fr/018-agglobus.zip",
         vec![
             rt(&tdg_proxy("agglobus-bourges-gtfs-rt-trip-update")),
             rt_polled(&tdg_proxy("agglobus-bourges-gtfs-rt-alerts"), 120_000),

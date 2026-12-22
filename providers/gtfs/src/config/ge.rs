@@ -50,7 +50,7 @@ pub fn configuration() -> Configuration {
     let mut nancy = source(
         "nancy",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/stan.zip",
+        "https://gtfs.bus-tracker.fr/054-stan.zip",
         vec![rt(&tdg_proxy("fluo-stan-nancy-gtfs-rt-trip-update"))],
     );
     nancy.get_network_ref = constant("STAN");
@@ -88,7 +88,7 @@ pub fn configuration() -> Configuration {
     let mut solea = source(
         "solea",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/mulhouse.zip",
+        "https://gtfs.bus-tracker.fr/068-solea.zip",
         vec![
             rt(&tdg_proxy("solea-mulhouse-gtfs-rt")),
             rt_polled(&tdg_proxy("solea-mulhouse-gtfs-rt-service-alert"), 120_000),
@@ -101,7 +101,7 @@ pub fn configuration() -> Configuration {
     let mut strasbourg = source(
         "strasbourg",
         None,
-        "https://gtfs.bus-tracker.fr/cts.zip",
+        "https://gtfs.bus-tracker.fr/067-cts.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/cts/trip-updates")],
     );
     strasbourg.exclude_scheduled = ExcludeScheduled::Always;

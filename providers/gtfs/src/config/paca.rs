@@ -168,7 +168,7 @@ pub fn configuration() -> Configuration {
     let mut trsi = source(
         "transdev-trsi",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/transdev-trsi.zip",
+        "https://gtfs.bus-tracker.fr/000-trsi.zip",
         vec![rt("https://www.data.gouv.fr/api/1/datasets/r/74db080b-3d7c-4f30-8811-b344e79f4092")],
     );
     trsi.has_real_vehicles = false;

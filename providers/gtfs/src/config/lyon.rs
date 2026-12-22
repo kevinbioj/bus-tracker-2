@@ -9,7 +9,7 @@ pub fn configuration() -> Configuration {
     let mut tcl = source(
         "tcl",
         None,
-        "https://gtfs.bus-tracker.fr/tcl.zip",
+        "https://gtfs.bus-tracker.fr/069-tcl.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/tcl/")],
     );
     tcl.gtfs.filter_trips = Some(Box::new(|view| &*view.route.id != "T36"));

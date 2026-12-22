@@ -80,7 +80,7 @@ pub fn configuration() -> Configuration {
     let mut nantes = source(
         "nantes",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/naolib.zip",
+        "https://gtfs.bus-tracker.fr/044-naolib.zip",
         vec![
             rt_polled(
                 &format!(

@@ -79,7 +79,7 @@ pub fn configuration() -> Configuration {
     let mut bagnols = source(
         "bagnols-sur-ceze",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/bagnols-sur-ceze.zip",
+        "https://gtfs.bus-tracker.fr/030-uggo.zip",
         vec![
             rt("https://cagr.2cloud.app/api/gtfsrt/2.0/vehiclepositions/CAGR-3920-8301-5738/bin"),
             rt("https://cagr.2cloud.app/api/gtfsrt/2.0/tripupdates/CAGR-3920-8301-5738/bin"),

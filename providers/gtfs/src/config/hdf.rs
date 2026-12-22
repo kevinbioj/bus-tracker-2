@@ -162,7 +162,7 @@ pub fn configuration() -> Configuration {
     let mut dunkerque = source(
         "dunkerque",
         odbl(),
-        "https://gtfs.bus-tracker.fr/dunkerque.zip",
+        "https://gtfs.bus-tracker.fr/059-dkbus.zip",
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/dunkerque/")],
     );
     dunkerque.exclude_scheduled = ExcludeScheduled::Always;
@@ -172,7 +172,7 @@ pub fn configuration() -> Configuration {
         "laon",
         licence_ouverte_2(),
         "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tul-gares/exports/medias.zip",
-        vec![]
+        vec![],
     );
     laon.get_network_ref = constant("LAON");
     laon.get_destination = Some(last_served_stop_name());
@@ -211,7 +211,7 @@ pub fn configuration() -> Configuration {
         "saint-quentin",
         licence_ouverte_2(),
         "https://www.data.gouv.fr/api/1/datasets/r/42e3ea9d-251e-47c1-988d-f7227f0e2d0f",
-        vec![]
+        vec![],
     );
     saint_quentin.get_network_ref = constant("SAINT-QUENTIN");
 
@@ -228,7 +228,7 @@ pub fn configuration() -> Configuration {
     let mut valenciennes = source(
         "valenciennes",
         licence_ouverte_2(),
-        "https://gtfs.bus-tracker.fr/valenciennes.zip",
+        "https://gtfs.bus-tracker.fr/059-transvilles.zip",
         vec![rt("https://ara-api.enroute.mobi/transvilles/gtfs")],
     );
     valenciennes.gtfs.always_compute_shape_dist_traveled = true;
