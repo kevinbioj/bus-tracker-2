@@ -3,12 +3,16 @@ use std::sync::{Arc, Mutex};
 use redis::aio::ConnectionManager;
 use serde_json::{Map, Value, json};
 
+use crate::health::static_health;
 use crate::source::Source;
 use crate::util::json::to_json;
 use crate::util::redact::redact_href;
 use crate::util::time::{instant_string, now_ms};
 
-fn build_manifest(provider_id: &str, source: &Source) -> Map<String, Value> {
+/// Au-delà d'un certain silence, le serveur considère le provider comme arrêté.
+const HEARTBEAT_MS: i64 = 300_000;
+
+pub fn build_manifest(provider_id: &str, source: &Source, now: i64) -> Map<String, Value> {
     let state = source.state.lock().unwrap();
     let static_feed = redact_href(&source.options.static_href);
     let realtime: Vec<(Value, bool)> = source
@@ -22,6 +26,9 @@ fn build_manifest(provider_id: &str, source: &Source) -> Map<String, Value> {
             feed.insert("href".into(), Value::String(redacted.href));
             if let Some(types) = state.observed_entity_types.get(href).filter(|types| !types.is_empty()) {
                 feed.insert("entityTypes".into(), json!(types.iter().collect::<Vec<_>>()));
+            }
+            if let Some(health) = state.feed_healths.of(href, now) {
+                feed.insert("health".into(), health.to_json());
             }
             (Value::Object(feed), redacted.redacted)
         })
@@ -41,6 +48,9 @@ fn build_manifest(provider_id: &str, source: &Source) -> Map<String, Value> {
     );
     if let Some(imported_at) = state.gtfs.as_ref().map(|gtfs| instant_string(gtfs.imported_at_ms)) {
         static_value.insert("importedAt".into(), Value::String(imported_at));
+    }
+    if let Some(health) = static_health(&state, now) {
+        static_value.insert("health".into(), health.to_json());
     }
 
     let mut manifest = Map::new();
@@ -65,7 +75,7 @@ fn build_manifest(provider_id: &str, source: &Source) -> Map<String, Value> {
 pub struct DataSourcesPublisher {
     provider_id: String,
     sources: Vec<Arc<Source>>,
-    published: Mutex<Option<String>>,
+    published: Mutex<Option<(String, i64)>>,
 }
 
 impl DataSourcesPublisher {
@@ -74,20 +84,20 @@ impl DataSourcesPublisher {
     }
 
     pub async fn publish(&self, redis: &mut ConnectionManager, force: bool) {
-        let manifests: Vec<Map<String, Value>> = self
-            .sources
-            .iter()
-            .map(|source| build_manifest(&self.provider_id, source))
-            .filter(|manifest| manifest["networkRefs"].as_array().is_some_and(|refs| !refs.is_empty()))
-            .collect();
-        if manifests.is_empty() {
-            return;
-        }
+        // Une source dont l'import a échoué ignore parfois encore ses réseaux : elle est annoncée malgré
+        // tout, le serveur conservant ceux qu'il lui connaît.
+        let now = now_ms();
+        let manifests: Vec<Map<String, Value>> =
+            self.sources.iter().map(|source| build_manifest(&self.provider_id, source, now)).collect();
         let fingerprint = to_json(&manifests);
-        if !force && self.published.lock().unwrap().as_deref() == Some(fingerprint.as_str()) {
+        if !force
+            && let Some((published, at)) = self.published.lock().unwrap().as_ref()
+            && *published == fingerprint
+            && now - at < HEARTBEAT_MS
+        {
             return;
         }
-        let updated_at = instant_string(now_ms());
+        let updated_at = instant_string(now);
         let payload: Vec<Value> = manifests
             .into_iter()
             .map(|mut manifest| {
@@ -98,7 +108,7 @@ impl DataSourcesPublisher {
         let result: redis::RedisResult<()> =
             redis::cmd("PUBLISH").arg("data-sources").arg(to_json(&payload)).query_async(redis).await;
         match result {
-            Ok(()) => *self.published.lock().unwrap() = Some(fingerprint),
+            Ok(()) => *self.published.lock().unwrap() = Some((fingerprint, now)),
             Err(error) => crate::util::log::provider().error("Failed to publish data source manifests", Some(&error)),
         }
     }

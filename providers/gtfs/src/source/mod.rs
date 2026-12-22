@@ -7,6 +7,7 @@ use anyhow::Result;
 use indexmap::IndexMap;
 
 use crate::config::{ExcludeScheduled, JourneyView, SourceOptions};
+use crate::health::FeedHealths;
 use crate::journeys::compute::ComputeMemory;
 use crate::journeys::journey::Journey;
 use crate::journeys::{JourneyKey, TERMINUS_GRACE_MS};
@@ -23,6 +24,7 @@ pub struct Gtfs {
     pub st: Arc<StaticGtfs>,
     pub journeys: IndexMap<JourneyKey, Journey>,
     pub imported_at_ms: i64,
+    pub last_service_day: Option<Day>,
 }
 
 #[derive(Default)]
@@ -30,6 +32,8 @@ pub struct SourceState {
     pub gtfs: Option<Gtfs>,
     pub resource: Option<LoadedResource>,
     pub failed_resource: Option<LoadedResource>,
+    pub static_failing_since: Option<i64>,
+    pub feed_healths: FeedHealths,
     pub observed_network_refs: BTreeSet<String>,
     pub observed_entity_types: HashMap<String, BTreeSet<&'static str>>,
     pub canceled_journey_keys: HashSet<JourneyKey>,
@@ -202,7 +206,9 @@ impl Source {
             resource::trim_zip_trailing_bytes(&path)?;
             let st = crate::static_gtfs::import::import_gtfs(&path, &source.options.gtfs, service_window)?;
             let _ = std::fs::remove_file(&path);
-            let mut gtfs = Gtfs { st: Arc::new(st), journeys: IndexMap::new(), imported_at_ms: now_ms() };
+            let last_service_day = st.last_service_day();
+            let mut gtfs =
+                Gtfs { st: Arc::new(st), journeys: IndexMap::new(), imported_at_ms: now_ms(), last_service_day };
             let today = system_today();
             let dates: Vec<Day> = if system_hour() < 6 { vec![today.add(-1), today] } else { vec![today] };
             source.schedule_journeys(&mut gtfs, &dates, now_ms());

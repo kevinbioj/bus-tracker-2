@@ -150,6 +150,11 @@ impl Service {
         self.days[date.weekday_from_monday()]
     }
 
+    pub fn last_day(&self) -> Option<Day> {
+        let regular = (self.days.contains(&true) && self.starts_on <= self.ends_on).then_some(self.ends_on);
+        regular.max(self.included.iter().max().copied())
+    }
+
     pub fn runs_on_or_after(&self, date: Day) -> bool {
         if self.included.iter().any(|included| *included >= date) {
             return true;
@@ -264,6 +269,10 @@ impl StaticGtfs {
         let stop = (self.stops.len() + self.realtime_stops.push(declared.to_stop())) as u32;
         index.insert(id.to_owned(), (declared.clone(), stop));
         Some(stop)
+    }
+
+    pub fn last_service_day(&self) -> Option<Day> {
+        self.services.iter().filter_map(Service::last_day).max()
     }
 
     pub fn first_arrival_secs(&self, trip: u32) -> u32 {

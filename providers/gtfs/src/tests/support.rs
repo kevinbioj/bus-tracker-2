@@ -127,7 +127,8 @@ pub fn source_with(options: SourceOptions, st: crate::static_gtfs::StaticGtfs, s
         let trip = st.trip_by_id[*trip_id];
         journeys.insert(JourneyKey { date: DATE, trip }, Journey::scheduled(&st, trip, DATE, true).unwrap());
     }
-    source.state.lock().unwrap().gtfs = Some(Gtfs { st, journeys, imported_at_ms: at("00:00:00") });
+    let last_service_day = st.last_service_day();
+    source.state.lock().unwrap().gtfs = Some(Gtfs { st, journeys, imported_at_ms: at("00:00:00"), last_service_day });
     source
 }
 
@@ -171,6 +172,7 @@ pub fn cycle_at(source: &Source, time: &str, realtime: Realtime) -> ComputeResul
         })],
         failed_feed_count: realtime.failed_feed_count,
         observed: Vec::new(),
+        readings: Vec::new(),
     };
     let mut state = source.state.lock().unwrap();
     compute(source, &mut state, contents, now, 0)

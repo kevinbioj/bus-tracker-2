@@ -5,6 +5,7 @@ mod config;
 mod data_sources;
 mod departures;
 mod geometry;
+mod health;
 mod http;
 mod journeys;
 mod line_paths;

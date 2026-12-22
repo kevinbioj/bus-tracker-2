@@ -131,6 +131,7 @@ impl SourceLoop {
                 self.last_sweep_at = now_ms();
             }
             if !loaded {
+                self.provider.data_sources.publish(&mut self.redis, false).await;
                 tokio::time::sleep(Duration::from_millis(self.provider.compute_delay_ms as u64)).await;
                 continue;
             }
@@ -156,11 +157,15 @@ impl SourceLoop {
     }
 
     fn after_import(&mut self, result: anyhow::Result<bool>) -> anyhow::Result<bool> {
-        let imported = result.inspect_err(|_| self.next_update_at = now_ms() + FAILED_RESOURCE_CHECK_MS)?;
-        if self.source.state.lock().unwrap().failed_resource.is_some() {
-            self.next_update_at = now_ms() + FAILED_RESOURCE_CHECK_MS;
+        let now = now_ms();
+        let mut state = self.source.state.lock().unwrap();
+        if result.is_err() || state.failed_resource.is_some() {
+            self.next_update_at = now + FAILED_RESOURCE_CHECK_MS;
+            state.static_failing_since.get_or_insert(now);
+        } else {
+            state.static_failing_since = None;
         }
-        Ok(imported)
+        result
     }
 
     async fn refresh_resource(&mut self) -> anyhow::Result<()> {
@@ -202,6 +207,12 @@ impl SourceLoop {
         let contents =
             feeds::download(options, gtfs.as_deref(), &mut self.feeds, &self.source.log, DOWNLOAD_TIMEOUT).await;
         let download_ms = started.elapsed().as_millis();
+        {
+            let mut state = self.source.state.lock().unwrap();
+            for (href, reading) in &contents.readings {
+                state.feed_healths.record(href, *reading, now);
+            }
+        }
 
         let worker = self.source.clone();
         let (chunks, withdrawn, paths, fingerprint) = tokio::task::spawn_blocking(move || {

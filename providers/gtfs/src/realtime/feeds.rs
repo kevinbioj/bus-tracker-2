@@ -8,6 +8,7 @@ use prost::Message;
 
 use crate::config::{MapRealtime, SourceOptions};
 use crate::geometry::shape::Shape;
+use crate::health::FeedReading;
 use crate::realtime::rt::{Alert, FeedMessage, TripModifications, TripUpdate, VehiclePosition};
 use crate::realtime::stop::{RealtimeStop, stop_from_rt};
 use crate::static_gtfs::StaticGtfs;
@@ -30,6 +31,7 @@ pub struct RealtimeContents {
     pub feeds: Vec<Arc<FeedContents>>,
     pub failed_feed_count: usize,
     pub observed: Vec<(String, Vec<&'static str>)>,
+    pub readings: Vec<(String, FeedReading)>,
 }
 
 impl RealtimeContents {
@@ -173,10 +175,24 @@ pub async fn download(
     }
     for ((resource, cached), result) in resources.iter().zip(cached).zip(results) {
         match result {
-            None | Some(Ok(None)) => {}
-            Some(Ok(Some(FeedOutcome::RateLimited))) => contents.failed_feed_count += 1,
+            None => {}
+            Some(Ok(None)) => {
+                let reading = FeedReading::Read { header_timestamp: 0, empty: true, perishable: false };
+                contents.readings.push((resource.href.clone(), reading));
+            }
+            Some(Ok(Some(FeedOutcome::RateLimited))) => {
+                contents.failed_feed_count += 1;
+                contents.readings.push((resource.href.clone(), FeedReading::Failed));
+            }
             Some(Ok(Some(FeedOutcome::Feed(feed)))) => {
+                let header_timestamp = feed.header.timestamp.unwrap_or(0);
                 let (feed, observed) = parse_feed(feed, options, gtfs);
+                let reading = FeedReading::Read {
+                    header_timestamp,
+                    empty: observed.is_empty(),
+                    perishable: observed.iter().any(|kind| matches!(*kind, "TRIP_UPDATES" | "VEHICLE_POSITIONS")),
+                };
+                contents.readings.push((resource.href.clone(), reading));
                 let feed = Arc::new(feed);
                 if !observed.is_empty() {
                     contents.observed.push((resource.href.clone(), observed));
@@ -187,6 +203,7 @@ pub async fn download(
                 contents.feeds.push(feed);
             }
             Some(Err(error)) => {
+                contents.readings.push((resource.href.clone(), FeedReading::Failed));
                 let href = redact_href(&resource.href).href;
                 match (resource.poll_ms, cached) {
                     (Some(_), Some((_, feed))) => {
