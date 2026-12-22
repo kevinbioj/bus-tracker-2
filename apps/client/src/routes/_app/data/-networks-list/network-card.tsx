@@ -2,6 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, StarIcon } from "lucide-react";
 
 import type { Network } from "~/api/networks";
+import {
+	DataSourceStatusIcon,
+	getDataSourceStatusLabel,
+	useNetworkDataSourceIssue,
+} from "~/components/data-sources/data-source-status";
 import * as m from "~/paraglide/messages";
 import { NetworkLogo } from "~/routes/_app/data/-components/network-logo";
 import { cardClassName } from "~/routes/_app/data/-networks-list/card-list";
@@ -15,7 +20,9 @@ type NetworksListCardProps = {
 
 export function NetworksListCard({ network, isFavorite, onToggleFavorite }: Readonly<NetworksListCardProps>) {
 	const withoutHistory = !network.hasVehiclesFeature;
-	const label = [network.name, network.authority, withoutHistory ? m.networks_list_without_history() : null]
+	const issue = useNetworkDataSourceIssue(network.id);
+	const issueLabel = issue === undefined ? null : getDataSourceStatusLabel(issue);
+	const label = [network.name, network.authority, withoutHistory ? m.networks_list_without_history() : null, issueLabel]
 		.filter((part) => part !== null)
 		.join(", ");
 
@@ -33,7 +40,14 @@ export function NetworksListCard({ network, isFavorite, onToggleFavorite }: Read
 				>
 					<NetworkLogo className="h-10 w-16 sm:h-11 sm:w-18" network={network} />
 					<span className="grid min-w-0 flex-1 gap-0.5">
-						<span className="truncate font-semibold leading-tight">{network.name}</span>
+						<span className="flex min-w-0 items-center gap-1.5">
+							<span className="truncate font-semibold leading-tight">{network.name}</span>
+							{issue !== undefined && (
+								<span title={issueLabel ?? undefined}>
+									<DataSourceStatusIcon status={issue} />
+								</span>
+							)}
+						</span>
 						{network.authority !== null && (
 							<span className="truncate text-xs leading-tight text-muted-foreground">{network.authority}</span>
 						)}

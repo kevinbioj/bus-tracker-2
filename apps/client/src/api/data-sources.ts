@@ -1,3 +1,8 @@
+import type {
+	DataSourceRealtimeFeedStatus,
+	DataSourceStaticFeedStatus,
+	DataSourceStatus,
+} from "@bus-tracker/contracts";
 import { queryOptions } from "@tanstack/react-query";
 
 import { client } from "~/api/client";
@@ -10,11 +15,13 @@ export type DataSourceStaticFeed = {
 	href: string;
 	lastModified: string | null;
 	importedAt?: string;
+	health?: { status: DataSourceStaticFeedStatus; since?: string };
 };
 
 export type DataSourceRealtimeFeed = {
 	href: string;
 	entityTypes?: DataSourceRealtimeEntityType[];
+	health?: { status: DataSourceRealtimeFeedStatus; since?: string };
 };
 
 export type DataSourceLicense = {
@@ -32,6 +39,7 @@ export type DataSource = {
 	realtimeFeeds: DataSourceRealtimeFeed[];
 	license: DataSourceLicense | null;
 	authenticated: boolean;
+	health: { status: DataSourceStatus | null; interruptedSince: string | null };
 	firstSeenAt: string;
 	lastSeenAt: string;
 };
@@ -41,10 +49,22 @@ export type NetworkDataSources = {
 	sources: DataSource[];
 };
 
+export type NetworkDataSourceIssue = {
+	networkId: number;
+	status: Exclude<DataSourceStatus, "OK">;
+};
+
 export const GetDataSourcesQuery = queryOptions({
 	queryKey: ["data-sources"],
 	queryFn: () => client.get("/data-sources").then((response) => response.json<NetworkDataSources[]>()),
 	staleTime: 300_000,
+});
+
+export const GetDataSourceIssuesQuery = queryOptions({
+	queryKey: ["data-sources", "issues"],
+	queryFn: () => client.get("/data-sources/issues").then((response) => response.json<NetworkDataSourceIssue[]>()),
+	staleTime: 60_000,
+	refetchInterval: 60_000,
 });
 
 export const GetNetworkDataSourcesQuery = (networkId?: number) =>
@@ -52,5 +72,6 @@ export const GetNetworkDataSourcesQuery = (networkId?: number) =>
 		enabled: networkId !== undefined,
 		queryKey: ["networks", networkId, "data-sources"],
 		queryFn: () => client.get(`/networks/${networkId}/data-sources`).then((response) => response.json<DataSource[]>()),
-		staleTime: 300_000,
+		staleTime: 60_000,
+		refetchInterval: 60_000,
 	});

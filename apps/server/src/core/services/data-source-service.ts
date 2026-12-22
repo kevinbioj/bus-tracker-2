@@ -1,10 +1,17 @@
-import { DATA_SOURCES_CHANNEL, type DataSourceManifest, dataSourceManifestSchema } from "@bus-tracker/contracts";
+import {
+	combineDataSourceStatuses,
+	DATA_SOURCES_CHANNEL,
+	type DataSourceManifest,
+	type DataSourceStatus,
+	dataSourceManifestSchema,
+} from "@bus-tracker/contracts";
 import { ArkErrors } from "arktype";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { gte, sql } from "drizzle-orm";
 import { useCache } from "../../utils/use-cache.js";
 import { database } from "../database/database.js";
 import { type DataSourceEntity, dataSourcesTable, type NetworkEntity, networksTable } from "../database/schema.js";
 import { subscribe } from "../redis.js";
+import { assessDataSources, type DataSourceHealth } from "./data-source-health.js";
 
 /**
  * Durée au-delà de laquelle une source qui n'a plus été annoncée par son provider cesse d'être
@@ -12,6 +19,8 @@ import { subscribe } from "../redis.js";
  * réapparition doit retrouver son `firstSeenAt`.
  */
 const DATA_SOURCE_FRESHNESS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const listeningSince = Temporal.Now.instant();
 
 function parseDataSourceManifests(payload: unknown): DataSourceManifest[] {
 	if (!Array.isArray(payload)) return [];
@@ -59,7 +68,7 @@ async function upsertDataSources(manifests: DataSourceManifest[]) {
 			// éditoriale qu'une republication ne doit jamais écraser, le second date la découverte.
 			set: {
 				kind: sql`excluded.kind`,
-				networkRefs: sql`excluded.network_refs`,
+				networkRefs: sql`case when cardinality(excluded.network_refs) = 0 then ${dataSourcesTable.networkRefs} else excluded.network_refs end`,
 				staticFeed: sql`excluded.static_feed`,
 				realtimeFeeds: sql`excluded.realtime_feeds`,
 				license: sql`excluded.license`,
@@ -82,22 +91,26 @@ export function startDataSourceSync() {
 	});
 }
 
-async function getFreshDataSources(): Promise<DataSourceEntity[]> {
-	const freshSince = Temporal.Now.instant().subtract({ milliseconds: DATA_SOURCE_FRESHNESS_MS });
+async function getFreshDataSources(): Promise<AssessedDataSource[]> {
+	const now = Temporal.Now.instant();
+	const freshSince = now.subtract({ milliseconds: DATA_SOURCE_FRESHNESS_MS });
 
 	const dataSourceList = await database
 		.select()
 		.from(dataSourcesTable)
-		.where(and(gte(dataSourcesTable.lastSeenAt, freshSince), eq(dataSourcesTable.hidden, false)));
+		.where(gte(dataSourcesTable.lastSeenAt, freshSince));
 
-	return dataSourceList.sort(
-		(a, b) => a.providerId.localeCompare(b.providerId) || a.sourceId.localeCompare(b.sourceId),
-	);
+	// Les sources masquées ne sont écartées qu'ensuite : elles attestent aussi de l'activité du provider.
+	return assessDataSources(dataSourceList, now, listeningSince)
+		.filter(({ hidden }) => !hidden)
+		.sort((a, b) => a.providerId.localeCompare(b.providerId) || a.sourceId.localeCompare(b.sourceId));
 }
+
+type AssessedDataSource = DataSourceEntity & { health: DataSourceHealth };
 
 type NetworkDataSources = {
 	network: NetworkEntity;
-	sources: DataSourceEntity[];
+	sources: AssessedDataSource[];
 };
 
 /** L'inventaire ne bouge qu'au rythme des publications des providers : un cache court suffit. */
@@ -107,6 +120,16 @@ export function getNetworkDataSources() {
 	return networkDataSourcesCache.getOrLoad("all", loadNetworkDataSources);
 }
 
+/** Réseaux dont une source au moins pose problème, les seuls à signaler dans les listes et sur la carte. */
+export async function getNetworkDataSourceIssues() {
+	const issues: { networkId: number; status: Exclude<DataSourceStatus, "OK"> }[] = [];
+	for (const { network, sources } of await getNetworkDataSources()) {
+		const status = combineDataSourceStatuses(sources.map(({ health }) => health.status));
+		if (status !== null && status !== "OK") issues.push({ networkId: network.id, status });
+	}
+	return issues;
+}
+
 async function loadNetworkDataSources() {
 	const [networkList, dataSourceList] = await Promise.all([
 		database.select().from(networksTable),
@@ -114,7 +137,7 @@ async function loadNetworkDataSources() {
 	]);
 
 	const networksByRef = new Map(networkList.map((network) => [network.ref, network]));
-	const sourcesByNetworkId = new Map<number, DataSourceEntity[]>();
+	const sourcesByNetworkId = new Map<number, AssessedDataSource[]>();
 
 	for (const dataSource of dataSourceList) {
 		for (const networkRef of dataSource.networkRefs) {

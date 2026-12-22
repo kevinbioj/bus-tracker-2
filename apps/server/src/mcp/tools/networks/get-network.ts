@@ -2,6 +2,9 @@ import {
 	type DataSourceLicense,
 	type DataSourceRealtimeFeed,
 	type DataSourceStaticFeed,
+	dataSourceRealtimeFeedStatuses,
+	dataSourceStaticFeedStatuses,
+	dataSourceStatuses,
 	getVehicleJourneyPositionType,
 } from "@bus-tracker/contracts";
 import { and, asc, count, eq } from "drizzle-orm";
@@ -25,7 +28,7 @@ export const getNetworkTool = defineTool({
 	name: "get_network",
 	title: "Network details",
 	description:
-		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys), the open data feeds it is built from (with freshness and licence) and explanatory notes from the Bus Tracker team about network-specific quirks (e.g. a line that is not located in one direction).",
+		"Details of a network: authority, region, operators, number of active lines, real-time tracking quality right now (GPS vs timetable-estimated journeys), the open data feeds it is built from (with freshness, licence and current health, which explains missing or timetable-only vehicles) and explanatory notes from the Bus Tracker team about network-specific quirks (e.g. a line that is not located in one direction).",
 	icon: "network",
 	input: z.object({
 		networkId: idSchema.describe("Network id from search_networks."),
@@ -51,12 +54,32 @@ export const getNetworkTool = defineTool({
 		dataSources: z.array(
 			z.object({
 				kind: z.string(),
+				status: z
+					.enum(dataSourceStatuses)
+					.nullable()
+					.describe(
+						"DOWN: no usable timetable, or collection interrupted. DEGRADED: at least one feed is failing, frozen or cannot be updated. null: unknown.",
+					),
+				interruptedSince: z
+					.string()
+					.nullable()
+					.describe("Set when Bus Tracker itself stopped collecting this source; feed health is then outdated."),
 				staticFeed: z.object({
 					href: z.string(),
 					lastModified: z.string().nullable().optional(),
 					importedAt: z.string().optional(),
+					health: z.object({ status: z.enum(dataSourceStaticFeedStatuses), since: z.string().optional() }).optional(),
 				}),
-				realtimeFeeds: z.array(z.object({ href: z.string(), entityTypes: z.array(z.string()).optional() })),
+				realtimeFeeds: z.array(
+					z.object({
+						href: z.string(),
+						entityTypes: z.array(z.string()).optional(),
+						health: z
+							.object({ status: z.enum(dataSourceRealtimeFeedStatuses), since: z.string().optional() })
+							.optional()
+							.describe("EMPTY is normal outside service hours. FROZEN: the feed answers but stopped being updated."),
+					}),
+				),
 				license: z.object({ name: z.string(), url: z.string().optional() }).nullable(),
 				authenticated: z.boolean(),
 				lastSeenAt: z.string(),
@@ -107,6 +130,9 @@ export const getNetworkTool = defineTool({
 			},
 			dataSources: sources.map((source) => ({
 				kind: source.kind,
+				status: source.health.status,
+				interruptedSince:
+					source.health.interruptedSince && toLocalTime(source.health.interruptedSince, network.timezone),
 				staticFeed: source.staticFeed as DataSourceStaticFeed,
 				realtimeFeeds: source.realtimeFeeds as DataSourceRealtimeFeed[],
 				license: source.license as DataSourceLicense | null,

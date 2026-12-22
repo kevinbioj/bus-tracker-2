@@ -22,12 +22,18 @@ import type { Line, Network } from "~/api/networks";
 import { useRealtimeAvailable } from "~/api/realtime";
 import { GetLineAlertsQuery, type ServiceAlert } from "~/api/service-alerts";
 import { GetVehicleJourneyMarkersQuery } from "~/api/vehicle-journeys";
+import {
+	DataSourceStatusIcon,
+	getDataSourceStatusLabel,
+	useNetworkDataSourceIssue,
+} from "~/components/data-sources/data-source-status";
 import { ServiceAlertsButton } from "~/components/service-alerts/service-alerts-button";
 import { FilterModuleManager } from "~/components/vehicles-map/filter-module/manager";
 import { MAX_FILTERED_LINES, type MapFilter } from "~/components/vehicles-map/filter-module/map-filter";
 import { useNetworkLogo } from "~/components/vehicles-map/filter-module/network/network-logo";
 import { NetworkLinesPanel, useNetworkActiveLines } from "~/components/vehicles-map/filter-module/network-lines-links";
 import * as m from "~/paraglide/messages";
+import { NetworkDataSourcesDialog } from "~/routes/_app/data/-components/networks/network-data-sources-dialog";
 import { NetworkNotesDialog } from "~/routes/_app/data/-components/networks/network-notes-dialog";
 
 type NetworkBadgeProps = {
@@ -171,6 +177,36 @@ function LineBadges({ lines }: Readonly<{ lines: Line[] }>) {
 const subtleActionClassName =
 	"flex items-center justify-center shrink-0 rounded-md bg-branding/10 text-branding transition-colors outline-none hover:bg-branding hover:text-branding-foreground dark:bg-branding/40 dark:text-branding-foreground dark:hover:bg-branding focus-visible:ring-2 focus-visible:ring-branding/50";
 
+/**
+ * Problème sur les sources du réseau filtré : c'est ici que l'on constate l'absence de véhicules, et
+ * donc ici qu'elle doit s'expliquer. Rien tant que tout va bien.
+ */
+function FilterModuleDataSourceIssue({ networkId }: Readonly<{ networkId: number }>) {
+	const issue = useNetworkDataSourceIssue(networkId);
+	if (issue === undefined) return null;
+
+	const label = getDataSourceStatusLabel(issue);
+	return (
+		<NetworkDataSourcesDialog
+			networkId={networkId}
+			trigger={
+				<button
+					aria-label={label}
+					className={clsx(
+						"flex size-7 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-branding/50",
+						issue === "DOWN" ? "bg-red-500/15 hover:bg-red-500/30" : "bg-amber-500/15 hover:bg-amber-500/30",
+					)}
+					data-slot="map-filter-button"
+					title={label}
+					type="button"
+				>
+					<DataSourceStatusIcon status={issue} />
+				</button>
+			}
+		/>
+	);
+}
+
 type FilterModuleControlProps = {
 	filter?: MapFilter;
 	fixedNetworkId?: number;
@@ -306,6 +342,11 @@ export function FilterModuleControl({
 							<FilterModuleVehiclesCount filter={filter} fixedNetworkId={fixedNetworkId} />
 
 							{filter.kind === "line" && <FilterModuleLineAlerts lines={filter.lines} />}
+
+							{/* Pas en mode embarqué : la fenêtre renvoie vers des pages du site. */}
+							{withDataLink && filter.network !== undefined && (
+								<FilterModuleDataSourceIssue networkId={filter.network.id} />
+							)}
 
 							{filter.network !== undefined && (
 								<NetworkNotesDialog

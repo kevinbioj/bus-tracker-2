@@ -101,6 +101,16 @@
 	],
 	"network_lines_tab": "Lignes",
 	"network_data_sources_title": "Sources de données",
+	"data_sources_status_ok": "Toutes les sources fonctionnent",
+	"data_sources_status_degraded": "Certaines sources de données rencontrent un problème",
+	"data_sources_status_down": "Sources de données indisponibles",
+	"data_sources_feed_ok": "Fonctionnel",
+	"data_sources_feed_empty": "Aucune donnée en ce moment",
+	"data_sources_feed_frozen": "Ne se met plus à jour depuis le {date}",
+	"data_sources_feed_unavailable": "Indisponible depuis le {date}",
+	"data_sources_feed_update_failed": "Mise à jour en échec depuis le {date}, les horaires précédents restent utilisés",
+	"data_sources_feed_expired": "Horaires expirés depuis le {date}",
+	"data_sources_interrupted": "Collecte interrompue par Bus Tracker depuis le {date}",
 	"network_online_vehicle_count": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

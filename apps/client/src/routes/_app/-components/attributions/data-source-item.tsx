@@ -4,10 +4,18 @@ import { ExternalLinkIcon, LockIcon, RadioTowerIcon, ScaleIcon, TableIcon } from
 import type { DataSource, DataSourceRealtimeEntityType } from "~/api/data-sources";
 import { Link } from "~/components/ui/link";
 import * as m from "~/paraglide/messages";
+import {
+	FeedHealthLine,
+	RealtimeFeedHealth,
+	StaticFeedHealth,
+} from "~/routes/_app/-components/attributions/feed-health";
 import { FeedLink } from "~/routes/_app/-components/attributions/feed-link";
+import { cn } from "~/utils/cn";
 
 type DataSourceItemProps = {
 	dataSource: DataSource;
+	/** Affiche l'état de chaque flux. */
+	withHealth?: boolean;
 };
 
 function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
@@ -17,8 +25,11 @@ function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
 	return m.attributions_entity_vehicle_positions();
 }
 
-export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
+export function DataSourceItem({ dataSource, withHealth = false }: Readonly<DataSourceItemProps>) {
 	const { staticFeed, realtimeFeeds, license } = dataSource;
+	const { interruptedSince } = dataSource.health;
+	// Une fois la collecte interrompue, le dernier état connu des flux ne dit plus rien du présent.
+	const withFeedHealth = withHealth && interruptedSince === null;
 	const lastModified = staticFeed.lastModified !== null ? dayjs(staticFeed.lastModified) : null;
 
 	return (
@@ -60,6 +71,13 @@ export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
 				)}
 			</div>
 
+			{withHealth && interruptedSince !== null && (
+				<FeedHealthLine
+					label={m.data_sources_interrupted({ date: dayjs(interruptedSince).format("LLL") })}
+					status="DOWN"
+				/>
+			)}
+
 			<div className="space-y-1">
 				<h4 className="flex items-center gap-1.5 text-sm font-semibold">
 					<TableIcon aria-hidden className="size-4 text-muted-foreground" />
@@ -72,6 +90,7 @@ export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
 							{m.attributions_last_modified({ date: lastModified.format("LL") })}
 						</p>
 					)}
+					{withFeedHealth && <StaticFeedHealth health={staticFeed.health} />}
 				</div>
 			</div>
 
@@ -83,7 +102,7 @@ export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
 				{realtimeFeeds.length === 0 ? (
 					<p className="text-sm text-muted-foreground italic">{m.attributions_no_realtime()}</p>
 				) : (
-					<ul className="space-y-1 text-sm">
+					<ul className={cn("text-sm", withFeedHealth ? "space-y-2" : "space-y-1")}>
 						{realtimeFeeds.map((realtimeFeed) => (
 							<li className="flex flex-wrap items-center gap-x-2 gap-y-1" key={realtimeFeed.href}>
 								<FeedLink href={realtimeFeed.href} />
@@ -92,6 +111,11 @@ export function DataSourceItem({ dataSource }: Readonly<DataSourceItemProps>) {
 										{getEntityTypeLabel(entityType)}
 									</span>
 								))}
+								{withFeedHealth && (
+									<div className="basis-full">
+										<RealtimeFeedHealth health={realtimeFeed.health} />
+									</div>
+								)}
 							</li>
 						))}
 					</ul>
