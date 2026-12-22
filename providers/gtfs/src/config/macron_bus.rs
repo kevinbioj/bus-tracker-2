@@ -16,5 +16,5 @@ pub fn configuration() -> Configuration {
     no_vehicle_ref(&mut flixbus);
     flixbus.is_valid_journey = Some(Box::new(|journey| journey.line.is_some()));
 
-    Configuration { id: "macron-bus", compute_delay_ms: 15_000, sources: vec![flixbus] }
+    Configuration { id: "macron-bus", compute_delay_ms: 60_000, sources: vec![flixbus] }
 }
