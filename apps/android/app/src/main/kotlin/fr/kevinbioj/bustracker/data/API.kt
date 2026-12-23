@@ -22,7 +22,7 @@ object API {
 	const val BASE = "https://$HOST/api"
 	const val REALTIME = "wss://$HOST/api/ws"
 
-	/** Page du site, à ouvrir ou à partager. */
+	/** Page du site, à ouvrir. */
 	fun page(path: String): String = "https://$HOST/$path"
 
 

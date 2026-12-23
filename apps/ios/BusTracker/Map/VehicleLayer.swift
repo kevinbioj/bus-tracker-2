@@ -30,7 +30,10 @@ final class VehicleLayer {
 	private var vehicles: [String: VehicleAnnotation] = [:]
 	private var dots: DotsOverlay?
 	private var dotsRefresh: Task<Void, Never>?
+	private var lastSeq: Int?
 	private var camera = Camera()
+	/// Un véhicule est sélectionné : les autres s'estompent pour le laisser ressortir.
+	private var dimsOthers = false
 
 	init(mapView: MKMapView, labels: LabelLayout) {
 		self.mapView = mapView
@@ -49,7 +52,9 @@ final class VehicleLayer {
 		}
 		for marker in changes.upsert { vehicles[marker.id]?.marker = marker }
 		restyle(moved.map(\.annotation))
-		sync()
+		// Les véhicules de la nouvelle emprise, ou du nouveau filtre, n'attendent pas le prochain rafraîchissement.
+		sync(redrawsDots: changes.seq != lastSeq)
+		lastSeq = changes.seq
 
 		let limit = mapView.mapPointsPerPoint * 200
 		UIView.performWithoutAnimation {
@@ -88,11 +93,18 @@ final class VehicleLayer {
 		let camera = mapView.vehicleCamera
 		for annotation in annotations {
 			annotation.style = style
+			annotation.isDimmed = dimsOthers && !annotation.isSelected
 			view(for: annotation)?.configure(annotation, camera)
 		}
 	}
 
-	private func sync() {
+	private func sync(redrawsDots: Bool = false) {
+		let dimsOthers = style.selectedId.map { markers.items[$0] != nil } ?? false
+		if self.dimsOthers != dimsOthers {
+			self.dimsOthers = dimsOthers
+			restyle(vehicles.values)
+			if let dots { mapView.renderer(for: dots)?.alpha = dotsOpacity }
+		}
 		let usesDots = markers.items.count > (dots == nil ? 500 : 350)
 		let wanted = usesDots ? markers.items.filter { $0.key == style.selectedId } : markers.items
 
@@ -101,10 +113,13 @@ final class VehicleLayer {
 		mapView.removeAnnotations(Array(obsolete.values))
 
 		let added = wanted.values.filter { vehicles[$0.id] == nil }.map { VehicleAnnotation($0, style: style) }
-		for annotation in added { vehicles[annotation.marker.id] = annotation }
+		for annotation in added {
+			annotation.isDimmed = dimsOthers && !annotation.isSelected
+			vehicles[annotation.marker.id] = annotation
+		}
 		mapView.addAnnotations(added)
 
-		if !usesDots { removeDots() } else if dots == nil { drawDots() } else { scheduleDots() }
+		if !usesDots { removeDots() } else if dots == nil || redrawsDots { drawDots() } else { scheduleDots() }
 	}
 
 	// MARK: Couche dessinée
@@ -117,6 +132,8 @@ final class VehicleLayer {
 			if !Task.isCancelled { self?.drawDots() }
 		}
 	}
+
+	private var dotsOpacity: Double { dimsOthers ? VehicleAnnotationView.dimmedOpacity : 1 }
 
 	private func drawDots() {
 		dotsRefresh?.cancel()
@@ -131,6 +148,7 @@ final class VehicleLayer {
 		overlay.drawing = .init(dots: dots, radius: min(7.5, max(3.5, mapView.zoom - 4)) * mapView.mapPointsPerPoint)
 		if self.dots == nil {
 			self.dots = overlay
+			overlay.initialOpacity = dotsOpacity
 			mapView.addOverlay(overlay, level: .aboveLabels)
 		} else {
 			mapView.renderer(for: overlay)?.setNeedsDisplay()
@@ -154,6 +172,7 @@ extension MKMapView {
 private final class VehicleAnnotation: NSObject, DrawnAnnotation {
 	fileprivate(set) var marker: VehicleMarker
 	fileprivate(set) var style: VehicleLayer.Style
+	fileprivate(set) var isDimmed = false
 	@objc dynamic var coordinate: CLLocationCoordinate2D
 
 	var isSelected: Bool { marker.id == style.selectedId }
@@ -174,17 +193,16 @@ private final class VehicleAnnotation: NSObject, DrawnAnnotation {
 final class VehicleAnnotationView: LabeledAnnotationView {
 	static let size = CGSize(width: 44, height: 44)
 	static let dotSize = CGSize(width: 24, height: 24)
-	static let haloSize = CGSize(width: 64, height: 64)
+	static let dimmedOpacity = 0.45
 
-	private let haloLayer = CALayer()
+	private let glowLayer = CALayer()
 	private let bearingLayer = CALayer()
 	private let dotLayer = CALayer()
 
 	override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
 		super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
 		frame.size = Self.size
-		for (layer, size) in [(haloLayer, Self.haloSize), (bearingLayer, Self.size), (dotLayer, Self.dotSize)] {
-			layer.bounds.size = size
+		for layer in [glowLayer, bearingLayer, dotLayer] {
 			layer.position = .init(x: bounds.midX, y: bounds.midY)
 			addLayerBelowLabel(layer)
 		}
@@ -192,10 +210,12 @@ final class VehicleAnnotationView: LabeledAnnotationView {
 
 	fileprivate func configure(_ annotation: VehicleAnnotation, _ camera: VehicleLayer.Camera) {
 		let (marker, isSelected) = (annotation.marker, annotation.isSelected)
-		haloLayer.contents = isSelected ? MarkerImage.halo(marker.colors).image.cgImage : nil
-		dotLayer.contents = MarkerImage.vehicle(marker.colors).image.cgImage
-		bearingLayer.contents = marker.position.bearing == nil ? nil : MarkerImage.bearing(marker.colors).image.cgImage
+		glowLayer.show(isSelected ? .glow(marker.colors) : nil)
+		bearingLayer.show(marker.position.bearing == nil ? nil : .bearing(marker.colors, isSelected: isSelected))
+		dotLayer.show(.vehicle(marker.colors, isSelected: isSelected))
 		updateBearing(annotation, camera)
+		let opacity = annotation.isDimmed ? Self.dimmedOpacity : 1
+		if alpha != opacity { UIView.animate(withDuration: 0.25, delay: 0, options: .beginFromCurrentState) { self.alpha = opacity } }
 		zPriority = isSelected ? .max : .init(600 + marker.rank)
 		labelPriority = isSelected ? 2000 : 1000 + marker.rank
 		labelMinimumZoom = isSelected ? 0 : annotation.style.labelMinimumZoom
@@ -203,13 +223,21 @@ final class VehicleAnnotationView: LabeledAnnotationView {
 		let text = [marker.lineNumber, annotation.style.showsNumbers ? marker.vehicleNumber.map { "n°\($0)" } : nil]
 			.compactMap { $0 }.joined(separator: " | ")
 		let label = text.isEmpty ? nil : MarkerImage.tag(text, marker.colors, opacity: 0.8).image
-		setLabel(label, at: .init(x: bounds.midX - (label?.size.width ?? 0) / 2, y: 34))
+		setLabel(label, at: .init(x: bounds.midX - (label?.size.width ?? 0) / 2, y: isSelected ? 36 : 34))
 	}
 
 	fileprivate func updateBearing(_ annotation: VehicleAnnotation, _ camera: VehicleLayer.Camera) {
 		bearingLayer.opacity = annotation.isSelected ? 1 : Float(camera.bearingOpacity)
 		guard let bearing = annotation.marker.position.bearing else { return }
 		bearingLayer.transform = CATransform3DMakeRotation((bearing - camera.heading) * .pi / 180, 0, 0, 1)
+	}
+}
+
+extension CALayer {
+	fileprivate func show(_ marker: MarkerImage?) {
+		let image = marker?.image
+		contents = image?.cgImage
+		if let image { bounds.size = image.size }
 	}
 }
 
@@ -230,13 +258,19 @@ private nonisolated final class DotsOverlay: NSObject, DrawnOverlay, @unchecked 
 	let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
 	let boundingMapRect = MKMapRect.world
 	private let state = Mutex(Drawing())
+	/// Celle du rendu à sa création ; il porte ensuite la sienne.
+	@MainActor var initialOpacity = 1.0
 
 	var drawing: Drawing {
 		get { state.withLock { $0 } }
 		set { state.withLock { $0 = newValue } }
 	}
 
-	@MainActor func makeRenderer() -> MKOverlayRenderer { DotsRenderer(overlay: self) }
+	@MainActor func makeRenderer() -> MKOverlayRenderer {
+		let renderer = DotsRenderer(overlay: self)
+		renderer.alpha = initialOpacity
+		return renderer
+	}
 }
 
 private nonisolated final class DotsRenderer: MKOverlayRenderer, @unchecked Sendable {

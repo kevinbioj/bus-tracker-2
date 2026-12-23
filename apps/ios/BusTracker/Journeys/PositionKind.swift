@@ -45,7 +45,7 @@ struct PositionHelpView: View {
 			List(PositionKind.allCases, id: \.self) { kind in
 				VStack(alignment: .leading, spacing: 8) {
 					Chip(symbol: PositionKind.symbol, text: kind.title, tone: kind.tone)
-					Text(kind.explanation).font(.callout)
+					Text(kind.explanation).font(.achemine(.callout))
 				}
 				.padding(.vertical, 4)
 			}

@@ -65,6 +65,7 @@ import fr.kevinbioj.bustracker.map.mapPreview
 import fr.kevinbioj.bustracker.support.APIDate
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.capitalizedFirst
+import fr.kevinbioj.bustracker.support.naturalOrder
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Branding
@@ -74,7 +75,6 @@ import fr.kevinbioj.bustracker.ui.Menu
 import fr.kevinbioj.bustracker.ui.MenuItem
 import fr.kevinbioj.bustracker.ui.PlainSeparator
 import fr.kevinbioj.bustracker.ui.Screen
-import fr.kevinbioj.bustracker.ui.ShareButton
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
@@ -126,7 +126,6 @@ fun VehicleView(id: Int) {
 	Screen(
 		title = current?.let { vehicleTitle(it.number, it.type, model.catalog.line(it.activity.lineId)) }.orEmpty(),
 		subtitle = network?.name,
-		leading = { ShareButton(API.page("data/vehicles/$id")) },
 		overlay = if (current == null) ({ Loading() }) else null,
 		onRefresh = {
 			loadVehicle()
@@ -430,14 +429,15 @@ fun LineView(id: Int) {
 		}
 		val day = date ?: return@ActiveEffect
 		poll(20) {
-			API.tryGet<LineAssignments>("lines", "$id", "vehicle-assignments", query = listOf("date" to day))?.let { assignments = it }
+			API.tryGet<LineAssignments>("lines", "$id", "vehicle-assignments", query = listOf("date" to day))?.let { loaded ->
+				assignments = loaded.copy(vehicles = loaded.vehicles.sortedWith(compareBy(naturalOrder) { it.number }))
+			}
 		}
 	}
 
 	val current = line
 	Screen(
 		title = current?.label.orEmpty(),
-		leading = { ShareButton(API.page("data/lines/$id")) },
 		overlay = if (current == null) ({ Loading() }) else null,
 	) {
 		if (current == null) return@Screen
@@ -459,9 +459,7 @@ fun LineView(id: Int) {
 			}
 		}
 		stickyHeader(key = "days") {
-			Box(Modifier.background(palette.background).padding(top = 16.dp)) {
-				DayStrip(current.activeMonths.orEmpty(), assignments?.activeDays.orEmpty(), date.orEmpty()) { date = it }
-			}
+			DayStrip(current.activeMonths.orEmpty(), assignments?.activeDays.orEmpty(), date.orEmpty()) { date = it }
 		}
 		val vehicles = assignments?.vehicles ?: return@Screen
 		if (vehicles.isEmpty()) message("Aucun véhicule n'a été observé sur cette ligne à cette date.")

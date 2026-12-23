@@ -43,10 +43,8 @@ struct VehicleView: View {
 		.listSectionSpacing(0)
 		.environment(\.defaultMinListRowHeight, 0)
 		.overlay { if vehicle == nil { ProgressView() } }
-		.navigationTitle(vehicle?.title ?? "")
-		.navigationSubtitle(network?.name ?? "")
+		.navigationTitle(vehicle?.title ?? "", subtitle: network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
-		.toolbar { ToolbarItem(placement: .topBarLeading) { ShareLink(item: SiteLink.vehicle(id)) } }
 		.refreshable {
 			await loadVehicle()
 			await loadActivities()
@@ -80,10 +78,10 @@ struct VehicleView: View {
 			Image(systemName: vehicle.type.symbol)
 				.font(.title2).frame(width: 48, height: 48).background(Color(.secondarySystemFill), in: .rect(cornerRadius: 12))
 			VStack(alignment: .leading, spacing: 2) {
-				Text(vehicle.designation ?? vehicle.type.label).font(.headline)
-				if let name = vehicle.operator?.name { Text("Opéré par \(name)").font(.subheadline).foregroundStyle(.secondary) }
+				Text(vehicle.designation ?? vehicle.type.label).font(.achemine(.headline, bold: true))
+				if let name = vehicle.operator?.name { Text("Opéré par \(name)").font(.achemine(.subheadline)).foregroundStyle(.secondary) }
 				if let archived = vehicle.archivedLabel(in: timeZone) {
-					Text(archived).font(.subheadline).foregroundStyle(.secondary)
+					Text(archived).font(.achemine(.subheadline)).foregroundStyle(.secondary)
 				}
 			}
 			Spacer(minLength: 0)
@@ -96,24 +94,23 @@ struct VehicleView: View {
 	}
 
 	private func live(_ position: Vehicle.Activity.Position, markerId: String) -> some View {
-		let coordinate = position.coordinate
 		let colors = model.catalog.line(vehicle?.activity.lineId)?.colors ?? .init()
 		return Button { model.showOnMap(.journey(markerId)) } label: {
-			Map(position: .constant(.region(.init(center: coordinate, latitudinalMeters: 1500, longitudinalMeters: 1500))), interactionModes: []) {
-				Annotation("", coordinate: coordinate) {
-					Circle()
-						.fill(Color(colors.background))
-						.stroke(Color(colors.foreground), lineWidth: 3)
-						.frame(width: 18, height: 18)
-				}
+			LivePreview(coordinate: position.coordinate).overlay {
+				Circle()
+					.fill(Color(colors.background))
+					.stroke(Color(colors.foreground), lineWidth: 3)
+					.frame(width: 18, height: 18)
 			}
 			.allowsHitTesting(false)
 			.frame(height: 120)
 			.clipShape(.rect(cornerRadius: 14))
 			.overlay(alignment: .topLeading) {
 				Label("Voir en direct", systemImage: "record.circle")
-					.font(.footnote.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6).glassEffect().padding(8)
+					.font(.achemine(.footnote, bold: true)).padding(.horizontal, 10).padding(.vertical, 6).glassEffect().padding(8)
 			}
+			// La carte ignore les touchers : sans forme propre, seule l'étiquette répondrait.
+			.contentShape(.rect(cornerRadius: 14))
 		}
 		.buttonStyle(.plain)
 	}
@@ -127,8 +124,8 @@ struct VehicleView: View {
 				ForEach(Array(day.activities.enumerated()), id: \.element) { index, activity in
 					HStack(spacing: 10) {
 						VStack(spacing: 0) {
-							Text(CalendarLabel.weekday(day.date)).font(.caption2).foregroundStyle(.secondary)
-							Text(CalendarLabel.dayNumber(day.date)).font(.headline.monospacedDigit())
+							Text(CalendarLabel.weekday(day.date)).font(.achemine(.caption2)).foregroundStyle(.secondary)
+							Text(CalendarLabel.dayNumber(day.date)).font(.achemine(.headline, bold: true))
 						}
 						.frame(width: 34)
 						.opacity(index == 0 ? 1 : 0)
@@ -163,5 +160,21 @@ struct VehicleView: View {
 		} header: {
 			DayStrip(months: vehicle.activeMonths, activeDays: day?.activeDays ?? [], selection: .init(get: { date ?? day?.date ?? "" }, set: { date = $0 }))
 		}
+	}
+}
+
+/// Les environs d'un point, sans interaction. Le `Map` de SwiftUI imposerait à la barre d'onglets son propre style,
+/// et la police du système avec.
+private struct LivePreview: UIViewRepresentable {
+	let coordinate: CLLocationCoordinate2D
+
+	func makeUIView(context _: Context) -> MKMapView {
+		let map = MKMapView()
+		map.isUserInteractionEnabled = false
+		return map
+	}
+
+	func updateUIView(_ map: MKMapView, context _: Context) {
+		map.setRegion(.init(center: coordinate, latitudinalMeters: 1500, longitudinalMeters: 1500), animated: false)
 	}
 }

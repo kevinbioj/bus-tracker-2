@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B10000000000000000000017 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000016 /* PostHog */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		B10000000000000000000001 /* BusTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BusTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -25,6 +29,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000000000000000000017 /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +81,9 @@
 				B10000000000000000000003 /* BusTracker */,
 			);
 			name = BusTracker;
+			packageProductDependencies = (
+				B10000000000000000000016 /* PostHog */,
+			);
 			productName = BusTracker;
 			productReference = B10000000000000000000001 /* BusTracker.app */;
 			productType = "com.apple.product-type.application";
@@ -99,6 +107,9 @@
 			);
 			mainGroup = B10000000000000000000005;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B10000000000000000000015 /* XCRemoteSwiftPackageReference "posthog-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B10000000000000000000007 /* Products */;
 			projectDirPath = "";
@@ -202,6 +213,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B10000000000000000000015 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.7.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B10000000000000000000016 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000015 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B1000000000000000000000B /* Project object */;
 }

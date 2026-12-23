@@ -13,5 +13,12 @@
 			</array>
 		</dict>
 	</array>
+	<key>PostHogKey</key>
+	<string>$(POSTHOG_KEY)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>achemine_regular.ttf</string>
+		<string>achemine_bold.ttf</string>
+	</array>
 </dict>
 </plist>

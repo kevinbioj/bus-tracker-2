@@ -13,8 +13,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import fr.kevinbioj.bustracker.R
 
 /** Teintes de la version iOS, dont les couleurs système. */
 @Immutable
@@ -112,12 +115,19 @@ val palette: Palette
 	@Composable @ReadOnlyComposable
 	get() = LocalPalette.current
 
+/** Police de la version web. Elle n'a que deux graisses : ce qui est semi-gras s'affiche en gras. */
+private val Achemine = FontFamily(
+	Font(R.font.achemine_regular, FontWeight.Normal),
+	Font(R.font.achemine_bold, FontWeight.Bold),
+)
+
 /** Échelle typographique d'iOS. */
 object Type {
 	private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
 		fontSize = size.sp,
 		lineHeight = line.sp,
 		fontWeight = weight,
+		fontFamily = Achemine,
 		platformStyle = PlatformTextStyle(includeFontPadding = false),
 	)
 

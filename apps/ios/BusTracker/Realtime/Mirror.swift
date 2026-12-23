@@ -1,4 +1,6 @@
 nonisolated struct Changes<Item: Decodable & Sendable>: Decodable, Sendable {
+	/// Numéro de l'abonnement en vigueur : la première réponse à une nouvelle demande est celle où il change.
+	let seq: Int
 	let upsert: [Item]
 	let remove: [String]
 }

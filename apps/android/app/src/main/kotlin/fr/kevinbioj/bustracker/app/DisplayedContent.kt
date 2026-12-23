@@ -44,6 +44,7 @@ class DisplayedContent(
 	override val coveredHeight: Double get() = navigator.coveredHeight.value.toDouble()
 
 	override val vehicles: Map<String, VehicleMarker> get() = live.vehicles.items
+	override val vehiclesRequest: Int get() = live.vehicles.seq
 	override val selectedVehicleId: String? get() = navigator.activeJourneyId
 	override val showsVehicleNumbers: Boolean get() = settings.showVehicleNumber
 

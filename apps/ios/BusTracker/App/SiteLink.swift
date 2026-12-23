@@ -1,6 +1,6 @@
 import Foundation
 
-/// Adresses du site, que l'app partage et sait ouvrir : `?marker-id=`, `?line-id=`, `?network-id=`,
+/// Adresses du site, que l'app sait ouvrir : `?marker-id=`, `?line-id=`, `?network-id=`,
 /// `#lng,lat,zoom`, `data/networks/1`, `data/lines/8`, `data/vehicles/10056`. S'y ajoutent `?stop=` et
 /// `?nearby=1`, propres à l'app.
 enum SiteLink {
@@ -31,13 +31,6 @@ enum SiteLink {
 		let lineIds = (query["line-id"] ?? "").split(separator: ",").compactMap { Int($0) }
 		let filter: Filter? = lineIds.isEmpty ? query["network-id"].flatMap(Int.init).map(Filter.network) : .lines(lineIds)
 		self = .map(viewport: position.flatMap(Viewport.init(longitudeLatitudeZoom:)), route: route, filter: filter)
-	}
-
-	static func network(_ id: Int) -> URL { Site.page("data/networks/\(id)") }
-	static func line(_ id: Int) -> URL { Site.page("data/lines/\(id)") }
-	static func vehicle(_ id: Int) -> URL { Site.page("data/vehicles/\(id)") }
-	static func journey(_ id: String) -> URL {
-		Site.page("?marker-id=\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)")
 	}
 
 	private static func page(_ segments: [String]) -> Route? {

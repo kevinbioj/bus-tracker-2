@@ -7,6 +7,8 @@ struct MapScreen: View {
 		let isSheetOpen = model.sheet.root != nil
 		MapCanvas(controller: model.map)
 			.ignoresSafeArea()
+			.overlay { if model.sheet.isNearbyAroundMap { MapCenterMark().transition(.opacity) } }
+			.animation(.smooth(duration: 0.2), value: model.sheet.isNearbyAroundMap)
 			.overlay(alignment: .top) { ConnectionBanner().padding(.top, 6) }
 			.overlay(alignment: .bottomTrailing) {
 				controls
@@ -28,7 +30,9 @@ struct MapScreen: View {
 				MapButton(title: "Filtrer", symbol: "line.3.horizontal.decrease") { model.pickFilter() }
 				MapButton(title: "Départs à proximité", symbol: "signpost.right.fill") { model.openSheet(.nearby) }
 				MapButton(title: "Ma position", symbol: trackingSymbol) {
-					if model.location.isAuthorized { model.map.cycleTracking() } else { Task { await model.locate() } }
+					if model.sheet.isNearbyAroundMap {
+						Task { await model.searchNearby() }
+					} else if model.location.isAuthorized { model.map.cycleTracking() } else { Task { await model.locate() } }
 				}
 			}
 		}
@@ -40,6 +44,31 @@ struct MapScreen: View {
 		case .followWithHeading: "location.north.line.fill"
 		default: "location"
 		}
+	}
+}
+
+/// Repère de la version web : l'endroit d'où partent les départs à proximité.
+private struct MapCenterMark: View {
+	@Environment(AppModel.self) private var model
+	@Environment(\.colorScheme) private var colorScheme
+
+	private var isMapDark: Bool {
+		if model.settings.mapBackground == .satellite { return true }
+		return model.settings.mapTheme == .auto ? colorScheme == .dark : model.settings.mapTheme == .dark
+	}
+
+	var body: some View {
+		GeometryReader { geometry in
+			let size = geometry.size
+			Circle()
+				.fill(Color(hex: isMapDark ? "D4D4D4" : "737373").opacity(0.8))
+				.frame(width: 6, height: 6)
+				.position(x: size.width / 2, y: (size.height - model.sheet.covered(of: size.height)) / 2)
+		}
+		.ignoresSafeArea()
+		.animation(.smooth, value: model.sheet.isCompact)
+		.allowsHitTesting(false)
+		.accessibilityHidden(true)
 	}
 }
 
@@ -72,7 +101,7 @@ private struct ConnectionBanner: View {
 					model.realtime.status == .incompatible ? "Mettez l'app à jour" : "Reconnexion…",
 					systemImage: "antenna.radiowaves.left.and.right.slash"
 				)
-				.font(.footnote.weight(.semibold))
+				.font(.achemine(.footnote, bold: true))
 				.padding(.horizontal, 14)
 				.padding(.vertical, 8)
 				.glassEffect()

@@ -3,7 +3,6 @@ package fr.kevinbioj.bustracker.views
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -148,7 +147,7 @@ fun rememberRemoteImage(href: String): ImageBitmap? {
 
 @Composable
 fun NetworkLogo(network: Network?, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center) {
-	val isDark = isSystemInDarkTheme()
+	val isDark = palette.isDark
 	val href = if (isDark) network?.darkModeLogoHref ?: network?.logoHref else network?.logoHref
 	if (network != null && href != null) {
 		// Un logo pensé pour un fond clair garde le sien.

@@ -103,6 +103,7 @@ class ServerMessagesTest {
 		assertTrue(mirror.items.isEmpty())
 		mirror.apply(3, listOf("c1"), emptyList())
 		assertEquals(setOf("c"), mirror.items.keys)
+		assertEquals(3, mirror.seq)
 	}
 
 	// MARK: Tableaux
@@ -131,14 +132,27 @@ class ServerMessagesTest {
 	@Test
 	fun `les départs d'un ancien point ne remplacent pas ceux du nouveau`() {
 		val live = LiveData()
-		live.searchNearby(Coordinate(1.0, 2.0))
+		live.searchNearby(Coordinate(1.0, 2.0), isAroundUser = true)
 		live.receive(""""nearbyDepartures":{"latitude":5.0,"longitude":6.0,"departures":{"departures":${departures(1)}}}""")
 		assertNull(live.nearby?.departures)
 		live.receive(""""nearbyDepartures":{"latitude":1.0,"longitude":2.0,"departures":{"departures":${departures(1)}}}""")
 		assertEquals(1, live.nearby?.departures?.size)
 		// Le serveur ne renverrait rien pour la même question : la réponse déjà reçue doit rester.
-		live.searchNearby(Coordinate(1.0, 2.0))
+		live.searchNearby(Coordinate(1.0, 2.0), isAroundUser = true)
 		assertEquals(1, live.nearby?.departures?.size)
+	}
+
+	@Test
+	fun `bouger la carte garde les départs affichés jusqu'aux nouveaux`() {
+		val live = LiveData()
+		live.searchNearby(Coordinate(1.0, 2.0), isAroundUser = true)
+		live.receive(""""nearbyDepartures":{"latitude":1.0,"longitude":2.0,"departures":{"departures":${departures(1)}}}""")
+		live.searchNearby(Coordinate(1.0, 2.0), isAroundUser = false)
+		assertEquals(false, live.nearby?.isAroundUser)
+		live.searchNearby(Coordinate(1.1, 2.0), isAroundUser = false)
+		assertEquals(1, live.nearby?.departures?.size)
+		live.receive(""""nearbyDepartures":{"latitude":1.1,"longitude":2.0,"departures":{"departures":[]}}""")
+		assertEquals(0, live.nearby?.departures?.size)
 	}
 
 	@Test

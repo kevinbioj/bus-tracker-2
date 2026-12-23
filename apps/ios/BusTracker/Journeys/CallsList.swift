@@ -105,26 +105,26 @@ private struct CallRow: View {
 			VStack(alignment: .leading, spacing: 1) {
 				HStack(spacing: 5) {
 					Text(call.stopName)
-						.font(isLast ? .callout.bold() : .callout)
+						.font(.achemine(.callout, bold: isLast))
 						.strikethrough(kind == .skipped)
 						.foregroundStyle(kind == .skipped ? .secondary : .primary)
 						.lineLimit(2)
 					if let platform = call.platformName { PlatformBadge(code: platform) }
 					if let flag { Image(systemName: flag.symbol).font(.caption).foregroundStyle(.secondary).accessibilityLabel(flag.label) }
 				}
-				if let status { Text(status).font(.caption).foregroundStyle(.secondary) }
+				if let status { Text(status).font(.achemine(.caption)).foregroundStyle(.secondary) }
 			}
 			.padding(.vertical, 7)
 			Spacer(minLength: 4)
 			VStack(alignment: .trailing, spacing: 0) {
 				HStack(alignment: .top, spacing: 2) {
 					if call.departure.expected != nil { RealtimeMark() }
-					Text(label).font(.callout.bold().monospacedDigit()).strikethrough(kind == .skipped && absolute)
+					Text(label).font(.achemine(.callout, bold: true)).strikethrough(kind == .skipped && absolute)
 				}
 				.foregroundStyle(accent)
 				if let delay {
 					Text(delay > 0 ? "+\(delay)'" : "-\(-delay)'")
-						.font(.caption.weight(.semibold).monospacedDigit())
+						.font(.achemine(.caption, bold: true))
 						.foregroundStyle(delay > 0 ? Color.doubtful : .cancelled)
 						.accessibilityLabel(delay > 0 ? "Retard de \(delay) min" : "Avance de \(-delay) min")
 				}

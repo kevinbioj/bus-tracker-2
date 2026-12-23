@@ -1,3 +1,4 @@
 build/
 xcuserdata/
 *.xcuserstate
+Config/PostHog.xcconfig

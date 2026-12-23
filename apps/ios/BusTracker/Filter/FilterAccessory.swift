@@ -17,11 +17,11 @@ struct FilterAccessory: View {
 					}
 					VStack(alignment: .leading, spacing: 0) {
 						Text(lines.count > 1 ? "\(lines.count) lignes" : network?.name ?? "")
-							.font(.subheadline.weight(.semibold))
+							.font(.achemine(.subheadline, bold: true))
 							.lineLimit(1)
 						if let count = model.filterCount {
 							Text(counted(count, "véhicule affiché", "véhicules affichés"))
-								.font(.caption)
+								.font(.achemine(.caption))
 								.foregroundStyle(.secondary)
 								.lineLimit(1)
 						}
@@ -33,7 +33,7 @@ struct FilterAccessory: View {
 			.buttonStyle(.plain)
 			Button("Retirer le filtre", systemImage: "xmark.circle.fill") { model.setFilter(nil) }
 				.labelStyle(.iconOnly)
-				.font(.title3)
+				.font(.achemine(.title3))
 				.foregroundStyle(.secondary)
 		}
 		.padding(.horizontal, 14)

@@ -15,22 +15,22 @@ struct SearchView: View {
 		List {
 			if query.isEmpty {
 				let suggested = networks.filter(model.isFavorite)
-				if !suggested.isEmpty { Section("Réseaux favoris") { ForEach(suggested) { NetworkRow(network: $0) } } }
+				if !suggested.isEmpty { Section(title: "Réseaux favoris") { ForEach(suggested) { NetworkRow(network: $0) } } }
 			} else {
 				let matching = networks.filter { $0.matches(query) }
-				if !matching.isEmpty { Section("Réseaux") { ForEach(matching.prefix(8)) { NetworkRow(network: $0) } } }
+				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8)) { NetworkRow(network: $0) } } }
 				let lines = searchedNetworks.flatMap { id in
 					(model.catalog.network(id)?.lines ?? []).filter { $0.isActive && $0.number.matches(query) }
 				}
-				if !lines.isEmpty { Section("Lignes") { ForEach(lines.prefix(12)) { LineRow(line: $0) } } }
+				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12)) { LineRow(line: $0) } } }
 				if !places.results.isEmpty {
-					Section("Lieux") {
+					Section(title: "Lieux") {
 						ForEach(places.results, id: \.self) { result in
 							Button { Task { await show(result) } } label: {
 								Label {
 									VStack(alignment: .leading) {
 										Text(result.title)
-										if !result.subtitle.isEmpty { Text(result.subtitle).font(.caption).foregroundStyle(.secondary) }
+										if !result.subtitle.isEmpty { Text(result.subtitle).font(.achemine(.caption)).foregroundStyle(.secondary) }
 									}
 								} icon: { Image(systemName: "mappin.circle.fill") }
 							}

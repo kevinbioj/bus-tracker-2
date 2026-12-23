@@ -6,7 +6,7 @@ private struct MapSettingsSections: View {
 
 	var body: some View {
 		@Bindable var settings = model.settings
-		Section("Carte") {
+		Section(title: "Carte") {
 			Picker("Fond de carte", selection: $settings.mapBackground) {
 				Text("Plan").tag(MapBackground.standard)
 				Text("Satellite").tag(MapBackground.satellite)
@@ -17,7 +17,7 @@ private struct MapSettingsSections: View {
 				Text("Sombre").tag(MapTheme.dark)
 			}
 		}
-		Section("Véhicules à afficher") {
+		Section(title: "Véhicules à afficher") {
 			ForEach(PositionKind.allCases, id: \.self) { kind in
 				Toggle(isOn: $settings.positionKinds.contains(kind)) {
 					Label { Text(kind.title) } icon: { Image(systemName: PositionKind.symbol).foregroundStyle(kind.tone.background) }
@@ -25,7 +25,7 @@ private struct MapSettingsSections: View {
 				.disabled(settings.positionKinds == [kind])
 			}
 		}
-		Section("Véhicules") {
+		Section(title: "Véhicules") {
 			Toggle("Numéro de véhicule", isOn: $settings.showVehicleNumber)
 			Picker("Tracés", selection: $settings.pathDisplay) {
 				Text("Non").tag(PathDisplay.disabled)
@@ -34,7 +34,7 @@ private struct MapSettingsSections: View {
 			}
 			Toggle("Desserte du véhicule", isOn: $settings.showJourneyStops)
 		}
-		Section("Arrêts") {
+		Section(title: "Arrêts") {
 			Toggle("Afficher les arrêts", isOn: $settings.showStops)
 			if settings.showStops { Toggle("Lignes desservies", isOn: $settings.showStopLines) }
 		}
@@ -65,12 +65,12 @@ struct SettingsView: View {
 						LabeledContent("Pays à afficher", value: settings.countries.sorted().map(\.flag).joined(separator: " "))
 					}
 				} header: {
-					Text("Général")
+					Text("Général").sectionTitle()
 				} footer: {
-					Text("Me localiser à l'ouverture de l'application.")
+					Text("Me localiser à l'ouverture de l'application.").font(.achemine(.footnote))
 				}
 				MapSettingsSections()
-				Section("Horaires et fiches") {
+				Section(title: "Horaires et fiches") {
 					Picker("Format des horaires", selection: $settings.absoluteTimes) {
 						Text("Heure relative").tag(false)
 						Text("Heure absolue").tag(true)
@@ -82,7 +82,7 @@ struct SettingsView: View {
 					Toggle("Numéro de voiture", isOn: $settings.showVoitureNumber)
 					Toggle("Code arrêt", isOn: $settings.showStopCode)
 				}
-				Section("Accessibilité") {
+				Section(title: "Accessibilité") {
 					Toggle("Accessibilité des arrêts et des courses", isOn: $settings.showWheelchair)
 					Toggle("Prise en charge des vélos", isOn: $settings.showBikes)
 				}
@@ -125,9 +125,9 @@ private struct AnnouncementsView: View {
 		List(announcements) { announcement in
 			VStack(alignment: .leading, spacing: 6) {
 				Chip(text: announcement.isOutage ? "Incident" : "Information", tone: announcement.isOutage ? .red : .sky)
-				Text(announcement.title).font(.headline)
-				if let content = announcement.content { Text(model.catalog.plainText(content)).font(.callout) }
-				Text("Publiée le \(announcement.date.date.formatted("d MMMM yyyy"))").font(.caption).foregroundStyle(.secondary)
+				Text(announcement.title).font(.achemine(.headline, bold: true))
+				if let content = announcement.content { Text(model.catalog.plainText(content)).font(.achemine(.callout)) }
+				Text("Publiée le \(announcement.date.date.formatted("d MMMM yyyy"))").font(.achemine(.caption)).foregroundStyle(.secondary)
 			}
 			.padding(.vertical, 4)
 		}
@@ -143,13 +143,13 @@ private struct AboutView: View {
 		List {
 			VStack(spacing: 8) {
 				Image("Logo").resizable().frame(width: 96, height: 96).clipShape(.rect(cornerRadius: 22))
-				Text("Bus Tracker").font(.title2.bold())
+				Text("Bus Tracker").font(.achemine(.title2, bold: true))
 				Text("Localisez vos trains, bus, tramways, métros et bateaux dans toute la France.")
-					.font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+					.font(.achemine(.callout)).foregroundStyle(.secondary).multilineTextAlignment(.center)
 			}
 			.frame(maxWidth: .infinity)
 			.listRowBackground(Color.clear)
-			Section("Liens") {
+			Section(title: "Liens") {
 				Link("bus-tracker.fr", destination: Site.page(""))
 				Link("Attributions des sources", destination: Site.page("attributions"))
 				Link("Mentions légales", destination: Site.page("legal"))

@@ -34,6 +34,7 @@ class DisplayedStopsTest {
 		override val showsUser = false
 		override val coveredHeight = 0.0
 		override val vehicles = emptyMap<String, VehicleMarker>()
+		override val vehiclesRequest = 0
 		override val selectedVehicleId: String? = null
 		override val showsVehicleNumbers = false
 		override fun lines(point: StopPoint) = listOf(line)
@@ -52,7 +53,8 @@ class DisplayedStopsTest {
 		assertTrue(refs(Content(), null).isEmpty())
 		assertTrue(refs(Content(), 13.9).isEmpty())
 		assertEquals(listOf("station"), refs(Content(), 14.0))
-		assertEquals(listOf("quai1", "quai2"), refs(Content(), 16.5))
+		assertEquals(listOf("station"), refs(Content(), 15.4))
+		assertEquals(listOf("quai1", "quai2"), refs(Content(), 15.5))
 	}
 
 	@Test

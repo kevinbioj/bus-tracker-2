@@ -14,11 +14,11 @@ struct JourneyActivityView: View {
 					ForEach(journey.calls, id: \.order) { call in
 						let isSkipped = call.callStatus == .skipped
 						HStack {
-							Text(call.stopName).font(.subheadline).strikethrough(isSkipped)
+							Text(call.stopName).font(.achemine(.subheadline)).strikethrough(isSkipped)
 							Spacer()
-							Text(call.aimedTime.time(in: timeZone)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+							Text(call.aimedTime.time(in: timeZone)).font(.achemine(.subheadline)).foregroundStyle(.secondary)
 							Text(isSkipped ? "Supp." : call.realTime.time(in: timeZone))
-								.font(.subheadline.bold().monospacedDigit())
+								.font(.achemine(.subheadline, bold: true))
 								.foregroundStyle(isSkipped ? Color.cancelled : call.realTime == nil ? .secondary : .onTime)
 								.frame(width: 52, alignment: .trailing)
 						}
@@ -35,8 +35,7 @@ struct JourneyActivityView: View {
 		}
 		.listStyle(.plain)
 		.overlay { if journey == nil { ProgressView() } }
-		.navigationTitle(journey?.terminus.name ?? "Course")
-		.navigationSubtitle(line?.label ?? "")
+		.navigationTitle(journey?.terminus.name ?? "Course", subtitle: line?.label ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.task { await poll(every: 20) { if let loaded = await API.fetch(.journeyActivity(id)) { journey = loaded } } }
 	}

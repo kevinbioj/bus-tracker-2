@@ -37,6 +37,7 @@ class MapController(
 	private val content: MapContent,
 	start: Viewpoint,
 	private val onTap: (Target?) -> Unit,
+	onUserMove: () -> Unit,
 ) {
 	sealed interface Target {
 		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
@@ -68,7 +69,7 @@ class MapController(
 			.foregroundLoadColor(android.graphics.Color.TRANSPARENT)
 		mapView = MapView(context, options)
 		mapView.onCreate(null)
-		camera = MapCamera(mapView, scope, start) { content.coveredHeight }
+		camera = MapCamera(mapView, scope, start, { content.coveredHeight }, onUserMove)
 		mapView.getMapAsync { map ->
 			camera.attach(map)
 			map.addOnMapClickListener { select(map, it); true }
@@ -94,7 +95,7 @@ class MapController(
 		// Du dessous vers le dessus. Les libellés, eux, se départagent dans l'ordre inverse : le dernier passe le premier.
 		listOf(
 			stops.names, stops.signs, calls.dots, stops.selectedSign,
-			vehicles.dots, vehicles.halos, vehicles.arrows, vehicles.markers,
+			vehicles.dots, vehicles.glows, vehicles.arrows, vehicles.markers,
 			vehicles.names, calls.names, stops.selectedName, vehicles.selectedName,
 		).forEach(style::addLayer)
 		isDisplayed = true

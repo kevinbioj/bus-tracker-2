@@ -4,10 +4,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.withTranslation
@@ -25,12 +25,19 @@ import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconSize
 import org.maplibre.android.style.layers.SymbolLayer
 
-// Mêmes seuils que la version web.
 const val STOPS_MIN_ZOOM = 14.0
 private const val LABELS_MIN_ZOOM = 15f
-const val POINTS_MIN_ZOOM = 16.5
+
+/** Un cran plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom. */
+const val POINTS_MIN_ZOOM = 15.5
 
 private const val MAXIMUM_BADGES = 5
+private const val BADGE_SIZE = 9.5f
+private const val BADGE_MARGIN = 2f
+
+/** Celle de `line-badges.ts` (24 pour un texte de 13), ramenée à la taille du texte. */
+private const val BADGE_MINIMUM_WIDTH = 17.5f
+private const val BADGE_MAXIMUM_WIDTH = 80f
 private const val SELECTED_SCALE = 1.3f
 
 /** Station, ou quai au zoom le plus fort. */
@@ -129,12 +136,21 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 
 	private fun badges(lines: List<Line>): List<TagImage> {
 		val sorted = lines.filter { it.isActive }.sortedWith(Line.order)
-		val badges = sorted.take(MAXIMUM_BADGES).map { badge(it.shortNumber, it.colors) }
+		val badges = sorted.take(MAXIMUM_BADGES).map { badge(fitted(it.number), it.colors) }
 		val surplus = sorted.size - MAXIMUM_BADGES
 		return if (surplus > 0) badges + badge("+$surplus", LineColors("E5E5E5", "262626")) else badges
 	}
 
-	private fun badge(text: String, colors: LineColors) = TagImage(text, colors.fill, colors.stroke, alpha = 1f, size = 9.5f)
+	private fun badge(text: String, colors: LineColors) =
+		TagImage(text, colors.fill, colors.stroke, alpha = 1f, size = BADGE_SIZE, margin = BADGE_MARGIN, minimumWidth = BADGE_MINIMUM_WIDTH)
+
+	private val badgePaint = TextPaint().apply {
+		typeface = markerTypeface
+		textSize = BADGE_SIZE
+	}
+
+	/** Le nom complet d'une ligne peut être très long : au-delà, il est coupé. */
+	private fun fitted(text: String): String = TextUtils.ellipsize(text, badgePaint, BADGE_MAXIMUM_WIDTH, TextUtils.TruncateAt.END).toString()
 }
 
 /** Plaque sur sa hampe : la pointe, en bas au centre, marque l'emplacement exact de l'arrêt. */
@@ -216,7 +232,7 @@ internal data class StopNameImage(private val text: String, private val badges: 
 	}
 
 	private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-		typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+		typeface = markerTypeface
 		textSize = 11.5f
 		strokeWidth = 3f
 		strokeJoin = Paint.Join.ROUND

@@ -10,12 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,9 +26,9 @@ import fr.kevinbioj.bustracker.data.Settings
 import fr.kevinbioj.bustracker.data.StopBoard
 import fr.kevinbioj.bustracker.support.APIDate
 import fr.kevinbioj.bustracker.support.countdown
-import fr.kevinbioj.bustracker.ui.BarMenu
+import fr.kevinbioj.bustracker.ui.ActiveEffect
+import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Loading
-import fr.kevinbioj.bustracker.ui.MenuItem
 import fr.kevinbioj.bustracker.ui.PlainSeparator
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Segmented
@@ -49,7 +44,6 @@ import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Instant
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /** Prochains départs, ou arrivées, d'une station ou d'un quai. */
 @Composable
@@ -221,33 +215,19 @@ fun NearbyView() {
 	val model = LocalModel.current
 	val navigate = LocalNavigate.current
 	val nearby = model.live.nearby
-	val scope = rememberCoroutineScope()
+	val isAroundUser = nearby?.isAroundUser != false
 	val now by rememberNow(5000)
-	var isAroundUser by remember { mutableStateOf(true) }
 
-	suspend fun search(aroundUser: Boolean) {
-		val userPosition = if (aroundUser && model.location.authorize()) model.location.coordinate() else null
-		isAroundUser = userPosition != null
-		model.live.searchNearby(userPosition ?: model.map.camera.visibleCenter())
-		if (userPosition != null) model.map.camera.center(userPosition, 15.5)
+	DisposableEffect(Unit) {
+		model.searchNearby()
+		onDispose { model.stopNearby() }
 	}
-	LaunchedEffect(Unit) { search(aroundUser = true) }
-	DisposableEffect(Unit) { onDispose { model.live.searchNearby(null) } }
+	ActiveEffect(model.navigator.coveredHeight) { model.recenterNearby() }
 
 	Screen(
 		title = "Départs à proximité",
-		subtitle = if (isAroundUser) "Autour de moi" else "Autour du centre de la carte",
 		leading = {
-			BarMenu("Point de départ", Symbols.scope) { close ->
-				MenuItem("Autour de moi", Symbols.location) {
-					close()
-					scope.launch { search(aroundUser = true) }
-				}
-				MenuItem("Autour du centre de la carte", Symbols.viewfinder) {
-					close()
-					scope.launch { search(aroundUser = false) }
-				}
-			}
+			BarButton("Autour de moi", if (isAroundUser) Symbols.locationFilled else Symbols.location, onClick = model::searchNearby)
 		},
 	) {
 		val departures = nearby?.departures

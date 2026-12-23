@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -84,12 +83,6 @@ fun BarButton(title: String, symbol: ImageVector, iconSize: Dp = 24.dp, onClick:
 		Modifier.size(44.dp).tappable(onClick = onClick).semantics { contentDescription = title },
 		Alignment.Center,
 	) { Symbol(symbol, iconSize) }
-}
-
-@Composable
-fun ShareButton(url: String) {
-	val context = LocalContext.current
-	BarButton("Partager", Symbols.share, iconSize = 23.dp) { context.share(url) }
 }
 
 /** Interrupteur allongé d'iOS. */

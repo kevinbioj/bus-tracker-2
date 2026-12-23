@@ -1,4 +1,4 @@
-import CoreLocation
+import MapKit
 import SwiftUI
 
 /// Feuille affichée par-dessus la carte. Il n'y a de place que pour une seule à la fois.
@@ -30,6 +30,8 @@ final class AppModel {
 	private(set) var filter: MapFilter?
 	private(set) var filterCount: Int?
 	private var arrivalStops: Set<String> = []
+	/// L'utilisateur bouge la carte : le lieu des départs à proximité n'est plus celui qu'elle montre.
+	@ObservationIgnored private var isMapAhead = false
 
 	init() {
 		realtime.onOpen = { [weak self] in
@@ -38,7 +40,10 @@ final class AppModel {
 		}
 		realtime.onUpdate = { [weak self] in self?.receive($0) }
 		map.onTap = { [weak self] in self?.mapTapped($0) }
-		map.onUserPan = { [weak self] in self?.sheet.following = nil }
+		map.onUserPan = { [weak self] in
+			self?.sheet.following = nil
+			self?.searchNearbyAroundMap()
+		}
 		map.coveredHeight = { [weak self] in
 			guard let self else { return 0 }
 			return self.sheet.covered(of: self.map.height)
@@ -106,7 +111,10 @@ final class AppModel {
 	func pickFilter() { tool = .filter }
 	func chooseDisplayOptions() { tool = .displayOptions }
 
-	func openSheet(_ route: Route) { sheet.open(route) }
+	func openSheet(_ route: Route) {
+		trackStop(opening: route)
+		sheet.open(route)
+	}
 
 	func closeSheet() { sheet = .init() }
 
@@ -118,12 +126,14 @@ final class AppModel {
 	}
 
 	func push(_ route: Route) {
+		trackStop(opening: route)
 		sheet.push(route)
 		sheet.awaitingCenter = route
 	}
 
 	func toggleFollow() {
 		sheet.following = sheet.isFollowing ? nil : sheet.journeyId.map { .init(journeyId: $0, zoom: max(map.zoom, 15)) }
+		if sheet.isFollowing { trackFollow() }
 	}
 
 	private func mapTapped(_ target: MapController.Target?) {
@@ -152,6 +162,7 @@ final class AppModel {
 		guard let filter else { return }
 		Task {
 			await catalog.loadNetwork(filter.networkId, force: true)
+			trackFilter(filter)
 			await fit(filter)
 		}
 	}
@@ -206,12 +217,33 @@ final class AppModel {
 		if direction == .arrivals { arrivalStops.insert(ref) } else { arrivalStops.remove(ref) }
 	}
 
-	func searchNearby(aroundUser: Bool) async {
-		if aroundUser, await location.authorize(), let coordinate = location.coordinate {
+	/// Autour de l'utilisateur ou, si sa position est inconnue, du centre de la carte.
+	func searchNearby() async {
+		if await location.authorize(), let coordinate = location.coordinate {
 			sheet.nearbyOrigin = .user(coordinate)
 			map.center(on: .place(at: coordinate))
 		} else {
 			sheet.nearbyOrigin = .map(map.visibleCenter)
 		}
+	}
+
+	/// Dès que l'utilisateur bouge la carte. La recherche, elle, attend que la carte s'arrête.
+	private func searchNearbyAroundMap() {
+		isMapAhead = true
+		if sheet.top == .nearby, case .user(let coordinate) = sheet.nearbyOrigin { sheet.nearbyOrigin = .map(coordinate) }
+	}
+
+	/// La carte s'est arrêtée : un petit écart ne vaut pas une nouvelle recherche.
+	func moveNearbyToMapCenter() {
+		isMapAhead = false
+		guard sheet.isNearbyAroundMap, let origin = sheet.nearbyOrigin?.coordinate else { return }
+		let center = map.visibleCenter
+		if MKMapPoint(origin).distance(to: MKMapPoint(center)) > 50 { sheet.nearbyOrigin = .map(center) }
+	}
+
+	/// Garde le lieu de la recherche sous le repère quand la feuille change de hauteur, ou qu'on revient d'une course.
+	func recenterNearby() {
+		guard !isMapAhead, sheet.isNearbyAroundMap, let origin = sheet.nearbyOrigin?.coordinate else { return }
+		map.center(on: .init(center: origin, zoom: map.zoom))
 	}
 }

@@ -16,7 +16,7 @@ struct NetworksView: View {
 		List {
 			let favorites = networks.filter(model.isFavorite)
 			if !favorites.isEmpty {
-				Section("Réseaux favoris") { ForEach(favorites) { NetworkRow(network: $0) } }
+				Section(title: "Réseaux favoris") { ForEach(favorites) { NetworkRow(network: $0) } }
 			}
 			if !networks.isEmpty {
 				Section {
@@ -24,14 +24,15 @@ struct NetworksView: View {
 						NavigationLink(value: Route.region(region.id)) { regionRow(region, byRegion[region.id] ?? []) }
 					}
 				} header: {
-					Text("Régions")
+					Text("Régions").sectionTitle()
 				} footer: {
 					Text(settings.onlyNetworksWithHistory
 						? "Seuls les réseaux avec historique des véhicules sont affichés."
 						: "Les réseaux sans historique des véhicules apparaissent en grisé.")
+						.font(.achemine(.footnote))
 				}
 				if let others = byRegion[nil] {
-					Section("Autres réseaux") { ForEach(others) { NetworkRow(network: $0) } }
+					Section(title: "Autres réseaux") { ForEach(others) { NetworkRow(network: $0) } }
 				}
 			}
 		}
@@ -61,8 +62,8 @@ struct NetworksView: View {
 	private func regionRow(_ region: Region, _ networks: [Network]) -> some View {
 		HStack(spacing: 6) {
 			VStack(alignment: .leading, spacing: 1) {
-				Text(region.name).font(.body.weight(.semibold))
-				Text(counted(networks.count, "réseau", "réseaux")).font(.caption).foregroundStyle(.secondary)
+				Text(region.name).font(.achemine(.body, bold: true))
+				Text(counted(networks.count, "réseau", "réseaux")).font(.achemine(.caption)).foregroundStyle(.secondary)
 			}
 			Spacer(minLength: 4)
 			ForEach(networks.filter { $0.logoHref != nil }.uniqued(by: \.logoHref).prefix(3)) {

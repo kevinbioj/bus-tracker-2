@@ -5,6 +5,7 @@ import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.support.naturalOrder
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -107,6 +108,9 @@ data class Line(
 			return APIDate.parse(archivedAt)?.isAfter(Instant.now()) ?: false
 		}
 
+	/** Une ligne dont l'archivage est à venir circule encore. */
+	val archiveDate: Instant? get() = if (isActive) null else archivedAt?.let(APIDate::parse)
+
 	val shortNumber: String get() = girouetteNumber ?: number
 
 	/** Un numéro de girouette signale un nom propre (« Métro ») : « Ligne Métro » n'aurait pas de sens. */
@@ -118,6 +122,10 @@ data class Line(
 
 		/** Ordre voulu par le réseau, puis ordre naturel des numéros. */
 		val order: Comparator<Line> = compareBy<Line> { it.sortOrder ?: Int.MAX_VALUE }.thenBy(naturalOrder) { it.number }
+
+		/** Les dernières archivées d'abord ; celles d'un même jour, dans l'ordre du réseau. */
+		fun archiveOrder(zone: ZoneId): Comparator<Line> =
+			compareByDescending<Line> { it.archiveDate?.atZone(zone)?.toLocalDate() ?: LocalDate.MIN }.then(order)
 	}
 }
 

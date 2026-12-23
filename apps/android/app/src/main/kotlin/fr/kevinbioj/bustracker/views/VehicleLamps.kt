@@ -9,15 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +33,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import fr.kevinbioj.bustracker.app.MapFilter
 import fr.kevinbioj.bustracker.data.Journey
-import fr.kevinbioj.bustracker.data.Network
 import fr.kevinbioj.bustracker.data.ServiceAlert
 import fr.kevinbioj.bustracker.support.APIDate
 import fr.kevinbioj.bustracker.support.tick
@@ -74,26 +67,11 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 	}
 
 	Row(Modifier.fillMaxWidth().height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-		val network = model.catalog.network(journey.networkId)
-		AnimatedVisibility(expanded == null && network != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-			if (network != null) NetworkButton(network) {
-				model.showOnMap(MapFilter(network.id))
-			}
-		}
-		Spacer(Modifier.weight(1f))
+		PositionLamp(journey, model.settings.absoluteRecordedTime, isCompact = expanded != null, explainPosition)
 		for (lamp in lamps(journey, model.settings.showWheelchair, model.settings.showBikes)) {
 			key(lamp.id) { LampView(lamp, expanded == lamp.id) { expanded = if (expanded == lamp.id) null else lamp.id } }
 		}
 		AlertsButton("Perturbations sur la course", alerts, isCompact = true)
-		PositionLamp(journey, model.settings.absoluteRecordedTime, isCompact = expanded != null, explainPosition)
-	}
-}
-
-@Composable
-private fun NetworkButton(network: Network, onClick: () -> Unit) {
-	Box(Modifier.tappable("Affiche tout le réseau sur la carte", onClick = onClick), Alignment.CenterStart) {
-		if (network.logoHref != null) NetworkLogo(network, Modifier.size(84.dp, 26.dp), Alignment.CenterStart)
-		else Text(network.name, Modifier.widthIn(max = 130.dp), style = Type.footnote.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
 	}
 }
 

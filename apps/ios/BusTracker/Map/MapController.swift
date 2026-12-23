@@ -92,6 +92,8 @@ final class MapController: NSObject {
 	func center(on viewport: Viewport, animated: Bool = true) {
 		let size = mapView.bounds.size
 		guard size.width > 0 else { return }
+		// Un suivi en cours ramènerait aussitôt la carte sur l'utilisateur.
+		if mapView.userTrackingMode != .none { mapView.setUserTrackingMode(.none, animated: false) }
 		let units = Viewport.mapPointsPerPoint(atZoom: viewport.zoom)
 		let camera = mapView.camera.copy() as! MKMapCamera
 		let current = mapView.centerCoordinate

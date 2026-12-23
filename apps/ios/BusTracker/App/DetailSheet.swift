@@ -29,6 +29,11 @@ struct DetailSheet {
 	var journeyId: String? { stack.reversed().lazy.compactMap { if case .journey(let id) = $0 { id } else { nil } }.first }
 	var stopRef: String? { stack.reversed().lazy.compactMap { if case .stop(let ref) = $0 { ref } else { nil } }.first }
 
+	/// Les départs à proximité se cherchent là où pointe le repère, et non autour de l'utilisateur.
+	var isNearbyAroundMap: Bool {
+		if top == .nearby, case .map = nearbyOrigin { true } else { false }
+	}
+
 	var isFollowing: Bool { following != nil && following?.journeyId == journeyId }
 
 	mutating func open(_ route: Route) {

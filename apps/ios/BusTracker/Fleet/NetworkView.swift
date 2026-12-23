@@ -28,8 +28,8 @@ struct NetworkView: View {
 					HStack(spacing: 12) {
 						NetworkLogo(network: network).frame(width: 76, height: 48)
 						VStack(alignment: .leading) {
-							Text(network?.name ?? "").font(.title2.bold()).foregroundStyle(Color.primary)
-							if let authority = network?.authority { Text(authority).font(.subheadline) }
+							Text(network?.name ?? "").font(.achemine(.title2, bold: true)).foregroundStyle(Color.primary)
+							if let authority = network?.authority { Text(authority).font(.achemine(.subheadline)) }
 						}
 					}
 					if hasVehicles {
@@ -41,7 +41,7 @@ struct NetworkView: View {
 					}
 					if current == .vehicles, let vehicles {
 						let active = vehicles.filter { !$0.isArchived }
-						Text("\(active.count(where: \.isOnline))/\(active.count) véhicules en circulation").font(.footnote)
+						Text("\(active.count(where: \.isOnline))/\(active.count) véhicules en circulation").font(.achemine(.footnote))
 					}
 				}
 				.textCase(nil)
@@ -128,7 +128,8 @@ struct NetworkView: View {
 
 	@ViewBuilder private func lineRows(_ network: Network?) -> some View {
 		if let lines = network?.lines {
-			let displayed = lines.filter { $0.isActive != showsArchived && $0.number.matches(query) }.inNetworkOrder()
+			let matching = lines.filter { $0.isActive != showsArchived && $0.number.matches(query) }
+			let displayed = showsArchived ? matching.inArchiveOrder(in: model.catalog.timeZone(ofNetwork: id)) : matching.inNetworkOrder()
 			if displayed.isEmpty { Text("Aucune ligne ne correspond à cette recherche.").foregroundStyle(.secondary).listRowSeparator(.hidden) }
 			ForEach(displayed) { LineRow(line: $0) }
 		} else {
@@ -146,10 +147,10 @@ private struct VehicleRow: View {
 		ColoredCard(line: line) {
 			HStack(spacing: 10) {
 				Image(systemName: vehicle.type.symbol).frame(width: 24)
-				Text(vehicle.number).font(.title3.bold().monospacedDigit()).lineLimit(1).frame(minWidth: 58, alignment: .leading)
+				Text(vehicle.number).font(.achemine(.title3, bold: true)).lineLimit(1).frame(minWidth: 58, alignment: .leading)
 				VStack(alignment: .leading, spacing: 1) {
-					if let designation = vehicle.designation { Text(designation).font(.subheadline.weight(.semibold)).lineLimit(1) }
-					Text(status).font(.caption).lineLimit(1)
+					if let designation = vehicle.designation { Text(designation).font(.achemine(.subheadline, bold: true)).lineLimit(1) }
+					Text(status).font(.achemine(.caption)).lineLimit(1)
 				}
 				Spacer(minLength: 0)
 				if let line { LineBadge(line: line, height: 32, maxWidth: 64) }
@@ -183,8 +184,8 @@ private struct NotesView: View {
 		HalfSheet(title: "Notes du réseau") {
 			List(notes) { note in
 				VStack(alignment: .leading, spacing: 6) {
-					Text(note.title).font(.headline)
-					if let content = note.content { Text(model.catalog.plainText(content)).font(.callout) }
+					Text(note.title).font(.achemine(.headline, bold: true))
+					if let content = note.content { Text(model.catalog.plainText(content)).font(.achemine(.callout)) }
 				}
 			}
 		}

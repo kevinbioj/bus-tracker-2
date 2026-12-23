@@ -5,6 +5,7 @@ import SwiftUI
 struct JourneyView: View {
 	let id: String
 	@Environment(AppModel.self) private var model
+	@Environment(\.colorScheme) private var colorScheme
 	@State private var explainsPosition = false
 
 	var body: some View {
@@ -20,7 +21,7 @@ struct JourneyView: View {
 					description: Text("Cette course n'est plus d'actualité."))
 			}
 		}
-		.navigationTitle(title(state.details.value))
+		.navigationTitle(String(title(state.details.value).characters))
 		.toolbarBackground(Color.girouettePane, for: .navigationBar)
 		.toolbarBackgroundVisibility(hasGirouette ? .visible : .automatic, for: .navigationBar)
 		.toolbarColorScheme(hasGirouette ? .dark : nil, for: .navigationBar)
@@ -28,33 +29,60 @@ struct JourneyView: View {
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(state.details.value)
 				VStack(spacing: 0) {
-					Text(title(state.details.value)).font(.headline)
-					if !subtitle.isEmpty { Text(subtitle).font(.caption).opacity(0.7) }
+					Text(title(state.details.value)).font(.achemine(.headline, bold: true))
+					if !subtitle.characters.isEmpty { Text(subtitle).font(.achemine(.caption)).opacity(0.7) }
 				}
 				.lineLimit(1)
 				.foregroundStyle(hasGirouette ? .white : Color.primary)
 			}
-			ToolbarItem(placement: .topBarLeading) { ShareLink(item: SiteLink.journey(id)) }
+			if let network = model.catalog.network(state.details.value?.networkId) {
+				ToolbarItem(placement: .topBarLeading) {
+					// La barre noire de la girouette appelle le logo pour fond sombre, même en apparence claire.
+					networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
+				}
+				.sharedBackgroundVisibility(.hidden)
+			}
 		}
 	}
 
-	private func title(_ journey: Journey?) -> String {
-		guard let journey else { return "" }
-		let line = model.catalog.line(journey.lineId)
-		if let vehicle = journey.vehicle {
-			// La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train.
-			let isTrain = vehicle.type == .rail || line?.type == .rail
-			return Vehicle.title(number: vehicle.number, isTrain: isTrain)
+	private func networkButton(_ network: Network) -> some View {
+		Button { model.showAlone(networkId: network.id) } label: {
+			if network.logoHref != nil {
+				NetworkLogo(network: network).frame(width: 76, height: 32, alignment: .leading)
+			} else {
+				Text(network.name).font(.achemine(.caption, bold: true)).lineLimit(2).frame(maxWidth: 76, alignment: .leading)
+			}
 		}
-		return line?.label ?? journey.headsign
+		.buttonStyle(.plain)
+		.accessibilityHint("Affiche tout le réseau sur la carte")
+	}
+
+	/// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
+	private func title(_ journey: Journey?) -> AttributedString {
+		guard let vehicle = journey?.vehicle else { return service(journey, codeFont: .headline.monospaced().bold()) }
+		// La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train.
+		let isTrain = vehicle.type == .rail || model.catalog.line(journey?.lineId)?.type == .rail
+		return .init(Vehicle.title(number: vehicle.number, isTrain: isTrain))
 	}
 
 	/// Le modèle du véhicule, puis ce qui identifie son service.
-	private func subtitle(_ journey: Journey?) -> String {
-		[
-			journey?.vehicle?.designation, journey?.missionCode,
-			model.settings.showVoitureNumber ? journey?.voitureNumber.map { "voiture \($0)" } : nil,
-		].compactMap { $0 }.joined(separator: " · ")
+	private func subtitle(_ journey: Journey?) -> AttributedString {
+		guard let vehicle = journey?.vehicle else { return .init() }
+		let service = service(journey, codeFont: .caption.monospaced())
+		guard let designation = vehicle.designation else { return service }
+		return .init(designation) + .init(service.characters.isEmpty ? "" : " · ") + service
+	}
+
+	private func service(_ journey: Journey?, codeFont: Font) -> AttributedString {
+		var service = AttributedString()
+		func append(_ code: String, prefix: String = "") {
+			if !service.characters.isEmpty { service += .init(" · ") }
+			service += .init(prefix)
+			service += .init(code, attributes: .init().font(codeFont))
+		}
+		if let code = journey?.missionCode { append(code) }
+		if model.settings.showVoitureNumber, let number = journey?.voitureNumber { append(number, prefix: "voiture ") }
+		return service
 	}
 
 	private func content(_ journey: Journey, _ state: LiveData.JourneyState) -> some View {
@@ -83,10 +111,7 @@ struct JourneyView: View {
 				model.toggleFollow()
 			}
 			if let line {
-				ActionButton(title: "Filtrer", symbol: "line.3.horizontal.decrease") { model.setFilter(line) }
-			}
-			if let vehicleId = journey.vehicle?.id {
-				ActionButton(title: "Historique", symbol: "clock.arrow.circlepath") { model.push(.vehicle(vehicleId)) }
+				ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.setFilter(line) }
 			}
 		}
 		.padding(.horizontal, 16)

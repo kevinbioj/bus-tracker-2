@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,14 +60,17 @@ val LocalBottomBarHeight = compositionLocalOf { 0.dp }
  */
 @Composable
 fun Screen(
-	title: String,
-	subtitle: String? = null,
+	/** Texte simple ou `AnnotatedString`, comme le sous-titre. */
+	title: CharSequence,
+	subtitle: CharSequence? = null,
 	isLarge: Boolean = false,
 	/** Fond gris, pour des blocs arrondis ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
 	/** Fronton posé au-dessus de la barre, qui en prend alors le noir et le prolonge. */
 	banner: (@Composable () -> Unit)? = null,
 	leading: (@Composable () -> Unit)? = null,
+	/** Image posée à même la barre, avant le titre. */
+	emblem: (@Composable () -> Unit)? = null,
 	trailing: (@Composable () -> Unit)? = null,
 	search: Search? = null,
 	/** Ce qui reste en place sous la barre quand la liste défile. */
@@ -111,7 +115,7 @@ fun Screen(
 				LazyColumn(Modifier.fillMaxSize(), state, padding) {
 					if (isLarge) {
 						item(key = "title") {
-							Text(title, Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp), style = Type.largeTitle)
+							Text(title.annotated, Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp), style = Type.largeTitle)
 						}
 					}
 					if (search != null && !isInSheet && foldedSearch == null) {
@@ -134,7 +138,7 @@ fun Screen(
 				Box(Modifier.matchParentSize().then(veil))
 				Column {
 					Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
-						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, subtitle, banner, leading, trailing)
+						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, subtitle, banner, leading, emblem, trailing)
 					}
 					// Au-dessus d'un en-tête fixe, la recherche se replie à mesure que la liste défile.
 					if (foldedSearch != null) FoldingSearch(foldedSearch, state)
@@ -187,23 +191,26 @@ private fun FoldingSearch(search: Search, state: LazyListState) {
 	}
 }
 
+private val CharSequence.annotated: AnnotatedString get() = this as? AnnotatedString ?: AnnotatedString(toString())
+
 @Composable
 private fun TopBar(
-	title: String?,
-	subtitle: String?,
+	title: CharSequence?,
+	subtitle: CharSequence?,
 	banner: (@Composable () -> Unit)?,
 	leading: (@Composable () -> Unit)?,
+	emblem: (@Composable () -> Unit)?,
 	trailing: (@Composable () -> Unit)?,
 ) {
 	if (banner == null) {
 		// Sous la barre d'état dans un onglet, sous la poignée dans une feuille.
 		val top = if (LocalInSheet.current) 14.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		Bar(title, subtitle, leading, trailing, Modifier.padding(top = top))
+		Bar(title, subtitle, leading, emblem, trailing, Modifier.padding(top = top))
 	} else {
 		DarkTheme {
 			Column(Modifier.background(GirouettePane)) {
 				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner() }
-				Bar(title, subtitle, leading, trailing, Modifier)
+				Bar(title, subtitle, leading, emblem, trailing, Modifier)
 			}
 		}
 	}
@@ -211,9 +218,10 @@ private fun TopBar(
 
 @Composable
 private fun Bar(
-	title: String?,
-	subtitle: String?,
+	title: CharSequence?,
+	subtitle: CharSequence?,
 	leading: (@Composable () -> Unit)?,
+	emblem: (@Composable () -> Unit)?,
 	trailing: (@Composable () -> Unit)?,
 	modifier: Modifier,
 ) {
@@ -223,14 +231,15 @@ private fun Bar(
 				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 					LocalBack.current?.let { back -> BarGroup { BarButton("Retour", Symbols.back, iconSize = 21.dp, onClick = back) } }
 					if (leading != null) BarGroup { leading() }
+					emblem?.invoke()
 				}
 			},
 			{
 				Column(horizontalAlignment = Alignment.CenterHorizontally) {
 					if (title == null) return@Column
-					Text(title, style = Type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+					Text(title.annotated, style = Type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
 					if (!subtitle.isNullOrEmpty()) {
-						Text(subtitle, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						Text(subtitle.annotated, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					}
 				}
 			},

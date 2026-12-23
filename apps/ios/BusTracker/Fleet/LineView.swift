@@ -19,8 +19,8 @@ struct LineView: View {
 						HStack(spacing: 14) {
 							LineBadge(line: line, height: 44, maxWidth: 110)
 							VStack(alignment: .leading) {
-								Text(line.label).font(.title3.bold())
-								Text(network?.name ?? "").font(.subheadline)
+								Text(line.label).font(.achemine(.title3, bold: true))
+								Text(network?.name ?? "").font(.achemine(.subheadline))
 							}
 						}
 					}
@@ -42,10 +42,10 @@ struct LineView: View {
 			}
 		}
 		.listStyle(.plain)
+		.listSectionSpacing(0)
 		.overlay { if line == nil { ProgressView() } }
 		.navigationTitle(line?.label ?? "")
 		.navigationBarTitleDisplayMode(.inline)
-		.toolbar { ToolbarItem(placement: .topBarLeading) { ShareLink(item: SiteLink.line(id)) } }
 		.task {
 			guard let loaded = await API.fetch(.line(id)) else { return }
 			line = loaded
@@ -54,21 +54,21 @@ struct LineView: View {
 		.task(id: shownDate) {
 			guard let shownDate else { return }
 			await poll(every: 20) {
-				if let loaded = await API.fetch(.assignments(ofLine: id, date: shownDate)) { assignments = loaded }
+				if let loaded = await API.fetch(.assignments(ofLine: id, date: shownDate)) { assignments = loaded.sorted }
 			}
 		}
 	}
 
 	private func row(_ assignment: LineAssignments.Assignment, _ timeZone: TimeZone) -> some View {
 		HStack(spacing: 12) {
-			Text(assignment.number).font(.headline.monospacedDigit()).frame(minWidth: 58, alignment: .leading)
+			Text(assignment.number).font(.achemine(.headline, bold: true)).frame(minWidth: 58, alignment: .leading)
 			VStack(alignment: .leading, spacing: 1) {
-				if let designation = assignment.designation { Text(designation).font(.subheadline).lineLimit(1) }
+				if let designation = assignment.designation { Text(designation).font(.achemine(.subheadline)).lineLimit(1) }
 				Text(assignment.activities.map { range in
 					let start = range.startedAt.time(in: timeZone)
 					return range.endedAt.map { "\(start) → \($0.time(in: timeZone))" } ?? "depuis \(start)"
 				}.joined(separator: ", "))
-				.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+				.font(.achemine(.caption)).foregroundStyle(.secondary)
 			}
 		}
 	}

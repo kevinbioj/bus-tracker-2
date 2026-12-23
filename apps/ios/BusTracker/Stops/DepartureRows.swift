@@ -53,7 +53,7 @@ private struct DepartureRow: View {
 				if let code = departure.missionCode { Text(code).font(.caption2.monospaced().bold()).foregroundStyle(.secondary) }
 				HStack(spacing: 4) {
 					Text((isArrivals ? departure.originName : nil) ?? departure.destination ?? departure.stopName)
-						.font(.subheadline)
+						.font(.achemine(.subheadline))
 						.lineLimit(2)
 					if departure.onDemand == "PHONE" { Image(systemName: "phone.fill").font(.caption2).foregroundStyle(.secondary) }
 					if departure.onDemand == "DRIVER" { Image(systemName: "hand.raised.fill").font(.caption2).foregroundStyle(.secondary) }
@@ -61,7 +61,7 @@ private struct DepartureRow: View {
 						Image(systemName: "figure.roll").font(.caption2).foregroundStyle(accessible ? Color.blue : .cancelled)
 					}
 				}
-				if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+				if let subtitle { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
 			}
 			Spacer(minLength: 4)
 			if let platform = departure.platformName { PlatformBadge(code: platform) }
@@ -70,11 +70,11 @@ private struct DepartureRow: View {
 					HStack(alignment: .top, spacing: 2) {
 						if isRealtime { RealtimeMark() }
 						Text(time.label(absolute: settings.absoluteTimes, now: timeline.date, imminent: "< 1 min"))
-							.font(.subheadline.bold().monospacedDigit()).strikethrough(isSkipped)
+							.font(.achemine(.subheadline, bold: true)).strikethrough(isSkipped)
 					}
 				}
-				if let note { Text(note).font(.caption2.weight(.semibold)) }
-				else if let aimedTime { Text(aimedTime).font(.caption2.monospacedDigit()).strikethrough().foregroundStyle(.secondary) }
+				if let note { Text(note).font(.achemine(.caption2, bold: true)) }
+				else if let aimedTime { Text(aimedTime).font(.achemine(.caption2)).strikethrough().foregroundStyle(.secondary) }
 			}
 			.foregroundStyle(accent)
 			Image(systemName: "location.magnifyingglass").font(.caption).foregroundStyle(.tertiary).opacity(isTracked ? 1 : 0)

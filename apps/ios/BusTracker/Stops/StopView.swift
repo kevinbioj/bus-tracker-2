@@ -22,11 +22,10 @@ struct StopView: View {
 			}
 		}
 		.listStyle(.plain)
-		.navigationTitle(known?.name ?? "")
-		.navigationSubtitle(direction == .arrivals ? "Prochaines arrivées" : "Prochains départs")
+		.navigationTitle(known?.name ?? "", subtitle: direction == .arrivals ? "Prochaines arrivées" : "Prochains départs")
 	}
 
-	private func message(_ text: String) -> some View { Text(text).font(.subheadline).foregroundStyle(.secondary) }
+	private func message(_ text: String) -> some View { Text(text).font(.achemine(.subheadline)).foregroundStyle(.secondary) }
 
 	@ViewBuilder private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
 		let platform = board?.stopPoint?.platformCode

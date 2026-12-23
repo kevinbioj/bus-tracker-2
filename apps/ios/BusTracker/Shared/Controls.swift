@@ -27,7 +27,7 @@ struct Chip: View {
 	var body: some View {
 		HStack(spacing: 4) {
 			if let symbol { Image(systemName: symbol).font(.caption) }
-			Text(text).font(.footnote.weight(.semibold).monospacedDigit()).lineLimit(1)
+			Text(text).font(.achemine(.footnote, bold: true)).lineLimit(1)
 		}
 		.padding(.horizontal, 8)
 		.frame(height: 26)
@@ -42,11 +42,12 @@ struct PlatformBadge: View {
 
 	var body: some View {
 		Text(code)
-			.font(.caption.bold())
+			.font(.achemine(.caption, bold: true))
 			.padding(.horizontal, 5)
 			.frame(minWidth: 18, minHeight: 18)
 			.foregroundStyle(Color(.systemBackground))
-			.background(.primary.opacity(0.85), in: .rect(cornerRadius: 4))
+			// `.primary` prendrait la translucidité d'une feuille en verre, et la pastille s'y grise.
+			.background(Color(.label).opacity(0.85), in: .rect(cornerRadius: 4))
 			.accessibilityLabel("Quai \(code)")
 	}
 }
@@ -58,6 +59,21 @@ struct RealtimeMark: View {
 			// Les ondes partent de l'heure, à droite, comme sur la version web.
 			.scaleEffect(x: -1)
 			.accessibilityLabel("Temps réel")
+	}
+}
+
+extension View {
+	/// `navigationSubtitle` impose la police du système, au titre comme au sous-titre.
+	func navigationTitle(_ title: String, subtitle: String) -> some View {
+		navigationTitle(title).toolbar {
+			ToolbarItem(placement: .principal) {
+				VStack(spacing: 0) {
+					Text(title).font(.achemine(.headline, bold: true))
+					if !subtitle.isEmpty { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary) }
+				}
+				.lineLimit(1)
+			}
+		}
 	}
 }
 
@@ -113,7 +129,7 @@ struct ActionButton: View {
 	var body: some View {
 		Button(action: action) {
 			Label(title, systemImage: symbol)
-				.font(.subheadline.weight(.semibold))
+				.font(.achemine(.subheadline, bold: true))
 				.lineLimit(1)
 				.minimumScaleFactor(0.8)
 				.frame(maxWidth: .infinity, minHeight: 40)

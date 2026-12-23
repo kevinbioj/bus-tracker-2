@@ -5,11 +5,14 @@ import UIKit
 enum MarkerImage: Hashable {
 	static let scale: CGFloat = 3
 
-	case vehicle(LineColors)
+	case vehicle(LineColors, isSelected: Bool)
 	/// Pointe tournée vers le nord, à faire pivoter autour du centre de l'image.
-	case bearing(LineColors)
-	case halo(LineColors)
-	case tag(String, LineColors, opacity: Double, fontSize: Double = 11)
+	case bearing(LineColors, isSelected: Bool)
+	/// Lueur du véhicule sélectionné, de la couleur de sa ligne.
+	case glow(LineColors)
+	case tag(String, LineColors, opacity: Double)
+	/// Indice de ligne, sous le nom d'un arrêt.
+	case badge(String, LineColors)
 	/// Arrêt de la course sélectionnée : supprimé, il devient une croix ; supplémentaire, il passe au jaune.
 	case call(LineColors, Journey.CallKind)
 	case stop(VehicleType, isSelected: Bool)
@@ -28,10 +31,12 @@ enum MarkerImage: Hashable {
 
 	private func draw() -> UIImage {
 		switch self {
-		case .vehicle(let colors): Self.vehicle(colors)
-		case .bearing(let colors): Self.bearing(colors)
-		case .halo(let colors): Self.halo(colors.background)
-		case .tag(let text, let colors, let opacity, let fontSize): Self.tag(text, colors, opacity: opacity, fontSize: fontSize)
+		case .vehicle(let colors, let isSelected): Self.vehicle(colors, isSelected: isSelected)
+		case .bearing(let colors, let isSelected): Self.bearing(colors, isSelected: isSelected)
+		case .glow(let colors): Self.glow(colors)
+		case .tag(let text, let colors, let opacity): Self.tag(text, colors, opacity: opacity, fontSize: 11, margin: 4)
+		// Largeur minimale de `line-badges.ts` (24 pour un texte de 13), ramenée à la taille du texte.
+		case .badge(let text, let colors): Self.tag(text, colors, opacity: 1, fontSize: 9.5, margin: 2, minimumWidth: 17.5)
 		case .call(let colors, let kind): Self.call(colors, kind)
 		case .stop(let mode, let isSelected): Self.stop(mode, color: isSelected ? .branding : .stopSign)
 		case .stopName(let name, let badges, let isDark): Self.stopName(name, badges: badges, isDark: isDark)
@@ -46,59 +51,93 @@ enum MarkerImage: Hashable {
 
 	// MARK: Véhicules
 
-	private static func vehicle(_ colors: LineColors) -> UIImage {
-		let size = VehicleAnnotationView.dotSize
-		return render(size) { context in
-			let rect = CGRect(origin: .zero, size: size).insetBy(dx: 3.25, dy: 3.25)
-			context.setShadow(offset: .init(width: 0, height: 0.5), blur: 1.5, color: UIColor.black.withAlphaComponent(0.35).cgColor)
-			context.setFillColor(colors.foreground.cgColor)
-			context.fillEllipse(in: rect)
-			context.setShadow(offset: .zero, blur: 0, color: nil)
-			context.setFillColor(colors.background.cgColor)
-			context.fillEllipse(in: rect.insetBy(dx: 2.5, dy: 2.5))
+	static let selectedScale = 1.3
+	private static let glowRadius = 12.0
+
+	/// Un véhicule sélectionné est plus gros, avec autour de lui la place de luire.
+	private static func marker(_ size: CGSize, isSelected: Bool, _ draw: @escaping (CGContext) -> Void) -> UIImage {
+		guard isSelected else { return render(size, draw) }
+		let margin = 2 * glowRadius
+		let selectedSize = CGSize(width: size.width * selectedScale + 2 * margin, height: size.height * selectedScale + 2 * margin)
+		return render(selectedSize) { context in
+			context.translateBy(x: margin, y: margin)
+			context.scaleBy(x: selectedScale, y: selectedScale)
+			draw(context)
 		}
 	}
 
-	private static func bearing(_ colors: LineColors) -> UIImage {
-		render(VehicleAnnotationView.size) { context in
-			let path = CGMutablePath()
-			path.addLines(between: [.init(x: 22, y: 4), .init(x: 29.5, y: 18), .init(x: 14.5, y: 18)])
-			path.closeSubpath()
-			context.setLineJoin(.round)
-			context.setLineWidth(3)
-			context.setStrokeColor(colors.foreground.cgColor)
+	private static func glow(_ color: UIColor, in context: CGContext, _ silhouette: (CGContext) -> Void) {
+		context.saveGState()
+		context.setShadow(offset: .zero, blur: glowRadius, color: color.cgColor)
+		context.setFillColor(color.cgColor)
+		context.setStrokeColor(color.cgColor)
+		// Une seule ombre serait trop pâle pour se voir sur la carte.
+		for _ in 1...2 { silhouette(context) }
+		context.restoreGState()
+	}
+
+	private static let disc = CGRect(origin: .zero, size: VehicleAnnotationView.dotSize).insetBy(dx: 3.25, dy: 3.25)
+
+	private static func vehicle(_ colors: LineColors, isSelected: Bool) -> UIImage {
+		marker(VehicleAnnotationView.dotSize, isSelected: isSelected) { context in
+			context.setShadow(offset: .init(width: 0, height: 0.5), blur: 1.5, color: UIColor.black.withAlphaComponent(0.35).cgColor)
+			context.setFillColor(colors.foreground.cgColor)
+			context.fillEllipse(in: disc)
+			context.setShadow(offset: .zero, blur: 0, color: nil)
+			context.setFillColor(colors.background.cgColor)
+			context.fillEllipse(in: disc.insetBy(dx: 2.5, dy: 2.5))
+		}
+	}
+
+	private static func glow(_ colors: LineColors) -> UIImage {
+		marker(VehicleAnnotationView.dotSize, isSelected: true) { glow(colors.background, in: $0) { $0.fillEllipse(in: disc) } }
+	}
+
+	/// La base de la pointe, contour compris, tient dans le disque du véhicule : ses coins n'en dépassent pas.
+	private static func bearing(_ colors: LineColors, isSelected: Bool) -> UIImage {
+		let path = CGMutablePath()
+		path.addLines(between: [.init(x: 22, y: 4.5), .init(x: 28.5, y: 19.5), .init(x: 15.5, y: 19.5)])
+		path.closeSubpath()
+		func outline(_ context: CGContext) {
 			context.addPath(path)
 			context.strokePath()
+		}
+		return marker(VehicleAnnotationView.size, isSelected: isSelected) { context in
+			context.setLineJoin(.round)
+			context.setLineWidth(3)
+			if isSelected { glow(colors.background, in: context, outline) }
+			context.setStrokeColor(colors.foreground.cgColor)
+			outline(context)
 			context.setFillColor(colors.background.cgColor)
 			context.addPath(path)
 			context.fillPath()
 		}
 	}
 
-	private static func halo(_ color: UIColor) -> UIImage {
-		let size = VehicleAnnotationView.haloSize
-		return render(size) { context in
-			let rect = CGRect(origin: .zero, size: size)
-			context.setFillColor(color.withAlphaComponent(0.22).cgColor)
-			context.fillEllipse(in: rect.insetBy(dx: 1, dy: 1))
-			context.setStrokeColor(color.withAlphaComponent(0.6).cgColor)
-			context.setLineWidth(1.5)
-			context.strokeEllipse(in: rect.insetBy(dx: 1.5, dy: 1.5))
-		}
-	}
-
-	private static func tag(_ text: String, _ colors: LineColors, opacity: Double, fontSize: Double) -> UIImage {
+	private static func tag(
+		_ text: String, _ colors: LineColors, opacity: Double, fontSize: Double, margin: Double, minimumWidth: Double = 0
+	) -> UIImage {
 		let attributes: [NSAttributedString.Key: Any] = [
-			.font: UIFont.systemFont(ofSize: fontSize, weight: .bold),
+			.font: UIFont.achemine(size: fontSize, bold: true),
 			.foregroundColor: colors.foreground,
 		]
 		let textSize = (text as NSString).size(withAttributes: attributes)
-		let size = CGSize(width: ceil(textSize.width) + 8, height: ceil(textSize.height) + 2)
+		let size = CGSize(width: max(minimumWidth, ceil(textSize.width) + 2 * margin), height: ceil(textSize.height) + 2)
 		return render(size) { _ in
 			colors.background.withAlphaComponent(opacity).setFill()
 			UIBezierPath(roundedRect: .init(origin: .zero, size: size), cornerRadius: 4).fill()
-			(text as NSString).draw(at: .init(x: 4, y: 1), withAttributes: attributes)
+			(text as NSString).draw(at: .init(x: (size.width - textSize.width) / 2, y: 1), withAttributes: attributes)
 		}
+	}
+
+	/// Le nom complet d'une ligne peut être très long : au-delà, il est coupé.
+	private static func fitted(_ text: String, fontSize: Double) -> String {
+		let attributes = [NSAttributedString.Key.font: UIFont.achemine(size: fontSize, bold: true)]
+		func fits(_ text: String) -> Bool { (text as NSString).size(withAttributes: attributes).width <= 80 }
+		if fits(text) { return text }
+		var short = text
+		while short.count > 1, !fits(short + "…") { short.removeLast() }
+		return short + "…"
 	}
 
 	// MARK: Desserte
@@ -181,12 +220,12 @@ enum MarkerImage: Hashable {
 		let paragraph = NSMutableParagraphStyle()
 		paragraph.lineBreakMode = .byWordWrapping
 		let attributes: [NSAttributedString.Key: Any] = [
-			.font: UIFont.systemFont(ofSize: 11.5, weight: .semibold), .paragraphStyle: paragraph,
+			.font: UIFont.achemine(size: 11.5, bold: true), .paragraphStyle: paragraph,
 		]
 		let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
 		let bounds = (name as NSString).boundingRect(
 			with: .init(width: 130, height: 60), options: options, attributes: attributes, context: nil)
-		let badgeImages = badges.map { MarkerImage.tag($0.text, $0.colors, opacity: 1, fontSize: 9.5).image }
+		let badgeImages = badges.map { MarkerImage.badge(fitted($0.text, fontSize: 9.5), $0.colors).image }
 		let badgesWidth = badgeImages.reduce(0) { $0 + $1.size.width + 2 }
 		let badgesHeight = badgeImages.map(\.size.height).max().map { $0 + 2 } ?? 0
 		let size = CGSize(width: max(ceil(bounds.width), badgesWidth) + 6, height: ceil(bounds.height) + badgesHeight + 4)

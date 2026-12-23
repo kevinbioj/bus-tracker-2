@@ -12,7 +12,7 @@ struct AlertsButton: View {
 				if isCompact {
 					HStack(spacing: 3) {
 						Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .semibold))
-						if alerts.count > 1 { Text("\(alerts.count)").font(.footnote.bold()) }
+						if alerts.count > 1 { Text("\(alerts.count)").font(.achemine(.footnote, bold: true)) }
 					}
 					.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
 					.accessibilityLabel("Info trafic (\(alerts.count))")
@@ -36,7 +36,7 @@ private struct AlertsView: View {
 			List(alerts) { alert in
 				DisclosureGroup(isExpanded: $expanded.contains(alert.id)) {
 					if let description = alert.description.localized, description != alert.header.localized {
-						Text(description.plainText()).font(.callout)
+						Text(description.plainText()).font(.achemine(.callout))
 					}
 					if let href = alert.url.localized, let url = URL(string: href), url.scheme?.hasPrefix("http") == true {
 						Link("En savoir plus", destination: url)
@@ -45,9 +45,9 @@ private struct AlertsView: View {
 					VStack(alignment: .leading, spacing: 5) {
 						HStack {
 							Chip(text: effect(alert).label, tone: effect(alert).tone)
-							if let period = alert.period.flatMap(label) { Text(period).font(.caption).foregroundStyle(.secondary) }
+							if let period = alert.period.flatMap(label) { Text(period).font(.achemine(.caption)).foregroundStyle(.secondary) }
 						}
-						Text(alert.header.localized ?? effect(alert).label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+						Text(alert.header.localized ?? effect(alert).label).font(.achemine(.subheadline, bold: true)).foregroundStyle(Color.primary)
 					}
 				}
 			}

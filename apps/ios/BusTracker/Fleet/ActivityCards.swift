@@ -12,7 +12,7 @@ struct LineActivityCard: View {
 				LineBadge(line: line, height: 28, maxWidth: 70).frame(minWidth: 44)
 				HStack(spacing: 8) {
 					if activity.isOngoing {
-						Text("depuis").font(.body)
+						Text("depuis").font(.achemine(.body))
 						Text(activity.startedAt.time(in: timeZone))
 					} else {
 						Text(activity.startedAt.time(in: timeZone))
@@ -20,7 +20,7 @@ struct LineActivityCard: View {
 						Text(activity.updatedAt.time(in: timeZone))
 					}
 				}
-				.font(.body.bold().monospacedDigit())
+				.font(.achemine(.body, bold: true))
 			}
 		}
 		.linked(to: .line(activity.lineId))
@@ -39,7 +39,7 @@ struct JourneyActivityCard: View {
 			HStack(spacing: 12) {
 				VStack(spacing: 1) {
 					LineBadge(line: line, height: 28, maxWidth: 70)
-					if let direction = journey.direction { Text(direction == "OUTBOUND" ? "Aller" : "Retour").font(.caption2) }
+					if let direction = journey.direction { Text(direction == "OUTBOUND" ? "Aller" : "Retour").font(.achemine(.caption2)) }
 				}
 				.frame(minWidth: 48)
 				VStack(alignment: .leading, spacing: 0) {
@@ -52,7 +52,7 @@ struct JourneyActivityCard: View {
 							: "Vu de \(journey.startedAt.time(in: timeZone)) à \(journey.updatedAt.time(in: timeZone))")
 						if let number = journey.voitureNumber { Text("· voiture \(number)") }
 					}
-					.font(.caption).opacity(0.85).lineLimit(1)
+					.font(.achemine(.caption)).opacity(0.85).lineLimit(1)
 				}
 			}
 			.padding(.vertical, 5)
@@ -62,8 +62,8 @@ struct JourneyActivityCard: View {
 
 	private func endpoint(_ endpoint: JourneyActivity.Endpoint, _ timeZone: TimeZone) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 8) {
-			Text(endpoint.aimedTime.time(in: timeZone)).font(.subheadline.bold().monospacedDigit())
-			Text(endpoint.name ?? "Arrêt inconnu").font(.subheadline).lineLimit(1)
+			Text(endpoint.aimedTime.time(in: timeZone)).font(.achemine(.subheadline, bold: true))
+			Text(endpoint.name ?? "Arrêt inconnu").font(.achemine(.subheadline)).lineLimit(1)
 		}
 	}
 }

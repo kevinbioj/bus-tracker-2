@@ -48,12 +48,36 @@ final class ImageStore {
 	}
 }
 
-private final class SVGRasterizer {
+private final class SVGRasterizer: NSObject, WKNavigationDelegate {
 	private lazy var webView: WKWebView = {
 		let view = WKWebView(frame: .init(x: 0, y: 0, width: 1, height: 1))
-		view.loadHTMLString("<!doctype html><title></title>", baseURL: nil)
+		view.navigationDelegate = self
+		loadPage(in: view)
 		return view
 	}()
+	private var isReady = false
+	private var waiting: [CheckedContinuation<Void, Never>] = []
+
+	private func loadPage(in view: WKWebView) {
+		isReady = false
+		view.loadHTMLString("<!doctype html><title></title>", baseURL: nil)
+	}
+
+	/// Un script lancé avant la fin du chargement se perd, sans erreur ni réponse : son logo n'arriverait jamais.
+	private func readyWebView() async -> WKWebView {
+		let view = webView
+		if !isReady { await withCheckedContinuation { waiting.append($0) } }
+		return view
+	}
+
+	func webView(_: WKWebView, didFinish _: WKNavigation!) {
+		isReady = true
+		for continuation in waiting { continuation.resume() }
+		waiting = []
+	}
+
+	/// iOS arrête le processus de WebKit quand la mémoire manque.
+	func webViewWebContentProcessDidTerminate(_ view: WKWebView) { loadPage(in: view) }
 
 	private static let script = """
 		const root = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
@@ -84,7 +108,7 @@ private final class SVGRasterizer {
 	func rasterize(_ data: Data) async -> Data? {
 		let source = String(decoding: data, as: UTF8.self)
 		do {
-			let result = try await webView.callAsyncJavaScript(
+			let result = try await readyWebView().callAsyncJavaScript(
 				Self.script, arguments: ["source": source], in: nil, contentWorld: .defaultClient)
 			return (result as? String).flatMap { Data(base64Encoded: $0) }
 		} catch {

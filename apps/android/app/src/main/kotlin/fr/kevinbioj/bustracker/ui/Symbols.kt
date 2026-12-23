@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CellTower
-import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.rounded.GpsNotFixed
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Navigation
@@ -43,6 +41,7 @@ import androidx.compose.material.icons.rounded.PedalBike
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -78,6 +77,7 @@ object Symbols {
 	val search = Icons.Rounded.Search
 	val layers = Icons.Outlined.Layers
 	val filter = Icons.Rounded.FilterList
+	val line = Icons.Rounded.Route
 	val signpost = Icons.Rounded.Signpost
 	val location = Icons.Outlined.NearMe
 	val locationFilled = Icons.Rounded.NearMe
@@ -89,10 +89,8 @@ object Symbols {
 	val previous = Icons.Rounded.ChevronLeft
 	val expand = Icons.Rounded.KeyboardArrowDown
 	val choose = Icons.Rounded.UnfoldMore
-	val share = Icons.Rounded.IosShare
 	val scope = Icons.Rounded.GpsNotFixed
 	val following = Icons.Rounded.GpsFixed
-	val viewfinder = Icons.Rounded.CenterFocusWeak
 	val history = Icons.Rounded.History
 	val antenna = Icons.Rounded.CellTower
 	val realtime = Icons.Rounded.RssFeed

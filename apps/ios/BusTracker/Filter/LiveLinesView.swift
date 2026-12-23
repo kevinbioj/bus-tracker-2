@@ -27,16 +27,15 @@ private struct RunningLinesList: View {
 			Button { model.showAlone(line) } label: {
 				HStack(spacing: 12) {
 					LineBadge(line: line, height: 30).frame(minWidth: 56, alignment: .leading)
-					Text(line.label).font(.subheadline.weight(.semibold))
+					Text(line.label).font(.achemine(.subheadline, bold: true))
 					Spacer()
-					Text("\(line.markerCount)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+					Text("\(line.markerCount)").font(.achemine(.subheadline)).foregroundStyle(.secondary)
 				}
 				.contentShape(.rect)
 			}
 			.buttonStyle(.plain)
 		}
-		.navigationTitle("Lignes en service")
-		.navigationSubtitle(model.filteredNetwork?.name ?? "")
+		.navigationTitle("Lignes en service", subtitle: model.filteredNetwork?.name ?? "")
 	}
 }
 
@@ -58,7 +57,7 @@ private struct LiveVehiclesList: View {
 			let alerts = lines.flatMap { model.live.lineAlerts[$0.id] ?? [] }.uniqued(by: \.id)
 			if !alerts.isEmpty { AlertsButton(title: "Perturbations sur la ligne", alerts: alerts).listRowSeparator(.hidden) }
 			if let entries {
-				if entries.isEmpty { Text("Aucun véhicule identifiable ne circule sur la ligne.").font(.subheadline).foregroundStyle(.secondary) }
+				if entries.isEmpty { Text("Aucun véhicule identifiable ne circule sur la ligne.").font(.achemine(.subheadline)).foregroundStyle(.secondary) }
 				ForEach(entries) { entry in
 					Button { model.push(.journey(entry.id)) } label: { row(entry, showsLine: lines.count > 1) }
 						.buttonStyle(.plain)
@@ -72,8 +71,7 @@ private struct LiveVehiclesList: View {
 				ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
 			}
 		}
-		.navigationTitle("Véhicules en ligne")
-		.navigationSubtitle(lines.count == 1 ? lines[0].label : model.filteredNetwork?.name ?? "")
+		.navigationTitle("Véhicules en ligne", subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name ?? "")
 		.task(id: lines.map(\.id)) {
 			entries = nil
 			guard !lines.isEmpty else { return }
@@ -85,8 +83,8 @@ private struct LiveVehiclesList: View {
 		HStack(spacing: 12) {
 			if showsLine { LineBadge(line: entry.line, height: 28, maxWidth: 60) }
 			VStack(alignment: .leading, spacing: 1) {
-				Text(entry.title).font(.subheadline.weight(.semibold))
-				if let subtitle = entry.subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+				Text(entry.title).font(.achemine(.subheadline, bold: true))
+				if let subtitle = entry.subtitle { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
 			}
 			Spacer(minLength: 0)
 			Image(systemName: "location.magnifyingglass").font(.caption).foregroundStyle(.tertiary)

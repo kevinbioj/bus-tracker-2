@@ -19,6 +19,12 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 	let latestServiceDate: String?
 
 	var isActive: Bool { archivedAt.map { $0.date > .now } ?? true }
+	func archivedLabel(in timeZone: TimeZone) -> String? {
+		isActive ? nil : archivedAt.map { "Archivée le \($0.date.formatted(Date.dayPattern, in: timeZone))" }
+	}
+
+	fileprivate func archiveDay(in timeZone: TimeZone) -> String { archivedAt?.date.formatted("yyyy-MM-dd", in: timeZone) ?? "" }
+
 	var markerCount: Int { onlineMarkerCount ?? 0 }
 	var vehicleCount: Int { onlineVehicleCount ?? 0 }
 	var colors: LineColors { .init(fill: color, text: textColor) }
@@ -36,6 +42,13 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 nonisolated extension Sequence<Line> {
 	/// L'ordre voulu par le réseau, à défaut celui des numéros.
 	func inNetworkOrder() -> [Line] { sorted { $0.precedes($1) } }
+
+	/// Les dernières archivées d'abord ; celles d'un même jour, dans l'ordre du réseau.
+	func inArchiveOrder(in timeZone: TimeZone) -> [Line] {
+		map { (line: $0, day: $0.archiveDay(in: timeZone)) }
+			.sorted { $0.day == $1.day ? $0.line.precedes($1.line) : $0.day > $1.day }
+			.map(\.line)
+	}
 }
 
 nonisolated extension Endpoint {
@@ -63,7 +76,7 @@ struct LineBadge: View {
 	private var pill: some View {
 		let colors = line?.colors ?? .init()
 		return Text(line?.shortNumber ?? "?")
-			.font(.system(size: height * 0.57, weight: .bold))
+			.font(.achemine(fixedSize: height * 0.57, bold: true))
 			.lineLimit(1)
 			.minimumScaleFactor(0.6)
 			.padding(.horizontal, 6)

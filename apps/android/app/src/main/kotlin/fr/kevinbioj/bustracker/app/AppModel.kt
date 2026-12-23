@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import fr.kevinbioj.bustracker.data.API
+import fr.kevinbioj.bustracker.data.Analytics
 import fr.kevinbioj.bustracker.data.Catalog
 import fr.kevinbioj.bustracker.data.ImageStore
 import fr.kevinbioj.bustracker.data.Line
@@ -26,8 +27,10 @@ import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.ui.Detent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -54,7 +57,7 @@ class AppModel(context: Context) {
 	val filteredLines: List<Line> get() = filter?.lines(catalog).orEmpty()
 
 	val content = DisplayedContent(settings, catalog, location, live, navigator, ::filter, ::isSystemDark)
-	val map = MapController(context, scope, content, settings.viewport, ::mapTapped)
+	val map = MapController(context, scope, content, settings.viewport, ::mapTapped, ::searchNearbyAroundMap)
 	val realtime = RealtimeClient(
 		scope,
 		listOf(
@@ -81,6 +84,7 @@ class AppModel(context: Context) {
 	init {
 		scope.launch { catalog.load() }
 		observe({ map.camera.viewport?.viewpoint }) { viewpoint -> viewpoint?.let { settings.viewport = it } }
+		observe({ map.camera.viewport }) { moveNearbyToMapCenter() }
 		observe({ live.neededNetworks(settings.showStopLines) }, catalog::ensureNetworks)
 		observe({ filter }) { filter ->
 			filterCount = null
@@ -161,6 +165,7 @@ class AppModel(context: Context) {
 		navigator.isPickingFilter = false
 		// Une feuille restée en grand cacherait ce qu'on vient montrer.
 		if (navigator.sheetState.detent == Detent.LARGE) navigator.sheetState.detent = Detent.MEDIUM
+		trackStop(route)
 		navigator.openSheet(route)
 		aimAt(route)
 	}
@@ -181,6 +186,7 @@ class AppModel(context: Context) {
 	/** Empile dans la feuille, en gardant l'écran courant derrière soi. */
 	fun push(route: Route) {
 		val isOnMap = route is Route.Journey || route is Route.Stop
+		trackStop(route)
 		// Ce qui se voit sur la carte lui laisse la moitié de l'écran ; le reste se lit en grand.
 		navigator.pushSheet(route, if (isOnMap) Detent.MEDIUM else Detent.LARGE)
 		aimAt(route)
@@ -202,8 +208,12 @@ class AppModel(context: Context) {
 
 	fun toggleFollow() {
 		val id = navigator.activeJourneyId
-		if (isFollowing || id == null) map.camera.stopFollowing()
-		else map.camera.aim(15.0, follows = true, isWanted = { navigator.activeJourneyId == id }) { journeyPosition(id) }
+		if (isFollowing || id == null) {
+			map.camera.stopFollowing()
+		} else {
+			map.camera.aim(15.0, follows = true, isWanted = { navigator.activeJourneyId == id }) { journeyPosition(id) }
+			trackFollow(id)
+		}
 	}
 
 	private fun mapTapped(target: MapController.Target?) {
@@ -214,12 +224,60 @@ class AppModel(context: Context) {
 				map.camera.reveal(target.coordinate)
 			}
 			is MapController.Target.Stop -> {
+				trackStop(Route.Stop(target.ref))
 				navigator.openSheet(Route.Stop(target.ref), Detent.MEDIUM)
 				map.camera.reveal(target.coordinate)
 			}
 			// Toucher la carte rend de la place sans perdre la sélection.
 			null -> navigator.sheetState.detent = Detent.COMPACT
 		}
+	}
+
+	// MARK: Départs à proximité
+
+	private var nearbySearch: Job? = null
+
+	/** L'utilisateur bouge la carte : le lieu de la recherche n'est plus celui qu'elle montre. */
+	private var isMapAhead = false
+
+	/** Ils se cherchent là où pointe le repère, et non autour de l'utilisateur. */
+	val isNearbyAroundMap: Boolean get() = navigator.sheet.lastOrNull() == Route.Nearby && live.nearby?.isAroundUser == false
+
+	/** Autour de l'utilisateur ou, si sa position est inconnue, du centre de la carte. */
+	fun searchNearby() {
+		nearbySearch?.cancel()
+		nearbySearch = scope.launch {
+			val user = if (location.authorize()) location.coordinate() else null
+			live.searchNearby(user ?: map.camera.visibleCenter(), isAroundUser = user != null)
+			if (user != null) map.camera.center(user, 15.5)
+		}
+	}
+
+	fun stopNearby() {
+		nearbySearch?.cancel()
+		live.stopNearby()
+	}
+
+	/** Dès que l'utilisateur bouge la carte. La recherche, elle, attend que la carte s'arrête. */
+	private fun searchNearbyAroundMap() {
+		isMapAhead = true
+		if (navigator.sheet.lastOrNull() != Route.Nearby) return
+		live.nearby?.let { live.searchNearby(it.center, isAroundUser = false) }
+	}
+
+	/** La carte s'est arrêtée : un petit écart ne vaut pas une nouvelle recherche. */
+	private suspend fun moveNearbyToMapCenter() {
+		isMapAhead = false
+		val origin = live.nearby?.center?.takeIf { isNearbyAroundMap } ?: return
+		val center = map.camera.visibleCenter()
+		if (origin.metersTo(center) > 50) live.searchNearby(center, isAroundUser = false)
+	}
+
+	/** Garde le lieu de la recherche sous le repère quand la feuille change de hauteur, ou qu'on revient d'une course. */
+	fun recenterNearby() {
+		if (isMapAhead) return
+		val origin = live.nearby?.center?.takeIf { isNearbyAroundMap } ?: return
+		map.camera.viewport?.let { map.camera.center(origin, it.zoom) }
 	}
 
 	// MARK: Filtre
@@ -229,6 +287,7 @@ class AppModel(context: Context) {
 		navigator.isPickingFilter = false
 		navigator.tab = AppTab.MAP
 		if (filter != this.filter && navigator.sheet.firstOrNull() == Route.LiveLines) navigator.closeSheet()
+		if (filter != null && filter != this.filter) trackFilter(filter)
 		this.filter = filter
 	}
 
@@ -245,5 +304,54 @@ class AppModel(context: Context) {
 		} else if (center?.size == 3) {
 			map.camera.center(Coordinate(center[1], center[0]), center[2])
 		}
+	}
+
+	// MARK: Mesure d'usage
+
+	private fun trackFilter(filter: MapFilter) {
+		scope.launch {
+			// Les numéros des lignes arrivent avec leur réseau.
+			catalog.loadNetwork(filter.networkId)
+			Analytics.capture(
+				"map_filtered",
+				"filter_type" to if (filter.isByLine) "line" else "network",
+				"network_id" to filter.networkId,
+				"network_name" to catalog.network(filter.networkId)?.name,
+				"line_ids" to filter.lineIds.takeIf { filter.isByLine },
+				"line_numbers" to filter.lines(catalog).map { it.number }.takeIf { filter.isByLine },
+			)
+		}
+	}
+
+	/** À appeler avant d'ouvrir l'écran : revenir à un arrêt déjà affiché n'est pas une ouverture. */
+	private fun trackStop(route: Route) {
+		if (route !is Route.Stop || navigator.sheet.lastOrNull() == route) return
+		// `Main` et non le `Main.immediate` de [scope] : l'attente commence une fois l'écran ouvert.
+		scope.launch(Dispatchers.Main) {
+			// Le nom de l'arrêt arrive avec son tableau, sauf si l'utilisateur est reparti avant.
+			val (board) = snapshotFlow { live.describedBy(route.ref) to (navigator.activeStopRef == route.ref) }
+				.first { (board, isOpen) -> board != null || !isOpen }
+			Analytics.capture(
+				"stop_departures_opened",
+				"stop_ref" to route.ref,
+				"stop_name" to (board?.stopPoint?.name ?: board?.stop?.name),
+				"platform_code" to board?.stopPoint?.platformCode,
+				"network_ids" to board?.stop?.networkIds,
+			)
+		}
+	}
+
+	private fun trackFollow(journeyId: String) {
+		val journey = live.journeys[journeyId]?.details
+		Analytics.capture(
+			"vehicle_followed",
+			"journey_id" to journeyId,
+			"vehicle_id" to journey?.vehicle?.id,
+			"vehicle_number" to journey?.vehicle?.number,
+			"network_id" to journey?.networkId,
+			"network_name" to catalog.network(journey?.networkId)?.name,
+			"line_id" to journey?.lineId,
+			"line_number" to catalog.line(journey?.lineId)?.number,
+		)
 	}
 }

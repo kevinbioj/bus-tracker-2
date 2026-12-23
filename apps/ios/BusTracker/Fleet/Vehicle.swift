@@ -110,7 +110,14 @@ nonisolated struct LineAssignments: Decodable, Sendable {
 	}
 
 	let activeDays: [String]
-	let vehicles: [Assignment]
+	private(set) var vehicles: [Assignment]
+
+	/// Par numéro de parc croissant.
+	var sorted: LineAssignments {
+		var copy = self
+		copy.vehicles.sort { $0.number.localizedStandardCompare($1.number) == .orderedAscending }
+		return copy
+	}
 }
 
 nonisolated struct NetworkNote: Decodable, Sendable, Identifiable {

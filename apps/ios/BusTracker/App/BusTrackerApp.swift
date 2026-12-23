@@ -6,10 +6,16 @@ struct BusTrackerApp: App {
 	@State private var model = AppModel()
 	@Environment(\.scenePhase) private var scenePhase
 
+	init() {
+		UIFont.applyAchemine()
+		Analytics.start()
+	}
+
 	var body: some Scene {
 		WindowGroup {
 			RootView()
 				.environment(model)
+				.font(.achemine(.body))
 				.onOpenURL { model.open($0) }
 				.task { await model.start(openedByLink: launch.hasLink) }
 		}

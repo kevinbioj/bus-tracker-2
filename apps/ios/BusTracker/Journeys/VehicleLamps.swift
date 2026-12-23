@@ -18,19 +18,15 @@ struct VehicleLamps: View {
 
 	var body: some View {
 		HStack(spacing: 6) {
-			if expanded == nil, let network = model.catalog.network(journey.networkId) {
-				networkButton(network).transition(.opacity.combined(with: .move(edge: .leading)))
-			}
-			Spacer(minLength: 0)
+			PositionLamp(journey: journey, absolute: model.settings.absoluteRecordedTime, isCompact: expanded != nil, action: explainPosition)
 			ForEach(lamps) { lamp in
 				Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { view(lamp) }
 					.buttonStyle(.plain)
 					.accessibilityLabel(lamp.label)
 			}
 			AlertsButton(title: "Perturbations sur la course", alerts: alerts, isCompact: true)
-			PositionLamp(journey: journey, absolute: model.settings.absoluteRecordedTime, isCompact: expanded != nil, action: explainPosition)
 		}
-		.frame(height: 30)
+		.frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
 		.animation(.snappy(duration: 0.28), value: expanded)
 		.sensoryFeedback(.selection, trigger: expanded)
 		.task(id: expanded) {
@@ -40,23 +36,11 @@ struct VehicleLamps: View {
 		}
 	}
 
-	private func networkButton(_ network: Network) -> some View {
-		Button { model.showAlone(networkId: network.id) } label: {
-			if network.logoHref != nil {
-				NetworkLogo(network: network).frame(maxWidth: 84, maxHeight: 26, alignment: .leading)
-			} else {
-				Text(network.name).font(.footnote.weight(.semibold)).lineLimit(1)
-			}
-		}
-		.buttonStyle(.plain)
-		.accessibilityHint("Affiche tout le réseau sur la carte")
-	}
-
 	private func view(_ lamp: Lamp) -> some View {
 		HStack(spacing: 5) {
 			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold))
 			if expanded == lamp.id {
-				Text(lamp.label).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
+				Text(lamp.label).font(.achemine(.footnote, bold: true)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
 			}
 		}
 		.lamp(lamp.tone, isStretched: expanded == lamp.id)
@@ -106,8 +90,8 @@ private struct PositionLamp: View {
 						.font(.system(size: 12, weight: .semibold))
 						.symbolEffect(.bounce, value: journey.position.recordedAt)
 					if !isCompact {
-						Text(kind.label).font(.footnote.weight(.bold))
-						Text(age).font(.footnote.weight(.medium).monospacedDigit()).opacity(0.85).contentTransition(.numericText())
+						Text(kind.label).font(.achemine(.footnote, bold: true))
+						Text(age).font(.achemine(.footnote)).opacity(0.85).contentTransition(.numericText())
 					}
 				}
 				.lineLimit(1)

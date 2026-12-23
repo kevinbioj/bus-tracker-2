@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -78,6 +79,7 @@ fun MapScreen() {
 			factory = { model.map.mapView.also { (it.parent as? ViewGroup)?.removeView(it) } },
 			modifier = Modifier.fillMaxSize().backdropSource(backdrop),
 		)
+		MapCenterMark(Modifier.align(Alignment.Center))
 		// La barre d'état reste lisible sur la carte.
 		val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 		Box(Modifier.fillMaxWidth().height(statusBar + 16.dp).blurFade(backdrop, palette.background.copy(alpha = 0.35f), solid = 0.4f))
@@ -90,6 +92,17 @@ fun MapScreen() {
 	if (showsDisplayOptions) ModalSheet({ showsDisplayOptions = false }) { DisplayOptionsView() }
 	if (model.navigator.isPickingFilter) {
 		ModalSheet({ model.navigator.isPickingFilter = false }, detents = listOf(Detent.LARGE)) { FilterPicker() }
+	}
+}
+
+/** Repère de la version web : l'endroit d'où partent les départs à proximité. */
+@Composable
+private fun MapCenterMark(modifier: Modifier) {
+	val model = LocalModel.current
+	val covered by animateDpAsState(model.navigator.coveredHeight, label = "center")
+	val color = if (model.content.appearance.isDark) Color(0xCCD4D4D4) else Color(0xCC737373)
+	AnimatedVisibility(model.isNearbyAroundMap, modifier.offset(y = -covered / 2), enter = fadeIn(), exit = fadeOut()) {
+		Box(Modifier.size(6.dp).background(color, CircleShape))
 	}
 }
 
@@ -120,7 +133,11 @@ private fun Controls(backdrop: Backdrop, modifier: Modifier, openDisplayOptions:
 			MapCamera.Target.NOTHING, MapCamera.Target.VEHICLE -> Symbols.location
 		}
 		MapButton("Ma position", symbol, backdrop, ticks = true) {
-			if (camera.target.isUser) camera.cycleTracking() else model.scope.launch { model.locate() }
+			when {
+				model.isNearbyAroundMap -> model.searchNearby()
+				camera.target.isUser -> camera.cycleTracking()
+				else -> model.scope.launch { model.locate() }
+			}
 		}
 	}
 }

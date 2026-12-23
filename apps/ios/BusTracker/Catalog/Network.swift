@@ -81,8 +81,8 @@ struct NetworkLabel: View {
 		HStack(spacing: 12) {
 			NetworkLogo(network: network).frame(width: 58, height: 36)
 			VStack(alignment: .leading, spacing: 1) {
-				Text(network.name).font(.body.weight(.semibold)).lineLimit(1)
-				if let authority = network.authority { Text(authority).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+				Text(network.name).font(.achemine(.body, bold: true)).lineLimit(1)
+				if let authority = network.authority { Text(authority).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
 			}
 		}
 	}

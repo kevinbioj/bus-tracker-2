@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
@@ -43,6 +44,8 @@ class MapCamera(
 	/** Vue sur laquelle s'ouvre la carte, quoi qu'on lui demande ensuite. */
 	private var start: Viewpoint,
 	private val coveredHeight: () -> Double,
+	/** L'utilisateur prend la carte en main. */
+	private val onUserMove: () -> Unit,
 ) {
 	enum class Target {
 		NOTHING, USER, USER_HEADING, VEHICLE;
@@ -87,8 +90,17 @@ class MapCamera(
 	internal fun attach(map: MapLibreMap) {
 		map.addOnCameraMoveStartedListener { reason ->
 			// Le suivi de l'utilisateur gère lui-même les gestes : un zoom ne l'interrompt pas.
-			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && !target.isUser) stopFollowing()
+			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+				if (!target.isUser) stopFollowing()
+				onUserMove()
+			}
 		}
+		// Un geste qui interrompt une animation n'est pas annoncé ci-dessus.
+		map.addOnMoveListener(object : MapLibreMap.OnMoveListener {
+			override fun onMoveBegin(detector: MoveGestureDetector) = onUserMove()
+			override fun onMove(detector: MoveGestureDetector) {}
+			override fun onMoveEnd(detector: MoveGestureDetector) {}
+		})
 		map.addOnCameraMoveListener { heading = map.cameraPosition.bearing }
 		map.addOnCameraIdleListener {
 			settling?.cancel()

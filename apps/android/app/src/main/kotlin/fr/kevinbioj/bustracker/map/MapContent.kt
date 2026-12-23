@@ -21,6 +21,9 @@ interface MapContent {
 	val coveredHeight: Double
 
 	val vehicles: Map<String, VehicleMarker>
+
+	/** Change quand [vehicles] répond à une nouvelle demande : autre emprise ou autre filtre. */
+	val vehiclesRequest: Int
 	val selectedVehicleId: String?
 	val showsVehicleNumbers: Boolean
 

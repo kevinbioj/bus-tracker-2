@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.tan
@@ -12,6 +13,12 @@ private const val EARTH_CIRCUMFERENCE = 40_075_016.686
 private const val METERS_PER_DEGREE = EARTH_CIRCUMFERENCE / 360
 
 data class Coordinate(val latitude: Double, val longitude: Double) {
+	/** Distance à vol d'oiseau, juste tant que les deux points sont voisins. */
+	fun metersTo(other: Coordinate): Double {
+		val (a, b) = world to other.world
+		return hypot(b.x - a.x, b.y - a.y) * WorldPoint.metersPerUnit(latitude)
+	}
+
 	val world: WorldPoint
 		get() = WorldPoint(
 			x = (longitude + 180) / 360,

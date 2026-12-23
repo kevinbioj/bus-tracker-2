@@ -12,7 +12,7 @@ struct MonthPicker: View {
 			Menu(selection.map(CalendarLabel.month) ?? "") {
 				ForEach(months.reversed(), id: \.self) { month in Button(CalendarLabel.month(month)) { selection = month } }
 			}
-			.font(.headline)
+			.font(.achemine(.headline, bold: true))
 			Spacer()
 			step("chevron.right", "Mois suivant", index.flatMap { $0 < months.count - 1 ? months[$0 + 1] : nil })
 		}
@@ -22,7 +22,7 @@ struct MonthPicker: View {
 
 	private func step(_ symbol: String, _ title: String, _ target: String?) -> some View {
 		Button(title, systemImage: symbol) { selection = target }
-			.labelStyle(.iconOnly).font(.headline).frame(width: 40, height: 36).disabled(target == nil)
+			.labelStyle(.iconOnly).font(.achemine(.headline, bold: true)).frame(width: 40, height: 36).disabled(target == nil)
 	}
 }
 
@@ -43,8 +43,8 @@ struct DayStrip: View {
 							let isSelected = day == selection
 							Button { selection = day } label: {
 								VStack(spacing: 1) {
-									Text(CalendarLabel.weekday(day)).font(.caption2)
-									Text(CalendarLabel.dayNumber(day)).font(.headline.monospacedDigit())
+									Text(CalendarLabel.weekday(day)).font(.achemine(.caption2))
+									Text(CalendarLabel.dayNumber(day)).font(.achemine(.headline, bold: true))
 								}
 								.frame(width: 44, height: 46)
 								.foregroundStyle(isSelected ? Color.white : .primary)

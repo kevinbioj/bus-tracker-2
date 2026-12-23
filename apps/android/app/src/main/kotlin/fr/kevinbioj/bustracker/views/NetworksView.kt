@@ -229,7 +229,8 @@ fun NetworkView(id: Int) {
 				item { Loading() }
 				return@Screen
 			}
-			val displayed = lines.filter { it.isActive != showsArchived && (query.isEmpty() || it.number.matches(query)) }.sortedWith(Line.order)
+			val displayed = lines.filter { it.isActive != showsArchived && (query.isEmpty() || it.number.matches(query)) }
+				.sortedWith(if (showsArchived) Line.archiveOrder(network.zoneOrDefault) else Line.order)
 			if (displayed.isEmpty()) message("Aucune ligne ne correspond à cette recherche.")
 			items(displayed.size, { displayed[it].id }) { LineRow(displayed[it]) }
 		}

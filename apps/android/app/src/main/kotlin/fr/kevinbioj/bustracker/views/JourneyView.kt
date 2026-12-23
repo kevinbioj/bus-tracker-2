@@ -1,6 +1,5 @@
 package fr.kevinbioj.bustracker.views
 
-import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -31,16 +31,22 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.app.MapFilter
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.app.filter
-import fr.kevinbioj.bustracker.data.API
 import fr.kevinbioj.bustracker.data.Call
 import fr.kevinbioj.bustracker.data.Girouette
 import fr.kevinbioj.bustracker.data.Journey
 import fr.kevinbioj.bustracker.data.Line
+import fr.kevinbioj.bustracker.data.Network
 import fr.kevinbioj.bustracker.data.PositionKind
 import fr.kevinbioj.bustracker.data.vehicleTitle
 import fr.kevinbioj.bustracker.support.APIDate
@@ -50,7 +56,6 @@ import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Screen
-import fr.kevinbioj.bustracker.ui.ShareButton
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
@@ -74,20 +79,25 @@ fun JourneyView(id: String) {
 	val line = model.catalog.line(journey?.lineId)
 	var explainsPosition by remember { mutableStateOf(false) }
 	val now by rememberNow(5000)
+	val vehicle = journey?.vehicle
+	val service = service(journey?.missionCode, journey?.voitureNumber?.takeIf { model.settings.showVoitureNumber })
 
 	Screen(
-		title = title(journey, line),
-		subtitle = listOfNotNull(
-			// Le modèle du véhicule, puis ce qui identifie son service.
-			journey?.vehicle?.designation, journey?.missionCode,
-			journey?.voitureNumber?.takeIf { model.settings.showVoitureNumber }?.let { "voiture $it" },
-		).joinToString(" · "),
+		// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
+		title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else service,
+		subtitle = vehicle?.let {
+			buildAnnotatedString {
+				append(it.designation.orEmpty())
+				if (!it.designation.isNullOrEmpty() && service.isNotEmpty()) append(" · ")
+				append(service)
+			}
+		},
 		banner = if (isMissing) null else ({
 			// Éteinte tant que la course n'est pas chargée, pour que rien ne se décale.
 			val girouette = if (journey == null) Girouette() else journey.girouette ?: automaticGirouette(line, journey.headsign)
 			GirouetteView(girouette)
 		}),
-		leading = { ShareButton(API.page("?marker-id=${Uri.encode(id)}")) },
+		emblem = model.catalog.network(journey?.networkId)?.let { network -> { NetworkButton(network) { model.showOnMap(MapFilter(network.id)) } } },
 		overlay = when {
 			isMissing -> ({ Unavailable("Entrée introuvable", Symbols.bus, "Cette course n'est plus d'actualité.") })
 			journey == null -> ({ Loading() })
@@ -100,7 +110,7 @@ fun JourneyView(id: String) {
 				VehicleLamps(journey, state.alerts) { explainsPosition = true }
 			}
 		}
-		item(key = "actions") { Actions(journey, line) }
+		item(key = "actions") { Actions(line) }
 		val calls = journey.calls.orEmpty()
 		itemsIndexed(calls, key = { _, call -> "call-${call.stopOrder}" }) { index, call ->
 			Box(Modifier.animateItem().tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp)) {
@@ -115,26 +125,35 @@ fun JourneyView(id: String) {
 	if (explainsPosition) ModalSheet({ explainsPosition = false }) { PositionHelpView() }
 }
 
-private fun title(journey: Journey?, line: Line?): String {
-	if (journey == null) return ""
-	val vehicle = journey.vehicle ?: return line?.label ?: journey.headsign
-	return vehicleTitle(vehicle.number, vehicle.type, line)
+/** Code mission et numéro de voiture, en chasse fixe. */
+private fun service(missionCode: String?, voitureNumber: String?): AnnotatedString = buildAnnotatedString {
+	val code = SpanStyle(fontFamily = FontFamily.Monospace)
+	missionCode?.let { withStyle(code) { append(it) } }
+	if (missionCode != null && voitureNumber != null) append(" · ")
+	voitureNumber?.let {
+		append("voiture ")
+		withStyle(code) { append(it) }
+	}
 }
 
 @Composable
-private fun Actions(journey: Journey, line: Line?) {
+private fun NetworkButton(network: Network, onClick: () -> Unit) {
+	Box(Modifier.height(44.dp).tappable("Affiche tout le réseau sur la carte", onClick = onClick), Alignment.CenterStart) {
+		if (network.logoHref != null) NetworkLogo(network, Modifier.size(76.dp, 32.dp), Alignment.CenterStart)
+		else Text(network.name, Modifier.widthIn(max = 76.dp), style = Type.caption.bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+	}
+}
+
+@Composable
+private fun Actions(line: Line?) {
 	val model = LocalModel.current
-	val navigate = LocalNavigate.current
 	Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
 		ActionButton(
 			if (model.isFollowing) "Suivi" else "Suivre", if (model.isFollowing) Symbols.following else Symbols.scope,
 			Modifier.weight(1f), model.isFollowing, model::toggleFollow,
 		)
 		line?.filter?.let { filter ->
-			ActionButton("Filtrer", Symbols.filter, Modifier.weight(1f)) { model.apply(filter) }
-		}
-		journey.vehicle?.id?.let { vehicleId ->
-			ActionButton("Historique", Symbols.history, Modifier.weight(1f)) { navigate(Route.Vehicle(vehicleId)) }
+			ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f)) { model.apply(filter) }
 		}
 	}
 }

@@ -26,16 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.MapFilter
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.app.filter
-import fr.kevinbioj.bustracker.data.API
 import fr.kevinbioj.bustracker.data.Line
 import fr.kevinbioj.bustracker.data.Network
+import fr.kevinbioj.bustracker.data.zoneOrDefault
+import fr.kevinbioj.bustracker.support.APIDate
 import fr.kevinbioj.bustracker.support.counted
 import fr.kevinbioj.bustracker.ui.Branding
 import fr.kevinbioj.bustracker.ui.ListRow
@@ -50,7 +50,6 @@ import fr.kevinbioj.bustracker.ui.insetAfter
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.section
 import fr.kevinbioj.bustracker.ui.semibold
-import fr.kevinbioj.bustracker.ui.share
 import fr.kevinbioj.bustracker.ui.tappable
 
 private val favoriteColor = Color(0xFFFFCC00)
@@ -74,7 +73,6 @@ fun LazyListScope.networks(header: String?, networks: List<Network>, key: String
 private fun NetworkRow(network: Network) {
 	val model = LocalModel.current
 	val navigate = LocalNavigate.current
-	val context = LocalContext.current
 	val isFavorite = network.id in model.settings.favoriteNetworks
 	var isMenuOpen by remember { mutableStateOf(false) }
 	val star = if (isFavorite) Symbols.starOutline else Symbols.star
@@ -96,10 +94,6 @@ private fun NetworkRow(network: Network) {
 				MenuItem(if (isFavorite) "Retirer des favoris" else "Mettre en favori", star) {
 					isMenuOpen = false
 					model.settings.toggleFavorite(network.id)
-				}
-				MenuItem("Partager", Symbols.share) {
-					isMenuOpen = false
-					context.share(API.page("data/networks/${network.id}"))
 				}
 			}
 		}
@@ -135,9 +129,9 @@ fun ColoredCard(
 fun LineRow(line: Line) {
 	val model = LocalModel.current
 	val navigate = LocalNavigate.current
-	val context = LocalContext.current
 	var isMenuOpen by remember { mutableStateOf(false) }
 	val count = line.onlineVehicleCount
+	val zone = model.catalog.network(line.networkId).zoneOrDefault
 	val showOnMap = { line.filter?.let(model::showOnMap) ?: Unit }
 	SwipeRow(trailing = SwipeAction("Carte", Symbols.mapOutline, Branding, showOnMap)) {
 		Box {
@@ -146,7 +140,8 @@ fun LineRow(line: Line) {
 				Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
 					Text(line.label, style = Type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					Text(
-						if (line.isActive) counted(count, "véhicule en ligne", "véhicules en ligne") else "Archivée",
+						line.archiveDate?.let { "Archivée le ${APIDate.format(it, "dd/MM/yyyy", zone)}" }
+							?: counted(count, "véhicule en ligne", "véhicules en ligne"),
 						style = Type.subheadline,
 					)
 				}
@@ -155,10 +150,6 @@ fun LineRow(line: Line) {
 				MenuItem("Voir sur la carte", Symbols.mapOutline) {
 					isMenuOpen = false
 					showOnMap()
-				}
-				MenuItem("Partager", Symbols.share) {
-					isMenuOpen = false
-					context.share(API.page("data/lines/${line.id}"))
 				}
 			}
 		}

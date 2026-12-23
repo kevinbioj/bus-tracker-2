@@ -22,6 +22,10 @@ import fr.kevinbioj.bustracker.support.Coordinate
 class Mirror<T>(private val key: (T) -> String) {
 	var items by mutableStateOf(emptyMap<String, T>())
 		private set
+
+	/** Demande à laquelle répond la copie. */
+	var seq by mutableStateOf(0)
+		private set
 	private var isOutdated = false
 	private var ignoredUntil = 0
 
@@ -40,6 +44,7 @@ class Mirror<T>(private val key: (T) -> String) {
 		if (seq <= ignoredUntil) return
 		val base = if (isOutdated) emptyMap() else items
 		isOutdated = false
+		this.seq = seq
 		items = HashMap(base).apply {
 			remove.forEach(::remove)
 			upsert.forEach { put(key(it), it) }
@@ -73,8 +78,8 @@ data class BoardKey(val ref: String, val arrivals: Boolean)
 /** Dernier tableau reçu d'un arrêt, conservé même si les suivants échouent. */
 data class BoardState(val board: StopBoard? = null, val hasFailed: Boolean = false)
 
-/** Départs autour de [center] ; [departures] est nul tant qu'ils ne sont pas arrivés. */
-data class NearbyState(val center: Coordinate, val departures: List<Departure>? = null, val hasFailed: Boolean = false)
+/** Départs autour de [center], position de l'utilisateur ou centre de la carte ; [departures] est nul tant qu'ils ne sont pas arrivés. */
+data class NearbyState(val center: Coordinate, val isAroundUser: Boolean, val departures: List<Departure>? = null, val hasFailed: Boolean = false)
 
 /** Ce que le temps réel a apporté, tel que l'app l'affiche. */
 class LiveData {
@@ -93,9 +98,18 @@ class LiveData {
 	var nearby by mutableStateOf<NearbyState?>(null)
 		private set
 
-	/** Chercher deux fois au même endroit garde la réponse : le serveur, lui, ne la renverrait pas. */
-	fun searchNearby(center: Coordinate?) {
-		if (center != nearby?.center) nearby = center?.let(::NearbyState)
+	/**
+	 * Chercher deux fois au même endroit garde la réponse : le serveur, lui, ne la renverrait pas. Ailleurs, les
+	 * départs précédents restent affichés en attendant les nouveaux.
+	 */
+	fun searchNearby(center: Coordinate, isAroundUser: Boolean) {
+		val current = nearby
+		nearby = if (center == current?.center) current.copy(isAroundUser = isAroundUser)
+		else NearbyState(center, isAroundUser, current?.departures)
+	}
+
+	fun stopNearby() {
+		nearby = null
 	}
 
 	// MARK: Tableaux

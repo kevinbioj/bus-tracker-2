@@ -4,9 +4,10 @@ import MapKit
 /// sont recalculées dès que l'une des données qu'elles lisent change ; rien n'est à prévenir à la main.
 extension AppModel {
 	private static let stopsMinimumZoom = 14.0
-	private static let stopPointsMinimumZoom = 16.5
+	/// Un cran plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom.
+	private static let stopPointsMinimumZoom = 15.5
 	/// Les quais sont demandés un peu avant de s'afficher.
-	private static let stopPointsLoadingZoom = 16.0
+	private static let stopPointsLoadingZoom = 15.0
 	private static let maximumBadges = 5
 
 	func keepMapInSync() {
@@ -18,6 +19,7 @@ extension AppModel {
 		}
 		keep(\.location.isAuthorized) { if $1 { $0.map.showUser() } }
 		keep(\.shownNetworkIds) { $0.catalog.ensureNetworks($1) }
+		keep(\.map.visibleArea) { model, _ in model.moveNearbyToMapCenter() }
 		keep(\.mapStyle) { $0.map.apply($1) }
 		keep(\.vehicleStyle) { $0.map.vehicles.style = $1 }
 		keep(\.stopMarks) { $0.map.stops.show($1) }
@@ -132,7 +134,7 @@ extension AppModel {
 
 	private func badges(for point: StopPoint) -> [StopMark.Badge] {
 		let lines = point.lines.compactMap { catalog.line($0.id) }.filter(\.isActive).inNetworkOrder()
-		var badges = lines.prefix(Self.maximumBadges).map { StopMark.Badge(text: $0.shortNumber, colors: $0.colors) }
+		var badges = lines.prefix(Self.maximumBadges).map { StopMark.Badge(text: $0.number, colors: $0.colors) }
 		if lines.count > Self.maximumBadges {
 			badges.append(.init(text: "+\(lines.count - Self.maximumBadges)", colors: .init(fill: "E5E5E5", text: "262626")))
 		}

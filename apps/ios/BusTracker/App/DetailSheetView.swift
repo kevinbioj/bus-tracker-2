@@ -9,8 +9,8 @@ struct DetailSheetView: View {
 		VStack(spacing: 0) {
 			// Fronton de la fiche : la barre de navigation, juste dessous, prend le même noir et la prolonge.
 			if let girouette {
-				GirouetteView(girouette: girouette.value)
-					.id(girouette.journeyId)
+				// D'un véhicule à l'autre, seul l'afficheur change : le fond, lui, reste noir pendant le fondu.
+				ZStack { GirouetteView(girouette: girouette.value).id(girouette.journeyId).transition(.opacity) }
 					.padding(.horizontal, 16)
 					.padding(.top, 20)
 					// Déborde d'un point sur la barre : un arrondi de pixel laisserait un filet clair entre les deux.

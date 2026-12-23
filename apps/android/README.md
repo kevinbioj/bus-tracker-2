@@ -11,6 +11,14 @@ brew install openjdk@21                   # et le SDK Android, dans ~/Library/An
 
 Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `?stop=`, `?nearby=1`, `#lng,lat,zoom`, `data/networks/1`, `data/lines/8`, `data/vehicles/10056`.
 
+## Distribuer
+
+`./gradlew :app:assembleRelease` signe avec la clé décrite par `~/.android/bus-tracker/release.properties` (`storeFile`, `storePassword`, `keyAlias`), ou à défaut avec la clé de développement. Seul un APK signé avec la première est à distribuer, et `versionCode` doit augmenter à chaque diffusion. Cette clé est irremplaçable : sans elle, plus aucune mise à jour ne s'installe par-dessus l'app existante.
+
+## Mesure d'usage
+
+`data/Analytics.kt` envoie à PostHog les événements décrits dans le [README iOS](../ios/README.md#mesure-dusage), sous les mêmes noms. La clé se place dans `local.properties`, hors du dépôt : `posthog.key=phc_…`. **Sans elle, l'app se compile mais ne mesure rien** ; en Debug non plus.
+
 ## Organisation
 
 Chaque paquet ne dépend que de ceux qui le précèdent.
@@ -28,7 +36,11 @@ Rien n'est à « rafraîchir ». La carte lit `MapContent` et les abonnements li
 
 - **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.
 - **Satellite et recherche de lieux** : services ouverts de l'IGN, sans clé. Les photos détaillées et les adresses s'arrêtent donc aux frontières françaises.
-- **Pictogrammes et police** : ceux d'Apple sont réservés à ses plateformes ; Material et la police du système les remplacent.
+- **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes ; Material les remplace.
+
+## Police
+
+Achemine, comme la version web : `res/font/achemine_*.ttf` sont les `.woff2` de `apps/client/src/fonts` convertis en TTF, qu'Android exige. L'app iOS embarque les mêmes.
 
 ## Contrats réécrits à la main
 
