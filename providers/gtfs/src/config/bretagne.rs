@@ -51,10 +51,6 @@ pub fn configuration() -> Configuration {
     );
     bzh56.get_network_ref = constant("BREIZHGO");
 
-    let mut bzh_ns =
-        source("breizhgo-ns", odbl(), "https://www.transdev-bretagne.com/bzh/open-data/breizhgo-lrr-ns/gtfs", vec![]);
-    bzh_ns.get_network_ref = constant("BREIZHGO");
-
     let mut bzh_rp = pysae("breizhgo-rp", "breizhgo-lrr", odbl());
     bzh_rp.mode = Mode::All;
     bzh_rp.exclude_scheduled = ExcludeScheduled::Never;
@@ -287,7 +283,6 @@ pub fn configuration() -> Configuration {
             bzh29,
             bzh35,
             bzh56,
-            bzh_ns,
             bzh_rp,
             brest,
             fougeres,
