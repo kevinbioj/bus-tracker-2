@@ -343,7 +343,14 @@ pub fn configuration() -> Configuration {
     moca.get_network_ref = constant("MOCA");
     let mut hobus = pysae("hobus", "hobus", None);
     hobus.get_network_ref = constant("HOBUS");
-    let mut bybus = pysae("bybus", "keolis-bayeux", None);
+
+    let mut bybus = source(
+        "bybus",
+        licence_ouverte_2(),
+        "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=BYBUS&dataFormat=GTFS",
+        vec![]
+    );
+    netex_refs(&mut bybus);
     bybus.get_network_ref = constant("BYBUS");
 
     let mut ibus = zenbus("ibus", "bernay", None, odbl());
