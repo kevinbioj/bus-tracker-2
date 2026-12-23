@@ -194,14 +194,14 @@ pub fn configuration() -> Configuration {
     );
     saint_nazaire.get_network_ref = constant("SAINT-NAZAIRE");
 
-    let mut saumur = source(
-        "saumur",
-        odbl(),
-        "https://mobi-iti-pdl.okina.fr/static/mobiiti_saumur_val_de_loire/gtfs_imported-id_saumur.zip",
-        vec![],
-    );
-    saumur.get_network_ref = constant("OGALO");
-    saumur.get_destination = Some(last_stop_name());
+    // let mut saumur = source(
+    //     "saumur",
+    //     odbl(),
+    //     "https://mobi-iti-pdl.okina.fr/static/mobiiti_saumur_val_de_loire/gtfs_imported-id_saumur.zip",
+    //     vec![],
+    // );
+    // saumur.get_network_ref = constant("OGALO");
+    // saumur.get_destination = Some(last_stop_name());
 
     let mut yole = pysae("yole", "challans", licence_ouverte_2());
     yole.get_network_ref = constant("YOLE");
@@ -228,7 +228,7 @@ pub fn configuration() -> Configuration {
             reso,
             roche,
             saint_nazaire,
-            saumur,
+            // saumur,
             yole,
         ],
     }
