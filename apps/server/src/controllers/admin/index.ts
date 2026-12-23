@@ -5,6 +5,7 @@ import { isAdmin } from "../../core/services/editor-permissions.js";
 import { httpError } from "../../utils/http-errors.js";
 import { type EditorVariables, requireEditor } from "../middlewares/editor-middleware.js";
 import { announcementAdminRoutes } from "./announcements.js";
+import { dataSourceAdminRoutes } from "./data-sources.js";
 import { editorAdminRoutes } from "./editors.js";
 import { networkNoteAdminRoutes } from "./network-notes.js";
 
@@ -17,5 +18,6 @@ export const adminRoutes = new Hono<EditorVariables>()
 		}),
 	)
 	.route("/", announcementAdminRoutes)
+	.route("/", dataSourceAdminRoutes)
 	.route("/", editorAdminRoutes)
 	.route("/", networkNoteAdminRoutes);

@@ -10,21 +10,23 @@ export type DataSourceHealth = {
 	status: DataSourceStatus | null;
 	/** Dernier signe de vie du provider, s'il a cessé d'émettre. L'état des flux n'est alors plus fiable. */
 	interruptedSince: Temporal.Instant | null;
+	/** Absente du dernier inventaire de son provider : elle a été retirée de sa configuration. */
+	withdrawn: boolean;
 };
 
 type AssessedDataSource = Pick<DataSourceEntity, "providerId" | "lastSeenAt" | "staticFeed" | "realtimeFeeds">;
 
 function getFeedsStatus(dataSource: AssessedDataSource): DataSourceStatus | null {
 	const staticStatus = (dataSource.staticFeed as DataSourceStaticFeed).health?.status;
-	const realtimeStatuses = (dataSource.realtimeFeeds as DataSourceRealtimeFeed[]).flatMap(
-		({ health }) => health?.status ?? [],
-	);
-	if (staticStatus === undefined && realtimeStatuses.length === 0) return null;
+	const realtimeStatuses = (dataSource.realtimeFeeds as DataSourceRealtimeFeed[]).map(({ health }) => health?.status);
 
 	// Sans horaires théoriques, le temps réel ne se rattache plus à rien.
 	if (staticStatus === "UNAVAILABLE" || staticStatus === "EXPIRED") return "DOWN";
 	if (staticStatus === "UPDATE_FAILED") return "DEGRADED";
-	return realtimeStatuses.some((status) => status === "UNAVAILABLE" || status === "FROZEN") ? "DEGRADED" : "OK";
+	if (realtimeStatuses.some((status) => status === "UNAVAILABLE" || status === "FROZEN")) return "DEGRADED";
+
+	// Un flux encore jamais lu, au démarrage du provider, ne permet pas d'affirmer que tout fonctionne.
+	return staticStatus === undefined || realtimeStatuses.includes(undefined) ? null : "OK";
 }
 
 /**
@@ -45,7 +47,8 @@ export function assessDataSources<T extends AssessedDataSource>(
 
 	return dataSources.map((dataSource) => {
 		const seenAt = providerSeenAt.get(dataSource.providerId) ?? 0;
-		const status = dataSource.lastSeenAt.epochMilliseconds < seenAt ? null : getFeedsStatus(dataSource);
+		const withdrawn = dataSource.lastSeenAt.epochMilliseconds < seenAt;
+		const status = withdrawn ? null : getFeedsStatus(dataSource);
 		const silentSince = Math.max(seenAt, listeningSince.epochMilliseconds);
 		const interrupted = status !== null && now.epochMilliseconds - silentSince > PROVIDER_SILENCE_MS;
 
@@ -54,6 +57,7 @@ export function assessDataSources<T extends AssessedDataSource>(
 			health: {
 				status: interrupted ? "DOWN" : status,
 				interruptedSince: interrupted ? dataSource.lastSeenAt : null,
+				withdrawn,
 			},
 		};
 	});

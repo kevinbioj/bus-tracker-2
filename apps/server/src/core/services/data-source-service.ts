@@ -91,7 +91,7 @@ export function startDataSourceSync() {
 	});
 }
 
-async function getFreshDataSources(): Promise<AssessedDataSource[]> {
+async function findAssessedDataSources(): Promise<AssessedDataSource[]> {
 	const now = Temporal.Now.instant();
 	const freshSince = now.subtract({ milliseconds: DATA_SOURCE_FRESHNESS_MS });
 
@@ -100,10 +100,9 @@ async function getFreshDataSources(): Promise<AssessedDataSource[]> {
 		.from(dataSourcesTable)
 		.where(gte(dataSourcesTable.lastSeenAt, freshSince));
 
-	// Les sources masquées ne sont écartées qu'ensuite : elles attestent aussi de l'activité du provider.
-	return assessDataSources(dataSourceList, now, listeningSince)
-		.filter(({ hidden }) => !hidden)
-		.sort((a, b) => a.providerId.localeCompare(b.providerId) || a.sourceId.localeCompare(b.sourceId));
+	return assessDataSources(dataSourceList, now, listeningSince).sort(
+		(a, b) => a.providerId.localeCompare(b.providerId) || a.sourceId.localeCompare(b.sourceId),
+	);
 }
 
 type AssessedDataSource = DataSourceEntity & { health: DataSourceHealth };
@@ -130,16 +129,35 @@ export async function getNetworkDataSourceIssues() {
 	return issues;
 }
 
+/** Toutes les sources en service, masquées comprises, sans cache : c'est l'état du moment qui intéresse. */
+export async function getMonitoredDataSources() {
+	const [networkList, dataSourceList] = await Promise.all([
+		database.select({ id: networksTable.id, ref: networksTable.ref, name: networksTable.name }).from(networksTable),
+		findAssessedDataSources(),
+	]);
+
+	const networksByRef = new Map(networkList.map(({ ref, ...network }) => [ref, network]));
+	return dataSourceList
+		.filter(({ health }) => !health.withdrawn)
+		.map((dataSource) => ({
+			...dataSource,
+			networks: dataSource.networkRefs
+				.flatMap((ref) => networksByRef.get(ref) ?? [])
+				.sort((a, b) => a.name.localeCompare(b.name)),
+		}));
+}
+
 async function loadNetworkDataSources() {
 	const [networkList, dataSourceList] = await Promise.all([
 		database.select().from(networksTable),
-		getFreshDataSources(),
+		findAssessedDataSources(),
 	]);
 
 	const networksByRef = new Map(networkList.map((network) => [network.ref, network]));
 	const sourcesByNetworkId = new Map<number, AssessedDataSource[]>();
 
 	for (const dataSource of dataSourceList) {
+		if (dataSource.hidden) continue;
 		for (const networkRef of dataSource.networkRefs) {
 			const network = networksByRef.get(networkRef);
 			if (network === undefined) continue;

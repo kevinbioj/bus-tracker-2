@@ -11,16 +11,21 @@ type FeedHealthLineProps = {
 	status?: DataSourceStatus;
 };
 
-export function FeedHealthLine({ label, status }: Readonly<FeedHealthLineProps>) {
+function FeedHealthLine({ label, status }: Readonly<FeedHealthLineProps>) {
 	return (
-		<p className="flex items-center gap-1.5 text-xs">
+		<span className="flex items-center gap-1.5 text-xs">
 			{status !== undefined && <DataSourceStatusIcon className="size-3.5" status={status} />}
 			<span className={status === undefined || status === "OK" ? "text-muted-foreground" : "font-medium"}>{label}</span>
-		</p>
+		</span>
 	);
 }
 
 const formatSince = (since: string | undefined) => dayjs(since).format("LLL");
+
+/** Le provider n'émet plus : le problème vient de Bus Tracker, et non des flux. */
+export function InterruptedHealth({ since }: Readonly<{ since: string }>) {
+	return <FeedHealthLine label={m.data_sources_interrupted({ date: formatSince(since) })} status="DOWN" />;
+}
 
 export function StaticFeedHealth({ health }: Readonly<Pick<DataSourceStaticFeed, "health">>) {
 	if (health === undefined) return null;

@@ -6,11 +6,16 @@ import { assessDataSources } from "./data-source-health.js";
 const now = Temporal.Instant.from("2026-12-22T12:00:00Z");
 const longAgo = now.subtract({ hours: 24 });
 
-const source = (staticStatus?: string, realtimeStatuses: string[] = [], minutesAgo = 1, providerId = "hdf") => ({
+const source = (
+	staticStatus?: string,
+	realtimeStatuses: (string | undefined)[] = [],
+	minutesAgo = 1,
+	providerId = "hdf",
+) => ({
 	providerId,
 	lastSeenAt: now.subtract({ minutes: minutesAgo }),
 	staticFeed: { href: "gtfs", ...(staticStatus && { health: { status: staticStatus } }) },
-	realtimeFeeds: realtimeStatuses.map((status) => ({ href: "rt", health: { status } })),
+	realtimeFeeds: realtimeStatuses.map((status) => ({ href: "rt", ...(status && { health: { status } }) })),
 });
 
 const statusesOf = (sources: ReturnType<typeof source>[], listeningSince = longAgo) =>
@@ -26,6 +31,9 @@ describe("assessDataSources", () => {
 		["EXPIRED", ["OK"], "DOWN"],
 		["UNAVAILABLE", [], "DOWN"],
 		[undefined, [], null],
+		["OK", [undefined, "OK"], null],
+		["OK", [undefined, "UNAVAILABLE"], "DEGRADED"],
+		["UNAVAILABLE", [undefined], "DOWN"],
 	])("rates a %s timetable with %j feeds as %s", (staticStatus, realtimeStatuses, expected) => {
 		expect(statusesOf([source(staticStatus, realtimeStatuses)])).toEqual([expected]);
 	});

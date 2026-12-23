@@ -20,6 +20,7 @@ import { Route as AppDataIndexRouteImport } from './routes/_app/data/index'
 import { Route as AppAdminAnnouncementsIndexRouteImport } from './routes/_app/admin/announcements/index'
 import { Route as AppAdminAnnouncementsAnnouncementIdRouteImport } from './routes/_app/admin/announcements/$announcementId'
 import { Route as AppAdminAnnouncementsNewRouteImport } from './routes/_app/admin/announcements/new'
+import { Route as AppAdminDataSourcesIndexRouteImport } from './routes/_app/admin/data-sources/index'
 import { Route as AppAdminEditorsIndexRouteImport } from './routes/_app/admin/editors/index'
 import { Route as AppAdminEditorsEditorIdRouteImport } from './routes/_app/admin/editors/$editorId'
 import { Route as AppAdminEditorsNewRouteImport } from './routes/_app/admin/editors/new'
@@ -90,6 +91,12 @@ const AppAdminAnnouncementsNewRoute =
   AppAdminAnnouncementsNewRouteImport.update({
     id: '/announcements/new',
     path: '/announcements/new',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminDataSourcesIndexRoute =
+  AppAdminDataSourcesIndexRouteImport.update({
+    id: '/data-sources/',
+    path: '/data-sources/',
     getParentRoute: () => AppAdminRoute,
   } as any)
 const AppAdminEditorsIndexRoute = AppAdminEditorsIndexRouteImport.update({
@@ -187,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
+  '/admin/data-sources/': typeof AppAdminDataSourcesIndexRoute
   '/admin/editors/': typeof AppAdminEditorsIndexRoute
   '/admin/networks/': typeof AppAdminNetworksIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
@@ -212,6 +220,7 @@ export interface FileRoutesByTo {
   '/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/admin/announcements': typeof AppAdminAnnouncementsIndexRoute
+  '/admin/data-sources': typeof AppAdminDataSourcesIndexRoute
   '/admin/editors': typeof AppAdminEditorsIndexRoute
   '/admin/networks': typeof AppAdminNetworksIndexRoute
   '/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
@@ -240,6 +249,7 @@ export interface FileRoutesById {
   '/_app/data/networks/$networkId': typeof AppDataNetworksNetworkIdRoute
   '/_app/data/vehicles/$vehicleId': typeof AppDataVehiclesVehicleIdRoute
   '/_app/admin/announcements/': typeof AppAdminAnnouncementsIndexRoute
+  '/_app/admin/data-sources/': typeof AppAdminDataSourcesIndexRoute
   '/_app/admin/editors/': typeof AppAdminEditorsIndexRoute
   '/_app/admin/networks/': typeof AppAdminNetworksIndexRoute
   '/_app/data/lines/$lineId/girouettes': typeof AppDataLinesLineIdGirouettesRoute
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/data/networks/$networkId'
     | '/data/vehicles/$vehicleId'
     | '/admin/announcements/'
+    | '/admin/data-sources/'
     | '/admin/editors/'
     | '/admin/networks/'
     | '/data/lines/$lineId/girouettes'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/data/networks/$networkId'
     | '/data/vehicles/$vehicleId'
     | '/admin/announcements'
+    | '/admin/data-sources'
     | '/admin/editors'
     | '/admin/networks'
     | '/data/lines/$lineId/girouettes'
@@ -320,6 +332,7 @@ export interface FileRouteTypes {
     | '/_app/data/networks/$networkId'
     | '/_app/data/vehicles/$vehicleId'
     | '/_app/admin/announcements/'
+    | '/_app/admin/data-sources/'
     | '/_app/admin/editors/'
     | '/_app/admin/networks/'
     | '/_app/data/lines/$lineId/girouettes'
@@ -414,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/announcements/new'
       fullPath: '/admin/announcements/new'
       preLoaderRoute: typeof AppAdminAnnouncementsNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/data-sources/': {
+      id: '/_app/admin/data-sources/'
+      path: '/data-sources'
+      fullPath: '/admin/data-sources/'
+      preLoaderRoute: typeof AppAdminDataSourcesIndexRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/editors/': {
@@ -524,6 +544,7 @@ interface AppAdminRouteChildren {
   AppAdminEditorsEditorIdRoute: typeof AppAdminEditorsEditorIdRoute
   AppAdminEditorsNewRoute: typeof AppAdminEditorsNewRoute
   AppAdminAnnouncementsIndexRoute: typeof AppAdminAnnouncementsIndexRoute
+  AppAdminDataSourcesIndexRoute: typeof AppAdminDataSourcesIndexRoute
   AppAdminEditorsIndexRoute: typeof AppAdminEditorsIndexRoute
   AppAdminNetworksIndexRoute: typeof AppAdminNetworksIndexRoute
   AppAdminNetworksNetworkIdIndexRoute: typeof AppAdminNetworksNetworkIdIndexRoute
@@ -539,6 +560,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminEditorsEditorIdRoute: AppAdminEditorsEditorIdRoute,
   AppAdminEditorsNewRoute: AppAdminEditorsNewRoute,
   AppAdminAnnouncementsIndexRoute: AppAdminAnnouncementsIndexRoute,
+  AppAdminDataSourcesIndexRoute: AppAdminDataSourcesIndexRoute,
   AppAdminEditorsIndexRoute: AppAdminEditorsIndexRoute,
   AppAdminNetworksIndexRoute: AppAdminNetworksIndexRoute,
   AppAdminNetworksNetworkIdIndexRoute: AppAdminNetworksNetworkIdIndexRoute,

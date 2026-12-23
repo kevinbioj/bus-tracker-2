@@ -5,7 +5,7 @@ import type { DataSource, DataSourceRealtimeEntityType } from "~/api/data-source
 import { Link } from "~/components/ui/link";
 import * as m from "~/paraglide/messages";
 import {
-	FeedHealthLine,
+	InterruptedHealth,
 	RealtimeFeedHealth,
 	StaticFeedHealth,
 } from "~/routes/_app/-components/attributions/feed-health";
@@ -18,7 +18,7 @@ type DataSourceItemProps = {
 	withHealth?: boolean;
 };
 
-function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
+export function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
 	if (entityType === "TRIP_UPDATES") return m.attributions_entity_trip_updates();
 	if (entityType === "TRIP_MODIFICATIONS") return m.attributions_entity_trip_modifications();
 	if (entityType === "SERVICE_ALERTS") return m.attributions_entity_service_alerts();
@@ -71,12 +71,7 @@ export function DataSourceItem({ dataSource, withHealth = false }: Readonly<Data
 				)}
 			</div>
 
-			{withHealth && interruptedSince !== null && (
-				<FeedHealthLine
-					label={m.data_sources_interrupted({ date: dayjs(interruptedSince).format("LLL") })}
-					status="DOWN"
-				/>
-			)}
+			{withHealth && interruptedSince !== null && <InterruptedHealth since={interruptedSince} />}
 
 			<div className="space-y-1">
 				<h4 className="flex items-center gap-1.5 text-sm font-semibold">
