@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-use super::feeds::bus_tracker_gtfs_rt;
 use super::feeds::tdg_proxy;
 use super::shared::{
     constant, id_vehicle_ref, label_or_headsign, label_or_last_served_stop_name, label_vehicle_ref,
@@ -119,7 +118,7 @@ pub fn configuration() -> Configuration {
     na79.get_destination = Some(last_served_stop_name());
 
     let mut niort =
-        source("niort", odbl(), &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"), bus_tracker_gtfs_rt("niort"));
+        source("niort", odbl(), &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"), vec![]);
     niort.exclude_scheduled = ExcludeScheduled::Always;
     niort.mode = Mode::NoTu;
     niort.get_network_ref = constant("NIORT");
