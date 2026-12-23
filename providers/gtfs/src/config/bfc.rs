@@ -109,7 +109,7 @@ pub fn configuration() -> Configuration {
     let mut vesoul = source(
         "vesoul",
         licence_ouverte_2(),
-        "https://transport-data-gouv-fr-resource-history-prod.cellar-c2.services.clever-cloud.com/81222/81222.20250901.213612.326884.zip",
+        "https://www.data.gouv.fr/api/1/datasets/r/0d6e6c56-8926-49b3-87e2-13c6f57c136b",
         vec![
             rt("https://proxy.transport.data.gouv.fr/resource/moova-vesoul-gtfs-rt-trip-update"),
             rt("https://proxy.transport.data.gouv.fr/resource/moova-vesoul-gtfs-rt-vehicle-position"),
