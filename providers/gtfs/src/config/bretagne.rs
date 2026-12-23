@@ -180,11 +180,17 @@ pub fn configuration() -> Configuration {
     quimper.get_network_ref = constant("QUB");
     quimper.map_vehicle_position = Some(Box::new(strip_bearing_and_use_label));
 
-    let mut quimperle = pysae("quimperle", "quimperle", licence_ouverte_2());
-    quimperle.realtime_resources.push(rt_polled(
-        "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
-        120_000,
-    ));
+    let mut quimperle = source(
+        "quimperle",
+        licence_ouverte_2(),
+        "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tbk/exports/export-pan.zip",
+        vec![
+            rt_polled(
+                "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
+                120_000,
+            )
+        ]
+    );
     quimperle.get_network_ref = constant("TBK");
     quimperle.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 0)));
     quimperle.map_alert = Some(Box::new(|mut alert, _| {
