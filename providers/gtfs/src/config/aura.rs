@@ -59,7 +59,7 @@ pub fn configuration() -> Configuration {
     let mut aura_e18 = source(
         "aura-e18",
         licence_ouverte_2(),
-        "https://transport-data-gouv-fr-resource-history-prod.cellar-c2.services.clever-cloud.com/82545/82545.20260326.141119.892603.zip",
+        "https://www.data.gouv.fr/api/1/datasets/r/974cede8-3a14-4c7b-b94d-b2655c31932e",
         vec![
             rt(&tdg_proxy("montelibus-montelimar-gtfs-rt-trip-update")),
             rt(&tdg_proxy("montelibus-montelimar-gtfs-rt-vehicle-position")),
