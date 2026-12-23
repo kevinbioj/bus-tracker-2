@@ -295,8 +295,8 @@ pub fn configuration() -> Configuration {
     netex_ids(&mut sngo);
     sngo.get_network_ref = constant("SNGO");
 
-    let mut sngo_giverny = pysae("sngo-giverny", "SNGO-Giverny", None);
-    sngo_giverny.get_network_ref = constant("SNGO");
+    // let mut sngo_giverny = pysae("sngo-giverny", "SNGO-Giverny", None);
+    // sngo_giverny.get_network_ref = constant("SNGO");
 
     let mut astrobus = zenbus("astrobus", "astrobus", None, odbl());
     astrobus.mode = Mode::VpOnly;
@@ -386,7 +386,7 @@ pub fn configuration() -> Configuration {
         transurbain,
         deepmob,
         sngo,
-        sngo_giverny,
+        // sngo_giverny,
         astrobus,
         rezobus,
         neva,
