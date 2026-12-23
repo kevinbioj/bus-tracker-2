@@ -1,0 +1,126 @@
+import MapKit
+
+/// Élément qui sait se dessiner sur la carte.
+protocol DrawnAnnotation: MKAnnotation {
+	func makeView(in mapView: MKMapView) -> MKAnnotationView
+}
+
+extension MKMapView {
+	func register(_ type: LabeledAnnotationView.Type) {
+		register(type, forAnnotationViewWithReuseIdentifier: String(describing: type))
+	}
+
+	func dequeue<View: LabeledAnnotationView>(_ type: View.Type, for annotation: any MKAnnotation) -> View {
+		dequeueReusableAnnotationView(withIdentifier: String(describing: type), for: annotation) as! View
+	}
+}
+
+/// Marqueur accompagné d'un libellé, que `LabelLayout` masque quand il en chevauche un plus important.
+class LabeledAnnotationView: MKAnnotationView {
+	fileprivate let labelLayer = CALayer()
+	/// Position du libellé, relative au point de l'annotation à l'écran.
+	fileprivate var labelFrame: CGRect?
+	var labelPriority: Float = 0
+	var labelMinimumZoom = 0.0
+	/// Partie du marqueur, relative à son point, que le libellé d'un marqueur semblable ne doit pas recouvrir.
+	var obstacle: CGRect? { nil }
+
+	override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
+		super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+		isUserInteractionEnabled = false
+		isEnabled = false
+		collisionMode = .none
+		displayPriority = .required
+		Self.prepare(labelLayer, animatesOpacity: true)
+		layer.addSublayer(labelLayer)
+		labelLayer.opacity = 0
+	}
+
+	@available(*, unavailable)
+	required init?(coder _: NSCoder) { fatalError() }
+
+	override func prepareForReuse() {
+		super.prepareForReuse()
+		labelLayer.opacity = 0
+	}
+
+	func addLayerBelowLabel(_ sublayer: CALayer) {
+		Self.prepare(sublayer, animatesOpacity: false)
+		layer.insertSublayer(sublayer, below: labelLayer)
+	}
+
+	/// Sans quoi Core Animation fondrait chaque changement d'image. Seul le libellé apparaît en fondu.
+	private static func prepare(_ sublayer: CALayer, animatesOpacity: Bool) {
+		let still = ["contents", "bounds", "position", "transform"] + (animatesOpacity ? [] : ["opacity"])
+		sublayer.actions = Dictionary(uniqueKeysWithValues: still.map { ($0, NSNull()) })
+		sublayer.contentsScale = MarkerImage.scale
+	}
+
+	/// `origin` s'exprime dans la vue du marqueur.
+	func setLabel(_ image: UIImage?, at origin: CGPoint = .zero) {
+		labelLayer.contents = image?.cgImage
+		guard let image else {
+			labelFrame = nil
+			return
+		}
+		labelLayer.frame = .init(origin: origin, size: image.size)
+		let anchor = CGPoint(x: bounds.midX - centerOffset.x, y: bounds.midY - centerOffset.y)
+		labelFrame = labelLayer.frame.offsetBy(dx: -anchor.x, dy: -anchor.y)
+	}
+
+	fileprivate func setLabelVisible(_ isVisible: Bool) {
+		let opacity: Float = isVisible ? 1 : 0
+		if labelLayer.opacity != opacity { labelLayer.opacity = opacity }
+	}
+}
+
+/// Place les libellés du plus au moins important, et masque ceux qui en chevauchent un déjà placé.
+final class LabelLayout {
+	private let mapView: MKMapView
+	private var lastLayout = Date.distantPast
+	private var pending: Task<Void, Never>?
+
+	init(mapView: MKMapView) { self.mapView = mapView }
+
+	func schedule() {
+		guard pending == nil else { return }
+		pending = Task { [weak self] in
+			try? await Task.sleep(for: .milliseconds(120))
+			self?.pending = nil
+			self?.layout()
+		}
+	}
+
+	func layoutWhileMoving() {
+		guard lastLayout.timeIntervalSinceNow < -0.15 else { return }
+		lastLayout = .now
+		layout()
+	}
+
+	func layout() {
+		let zoom = mapView.zoom
+		let screen = mapView.bounds.insetBy(dx: -80, dy: -40)
+		var candidates: [(view: LabeledAnnotationView, frame: CGRect)] = []
+		var obstacles: [(view: LabeledAnnotationView, frame: CGRect)] = []
+		for annotation in mapView.annotations {
+			guard let view = mapView.view(for: annotation) as? LabeledAnnotationView else { continue }
+			let anchor = mapView.point(for: annotation.coordinate)
+			let isEligible = zoom >= view.labelMinimumZoom
+			if isEligible, let obstacle = view.obstacle { obstacles.append((view, obstacle.offsetBy(dx: anchor.x, dy: anchor.y))) }
+			if isEligible, let frame = view.labelFrame?.offsetBy(dx: anchor.x, dy: anchor.y), screen.intersects(frame) {
+				candidates.append((view, frame))
+			} else {
+				view.setLabelVisible(false)
+			}
+		}
+
+		candidates.sort { $0.view.labelPriority > $1.view.labelPriority }
+		var placed: [CGRect] = []
+		for (view, frame) in candidates {
+			let hidesNeighbor = view.obstacle != nil && obstacles.contains { $0.view !== view && $0.frame.intersects(frame) }
+			let isVisible = !hidesNeighbor && !placed.contains { $0.intersects(frame) }
+			if isVisible { placed.append(frame) }
+			view.setLabelVisible(isVisible)
+		}
+	}
+}

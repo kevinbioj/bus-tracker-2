@@ -1,0 +1,115 @@
+import CryptoKit
+import SwiftUI
+import WebKit
+
+/// Logos et pictogrammes de ligne. La plupart sont des SVG, qu'iOS ne sait pas charger depuis le réseau :
+/// WebKit les convertit une fois en image, conservée ensuite sur le disque.
+@MainActor
+final class ImageStore {
+	static let shared = ImageStore()
+
+	private let memory = NSCache<NSString, UIImage>()
+	private var pending: [String: Task<UIImage?, Never>] = [:]
+	private let rasterizer = SVGRasterizer()
+	private let directory: URL
+
+	private init() {
+		directory = URL.cachesDirectory.appending(path: "images")
+		try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+	}
+
+	func cached(_ href: String) -> UIImage? { memory.object(forKey: href as NSString) }
+
+	func image(_ href: String) async -> UIImage? {
+		if let image = cached(href) { return image }
+		if let task = pending[href] { return await task.value }
+		let task = Task { await load(href) }
+		pending[href] = task
+		let image = await task.value
+		pending[href] = nil
+		if let image { memory.setObject(image, forKey: href as NSString) }
+		return image
+	}
+
+	private func load(_ href: String) async -> UIImage? {
+		let name = SHA256.hash(data: Data(href.utf8)).map { String(format: "%02x", $0) }.joined()
+		let file = directory.appending(path: name)
+		if let data = try? Data(contentsOf: file), let image = UIImage(data: data, scale: 3) { return image }
+
+		guard let url = URL(string: href), url.scheme == "https",
+			let (data, response) = try? await URLSession.shared.data(from: url),
+			(response as? HTTPURLResponse)?.statusCode == 200
+		else { return nil }
+		let isSVG = url.pathExtension.lowercased() == "svg" || response.mimeType == "image/svg+xml"
+		let bitmap = isSVG ? await rasterizer.rasterize(data) : data
+		guard let bitmap, let image = UIImage(data: bitmap, scale: 3) else { return nil }
+		try? bitmap.write(to: file)
+		return image
+	}
+}
+
+private final class SVGRasterizer {
+	private lazy var webView: WKWebView = {
+		let view = WKWebView(frame: .init(x: 0, y: 0, width: 1, height: 1))
+		view.loadHTMLString("<!doctype html><title></title>", baseURL: nil)
+		return view
+	}()
+
+	private static let script = """
+		const root = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
+		const box = (root.getAttribute("viewBox") ?? "").trim().split(/[\\s,]+/).map(Number);
+		const length = (name) => {
+			const value = root.getAttribute(name) ?? "";
+			return value.includes("%") ? Number.NaN : Number.parseFloat(value);
+		};
+		let [width, height] = [length("width"), length("height")];
+		if (!(width > 0 && height > 0)) [width, height] = box.length === 4 ? [box[2], box[3]] : [100, 100];
+		if (box.length !== 4) root.setAttribute("viewBox", `0 0 ${width} ${height}`);
+		const scale = Math.min(600 / width, 168 / height);
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.max(1, Math.round(width * scale));
+		canvas.height = Math.max(1, Math.round(height * scale));
+		root.setAttribute("width", canvas.width);
+		root.setAttribute("height", canvas.height);
+		const image = new Image();
+		await new Promise((resolve, reject) => {
+			image.onload = resolve;
+			image.onerror = () => reject(new Error("SVG illisible"));
+			image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(root));
+		});
+		canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+		return canvas.toDataURL("image/png").split(",")[1];
+		"""
+
+	func rasterize(_ data: Data) async -> Data? {
+		let source = String(decoding: data, as: UTF8.self)
+		do {
+			let result = try await webView.callAsyncJavaScript(
+				Self.script, arguments: ["source": source], in: nil, contentWorld: .defaultClient)
+			return (result as? String).flatMap { Data(base64Encoded: $0) }
+		} catch {
+			print("✘ SVG non converti :", error)
+			return nil
+		}
+	}
+}
+
+struct RemoteImage<Placeholder: View>: View {
+	let href: String
+	@ViewBuilder let placeholder: Placeholder
+	@State private var image: UIImage?
+
+	var body: some View {
+		Group {
+			if let image = image ?? ImageStore.shared.cached(href) {
+				Image(uiImage: image).resizable().scaledToFit()
+			} else {
+				placeholder
+			}
+		}
+		.task(id: href) {
+			image = nil
+			image = await ImageStore.shared.image(href)
+		}
+	}
+}

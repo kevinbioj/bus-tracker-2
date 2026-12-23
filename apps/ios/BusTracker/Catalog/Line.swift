@@ -1,0 +1,76 @@
+import SwiftUI
+
+nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
+	let id: Int
+	/// L'API l'omet pour les lignes livrées avec leur réseau ; `Catalog` le leur rend.
+	var networkId: Int?
+	let number: String
+	let girouetteNumber: String?
+	let cartridgeHref: String?
+	let color: String?
+	let textColor: String?
+	let type: VehicleType?
+	private let sortOrder: Int?
+	private let archivedAt: Timestamp?
+	/// Courses affichées sur la carte, et véhicules identifiés parmi elles.
+	private let onlineMarkerCount: Int?
+	private let onlineVehicleCount: Int?
+	@Defaulted var activeMonths: [String]
+	let latestServiceDate: String?
+
+	var isActive: Bool { archivedAt.map { $0.date > .now } ?? true }
+	var markerCount: Int { onlineMarkerCount ?? 0 }
+	var vehicleCount: Int { onlineVehicleCount ?? 0 }
+	var colors: LineColors { .init(fill: color, text: textColor) }
+
+	var shortNumber: String { girouetteNumber ?? number }
+	/// Un numéro de girouette signale un nom propre (« Métro ») : « Ligne Métro » n'aurait pas de sens.
+	var label: String { girouetteNumber != nil ? number : "Ligne \(number)" }
+
+	fileprivate func precedes(_ other: Line) -> Bool {
+		let (rank, otherRank) = (sortOrder ?? .max, other.sortOrder ?? .max)
+		return rank == otherRank ? number.localizedStandardCompare(other.number) == .orderedAscending : rank < otherRank
+	}
+}
+
+nonisolated extension Sequence<Line> {
+	/// L'ordre voulu par le réseau, à défaut celui des numéros.
+	func inNetworkOrder() -> [Line] { sorted { $0.precedes($1) } }
+}
+
+nonisolated extension Endpoint {
+	static func line(_ id: Int) -> Endpoint<Line> { .init("lines", "\(id)") }
+}
+
+/// Pictogramme de la ligne quand le réseau en fournit un, pastille à ses couleurs sinon.
+struct LineBadge: View {
+	let line: Line?
+	var height: CGFloat = 28
+	var maxWidth: CGFloat = 88
+
+	var body: some View {
+		if let line, let href = line.cartridgeHref {
+			RemoteImage(href: href) { pill }
+				.frame(maxWidth: maxWidth, alignment: .leading)
+				.frame(height: height)
+				.fixedSize(horizontal: true, vertical: false)
+				.accessibilityLabel(line.label)
+		} else {
+			pill
+		}
+	}
+
+	private var pill: some View {
+		let colors = line?.colors ?? .init()
+		return Text(line?.shortNumber ?? "?")
+			.font(.system(size: height * 0.57, weight: .bold))
+			.lineLimit(1)
+			.minimumScaleFactor(0.6)
+			.padding(.horizontal, 6)
+			.frame(minWidth: height * 1.15, maxWidth: maxWidth)
+			.frame(height: height)
+			.fixedSize(horizontal: true, vertical: false)
+			.foregroundStyle(Color(colors.foreground))
+			.background(Color(colors.background), in: .rect(cornerRadius: 6))
+	}
+}

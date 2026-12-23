@@ -1,0 +1,54 @@
+import SwiftUI
+
+nonisolated enum PositionKind: String, CaseIterable, Sendable, Encodable {
+	case gps = "GPS", estimated = "ESTIMATED", scheduled = "SCHEDULED"
+
+	static let symbol = "antenna.radiowaves.left.and.right"
+
+	var label: String {
+		switch self {
+		case .gps: "GPS"
+		case .estimated: "Estimée"
+		case .scheduled: "Théorique"
+		}
+	}
+
+	var title: String { self == .gps ? "Position GPS" : "Position \(label.lowercased())" }
+
+	var explanation: String {
+		switch self {
+		case .gps:
+			"L'opérateur de transport transmet directement la position du véhicule captée à l'aide d'une balise GPS ou d'un odomètre."
+		case .estimated:
+			"La position est déterminée grâce à la réunion des horaires temps réel et du tracé de la course. La pertinence de la position dépend fortement de la qualité des horaires temps réel ainsi que de la véracité du tracé fourni."
+		case .scheduled:
+			"Identique à la position estimée mais en l'absence d'horaires temps réel : la position est purement théorique et ne tient pas compte d'une éventuelle avance ou retard de la course."
+		}
+	}
+}
+
+extension PositionKind: Storable {}
+
+extension PositionKind {
+	var tone: Chip.Tone {
+		switch self {
+		case .gps: .green
+		case .estimated: .orange
+		case .scheduled: .red
+		}
+	}
+}
+
+struct PositionHelpView: View {
+	var body: some View {
+		HalfSheet(title: "Comment est déterminée la position ?") {
+			List(PositionKind.allCases, id: \.self) { kind in
+				VStack(alignment: .leading, spacing: 8) {
+					Chip(symbol: PositionKind.symbol, text: kind.title, tone: kind.tone)
+					Text(kind.explanation).font(.callout)
+				}
+				.padding(.vertical, 4)
+			}
+		}
+	}
+}

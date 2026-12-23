@@ -1,0 +1,167 @@
+import MapKit
+import SwiftUI
+
+struct VehicleView: View {
+	let id: Int
+	@Environment(AppModel.self) private var model
+	@State private var vehicle: Vehicle?
+	/// Mois ou jour choisi. Rien : le dernier où le véhicule a circulé.
+	@State private var month: String?
+	@State private var date: String?
+	@State private var timeline: VehicleTimeline?
+	@State private var day: VehicleDay?
+
+	private var network: Network? { model.catalog.network(vehicle?.networkId) }
+	private var timeZone: TimeZone { model.catalog.timeZone(ofNetwork: vehicle?.networkId) }
+	private var activityLevel: Network.ActivityLevel { network?.activityLevel ?? .line }
+
+	/// Activité à charger, une fois connus le véhicule et la précision de l'historique de son réseau.
+	private var period: Period? {
+		guard let vehicle, let lastMonth = vehicle.activeMonths.last else { return nil }
+		return activityLevel == .line ? .month(month ?? lastMonth) : .day(date)
+	}
+
+	private enum Period: Hashable { case month(String), day(String?) }
+
+	var body: some View {
+		List {
+			if let vehicle {
+				Section { header(vehicle) }.listRowSeparator(.hidden)
+				if let position = vehicle.activity.position, let markerId = vehicle.activity.markerId {
+					Section { live(position, markerId: markerId) }.cardRow()
+				}
+				if vehicle.activeMonths.isEmpty {
+					Text("Ce véhicule n'a aucune activité enregistrée.").foregroundStyle(.secondary).listRowSeparator(.hidden)
+				} else if activityLevel == .line {
+					monthActivities(vehicle)
+				} else {
+					dayActivities(vehicle)
+				}
+			}
+		}
+		.listStyle(.plain)
+		.listSectionSpacing(0)
+		.environment(\.defaultMinListRowHeight, 0)
+		.overlay { if vehicle == nil { ProgressView() } }
+		.navigationTitle(vehicle?.title ?? "")
+		.navigationSubtitle(network?.name ?? "")
+		.navigationBarTitleDisplayMode(.inline)
+		.toolbar { ToolbarItem(placement: .topBarLeading) { ShareLink(item: SiteLink.vehicle(id)) } }
+		.refreshable {
+			await loadVehicle()
+			await loadActivities()
+		}
+		.task { await poll(every: 20) { await loadVehicle() } }
+		.task(id: period) { await poll(every: 20) { await loadActivities() } }
+	}
+
+	private func loadVehicle() async {
+		guard let loaded = await API.fetch(.vehicle(id)) else { return }
+		await model.catalog.loadNetwork(loaded.networkId)
+		vehicle = loaded
+	}
+
+	private func loadActivities() async {
+		switch period {
+		case .month(let month):
+			guard let loaded = await API.fetch(.activities(ofVehicle: id, month: month)) else { return }
+			timeline = loaded
+			model.catalog.ensureLines(loaded.timeline.flatMap { $0.activities.map(\.lineId) })
+		case .day(let date):
+			guard let loaded = await API.fetch(.day(ofVehicle: id, date: date)) else { return }
+			day = loaded
+			model.catalog.ensureLines(loaded.journeys.map(\.lineId) + loaded.lineActivities.map(\.lineId))
+		case nil: break
+		}
+	}
+
+	private func header(_ vehicle: Vehicle) -> some View {
+		HStack(spacing: 12) {
+			Image(systemName: vehicle.type.symbol)
+				.font(.title2).frame(width: 48, height: 48).background(Color(.secondarySystemFill), in: .rect(cornerRadius: 12))
+			VStack(alignment: .leading, spacing: 2) {
+				Text(vehicle.designation ?? vehicle.type.label).font(.headline)
+				if let name = vehicle.operator?.name { Text("Opéré par \(name)").font(.subheadline).foregroundStyle(.secondary) }
+				if let archived = vehicle.archivedLabel(in: timeZone) {
+					Text(archived).font(.subheadline).foregroundStyle(.secondary)
+				}
+			}
+			Spacer(minLength: 0)
+			if let tcId = vehicle.tcId, let url = URL(string: "https://tc-infos.fr/vehicule/\(tcId)") {
+				Link(destination: url) { Image("TCInfos").resizable().scaledToFit().frame(width: 40, height: 40) }
+					.buttonStyle(.plain)
+					.accessibilityLabel("Voir sur TC-Infos")
+			}
+		}
+	}
+
+	private func live(_ position: Vehicle.Activity.Position, markerId: String) -> some View {
+		let coordinate = position.coordinate
+		let colors = model.catalog.line(vehicle?.activity.lineId)?.colors ?? .init()
+		return Button { model.showOnMap(.journey(markerId)) } label: {
+			Map(position: .constant(.region(.init(center: coordinate, latitudinalMeters: 1500, longitudinalMeters: 1500))), interactionModes: []) {
+				Annotation("", coordinate: coordinate) {
+					Circle()
+						.fill(Color(colors.background))
+						.stroke(Color(colors.foreground), lineWidth: 3)
+						.frame(width: 18, height: 18)
+				}
+			}
+			.allowsHitTesting(false)
+			.frame(height: 120)
+			.clipShape(.rect(cornerRadius: 14))
+			.overlay(alignment: .topLeading) {
+				Label("Voir en direct", systemImage: "record.circle")
+					.font(.footnote.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6).glassEffect().padding(8)
+			}
+		}
+		.buttonStyle(.plain)
+	}
+
+	// MARK: Par mois
+
+	@ViewBuilder private func monthActivities(_ vehicle: Vehicle) -> some View {
+		Section {
+			// Le jour en marge plutôt qu'en titre : un mois tient en deux écrans.
+			ForEach(timeline?.timeline ?? []) { day in
+				ForEach(Array(day.activities.enumerated()), id: \.element) { index, activity in
+					HStack(spacing: 10) {
+						VStack(spacing: 0) {
+							Text(CalendarLabel.weekday(day.date)).font(.caption2).foregroundStyle(.secondary)
+							Text(CalendarLabel.dayNumber(day.date)).font(.headline.monospacedDigit())
+						}
+						.frame(width: 34)
+						.opacity(index == 0 ? 1 : 0)
+						.accessibilityHidden(index > 0)
+						LineActivityCard(activity: activity, timeZone: timeZone)
+					}
+					.cardRow(gap: index == day.activities.count - 1 ? 6 : 3)
+				}
+			}
+		} header: {
+			MonthPicker(
+				months: vehicle.activeMonths, selection: .init(get: { month ?? vehicle.activeMonths.last }, set: { month = $0 }))
+		}
+	}
+
+	// MARK: Par jour
+
+	@ViewBuilder private func dayActivities(_ vehicle: Vehicle) -> some View {
+		Section {
+			if let day {
+				ForEach(day.journeys) { journey in
+					JourneyActivityCard(journey: journey, timeZone: timeZone, hasDetails: activityLevel == .journeyCalls && journey.hasCalls)
+						.cardRow(gap: 4)
+				}
+				if day.journeys.isEmpty {
+					ForEach(day.lineActivities, id: \.self) { LineActivityCard(activity: $0, timeZone: timeZone).cardRow(gap: 4) }
+				}
+				if day.journeys.isEmpty, day.lineActivities.isEmpty {
+					Text("Aucune activité n'a été enregistrée ce jour.").foregroundStyle(.secondary).listRowSeparator(.hidden)
+				}
+			}
+		} header: {
+			DayStrip(months: vehicle.activeMonths, activeDays: day?.activeDays ?? [], selection: .init(get: { date ?? day?.date ?? "" }, set: { date = $0 }))
+		}
+	}
+}

@@ -1,0 +1,41 @@
+import SwiftUI
+
+/// Le filtre actif, posé sur la barre d'onglets comme le lecteur d'une app de musique.
+struct FilterAccessory: View {
+	@Environment(AppModel.self) private var model
+
+	var body: some View {
+		let network = model.filteredNetwork
+		let lines = model.filteredLines
+		HStack(spacing: 10) {
+			Button { model.showOnMap(.liveLines) } label: {
+				HStack(spacing: 10) {
+					if model.filter?.selectsLines != true {
+						NetworkLogo(network: network).frame(width: 40, height: 26)
+					} else {
+						ForEach(lines.prefix(3)) { LineBadge(line: $0, height: 26, maxWidth: 64) }
+					}
+					VStack(alignment: .leading, spacing: 0) {
+						Text(lines.count > 1 ? "\(lines.count) lignes" : network?.name ?? "")
+							.font(.subheadline.weight(.semibold))
+							.lineLimit(1)
+						if let count = model.filterCount {
+							Text(counted(count, "véhicule affiché", "véhicules affichés"))
+								.font(.caption)
+								.foregroundStyle(.secondary)
+								.lineLimit(1)
+						}
+					}
+					Spacer(minLength: 0)
+				}
+				.contentShape(.rect)
+			}
+			.buttonStyle(.plain)
+			Button("Retirer le filtre", systemImage: "xmark.circle.fill") { model.setFilter(nil) }
+				.labelStyle(.iconOnly)
+				.font(.title3)
+				.foregroundStyle(.secondary)
+		}
+		.padding(.horizontal, 14)
+	}
+}
