@@ -31,7 +31,7 @@ pub fn configuration() -> Configuration {
     bzh22.get_network_ref = constant("BREIZHGO");
 
     let mut bzh29 =
-        source("breizhgo-29", odbl(), "https://www.transdev-bretagne.com/bzh/open-data/breizhgo-29/gtfs", vec![]);
+        source("breizhgo-29", odbl(), "https://www.korrigo.bzh/ftp/OPENDATA/BREIZHGO_CAR_29.gtfs.zip", vec![]);
     bzh29.mode = Mode::NoTu;
     bzh29.get_network_ref = constant("BZH29");
 
