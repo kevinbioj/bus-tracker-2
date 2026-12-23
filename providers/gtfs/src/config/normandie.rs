@@ -348,7 +348,7 @@ pub fn configuration() -> Configuration {
         "bybus",
         licence_ouverte_2(),
         "https://api.atm.cityway.fr/dataflow/offre-tc/download?provider=BYBUS&dataFormat=GTFS",
-        vec![]
+        vec![],
     );
     netex_refs(&mut bybus);
     bybus.get_network_ref = constant("BYBUS");

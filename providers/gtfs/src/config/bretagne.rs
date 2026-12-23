@@ -180,12 +180,10 @@ pub fn configuration() -> Configuration {
         "quimperle",
         licence_ouverte_2(),
         "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/tbk/exports/export-pan.zip",
-        vec![
-            rt_polled(
-                "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
-                120_000,
-            )
-        ]
+        vec![rt_polled(
+            "https://proxy.transport.data.gouv.fr/resource/tbk-quimperle-communaute-gtfs-rt-alerts",
+            120_000,
+        )],
     );
     quimperle.get_network_ref = constant("TBK");
     quimperle.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 0)));

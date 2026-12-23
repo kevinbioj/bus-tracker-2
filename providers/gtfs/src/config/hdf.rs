@@ -1,3 +1,5 @@
+use core::slice;
+
 use super::feeds::tdg_proxy;
 use super::shared::{
     cityway, constant, constant_operator, detach_hubup_service_trips, id_vehicle_ref, label_vehicle_ref,
@@ -155,6 +157,16 @@ pub fn configuration() -> Configuration {
     creil.get_network_ref = constant("AXO");
     creil.get_vehicle_ref = Some(Box::new(slice_three));
 
+    let mut noyon = cityway(
+        "noyon",
+        licence_ouverte_2(),
+        &oisemob_static("LIBBUS"),
+        vec![rt(&oisemob("horaire-tc-tr", "LIBBUS", "gtfs-rt")), rt(&oisemob("vehicule-tc-tr", "LIBBUS", "gtfs-rt"))],
+    );
+    noyon.mode = Mode::NoTu;
+    noyon.get_network_ref = constant("NOYON");
+    noyon.get_vehicle_ref = Some(Box::new(slice_three));
+
     let mut douai =
         source("douai", odbl(), "https://www.data.gouv.fr/fr/datasets/r/99cf5e2f-87c2-4ff1-bc0d-32f04cc213ab", vec![]);
     douai.get_network_ref = constant("EVEOLE");
@@ -269,6 +281,7 @@ pub fn configuration() -> Configuration {
             dunkerque,
             laon,
             lens,
+            noyon,
             trio1,
             ko2,
             trio3,

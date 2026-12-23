@@ -117,8 +117,7 @@ pub fn configuration() -> Configuration {
     na79.get_network_ref = constant("NA-79");
     na79.get_destination = Some(last_served_stop_name());
 
-    let mut niort =
-        source("niort", odbl(), &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"), vec![]);
+    let mut niort = source("niort", odbl(), &format!("{PIGMA}/ca_du_niortais-aggregated-gtfs.zip"), vec![]);
     niort.exclude_scheduled = ExcludeScheduled::Always;
     niort.mode = Mode::NoTu;
     niort.get_network_ref = constant("NIORT");
