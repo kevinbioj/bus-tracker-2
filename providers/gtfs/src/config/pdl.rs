@@ -2,7 +2,7 @@ use regex::Regex;
 
 use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2,
+    constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, licence_ouverte_2,
     odbl, pysae, rt, rt_polled, source, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
