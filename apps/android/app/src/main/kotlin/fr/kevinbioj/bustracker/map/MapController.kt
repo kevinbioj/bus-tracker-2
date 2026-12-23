@@ -1,0 +1,160 @@
+package fr.kevinbioj.bustracker.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import fr.kevinbioj.bustracker.data.Viewpoint
+import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.tick
+import kotlin.coroutines.resume
+import kotlin.math.hypot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import org.maplibre.android.MapLibre
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.LocationComponentOptions
+import org.maplibre.android.location.modes.RenderMode
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+
+/**
+ * Tient la carte et tout ce qui y est posé. Les marqueurs ne passent pas par Compose : ce sont des couches de la
+ * carte, qui suivent [content] chacune de leur côté.
+ */
+class MapController(
+	private val context: Context,
+	private val scope: CoroutineScope,
+	private val content: MapContent,
+	start: Viewpoint,
+	private val onTap: (Target?) -> Unit,
+) {
+	sealed interface Target {
+		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
+		data class Stop(val ref: String, val coordinate: Coordinate) : Target
+	}
+
+	private companion object {
+		/** Rayon, en dp, dans lequel un marqueur est touché. */
+		const val TOUCH_RADIUS = 24.0
+
+		/** Avance laissée aux véhicules, dessinés par-dessus les arrêts. */
+		const val VEHICLE_ADVANTAGE = 6.0
+		const val USER_COLOR = 0xFF0A84FF.toInt()
+	}
+
+	val mapView: MapView
+	val camera: MapCamera
+	private var isDisplayed by mutableStateOf(false)
+
+	init {
+		MapLibre.getInstance(context)
+		val options = MapLibreMapOptions.createFromAttributes(context)
+			// Une texture, et non une surface : la barre d'onglets et la feuille en montrent le flou.
+			.textureMode(true)
+			.tiltGesturesEnabled(false)
+			.attributionEnabled(false)
+			.logoEnabled(false)
+			.compassEnabled(false)
+			.foregroundLoadColor(android.graphics.Color.TRANSPARENT)
+		mapView = MapView(context, options)
+		mapView.onCreate(null)
+		camera = MapCamera(mapView, scope, start) { content.coveredHeight }
+		mapView.getMapAsync { map ->
+			camera.attach(map)
+			map.addOnMapClickListener { select(map, it); true }
+			scope.launch { snapshotFlow { content.appearance }.collectLatest { display(map, it) } }
+		}
+	}
+
+	suspend fun awaitDisplay() {
+		snapshotFlow { isDisplayed }.first { it }
+	}
+
+	/** Charge un style et l'anime jusqu'à ce qu'un autre le remplace. */
+	private suspend fun display(map: MapLibreMap, appearance: MapAppearance) = coroutineScope {
+		val style = map.loadStyle(MapStyle.load(context, appearance))
+		val canvas = MapCanvas(style)
+		val paths = PathsLayer(content, canvas)
+		val calls = CallsLayer(content, canvas)
+		val stops = StopsLayer(content, canvas, camera)
+		val vehicles = VehiclesLayer(content, canvas, camera)
+
+		// Les tracés passent sous les noms de rues.
+		paths.all.forEach { style.addLayerBelow(it, MapStyle.FIRST_LABEL_LAYER) }
+		// Du dessous vers le dessus. Les libellés, eux, se départagent dans l'ordre inverse : le dernier passe le premier.
+		listOf(
+			stops.names, stops.signs, calls.dots, stops.selectedSign,
+			vehicles.dots, vehicles.halos, vehicles.arrows, vehicles.markers,
+			vehicles.names, calls.names, stops.selectedName, vehicles.selectedName,
+		).forEach(style::addLayer)
+		isDisplayed = true
+
+		launch { paths.run() }
+		launch { calls.run() }
+		launch { stops.run() }
+		launch { vehicles.run() }
+		launch {
+			snapshotFlow { content.showsUser }.first { it }
+			showUser(map, style)
+		}
+	}
+
+	private suspend fun MapLibreMap.loadStyle(json: String): Style = suspendCancellableCoroutine { continuation ->
+		setStyle(Style.Builder().fromJson(json)) { if (continuation.isActive) continuation.resume(it) }
+	}
+
+	@SuppressLint("MissingPermission")
+	private fun showUser(map: MapLibreMap, style: Style) {
+		// Le point garde le bleu du système : aux couleurs de l'app, il passerait pour un véhicule.
+		val options = LocationComponentOptions.builder(context)
+			.foregroundTintColor(USER_COLOR)
+			.bearingTintColor(USER_COLOR)
+			.accuracyColor(USER_COLOR)
+			.accuracyAlpha(0.12f)
+			.trackingGesturesManagement(false)
+			.enableStaleState(false)
+			.build()
+		map.locationComponent.apply {
+			activateLocationComponent(
+				LocationComponentActivationOptions.builder(context, style).locationComponentOptions(options)
+					.useDefaultLocationEngine(true).build(),
+			)
+			isLocationComponentEnabled = true
+			renderMode = RenderMode.COMPASS
+		}
+		camera.userShown()
+	}
+
+	private fun select(map: MapLibreMap, location: LatLng) {
+		val density = context.resources.displayMetrics.density
+		val point = map.projection.toScreenLocation(location)
+
+		/** L'élément le plus proche du doigt, s'il est à sa portée. [dy] : où se trouve son dessin, en dp sous sa position. */
+		fun <T> nearest(items: Collection<T>, dy: Float, position: (T) -> Coordinate): Pair<T, Double>? = items.map { item ->
+			val (latitude, longitude) = position(item)
+			val other = map.projection.toScreenLocation(LatLng(latitude, longitude))
+			item to hypot(other.x - point.x, other.y + dy * density - point.y).toDouble() / density
+		}.filter { it.second < TOUCH_RADIUS }.minByOrNull { it.second }
+
+		val vehicle = nearest(content.vehicles.values, 0f) { it.coordinate }
+		val stop = nearest(displayedStops(content, camera.viewport?.zoom), StopSignImage.plateCenter(1f)) { it.coordinate }
+		val target = when {
+			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + VEHICLE_ADVANTAGE ->
+				Target.Vehicle(vehicle.first.id, vehicle.first.coordinate)
+			stop != null -> Target.Stop(stop.first.ref, stop.first.coordinate)
+			else -> null
+		}
+		if (target != null) mapView.tick()
+		onTap(target)
+	}
+}

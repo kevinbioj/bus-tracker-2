@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dessin de `favicon.svg` : 512 unités y couvrent les 72 dp visibles des 108 de l'icône adaptative. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="108dp"
+	android:height="108dp"
+	android:viewportWidth="768"
+	android:viewportHeight="768">
+	<group android:translateX="128" android:translateY="128">
+		<path android:pathData="M-140,404 H108 L404,108 H652" android:strokeWidth="44" android:strokeAlpha="0.3" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
+		<path android:fillColor="#FFFFFF" android:pathData="M22,404 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0 M446,108 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0" />
+		<path android:fillColor="#FFFFFF" android:pathData="M88,256 a168,168 0 1,0 336,0 a168,168 0 1,0 -336,0" />
+		<path android:fillColor="#E8D1DB" android:pathData="M110,256 a146,146 0 1,0 292,0 a146,146 0 1,0 -292,0" />
+		<group android:translateX="169.06" android:translateY="151.12" android:scaleX="0.69" android:scaleY="0.69">
+			<path android:pathData="M4,70 H-16 V116 M248,70 H268 V116" android:strokeWidth="12" android:strokeColor="#8B1A4B" android:strokeLineCap="round" android:strokeLineJoin="round" />
+			<path android:fillColor="#8B1A4B" android:pathData="M24,252 h40 v40 a12,12 0 0,1 -12,12 h-16 a12,12 0 0,1 -12,-12 z M188,252 h40 v40 a12,12 0 0,1 -12,12 h-16 a12,12 0 0,1 -12,-12 z" />
+			<path android:fillColor="#8B1A4B" android:pathData="M40,0 h172 a40,40 0 0,1 40,40 v200 a40,40 0 0,1 -40,40 h-172 a40,40 0 0,1 -40,-40 v-200 a40,40 0 0,1 40,-40 z" />
+			<path android:fillColor="#E8D1DB" android:pathData="M54,24 h144 a10,10 0 0,1 0,20 h-144 a10,10 0 0,1 0,-20 z M44,64 h164 a20,20 0 0,1 20,20 v76 a20,20 0 0,1 -20,20 h-164 a20,20 0 0,1 -20,-20 v-76 a20,20 0 0,1 20,-20 z M36,226 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0 M180,226 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+		</group>
+	</group>
+</vector>

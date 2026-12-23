@@ -1,0 +1,240 @@
+package fr.kevinbioj.bustracker.map
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import fr.kevinbioj.bustracker.data.Viewpoint
+import fr.kevinbioj.bustracker.support.Bounds
+import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.WorldPoint
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.log2
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.OnCameraTrackingChangedListener
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+
+/**
+ * Seule à déplacer la carte, et une commande à la fois : la suivante met fin à la précédente, qu'elle attende encore
+ * sa destination ou qu'elle suive quelque chose. Une commande donnée avant que la carte soit prête s'exécute ensuite.
+ */
+class MapCamera(
+	private val mapView: MapView,
+	private val scope: CoroutineScope,
+	/** Vue sur laquelle s'ouvre la carte, quoi qu'on lui demande ensuite. */
+	private var start: Viewpoint,
+	private val coveredHeight: () -> Double,
+) {
+	enum class Target {
+		NOTHING, USER, USER_HEADING, VEHICLE;
+
+		val isUser: Boolean get() = this == USER || this == USER_HEADING
+	}
+
+	/** Vue au repos. Les zooms sont ceux du site : un monde de 512 dp au zoom 0. */
+	data class Viewport(val viewpoint: Viewpoint, val bounds: Bounds) {
+		val zoom: Double get() = viewpoint.zoom
+	}
+
+	private companion object {
+		const val DURATION = 450
+		const val SETTLE_DELAY = 200L
+		const val SIDE_MARGIN = 40.0
+		const val TOP_MARGIN = 100.0
+
+		/** Moitié basse d'un marqueur et son libellé. */
+		const val MARKER_HEIGHT = 30.0
+		const val CLOSEST_FIT = 15.0
+		const val USER_MIN_ZOOM = 15.5
+	}
+
+	/** Ce que la caméra suit. */
+	var target by mutableStateOf(Target.NOTHING)
+		private set
+	var viewport by mutableStateOf<Viewport?>(null)
+		private set
+	var heading by mutableStateOf(0.0)
+		private set
+
+	/** Hauteur, en dp, des barres posées en bas de la carte quand aucune feuille ne les remplace. */
+	var barsHeight = 0.0
+
+	private val density = mapView.resources.displayMetrics.density
+	private val ready = CompletableDeferred<MapLibreMap>()
+	private var command: Job? = null
+	private var settling: Job? = null
+	private var isUserShown by mutableStateOf(false)
+
+	internal fun attach(map: MapLibreMap) {
+		map.addOnCameraMoveStartedListener { reason ->
+			// Le suivi de l'utilisateur gère lui-même les gestes : un zoom ne l'interrompt pas.
+			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && !target.isUser) stopFollowing()
+		}
+		map.addOnCameraMoveListener { heading = map.cameraPosition.bearing }
+		map.addOnCameraIdleListener {
+			settling?.cancel()
+			settling = scope.launch {
+				delay(SETTLE_DELAY)
+				settle(map)
+			}
+		}
+		map.locationComponent.addOnCameraTrackingChangedListener(object : OnCameraTrackingChangedListener {
+			override fun onCameraTrackingDismissed() {
+				if (target.isUser) target = Target.NOTHING
+			}
+
+			override fun onCameraTrackingChanged(currentMode: Int) {}
+		})
+		fun begin() {
+			if (ready.isCompleted || mapView.width == 0) return
+			map.move(start.center, start.zoom, isAnimated = false)
+			ready.complete(map)
+		}
+		mapView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> begin() }
+		begin()
+	}
+
+	internal fun userShown() {
+		isUserShown = true
+	}
+
+	private fun settle(map: MapLibreMap) {
+		val center = map.cameraPosition.target ?: return
+		val region = map.projection.visibleRegion.latLngBounds
+		heading = map.cameraPosition.bearing
+		viewport = Viewport(
+			Viewpoint(Coordinate(center.latitude, center.longitude), map.cameraPosition.zoom),
+			Bounds(region.latitudeSouth, region.longitudeWest, region.latitudeNorth, region.longitudeEast),
+		)
+	}
+
+	// MARK: Commandes
+
+	private fun run(target: Target = Target.NOTHING, block: suspend (MapLibreMap) -> Unit) {
+		command?.cancel()
+		this.target = target
+		command = scope.launch {
+			val map = ready.await()
+			val user = map.locationComponent
+			if (!target.isUser && user.isLocationComponentActivated && user.cameraMode != CameraMode.NONE) user.cameraMode = CameraMode.NONE
+			block(map)
+		}
+	}
+
+	fun jumpTo(viewpoint: Viewpoint) {
+		if (ready.isCompleted) run { it.move(viewpoint.center, viewpoint.zoom, isAnimated = false) } else start = viewpoint
+	}
+
+	fun center(on: Coordinate, zoom: Double) = run { it.move(on, zoom) }
+
+	/** Ne déplace la carte, et n'interrompt ce qu'elle suit, que si le point est caché, ou presque. */
+	fun reveal(coordinate: Coordinate) {
+		scope.launch {
+			val map = ready.await()
+			val point = map.projection.toScreenLocation(LatLng(coordinate.latitude, coordinate.longitude))
+			val isVisible = point.x / density in SIDE_MARGIN..width - SIDE_MARGIN &&
+				point.y / density in TOP_MARGIN..height - coveredHeight() - SIDE_MARGIN
+			if (!isVisible) center(coordinate, map.cameraPosition.zoom)
+		}
+	}
+
+	/** Cadre tous les points dans ce que les barres et la feuille laissent visible. */
+	fun fit(coordinates: List<Coordinate>) = run { map ->
+		val points = coordinates.map { it.world }
+		val (west, east) = points.minOf { it.x } to points.maxOf { it.x }
+		val (north, south) = points.minOf { it.y } to points.maxOf { it.y }
+		val bottom = max(barsHeight, coveredHeight()) + MARKER_HEIGHT
+		val scale = min(
+			(width - 2 * SIDE_MARGIN) / max(east - west, 1e-9),
+			(height - TOP_MARGIN - bottom).coerceAtLeast(SIDE_MARGIN) / max(south - north, 1e-9),
+		)
+		map.move(WorldPoint((west + east) / 2, (north + south) / 2).coordinate, log2(scale / 512).coerceIn(2.0, CLOSEST_FIT), top = TOP_MARGIN, bottom = bottom)
+	}
+
+	/**
+	 * Va à une position dès qu'elle est connue et, avec [follows], l'accompagne ensuite. S'arrête de soi-même quand
+	 * [isWanted] devient faux.
+	 */
+	fun aim(minZoom: Double, follows: Boolean = false, isWanted: () -> Boolean, position: () -> Coordinate?) =
+		run(if (follows) Target.VEHICLE else Target.NOTHING) { map ->
+			// Zoom visé, et non celui de l'instant : une mise à jour peut tomber en pleine animation.
+			val zoom = max(map.cameraPosition.zoom, minZoom)
+			val positions = snapshotFlow { isWanted() to position() }.takeWhile { it.first }.mapNotNull { it.second }
+			(if (follows) positions else positions.take(1)).collect { map.move(it, zoom) }
+			target = Target.NOTHING
+		}
+
+	fun stopFollowing() = run { }
+
+	fun trackUser() = track(Target.USER)
+
+	/** Alterne entre suivre la position et suivre aussi le cap. */
+	fun cycleTracking() = track(if (target == Target.USER) Target.USER_HEADING else Target.USER)
+
+	private fun track(target: Target) = run(target) { map ->
+		snapshotFlow { isUserShown }.first { it }
+		val turns = target == Target.USER_HEADING
+		map.locationComponent.setCameraMode(
+			if (turns) CameraMode.TRACKING_COMPASS else CameraMode.TRACKING, DURATION.toLong(), max(map.cameraPosition.zoom, USER_MIN_ZOOM),
+			if (turns) null else 0.0, null, null,
+		)
+	}
+
+	fun resetNorth() {
+		if (target == Target.USER_HEADING) trackUser()
+		else scope.launch { ready.await().easeCamera(CameraUpdateFactory.bearingTo(0.0), DURATION) }
+	}
+
+	// MARK: Géométrie
+
+	private val width: Double get() = (mapView.width / density).toDouble()
+	private val height: Double get() = (mapView.height / density).toDouble()
+
+	/** Côté du monde en dp. */
+	internal val worldSize: Double get() = worldSize(viewport?.zoom ?: 0.0)
+
+	private fun worldSize(zoom: Double) = 512 * 2.0.pow(zoom)
+
+	/** Centre de ce que la feuille laisse visible, une fois la carte affichée. */
+	suspend fun visibleCenter(): Coordinate {
+		val (center, zoom) = snapshotFlow { viewport }.filterNotNull().first().viewpoint
+		return center.shifted(-coveredHeight() / 2, zoom, heading)
+	}
+
+	/** Point situé [down] dp plus bas à l'écran, la carte pouvant être tournée. */
+	private fun Coordinate.shifted(down: Double, zoom: Double, heading: Double): Coordinate {
+		val angle = heading * PI / 180
+		val distance = down / worldSize(zoom)
+		return WorldPoint(world.x - distance * sin(angle), world.y + distance * cos(angle)).coordinate
+	}
+
+	/** Place [on] au milieu de ce que [top] et [bottom] laissent visible. */
+	private fun MapLibreMap.move(
+		on: Coordinate, zoom: Double, isAnimated: Boolean = true, top: Double = 0.0, bottom: Double = coveredHeight(),
+	) {
+		val center = on.shifted((bottom - top) / 2, zoom, cameraPosition.bearing)
+		val update = CameraUpdateFactory.newCameraPosition(
+			CameraPosition.Builder(cameraPosition).target(LatLng(center.latitude, center.longitude)).zoom(zoom).build(),
+		)
+		if (isAnimated) easeCamera(update, DURATION, true) else moveCamera(update)
+	}
+}
