@@ -1,0 +1,137 @@
+package fr.kevinbioj.bustracker.alerts
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.support.Remote
+import fr.kevinbioj.bustracker.support.day
+import fr.kevinbioj.bustracker.support.plainText
+import fr.kevinbioj.bustracker.ui.Chip
+import fr.kevinbioj.bustracker.ui.Loading
+import fr.kevinbioj.bustracker.ui.ModalSheet
+import fr.kevinbioj.bustracker.ui.Screen
+import fr.kevinbioj.bustracker.ui.Symbol
+import fr.kevinbioj.bustracker.ui.Symbols
+import fr.kevinbioj.bustracker.ui.Tone
+import fr.kevinbioj.bustracker.ui.Type
+import fr.kevinbioj.bustracker.ui.browse
+import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.rememberRemoteImage
+import fr.kevinbioj.bustracker.ui.section
+import fr.kevinbioj.bustracker.ui.semibold
+import fr.kevinbioj.bustracker.ui.tappable
+import java.time.Instant
+
+/** Ouvre les alertes de [title] ; absent s'il n'y en a aucune. [label] : ce qu'on touche, une pastille par défaut. */
+@Composable
+fun AlertsButton(
+	title: String,
+	alerts: List<ServiceAlert>,
+	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip("Info trafic (${alerts.size})", Symbols.warning, Tone.AMBER, open) },
+) {
+	if (alerts.isEmpty()) return
+	var isPresented by remember { mutableStateOf(false) }
+	label { isPresented = true }
+	if (isPresented) ModalSheet({ isPresented = false }) { AlertsScreen(title, alerts) }
+}
+
+@Composable
+private fun AlertsScreen(title: String, alerts: List<ServiceAlert>) {
+	var expanded by remember { mutableStateOf(if (alerts.size == 1) setOf(alerts[0].id) else emptySet()) }
+	Screen(title) {
+		section(items = alerts, key = { it.id }) { alert ->
+			AlertRow(alert, alert.id in expanded) {
+				expanded = if (alert.id in expanded) expanded - alert.id else expanded + alert.id
+			}
+		}
+	}
+}
+
+@Composable
+private fun AlertRow(alert: ServiceAlert, isExpanded: Boolean, toggle: () -> Unit) {
+	val (label, tone) = effect(alert)
+	val now = remember { Instant.now() }
+	Column(Modifier.fillMaxWidth().tappable(onClick = toggle).padding(horizontal = 20.dp, vertical = 12.dp)) {
+		Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+			Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
+				Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+					Chip(label, tone = tone)
+					alert.period(now)?.let { label(it, now) }?.let { Text(it, color = palette.secondary, style = Type.caption) }
+				}
+				Text(alert.header.localized ?: label, style = Type.subheadline.semibold)
+			}
+			Symbol(if (isExpanded) Symbols.expand else Symbols.next, 17.dp, palette.accent)
+		}
+		AnimatedVisibility(isExpanded) {
+			Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
+				val description = alert.description.localized
+				if (description != null && description != alert.header.localized) Text(description.plainText(), style = Type.callout)
+				alert.imageHref?.let { AlertImage(it, alert.imageAlternativeText.localized) }
+				alert.url.localized?.takeIf { it.startsWith("http") }?.let { href ->
+					val context = LocalContext.current
+					Text(
+						"En savoir plus",
+						Modifier.tappable { context.browse(href) },
+						palette.accent, style = Type.body,
+					)
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun AlertImage(href: String, label: String?) {
+	when (val image = rememberRemoteImage(href)) {
+		is Remote.Loaded -> Image(
+			image.value, label ?: "Illustration",
+			// Un pixel par point au plus, comme sur le site : agrandie, une petite image serait floue.
+			Modifier.widthIn(max = image.value.width.dp).fillMaxWidth().aspectRatio(image.value.width.toFloat() / image.value.height)
+				.clip(RoundedCornerShape(6.dp)),
+		)
+		Remote.Unavailable -> Text("Image indisponible", color = palette.secondary, style = Type.caption)
+		Remote.Loading -> Loading()
+	}
+}
+
+private fun effect(alert: ServiceAlert): Pair<String, Tone> = when (alert.effect) {
+	"NO_SERVICE" -> "Service interrompu" to Tone.RED
+	"REDUCED_SERVICE" -> "Service réduit" to Tone.ORANGE
+	"SIGNIFICANT_DELAYS" -> "Retards importants" to Tone.ORANGE
+	"DETOUR" -> "Déviation" to Tone.ORANGE
+	"STOP_MOVED" -> "Arrêt déplacé" to Tone.AMBER
+	"MODIFIED_SERVICE" -> "Service modifié" to Tone.AMBER
+	"ADDITIONAL_SERVICE" -> "Service renforcé" to Tone.SKY
+	"ACCESSIBILITY_ISSUE" -> "Accessibilité" to Tone.SKY
+	"NO_EFFECT" -> "Information" to Tone.NEUTRAL
+	else -> "Perturbation" to Tone.NEUTRAL
+}
+
+private fun label(period: ServiceAlert.Period, now: Instant): String? {
+	val start = period.start?.instant
+	val end = period.end?.instant
+	return when {
+		start != null && end != null -> "Du ${start.day()} au ${end.day()}"
+		start != null -> "${if (start > now) "À partir du" else "Depuis le"} ${start.day()}"
+		end != null -> "Jusqu'au ${end.day()}"
+		else -> null
+	}
+}

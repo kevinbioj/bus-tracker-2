@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="branding">#8B1A4B</color>
+	<color name="window">#FFFFFF</color>
+	<style name="Theme.BusTracker" parent="android:Theme.Material.Light.NoActionBar">
+		<item name="android:windowBackground">@color/window</item>
+		<item name="android:windowSplashScreenBackground">@color/window</item>
+	</style>
+</resources>

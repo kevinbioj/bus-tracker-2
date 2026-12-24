@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bustracker</string>
+			</array>
+		</dict>
+	</array>
+	<key>PostHogKey</key>
+	<string>$(POSTHOG_KEY)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>achemine_regular.ttf</string>
+		<string>achemine_bold.ttf</string>
+	</array>
+</dict>
+</plist>

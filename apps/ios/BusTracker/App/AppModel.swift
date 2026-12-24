@@ -1,0 +1,216 @@
+import MapKit
+import SwiftUI
+
+enum MapTool { case filter, displayOptions }
+
+enum MapModal: Hashable, Identifiable {
+	case details, tool(MapTool)
+
+	var id: Self { self }
+}
+
+@Observable
+final class AppModel {
+	let settings = Settings()
+	let catalog = Catalog()
+	let announcements = Announcements()
+	let live = LiveData()
+	let realtime = RealtimeClient()
+	let location = LocationService()
+	let map = MapController()
+
+	var tab = AppTab.map
+	var dataPath: [Route] = []
+	var searchPath: [Route] = []
+	var sheet = DetailSheet()
+	var tool: MapTool?
+
+	private(set) var filter: MapFilter?
+	private(set) var filterCount: Int?
+	var boardDirections: [String: BoardDirection] = [:]
+
+	init() {
+		realtime.onUpdate = { [unowned self] in receive($0) }
+		map.onTap = { [unowned self] in mapTapped($0) }
+		map.onUserPan = { [unowned self] in
+			sheet.following = nil
+			attachNearbyToMap()
+		}
+		map.onSettle = { [unowned self] in moveNearbyToMapCenter() }
+		map.coveredHeight = { [unowned self] in sheet.covered(of: $0) }
+		keepMapInSync()
+	}
+
+	private func receive(_ update: ServerMessage.Update) {
+		if let markers = update.markers { map.vehicles.apply(markers) }
+		catalog.register(update.lines.compactMap(\.line))
+		live.apply(update)
+	}
+
+	// MARK: Ouverture
+
+	/// Un lien donne déjà une destination à l'app, qui n'a alors ni question à poser ni à se recentrer.
+	func start(openedByLink: Bool) async {
+		map.restoreViewport()
+		async let references: Void = loadReferences()
+		if settings.geolocateOnStart, !openedByLink { await locate() }
+		await references
+	}
+
+	private func loadReferences() async {
+		await catalog.ensureLoaded()
+		await announcements.load()
+	}
+
+	func locate() async {
+		if sheet.isNearbyAroundMap {
+			await searchNearby()
+		} else if await location.authorize() {
+			map.cycleTracking()
+		}
+	}
+
+	func open(_ url: URL) {
+		switch SiteLink(url) {
+		case .data(let route):
+			tab = .data
+			if let route { dataPath = [route] }
+		case .map(let viewport, let route, let filter):
+			showMap()
+			if let viewport { map.center(on: viewport, animated: false) }
+			if let route { showOnMap(route) }
+			switch filter {
+			case .network(let id): setFilter(.init(networkId: id))
+			case .lines(let ids):
+				Task {
+					guard let networkId = await catalog.loadLine(ids[0])?.networkId else { return }
+					setFilter(.init(networkId: networkId, lineIds: ids))
+				}
+			case nil: break
+			}
+		case nil: break
+		}
+	}
+
+	// MARK: Feuilles
+
+	var modal: MapModal? {
+		get {
+			guard tab == .map else { return nil }
+			return tool.map(MapModal.tool) ?? (sheet.root == nil ? nil : .details)
+		}
+		set {
+			// SwiftUI n'écrit ici que pour fermer la feuille affichée.
+			guard newValue == nil, let modal else { return }
+			if modal == .details { closeSheet() } else { tool = nil }
+		}
+	}
+
+	private func showMap() {
+		tab = .map
+		tool = nil
+	}
+
+	func openSheet(_ route: Route) { navigate(to: route) { $0.open(route) } }
+
+	func push(_ route: Route) { navigate(to: route) { $0.push(route) } }
+
+	private func navigate(to route: Route, _ change: (inout DetailSheet) -> Void) {
+		let isAlreadyShown = sheet.top == route
+		change(&sheet)
+		if !isAlreadyShown, case .stop(let ref) = route { trackStop(ref) }
+	}
+
+	func closeSheet() { sheet = .init() }
+
+	func showOnMap(_ route: Route) {
+		showMap()
+		openSheet(route)
+		sheet.awaitingCenter = route
+	}
+
+	func toggleFollow() {
+		sheet.following = sheet.isFollowing ? nil : sheet.journeyId.map { .init(journeyId: $0, zoom: max(map.zoom, 15)) }
+		if sheet.isFollowing { trackFollow() }
+	}
+
+	private func mapTapped(_ target: MapController.Target?) {
+		switch target {
+		case .vehicle(let vehicle):
+			guard sheet.journeyId != vehicle.id || sheet.stopRef != nil else { return }
+			openSheet(.journey(vehicle.id))
+			map.reveal(vehicle.coordinate)
+		case .stop(let stop):
+			openSheet(.stop(stop.ref))
+			map.reveal(stop.coordinate)
+		case nil: sheet.detent = DetailSheet.compact
+		}
+	}
+
+	// MARK: Filtre
+
+	func setFilter(_ filter: MapFilter?) {
+		showMap()
+		guard self.filter != filter else { return }
+		self.filter = filter
+		filterCount = nil
+		if sheet.root == .liveLines { closeSheet() }
+		guard let filter else { return }
+		Task {
+			await catalog.loadNetwork(filter.networkId, force: true)
+			trackFilter(filter)
+			await fit(filter)
+		}
+	}
+
+	func setFilter(_ line: Line) {
+		if let networkId = line.networkId { setFilter(.init(networkId: networkId, lineIds: [line.id])) }
+	}
+
+	func showAlone(networkId: Int) {
+		closeSheet()
+		setFilter(.init(networkId: networkId))
+	}
+
+	func showAlone(_ line: Line) {
+		closeSheet()
+		setFilter(line)
+	}
+
+	var filteredNetwork: Network? { catalog.network(filter?.networkId) }
+	var filteredLines: [Line] { (filter?.lineIds.compactMap(catalog.line) ?? []).inNetworkOrder() }
+
+	func recount() async {
+		guard let filter else { return }
+		filterCount = nil
+		_ = await count(filter)
+	}
+
+	/// Une réponse à d'autres types de position ne compte plus, mais suffit encore à cadrer la carte.
+	private func count(_ filter: MapFilter) async -> [VehicleMarker]? {
+		let kinds = settings.positionKinds
+		guard let markers = await API.fetch(.markers(filter, kinds: kinds))?.items, self.filter == filter else { return nil }
+		if kinds == settings.positionKinds { filterCount = markers.count }
+		return markers
+	}
+
+	private func fit(_ filter: MapFilter) async {
+		guard let markers = await count(filter) else { return }
+		let coordinates = markers.filter(\.isLocated).map(\.coordinate)
+		if !coordinates.isEmpty {
+			map.fit(coordinates)
+		} else if let viewport = catalog.network(filter.networkId)?.defaultViewport {
+			map.center(on: viewport)
+		}
+	}
+
+	func showPlace(_ coordinate: CLLocationCoordinate2D) {
+		closeSheet()
+		showMap()
+		map.center(on: .place(at: coordinate))
+	}
+
+	// MARK: Réseaux
+
+	var displayedNetworks: [Network] { catalog.networks.filter { settings.countries.contains($0.country) } }
+}

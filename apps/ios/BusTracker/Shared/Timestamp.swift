@@ -1,0 +1,74 @@
+import Foundation
+
+nonisolated struct Timestamp: Decodable, Hashable, Sendable {
+	let date: Date
+	/// Heure locale de l'arrêt, telle qu'écrite : la convertir donnerait celle du visiteur.
+	let localTime: String
+
+	init(from decoder: any Decoder) throws {
+		let container = try decoder.singleValueContainer()
+		let text = try container.decode(String.self)
+		guard let date = Self.parse(text) else {
+			throw DecodingError.dataCorruptedError(in: container, debugDescription: "Date illisible : \(text)")
+		}
+		self.date = date
+		localTime = String(text.dropFirst(11).prefix(5))
+	}
+
+	/// L'API renvoie tantôt de l'ISO 8601, tantôt un `Temporal.ZonedDateTime` (`…+01:00[Europe/Paris]`),
+	/// avec parfois des nanosecondes : ni l'un ni l'autre n'est compris par Foundation.
+	private static func parse(_ value: String) -> Date? {
+		var text = value.prefix { $0 != "[" }
+		if let dot = text.firstIndex(of: ".") {
+			let end = text[text.index(after: dot)...].firstIndex { !$0.isNumber } ?? text.endIndex
+			text.removeSubrange(dot..<end)
+		}
+		return try? Date(String(text), strategy: .iso8601)
+	}
+
+	func time(in timeZone: TimeZone) -> String { date.formatted("HH:mm", in: timeZone) }
+
+	func label(absolute: Bool, now: Date, imminent: String) -> String {
+		if absolute { return localTime }
+		let minutes = Int(date.timeIntervalSince(now) / 60)
+		if minutes < 1 { return imminent }
+		return minutes < 60 ? "\(minutes) min" : "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"
+	}
+}
+
+nonisolated extension Timestamp? {
+	func time(in timeZone: TimeZone) -> String { self?.time(in: timeZone) ?? "--:--" }
+}
+
+nonisolated extension Locale {
+	static let french = Locale(identifier: "fr_FR")
+}
+
+nonisolated extension Date {
+	static let dayPattern = "dd/MM/yyyy"
+	static let isoDayPattern = "yyyy-MM-dd"
+
+	func formatted(_ pattern: String, in timeZone: TimeZone = .current) -> String {
+		let formatter = DateFormatter()
+		formatter.locale = .french
+		formatter.timeZone = timeZone
+		formatter.dateFormat = pattern
+		return formatter.string(from: self)
+	}
+}
+
+/// Jours (`2026-12-23`) et mois (`2026-12`), que l'API échange comme des identifiants.
+nonisolated enum CalendarLabel {
+	static var today: String { Date.now.formatted(Date.isoDayPattern) }
+
+	static func month(_ month: String) -> String { format(month, from: "yyyy-MM", to: "MMMM yyyy").capitalizedFirst }
+	static func weekday(_ day: String) -> String { format(day, from: Date.isoDayPattern, to: "EEE") }
+	static func dayNumber(_ day: String) -> String { format(day, from: Date.isoDayPattern, to: "d") }
+
+	private static func format(_ value: String, from pattern: String, to output: String) -> String {
+		let parser = DateFormatter()
+		parser.locale = Locale(identifier: "en_US_POSIX")
+		parser.dateFormat = pattern
+		return parser.date(from: value)?.formatted(output) ?? value
+	}
+}

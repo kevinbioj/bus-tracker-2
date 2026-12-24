@@ -1,0 +1,67 @@
+package fr.kevinbioj.bustracker.app
+
+import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.journeys.VehicleMarker
+import fr.kevinbioj.bustracker.map.DrawnJourney
+import fr.kevinbioj.bustracker.map.DrawnLine
+import fr.kevinbioj.bustracker.map.MapAppearance
+import fr.kevinbioj.bustracker.map.MapContent
+import fr.kevinbioj.bustracker.map.SelectedStop
+import fr.kevinbioj.bustracker.settings.MapBackground
+import fr.kevinbioj.bustracker.settings.MapTheme
+import fr.kevinbioj.bustracker.settings.PathDisplay
+import fr.kevinbioj.bustracker.stops.StopMarker
+import fr.kevinbioj.bustracker.stops.StopPoint
+import fr.kevinbioj.bustracker.support.LineColors
+
+/** Traduit l'état de l'app en ce que la carte doit montrer. */
+class DisplayedContent(private val model: AppModel) : MapContent {
+	private val settings get() = model.settings
+	private val live get() = model.live
+	private val navigator get() = model.navigator
+
+	override val appearance: MapAppearance
+		get() {
+			val isDark = when (settings.mapTheme) {
+				MapTheme.AUTO -> model.isSystemDark
+				MapTheme.LIGHT -> false
+				MapTheme.DARK -> true
+			}
+			return when {
+				settings.mapBackground == MapBackground.SATELLITE -> MapAppearance.SATELLITE
+				isDark -> MapAppearance.DARK
+				else -> MapAppearance.LIGHT
+			}
+		}
+	override val showsUser: Boolean get() = model.location.isAuthorized
+	override val coveredHeight: Double get() = navigator.coveredHeight.value.toDouble()
+
+	override val vehicles: Map<String, VehicleMarker> get() = live.vehicles.items
+	override val vehiclesRequest: Int get() = live.vehicles.seq
+	override val selectedVehicleId: String? get() = navigator.activeJourneyId
+	override val showsVehicleNumbers: Boolean get() = settings.showVehicleNumber
+
+	override val stops: Collection<StopMarker> get() = if (settings.showStops) live.stops.items.values else emptyList()
+	override val selectedStop: SelectedStop? get() = navigator.activeStopRef?.let { SelectedStop(it, live.describedBy(it)) }
+
+	override fun lines(point: StopPoint): List<Line> =
+		if (settings.showStopLines) point.lines.mapNotNull { model.catalog.line(it.id) } else emptyList()
+
+	override val isLineFiltered: Boolean get() = model.filter?.isByLine == true
+	override val linePaths: List<DrawnLine>
+		get() {
+			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || live.journeys[navigator.activeJourneyId]?.path != null
+			if (hidesLines) return emptyList()
+			return model.filteredLines.mapNotNull { line -> live.linePaths[line.id]?.let { DrawnLine(line.colors, it) } }
+		}
+	override val journey: DrawnJourney?
+		get() {
+			if (settings.pathDisplay == PathDisplay.DISABLED) return null
+			val state = live.journeys[navigator.activeJourneyId]
+			val details = state?.details?.value ?: return null
+			val line = model.catalog.line(details.lineId)
+			// Attendre les couleurs évite un tracé noir, puis de la bonne couleur.
+			if (line == null && details.lineId != null) return null
+			return DrawnJourney(details, state.path, line?.colors ?: LineColors(), settings.showJourneyStops)
+		}
+}

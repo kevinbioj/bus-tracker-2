@@ -1,4 +1,5 @@
 import type { StopAreaMode } from "@bus-tracker/contracts";
+import { type Coordinates, distanceMeters } from "../../utils/geo.js";
 import { normalizeSearchText } from "../../utils/search-text.js";
 import { createStringPool } from "../../utils/string-pool.js";
 import { redis } from "../redis.js";
@@ -7,6 +8,9 @@ import { onStopAreasInvalidated, readAllStopAreas, type StopArea } from "./stop-
 const MAX_INDEX_AGE_MS = 10 * 60_000;
 const MIN_REBUILD_INTERVAL_MS = 60_000;
 
+/** Les noms d'arrêts se répètent d'une ville à l'autre : ceux des environs passent devant tous les autres. */
+const SURROUNDINGS_RADIUS_M = 30_000;
+
 type IndexedStopArea = {
 	ref: string;
 	name: string;
@@ -14,6 +18,7 @@ type IndexedStopArea = {
 	latitude: number;
 	longitude: number;
 	mode: StopAreaMode;
+	networkId: number;
 	networkIds: number[];
 	lineRefs: string[];
 };
@@ -25,6 +30,14 @@ type StopSearchIndex = {
 };
 
 type StopSearchMatch = IndexedStopArea & { score: number };
+
+type StopSearchOptions = {
+	query: string;
+	networkIds?: number[];
+	/** Lieu autour duquel chercher d'abord. */
+	near?: Coordinates;
+	limit: number;
+};
 
 let index: StopSearchIndex | undefined;
 let building: Promise<StopSearchIndex> | undefined;
@@ -39,7 +52,7 @@ export function buildStopSearchIndex(published: StopArea[]) {
 	const stopAreas: IndexedStopArea[] = [];
 	const byLineRef = new Map<string, IndexedStopArea[]>();
 
-	for (const { ref, name, latitude, longitude, mode, networkIds, lineRefs } of published) {
+	for (const { ref, name, latitude, longitude, mode, networkId, networkIds, lineRefs } of published) {
 		const stopArea: IndexedStopArea = {
 			ref,
 			name: strings.intern(name),
@@ -47,6 +60,7 @@ export function buildStopSearchIndex(published: StopArea[]) {
 			latitude,
 			longitude,
 			mode,
+			networkId,
 			networkIds,
 			lineRefs: lineRefs.map((lineRef) => strings.intern(lineRef)),
 		};
@@ -99,7 +113,7 @@ function scoreOf(searchName: string, query: string, queryWords: string[]) {
 
 export function searchIndexedStopAreas(
 	stopAreas: IndexedStopArea[],
-	{ query, networkIds, limit }: { query: string; networkIds?: number[]; limit: number },
+	{ query, networkIds, near, limit }: StopSearchOptions,
 ): StopSearchMatch[] {
 	const normalizedQuery = normalizeSearchText(query);
 	if (normalizedQuery === "") return [];
@@ -114,12 +128,27 @@ export function searchIndexedStopAreas(
 		if (score > 0) matches.push({ ...stopArea, score });
 	}
 
+	const byRelevance = (a: StopSearchMatch, b: StopSearchMatch) =>
+		b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name);
+	if (near === undefined) return matches.sort(byRelevance).slice(0, limit);
+
 	return matches
-		.sort((a, b) => b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name))
-		.slice(0, limit);
+		.map((match) => {
+			const distance = distanceMeters(near, match);
+			return { match, distance, isAround: distance <= SURROUNDINGS_RADIUS_M };
+		})
+		.sort(
+			(a, b) =>
+				Number(b.isAround) - Number(a.isAround) ||
+				b.match.score - a.match.score ||
+				a.distance - b.distance ||
+				byRelevance(a.match, b.match),
+		)
+		.slice(0, limit)
+		.map(({ match }) => match);
 }
 
-export async function searchStopAreas(options: { query: string; networkIds?: number[]; limit: number }) {
+export async function searchStopAreas(options: StopSearchOptions) {
 	const current = await getStopSearchIndex();
 	return current !== undefined ? searchIndexedStopAreas(current.stopAreas, options) : undefined;
 }

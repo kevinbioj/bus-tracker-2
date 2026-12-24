@@ -1,0 +1,46 @@
+# Bus Tracker pour Android
+
+Pendant de l'[app iOS](../ios) : même apparence, mêmes écrans, même comportement. Prototype natif (Kotlin, Jetpack Compose, MapLibre), branché sur l'API et le WebSocket de production. Android 12 au minimum.
+
+```sh
+brew install openjdk@21                   # et le SDK Android, dans ~/Library/Android/sdk ou $ANDROID_HOME
+./build.sh                                # compile, installe et lance sur l'appareil branché ou l'émulateur
+./build.sh "bustracker://?network-id=1"   # même chose, en ouvrant un lien
+./gradlew :app:testDebugUnitTest          # messages du protocole, tracés, styles de carte, règles d'affichage
+```
+
+Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `?stop=`, `?nearby=1`, `#lng,lat,zoom`, `data/networks/1`, `data/lines/8`, `data/vehicles/10056`.
+
+## Distribuer
+
+`./gradlew :app:assembleRelease` signe avec la clé décrite par `~/.android/bus-tracker/release.properties` (`storeFile`, `storePassword`, `keyAlias`), ou à défaut avec la clé de développement. Seul un APK signé avec la première est à distribuer, et `versionCode` doit augmenter à chaque diffusion. Cette clé est irremplaçable : sans elle, plus aucune mise à jour ne s'installe par-dessus l'app existante.
+
+## Mesure d'usage
+
+`app/Analytics.kt` envoie à PostHog les événements décrits dans le [README iOS](../ios/README.md#mesure-dusage), sous les mêmes noms. La clé se place dans `local.properties`, hors du dépôt : `posthog.key=phc_…`. **Sans elle, l'app se compile mais ne mesure rien** ; en Debug non plus.
+
+## Organisation
+
+Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux et lignes), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
+
+- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), dates (`Timestamp`), couleurs, textes, géométrie.
+- `ui/` : ce que SwiftUI fournit sur iOS et qu'il a fallu refaire (surfaces vitrées, feuille à trois hauteurs, piles d'écrans, listes groupées). Ne connaît rien des transports.
+- `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
+- `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
+- `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
+
+Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et ce que le serveur envoie (`Subscriptions`) découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.
+
+## Ce qui diffère d'iOS
+
+- **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.
+- **Satellite et recherche de lieux** : services ouverts de l'IGN, sans clé. Les photos détaillées et les adresses s'arrêtent donc aux frontières françaises.
+- **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes. `ui/Symbols.kt` en contient des sosies, tirés d'Ionicons et de Bootstrap Icons ou redessinés ; `support/Drawing.kt`, ceux que la carte utilise aussi.
+
+## Police
+
+Achemine, comme la version web : `res/font/achemine_*.ttf` sont les `.woff2` de `apps/client/src/fonts` convertis en TTF, qu'Android exige. L'app iOS embarque les mêmes.
+
+## Contrats réécrits à la main
+
+Un changement dans `libraries/contracts` se répercute dans `realtime/` (`ServerMessage`, `ClientMessage`), dans le modèle du domaine concerné (`Journey.kt`, `VehicleMarker.kt`, `Stop.kt`…) et, pour les tracés, dans `journeys/JourneyPath.kt` et `journeys/PathCodec.kt`. Une valeur d'énumération inconnue retombe sur la valeur par défaut du champ : ces champs doivent donc en avoir une. La girouette (`girouette.tsx`) est réécrite dans `journeys/GirouetteView.kt` ; ses polices viennent de `apps/client/src/fonts/girouette`.

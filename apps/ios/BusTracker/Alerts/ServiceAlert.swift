@@ -1,0 +1,64 @@
+import Foundation
+
+nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
+	struct Period: Decodable, Equatable, Sendable {
+		let start: Timestamp?
+		let end: Timestamp?
+
+		var isCurrent: Bool { (start?.date ?? .distantPast) <= .now && (end?.date ?? .distantFuture) > .now }
+	}
+
+	enum Effect: String, Decodable, Sendable {
+		case noService = "NO_SERVICE", reducedService = "REDUCED_SERVICE", significantDelays = "SIGNIFICANT_DELAYS", detour = "DETOUR"
+		case additionalService = "ADDITIONAL_SERVICE", modifiedService = "MODIFIED_SERVICE", stopMoved = "STOP_MOVED"
+		case noEffect = "NO_EFFECT", accessibilityIssue = "ACCESSIBILITY_ISSUE"
+	}
+
+	struct Translation: Decodable, Equatable, Sendable, Localizable {
+		let text: String
+		let language: String?
+	}
+
+	struct Image: Decodable, Equatable, Sendable, Localizable {
+		let url: String
+		let language: String?
+	}
+
+	static let symbol = "exclamationmark.triangle.fill"
+
+	let id: String
+	@Lossy var effect: Effect?
+	@Defaulted private var activePeriods: [Period]
+	@Defaulted private var communicationPeriods: [Period]
+	@Defaulted private var impactPeriods: [Period]
+	let header: [Translation]
+	@Defaulted var description: [Translation]
+	@Defaulted var url: [Translation]
+	@Defaulted private var image: [Image]
+	@Defaulted var imageAlternativeText: [Translation]
+
+	var period: Period? {
+		let periods = [impactPeriods, communicationPeriods, activePeriods].first { !$0.isEmpty } ?? []
+		return periods.first(where: \.isCurrent) ?? periods.first
+	}
+
+	/// iOS refuse le HTTP simple : comme un navigateur sur le site, on tente la même adresse en HTTPS.
+	var imageHref: String? {
+		let href = image.preferred?.url.replacing(/(?i)^http:/, with: "https:")
+		return href?.hasPrefix("https://") == true ? href : nil
+	}
+}
+
+nonisolated protocol Localizable {
+	var language: String? { get }
+}
+
+nonisolated extension Array where Element: Localizable {
+	var preferred: Element? {
+		first { $0.language?.lowercased().hasPrefix("fr") == true } ?? first { $0.language == nil } ?? first
+	}
+}
+
+nonisolated extension [ServiceAlert.Translation] {
+	var localized: String? { preferred?.text }
+}
