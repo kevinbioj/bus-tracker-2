@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import fr.kevinbioj.bustracker.data.Viewpoint
 import fr.kevinbioj.bustracker.support.Bounds
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.Viewpoint
 import fr.kevinbioj.bustracker.support.WorldPoint
 import kotlin.math.PI
 import kotlin.math.cos
@@ -53,24 +53,24 @@ class MapCamera(
 		val isUser: Boolean get() = this == USER || this == USER_HEADING
 	}
 
-	/** Vue au repos. Les zooms sont ceux du site : un monde de 512 dp au zoom 0. */
+	/** Vue au repos. */
 	data class Viewport(val viewpoint: Viewpoint, val bounds: Bounds) {
 		val zoom: Double get() = viewpoint.zoom
 	}
 
-	private companion object {
-		const val DURATION = 450
-		const val SETTLE_DELAY = 200L
-		const val SIDE_MARGIN = 40.0
-		const val TOP_MARGIN = 100.0
+	companion object {
+		/** Pour montrer un lieu et ses abords. */
+		const val PLACE_ZOOM = 15.5
+		private const val DURATION = 450
+		private const val SETTLE_DELAY = 200L
+		private const val SIDE_MARGIN = 40.0
+		private const val TOP_MARGIN = 100.0
 
 		/** Moitié basse d'un marqueur et son libellé. */
-		const val MARKER_HEIGHT = 30.0
-		const val CLOSEST_FIT = 15.0
-		const val USER_MIN_ZOOM = 15.5
+		private const val MARKER_HEIGHT = 30.0
+		private const val CLOSEST_FIT = 15.0
 	}
 
-	/** Ce que la caméra suit. */
 	var target by mutableStateOf(Target.NOTHING)
 		private set
 	var viewport by mutableStateOf<Viewport?>(null)
@@ -78,7 +78,7 @@ class MapCamera(
 	var heading by mutableStateOf(0.0)
 		private set
 
-	/** Hauteur, en dp, des barres posées en bas de la carte quand aucune feuille ne les remplace. */
+	/** Hauteur, en dp, des barres posées en bas de la carte sans feuille. Elles ne comptent que pour cadrer plusieurs points. */
 	var barsHeight = 0.0
 
 	private val density = mapView.resources.displayMetrics.density
@@ -206,7 +206,7 @@ class MapCamera(
 		snapshotFlow { isUserShown }.first { it }
 		val turns = target == Target.USER_HEADING
 		map.locationComponent.setCameraMode(
-			if (turns) CameraMode.TRACKING_COMPASS else CameraMode.TRACKING, DURATION.toLong(), max(map.cameraPosition.zoom, USER_MIN_ZOOM),
+			if (turns) CameraMode.TRACKING_COMPASS else CameraMode.TRACKING, DURATION.toLong(), max(map.cameraPosition.zoom, PLACE_ZOOM),
 			if (turns) null else 0.0, null, null,
 		)
 	}
@@ -226,10 +226,13 @@ class MapCamera(
 
 	private fun worldSize(zoom: Double) = 512 * 2.0.pow(zoom)
 
+	/** Décalage vers le bas, en dp, entre le centre de la carte et celui de ce que la feuille laisse visible. */
+	val centerShift: Double get() = -coveredHeight() / 2
+
 	/** Centre de ce que la feuille laisse visible, une fois la carte affichée. */
 	suspend fun visibleCenter(): Coordinate {
 		val (center, zoom) = snapshotFlow { viewport }.filterNotNull().first().viewpoint
-		return center.shifted(-coveredHeight() / 2, zoom, heading)
+		return center.shifted(centerShift, zoom, heading)
 	}
 
 	/** Point situé [down] dp plus bas à l'écran, la carte pouvant être tournée. */

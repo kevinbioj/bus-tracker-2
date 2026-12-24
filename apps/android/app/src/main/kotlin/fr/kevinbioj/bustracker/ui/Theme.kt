@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.Hue
 
 /** Teintes de la version iOS, dont les couleurs système. */
 @Immutable
@@ -47,10 +48,7 @@ data class Palette(
 	val blue: Color,
 )
 
-val Branding = Color(0xFF8B1A4B)
-
-/** Noir d'une girouette éteinte. */
-val GirouettePane = Color(0xFF1D1D1B)
+val Branding = Color(Hue.BRANDING)
 
 private val light = Palette(
 	isDark = false,
@@ -69,11 +67,11 @@ private val light = Palette(
 	solidGlass = Color(0xF2FFFFFF),
 	glassEdge = Color(0x24000000),
 	menu = Color(0xFFFCFCFD),
-	switchOn = Color(0xFF34C759),
-	onTime = Color(0xFF15803D),
-	cancelled = Color(0xFFB91C1C),
+	switchOn = Color(Hue.SYSTEM_GREEN),
+	onTime = Color(Hue.GREEN),
+	cancelled = Color(Hue.RED),
 	extraCall = Color(0xFFA16207),
-	doubtful = Color(0xFFC2410C),
+	doubtful = Color(Hue.ORANGE),
 	blue = Color(0xFF007AFF),
 )
 
@@ -96,10 +94,10 @@ private val dark = Palette(
 	menu = Color(0xFF2C2C2E),
 	switchOn = Color(0xFF30D158),
 	onTime = Color(0xFF22C55E),
-	cancelled = Color(0xFFEF4444),
+	cancelled = Color(Hue.BRIGHT_RED),
 	extraCall = Color(0xFFEAB308),
 	doubtful = Color(0xFFF97316),
-	blue = Color(0xFF0A84FF),
+	blue = Color(Hue.SYSTEM_BLUE),
 )
 
 /** Une feuille sombre s'éclaircit d'un cran pour se détacher de l'écran qu'elle recouvre. */

@@ -13,13 +13,14 @@ final class RealtimeClient {
 		didSet { if status == .open { send(changesFrom: oldValue) } }
 	}
 
-	/// Le serveur ne sait plus rien de l'app : il va tout renvoyer.
-	@ObservationIgnored var onOpen: () -> Void = {}
 	@ObservationIgnored var onUpdate: (ServerMessage.Update) -> Void = { _ in }
 
 	@ObservationIgnored private var socket: URLSessionWebSocketTask?
 	@ObservationIgnored private var loop: Task<Void, Never>?
 	@ObservationIgnored private var sequence = 0
+	/// Demande à partir de laquelle le serveur, qui a oublié ce qu'il avait envoyé, renvoie tout.
+	@ObservationIgnored private var markersRestart: Int?
+	@ObservationIgnored private var stopsRestart: Int?
 
 	func start() {
 		guard loop == nil, status != .incompatible else { return }
@@ -47,7 +48,11 @@ final class RealtimeClient {
 
 	private func send(changesFrom old: Subscriptions) {
 		if let markers = subscriptions.markers, markers != old.markers { send(.subscribeMarkers(markers, seq: nextSequence())) }
-		if subscriptions.stops != old.stops { send(.subscribeStops(subscriptions.stops, seq: nextSequence())) }
+		if subscriptions.stops != old.stops {
+			let seq = nextSequence()
+			if subscriptions.stops == nil { stopsRestart = seq }
+			send(.subscribeStops(subscriptions.stops, seq: seq))
+		}
 		if subscriptions.journeyId != old.journeyId { send(.watchJourney(subscriptions.journeyId)) }
 		if subscriptions.stop != old.stop { send(.watchStop(subscriptions.stop)) }
 		if subscriptions.nearby != old.nearby { send(.watchNearby(subscriptions.nearby)) }
@@ -63,7 +68,6 @@ final class RealtimeClient {
 		socket?.send(.string(String(decoding: data, as: UTF8.self))) { _ in }
 	}
 
-	/// Tient une connexion jusqu'à sa fermeture ; renvoie vrai si elle a abouti.
 	private func run() async -> Bool {
 		let socket = URLSession.shared.webSocketTask(with: Site.realtime)
 		// La France entière dépasse 3 Mo d'un seul message, contre 1 Mo admis par défaut.
@@ -78,18 +82,32 @@ final class RealtimeClient {
 			case .hello(Self.protocolVersion):
 				opened = true
 				status = .open
-				onOpen()
+				markersRestart = sequence
+				stopsRestart = sequence
 				send(changesFrom: Subscriptions())
 			case .hello:
 				status = .incompatible
 				socket.cancel(with: .normalClosure, reason: nil)
 				return true
-			case .update(let update):
+			case .update(var update):
+				Self.restart(&update.markers, from: &markersRestart)
+				Self.restart(&update.stops, from: &stopsRestart)
 				onUpdate(update)
 			}
 		}
 		socket.cancel(with: .normalClosure, reason: nil)
 		return opened
+	}
+
+	/// Une réponse partie avant l'oubli n'a plus cours : le serveur ne retirerait jamais ce qu'elle ajoute.
+	private static func restart<Item>(_ changes: inout Changes<Item>?, from first: inout Int?) {
+		guard let seq = changes?.seq, let start = first else { return }
+		guard seq > start else {
+			changes = nil
+			return
+		}
+		changes?.replacesEverything = true
+		first = nil
 	}
 
 	@concurrent

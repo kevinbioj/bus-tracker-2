@@ -66,10 +66,11 @@ struct NetworkView: View {
 			await model.catalog.loadNetwork(id, force: true)
 			await loadVehicles()
 		}
+		.task { await model.catalog.loadNetwork(id, force: true) }
 		.task {
 			await model.catalog.loadNetwork(id)
 			notes = (await API.fetch(.notes(ofNetwork: id))) ?? []
-			await poll(every: 20) { await loadVehicles() }
+			await poll(every: Fleet.refreshInterval) { await loadVehicles() }
 		}
 	}
 
@@ -112,28 +113,28 @@ struct NetworkView: View {
 				let (since, otherSince) = (a.activity.since?.date ?? .distantPast, b.activity.since?.date ?? .distantPast)
 				if since != otherSince { return since > otherSince }
 			}
-			return a.isNumbered(before: b)
+			return a.number.isOrdered(before: b.number)
 		}
 	}
 
 	@ViewBuilder private var vehicleRows: some View {
 		if vehicles == nil {
-			ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+			LoadingRow()
 		} else {
 			let vehicles = filteredVehicles
-			if vehicles.isEmpty { Text("Aucun véhicule ne correspond à ces critères.").foregroundStyle(.secondary).listRowSeparator(.hidden) }
+			if vehicles.isEmpty { EmptyRow("Aucun véhicule ne correspond à ces critères.") }
 			ForEach(vehicles) { VehicleRow(vehicle: $0) }
 		}
 	}
 
 	@ViewBuilder private func lineRows(_ network: Network?) -> some View {
 		if let lines = network?.lines {
-			let matching = lines.filter { $0.isActive != showsArchived && $0.number.matches(query) }
+			let matching = lines.filter { $0.isActive != showsArchived && $0.matches(query) }
 			let displayed = showsArchived ? matching.inArchiveOrder(in: model.catalog.timeZone(ofNetwork: id)) : matching.inNetworkOrder()
-			if displayed.isEmpty { Text("Aucune ligne ne correspond à cette recherche.").foregroundStyle(.secondary).listRowSeparator(.hidden) }
+			if displayed.isEmpty { EmptyRow("Aucune ligne ne correspond à cette recherche.") }
 			ForEach(displayed) { LineRow(line: $0) }
 		} else {
-			ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+			LoadingRow()
 		}
 	}
 }
@@ -178,14 +179,13 @@ private struct VehicleRow: View {
 
 private struct NotesView: View {
 	let notes: [NetworkNote]
-	@Environment(AppModel.self) private var model
 
 	var body: some View {
 		HalfSheet(title: "Notes du réseau") {
 			List(notes) { note in
 				VStack(alignment: .leading, spacing: 6) {
 					Text(note.title).font(.achemine(.headline, bold: true))
-					if let content = note.content { Text(model.catalog.plainText(content)).font(.achemine(.callout)) }
+					if let content = note.content { RichText(html: content) }
 				}
 			}
 		}

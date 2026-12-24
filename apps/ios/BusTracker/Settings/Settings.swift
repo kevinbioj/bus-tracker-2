@@ -1,11 +1,7 @@
 import Foundation
 
-nonisolated enum MapTheme: String, Sendable { case auto, light, dark }
-nonisolated enum MapBackground: String, Sendable { case standard, satellite }
 enum PathDisplay: String { case disabled, journeys, journeysAndLines }
 
-extension MapTheme: Storable {}
-extension MapBackground: Storable {}
 extension PathDisplay: Storable {}
 
 /// Préférences, avec les mêmes valeurs par défaut que la version web.
@@ -28,5 +24,6 @@ final class Settings: Observable {
 	@Stored("only-networks-with-history") var onlyNetworksWithHistory = true
 	@Stored("displayed-countries") var countries: Set<String> = ["FR"]
 	@Stored("favorite-networks") var favoriteNetworks: Set<Int> = []
+	@Stored("favorite-lines") var favoriteLines: Set<Int> = []
 	@Stored("read-announcements") var readAnnouncements: Set<Int> = []
 }

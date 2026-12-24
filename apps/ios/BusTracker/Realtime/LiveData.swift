@@ -1,15 +1,11 @@
 import CoreLocation
 
-/// Dernier état connu de ce que l'app suit en temps réel, positions des véhicules mises à part.
 @Observable
 final class LiveData {
 	struct JourneyState {
 		var details = Remote<Journey>.loading
 		var path: JourneyPath?
 		var alerts: [ServiceAlert] = []
-
-		/// Posée au-dessus de la barre de navigation, qui en prend alors le noir.
-		var showsGirouette: Bool { !details.isUnavailable }
 	}
 
 	private(set) var journeys: [String: JourneyState] = [:]
@@ -20,14 +16,13 @@ final class LiveData {
 	private(set) var stops = Mirror<StopMarker>()
 	private(set) var nearby = Remote<[Departure]>.loading
 
-	/// Le tableau demandé, à défaut celui de l'autre sens : l'arrêt, lui, est le même.
-	func knownBoard(_ key: BoardKey) -> StopBoard? {
-		let other = BoardKey(ref: key.ref, direction: key.direction == .departures ? .arrivals : .departures)
-		return boards[key]?.value ?? boards[other]?.value
-	}
+	@ObservationIgnored private var nearbyPlace: CLLocationCoordinate2D?
 
-	func forgetStops() { stops.expectEverything() }
-	func forgetNearby() { nearby = .loading }
+	/// Les départs du lieu précédent restent affichés jusqu'à ceux du nouveau, sauf si l'on a cessé de chercher.
+	func expectNearby(at place: CLLocationCoordinate2D?) {
+		nearbyPlace = place
+		if place == nil { nearby = .loading }
+	}
 
 	func apply(_ update: ServerMessage.Update) {
 		if let stops = update.stops { self.stops.apply(stops) }
@@ -39,13 +34,15 @@ final class LiveData {
 		}
 		if let update = update.journey {
 			journeys[update.id, default: .init()].details.receive(update.details)
-			// Un nouveau tracé remplace l'ancien quand il arrive ; une course qui n'en a plus perd le sien.
 			if let details = update.details, details.pathRef == nil { journeys[update.id]?.path = nil }
 		}
 		if let alerts = update.stopAlerts { stopAlerts[alerts.ref] = alerts.items }
 		if let update = update.stopDepartures {
 			boards[.init(ref: update.ref, direction: update.direction), default: .loading].receive(update.departures)
 		}
-		if let update = update.nearbyDepartures { nearby = update.departures.map { .loaded($0.departures) } ?? .unavailable }
+		// Une réponse peut encore arriver pour le lieu précédent.
+		if let update = update.nearbyDepartures, update.coordinate == nearbyPlace {
+			nearby = update.departures.map { .loaded($0.departures) } ?? .unavailable
+		}
 	}
 }

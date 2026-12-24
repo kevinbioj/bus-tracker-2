@@ -23,7 +23,7 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 		isActive ? nil : archivedAt.map { "Archivée le \($0.date.formatted(Date.dayPattern, in: timeZone))" }
 	}
 
-	fileprivate func archiveDay(in timeZone: TimeZone) -> String { archivedAt?.date.formatted("yyyy-MM-dd", in: timeZone) ?? "" }
+	fileprivate func archiveDay(in timeZone: TimeZone) -> String { archivedAt?.date.formatted(Date.isoDayPattern, in: timeZone) ?? "" }
 
 	var markerCount: Int { onlineMarkerCount ?? 0 }
 	var vehicleCount: Int { onlineVehicleCount ?? 0 }
@@ -33,17 +33,17 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 	/// Un numéro de girouette signale un nom propre (« Métro ») : « Ligne Métro » n'aurait pas de sens.
 	var label: String { girouetteNumber != nil ? number : "Ligne \(number)" }
 
+	func matches(_ query: String) -> Bool { number.matches(query) }
+
 	fileprivate func precedes(_ other: Line) -> Bool {
 		let (rank, otherRank) = (sortOrder ?? .max, other.sortOrder ?? .max)
-		return rank == otherRank ? number.localizedStandardCompare(other.number) == .orderedAscending : rank < otherRank
+		return rank == otherRank ? number.isOrdered(before: other.number) : rank < otherRank
 	}
 }
 
 nonisolated extension Sequence<Line> {
-	/// L'ordre voulu par le réseau, à défaut celui des numéros.
 	func inNetworkOrder() -> [Line] { sorted { $0.precedes($1) } }
 
-	/// Les dernières archivées d'abord ; celles d'un même jour, dans l'ordre du réseau.
 	func inArchiveOrder(in timeZone: TimeZone) -> [Line] {
 		map { (line: $0, day: $0.archiveDay(in: timeZone)) }
 			.sorted { $0.day == $1.day ? $0.line.precedes($1.line) : $0.day > $1.day }
@@ -55,7 +55,6 @@ nonisolated extension Endpoint {
 	static func line(_ id: Int) -> Endpoint<Line> { .init("lines", "\(id)") }
 }
 
-/// Pictogramme de la ligne quand le réseau en fournit un, pastille à ses couleurs sinon.
 struct LineBadge: View {
 	let line: Line?
 	var height: CGFloat = 28
@@ -63,7 +62,7 @@ struct LineBadge: View {
 
 	var body: some View {
 		if let line, let href = line.cartridgeHref {
-			RemoteImage(href: href) { pill }
+			RemotePicture(href: href) { pill }
 				.frame(maxWidth: maxWidth, alignment: .leading)
 				.frame(height: height)
 				.fixedSize(horizontal: true, vertical: false)

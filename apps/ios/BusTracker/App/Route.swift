@@ -1,6 +1,5 @@
 enum AppTab: Hashable { case map, data, settings, search }
 
-/// Écrans empilables, aussi bien dans un onglet que dans la feuille posée sur la carte.
 enum Route: Hashable {
 	case journey(String)
 	case stop(String)
@@ -11,6 +10,9 @@ enum Route: Hashable {
 	case line(Int)
 	case vehicle(Int)
 	case journeyActivity(Int)
+
+	var journeyId: String? { if case .journey(let id) = self { id } else { nil } }
+	var stopRef: String? { if case .stop(let ref) = self { ref } else { nil } }
 
 	/// Élément qui a sa place sur la carte, et qu'on veut donc voir à côté de sa fiche.
 	var isOnMap: Bool {

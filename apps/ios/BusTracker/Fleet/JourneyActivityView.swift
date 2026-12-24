@@ -37,6 +37,12 @@ struct JourneyActivityView: View {
 		.overlay { if journey == nil { ProgressView() } }
 		.navigationTitle(journey?.terminus.name ?? "Course", subtitle: line?.label ?? "")
 		.navigationBarTitleDisplayMode(.inline)
-		.task { await poll(every: 20) { if let loaded = await API.fetch(.journeyActivity(id)) { journey = loaded } } }
+		.task {
+			await poll(every: Fleet.refreshInterval) {
+				guard let loaded = await API.fetch(.journeyActivity(id)) else { return }
+				journey = loaded
+				model.catalog.ensureLines([loaded.lineId])
+			}
+		}
 	}
 }

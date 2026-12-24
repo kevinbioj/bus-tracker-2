@@ -1,0 +1,31 @@
+import Foundation
+
+nonisolated struct MapFilter: Equatable, Sendable {
+	/// Limite de l'API et du protocole temps réel, qui coupe la connexion au-delà.
+	static let maximumLines = 50
+
+	let networkId: Int
+	/// Vide : le réseau entier.
+	let lineIds: [Int]
+
+	init(networkId: Int, lineIds: [Int] = []) {
+		self.networkId = networkId
+		self.lineIds = lineIds.prefix(Self.maximumLines).sorted()
+	}
+
+	var selectsLines: Bool { !lineIds.isEmpty }
+	var selectedLineIds: [Int]? { selectsLines ? lineIds : nil }
+}
+
+nonisolated struct VehicleMarkers: Decodable, Sendable {
+	let items: [VehicleMarker]
+}
+
+nonisolated extension Endpoint {
+	static func markers(_ filter: MapFilter, kinds: Set<PositionKind>) -> Endpoint<VehicleMarkers> {
+		let sides = Bounds.world.sides.map { URLQueryItem($0, $1) }
+		let lines = filter.lineIds.map { URLQueryItem("lineId", $0) }
+		let network = URLQueryItem("networkId", filter.networkId)
+		return .init("vehicle-journeys", "markers", query: sides + [network, .positionTypes(kinds)] + lines)
+	}
+}

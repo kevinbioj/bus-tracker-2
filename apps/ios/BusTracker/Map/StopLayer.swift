@@ -1,10 +1,11 @@
 import MapKit
 
-/// Arrêt à poser sur la carte : une station, ou l'un de ses quais au zoom le plus fort.
 nonisolated struct StopMark: Equatable, Sendable {
 	struct Badge: Hashable, Sendable {
 		let text: String
 		let colors: LineColors
+
+		static func others(_ count: Int) -> Badge { .init(text: "+\(count)", colors: .init(fill: "E5E5E5", text: "262626")) }
 	}
 
 	let ref: String
@@ -52,14 +53,6 @@ final class StopLayer {
 	}
 }
 
-/// Plaque sur sa hampe, dont la pointe marque l'emplacement exact de l'arrêt.
-enum StopSign {
-	static let size = CGSize(width: 24, height: 32)
-	static let plate = CGRect(x: 2, y: 2, width: 20, height: 20)
-	static let tip = CGPoint(x: 12, y: 31)
-	static let plateFromTip = plate.offsetBy(dx: -tip.x, dy: -tip.y)
-}
-
 private final class StopAnnotation: NSObject, DrawnAnnotation {
 	let mark: StopMark
 	var coordinate: CLLocationCoordinate2D { mark.coordinate }
@@ -89,14 +82,12 @@ private final class StopAnnotationView: LabeledAnnotationView {
 
 	func configure(_ mark: StopMark, isDark: Bool) {
 		let scale = mark.isSelected ? 1.3 : 1
-		signLayer.contents = MarkerImage.stop(mark.mode, isSelected: mark.isSelected).image.cgImage
+		signLayer.contents = StopDrawing.sign(mark.mode, isSelected: mark.isSelected).image.cgImage
 		signLayer.transform = CATransform3DMakeScale(scale, scale, 1)
-		zPriority = .init(mark.isSelected ? 590 : 200)
-		labelPriority = mark.isSelected ? 1900 : 100
+		rank = mark.isSelected ? .selectedStop : .stop
 		labelMinimumZoom = mark.isSelected ? 0 : 15
 
-		// Le nom à droite de la plaque, centré sur elle ; les indices de ligne pendent dessous.
-		let label = MarkerImage.stopName(mark.name, badges: mark.badges, isDark: isDark).image
+		let label = StopDrawing.name(mark.name, badges: mark.badges, isDark: isDark).image
 		let nameHeight = label.size.height - label.alignmentRectInsets.bottom
 		let plate = StopSign.plate
 		setLabel(label, at: .init(

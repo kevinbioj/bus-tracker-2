@@ -1,11 +1,10 @@
-/// Ce que l'app attend du serveur à un instant donné. `RealtimeClient` ne lui envoie que ce qui change.
 nonisolated struct Subscriptions: Equatable, Sendable {
 	struct Markers: Equatable, Sendable {
 		var bounds: Bounds
 		var networkIds: [Int]?
 		var lineIds: [Int]?
-		var positionTypes: [PositionKind]?
-		var countryCodes: [String]?
+		var positionTypes: Set<PositionKind>
+		var countryCodes: Set<String>?
 		/// Course à garder même si le filtre l'écarte.
 		var includeMarker: String?
 	}
@@ -17,7 +16,7 @@ nonisolated struct Subscriptions: Equatable, Sendable {
 		var withStopPoints: Bool
 	}
 
-	struct Position: Equatable, Encodable, Sendable {
+	struct Position: Equatable, Encodable, Sendable, Located {
 		let latitude: Double
 		let longitude: Double
 	}
@@ -56,7 +55,7 @@ nonisolated enum ClientMessage: Encodable {
 			try Self.encode(markers.bounds, in: &message)
 			try message.encodeIfPresent(markers.networkIds, forKey: "networkIds")
 			try message.encodeIfPresent(markers.lineIds, forKey: "lineIds")
-			try message.encodeIfPresent(markers.positionTypes, forKey: "positionTypes")
+			try message.encode(markers.positionTypes, forKey: "positionTypes")
 			try message.encodeIfPresent(markers.countryCodes, forKey: "countryCodes")
 			try message.encodeIfPresent(markers.includeMarker, forKey: "includeMarker")
 		case .subscribeStops(let stops, let seq):

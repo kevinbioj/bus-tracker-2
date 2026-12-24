@@ -1,9 +1,11 @@
 package fr.kevinbioj.bustracker.map
 
 import android.graphics.Canvas
-import android.graphics.Color
 import androidx.compose.runtime.snapshotFlow
+import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.LineColors
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconOffset
@@ -43,31 +45,34 @@ internal class CallsLayer(private val content: MapContent, private val canvas: M
 	private fun displayed(): List<Displayed> {
 		val (journey, _, colors, showsCalls) = content.journey ?: return emptyList()
 		if (!showsCalls) return emptyList()
-		return journey.calls.orEmpty().mapNotNull { call ->
+		return journey.calls.mapNotNull { call ->
+			val status = journey.statusOf(call)
 			Displayed(
 				coordinate = call.coordinate ?: return@mapNotNull null,
 				order = call.stopOrder,
-				dot = CallImage(colors, call.isSkipped, isExtra = call.isExtra && !journey.isAdded),
-				name = TagImage(call.stopName, colors.fill, colors.stroke, alpha = if (call.isSkipped) 0.4f else 0.8f),
+				dot = CallImage(colors, status),
+				name = TagImage(call.stopName, colors, alpha = if (status == CallStatus.SKIPPED) 0.4f else 0.8f),
 			)
 		}
 	}
 }
 
 /** Supprimé, un arrêt devient une croix ; ajouté, il passe au jaune. */
-private data class CallImage(private val colors: LineColors, private val isSkipped: Boolean, private val isExtra: Boolean) : MarkerImage() {
+private data class CallImage(private val colors: LineColors, private val status: CallStatus) : MarkerImage() {
 	override val width = 14f
 	override val height = 14f
 
-	override fun draw(canvas: Canvas) {
-		if (isSkipped) {
-			for (paint in listOf(stroke(Color.WHITE, 4.5f), stroke(0xFFEF4444.toInt(), 2.25f))) {
-				canvas.drawLine(3.5f, 3.5f, 10.5f, 10.5f, paint)
-				canvas.drawLine(10.5f, 3.5f, 3.5f, 10.5f, paint)
-			}
-			return
+	override fun draw(canvas: Canvas) = when (status) {
+		CallStatus.SCHEDULED -> drawDot(canvas, colors.background, colors.foreground)
+		CallStatus.UNSCHEDULED -> drawDot(canvas, Hue.WHITE, 0xFFCA8A04.toInt())
+		CallStatus.SKIPPED -> for (paint in listOf(stroke(Hue.WHITE, 4.5f), stroke(Hue.BRIGHT_RED, 2.25f))) {
+			canvas.drawLine(3.5f, 3.5f, 10.5f, 10.5f, paint)
+			canvas.drawLine(10.5f, 3.5f, 3.5f, 10.5f, paint)
 		}
-		canvas.drawCircle(7f, 7f, 5.5f, fill(if (isExtra) Color.WHITE else hex(colors.fill, Color.BLACK)))
-		canvas.drawCircle(7f, 7f, 4f, fill(if (isExtra) 0xFFCA8A04.toInt() else hex(colors.stroke, Color.WHITE)))
+	}
+
+	private fun drawDot(canvas: Canvas, edge: Int, center: Int) {
+		canvas.drawCircle(7f, 7f, 5.5f, fill(edge))
+		canvas.drawCircle(7f, 7f, 4f, fill(center))
 	}
 }

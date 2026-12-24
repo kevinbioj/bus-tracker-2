@@ -105,7 +105,6 @@ struct GirouetteView: View {
 		}
 		guard !pages.isEmpty else { return }
 
-		// Une page reste affichée au moins le temps que sa ligne la plus longue ait défilé en entier.
 		let durations = pages.map { page, texts in
 			guard case .lines(let lines) = page else { return Self.staticPageDuration }
 			let scrolls = zip(lines, texts).filter(\.0.scroll).map { (area.width + $1.width) / Self.scrollSpeed }
@@ -180,7 +179,6 @@ private struct LedText {
 				]))
 	}
 
-	/// Centré, ou décalé de `scrolled` depuis le bord droit quand il défile.
 	func draw(in rect: CGRect, of context: CGContext, scrolled: Double?) {
 		let (ascent, descent) = (CTFontGetAscent(font.font), CTFontGetDescent(font.font))
 		let rows = rows

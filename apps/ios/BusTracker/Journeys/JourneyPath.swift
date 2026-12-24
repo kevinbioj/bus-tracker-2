@@ -5,7 +5,7 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 	let coordinates: [CLLocationCoordinate2D]
 	let cancelled: [[CLLocationCoordinate2D]]
 	private let distances: [Double?]
-	private let mapPoints: [MKMapPoint]
+	private let points: [SIMD2<Double>]
 	/// Longueur cumulée, dans l'unité de la carte : celle que mesure `strokeStart`.
 	private let lengths: [Double]
 
@@ -14,11 +14,11 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 		coordinates = encoded.path.coordinates
 		cancelled = encoded.cancelled?.coordinates ?? []
 		distances = encoded.path.distances(count: coordinates.count)
-		mapPoints = coordinates.map(MKMapPoint.init)
+		points = coordinates.map { MKMapPoint($0).vector }
 		var lengths: [Double] = []
-		for (index, point) in mapPoints.enumerated() {
-			let previous = index > 0 ? mapPoints[index - 1] : point
-			lengths.append((lengths.last ?? 0) + hypot(point.x - previous.x, point.y - previous.y))
+		for (index, point) in points.enumerated() {
+			let previous = index > 0 ? points[index - 1] : point
+			lengths.append((lengths.last ?? 0) + (point - previous).length)
 		}
 		self.lengths = lengths
 	}
@@ -50,15 +50,14 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 			return 1
 		}
 
-		let point = MKMapPoint(coordinate)
+		let point = MKMapPoint(coordinate).vector
 		var best = (distance: Double.infinity, length: 0.0)
-		for index in mapPoints.indices.dropFirst() {
-			let (a, b) = (mapPoints[index - 1], mapPoints[index])
-			let (dx, dy) = (b.x - a.x, b.y - a.y)
-			let squared = dx * dx + dy * dy
-			let ratio = squared == 0 ? 0 : min(1, max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / squared))
-			let distance = hypot(point.x - a.x - ratio * dx, point.y - a.y - ratio * dy)
-			if distance < best.distance { best = (distance, lengths[index - 1] + ratio * squared.squareRoot()) }
+		for index in points.indices.dropFirst() {
+			let (a, b) = (points[index - 1], points[index])
+			let distance = point.distance(toSegment: a, b)
+			if distance < best.distance {
+				best = (distance, lengths[index - 1] + point.ratio(alongSegment: a, b) * (lengths[index] - lengths[index - 1]))
+			}
 		}
 		return best.length / total
 	}

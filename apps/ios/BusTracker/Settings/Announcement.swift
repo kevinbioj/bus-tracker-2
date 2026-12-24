@@ -1,4 +1,4 @@
-import Observation
+import SwiftUI
 
 nonisolated struct Announcement: Decodable, Sendable, Identifiable {
 	let id: Int
@@ -23,4 +23,29 @@ final class Announcements {
 
 nonisolated extension Endpoint {
 	static var announcements: Endpoint<[Announcement]> { .init("announcements") }
+}
+
+extension AppModel {
+	var unreadAnnouncementCount: Int { announcements.items.count { !settings.readAnnouncements.contains($0.id) } }
+}
+
+struct AnnouncementsView: View {
+	@Environment(AppModel.self) private var model
+
+	var body: some View {
+		let announcements = model.announcements.items
+		List(announcements) { announcement in
+			VStack(alignment: .leading, spacing: 6) {
+				Chip(text: announcement.isOutage ? "Incident" : "Information", tone: announcement.isOutage ? .red : .sky)
+				Text(announcement.title).font(.achemine(.headline, bold: true))
+				if let content = announcement.content { RichText(html: content) }
+				Text("Publiée le \(announcement.date.date.formatted("d MMMM yyyy"))").font(.achemine(.caption)).foregroundStyle(.secondary)
+			}
+			.padding(.vertical, 4)
+		}
+		.overlay { if announcements.isEmpty { ContentUnavailableView("Aucune actualité pour le moment", systemImage: "megaphone") } }
+		.navigationTitle("Actualités")
+		.refreshable { await model.announcements.load() }
+		.onChange(of: announcements.map(\.id), initial: true) { model.settings.readAnnouncements.formUnion($1) }
+	}
 }

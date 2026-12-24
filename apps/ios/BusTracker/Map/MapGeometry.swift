@@ -23,6 +23,10 @@ extension MKMapView {
 	func point(for coordinate: CLLocationCoordinate2D) -> CGPoint { convert(coordinate, toPointTo: self) }
 }
 
+extension CGSize {
+	func middle(above coveredHeight: CGFloat) -> CGPoint { .init(x: width / 2, y: (height - coveredHeight) / 2) }
+}
+
 extension CGPoint {
 	func distance(to other: CGPoint) -> Double { hypot(other.x - x, other.y - y) }
 }

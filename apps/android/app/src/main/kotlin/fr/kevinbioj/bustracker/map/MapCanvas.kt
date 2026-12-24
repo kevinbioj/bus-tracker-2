@@ -3,10 +3,12 @@ package fr.kevinbioj.bustracker.map
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import fr.kevinbioj.bustracker.support.Coordinate
-import fr.kevinbioj.bustracker.support.parseHex
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.has
+import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
@@ -29,7 +31,6 @@ class MapCanvas(private val style: Style) {
 
 	private val installedImages = HashSet<String>()
 
-	/** Images que chaque source utilise en ce moment. */
 	private val usedImages = HashMap<String, Set<String>>()
 
 	class FeatureBuilder internal constructor(private val geometry: Geometry) {
@@ -84,16 +85,16 @@ internal fun line(coordinates: List<Coordinate>, build: MapCanvas.FeatureBuilder
 	MapCanvas.FeatureBuilder(LineString.fromLngLats(coordinates.map { Point.fromLngLat(it.longitude, it.latitude) })).apply(build)
 
 /** Image toujours dessinée, nommée par la propriété [image] ; les éléments qui n'en ont pas sont ignorés. */
-internal fun icons(id: String, source: String, image: String, vararg properties: PropertyValue<*>): SymbolLayer =
+internal fun icons(id: String, source: String, image: String, vararg properties: PropertyValue<*>, filter: Expression = literal(true)): SymbolLayer =
 	SymbolLayer(id, source).withProperties(
 		iconImage(get(image)), iconAllowOverlap(true), iconIgnorePlacement(true), iconPadding(0f), *properties,
-	).withFilter(has(image))
+	).withFilter(all(has(image), filter))
 
 /** Libellé que la carte masque quand il en chevauche un autre ; le plus petit `order` passe le premier. */
-internal fun labels(id: String, source: String, vararg properties: PropertyValue<*>): SymbolLayer =
+internal fun labels(id: String, source: String, vararg properties: PropertyValue<*>, filter: Expression = literal(true)): SymbolLayer =
 	SymbolLayer(id, source).withProperties(
 		iconImage(get("label")), iconAllowOverlap(false), iconIgnorePlacement(false), iconPadding(0f), symbolSortKey(get("order")), *properties,
-	).withFilter(has("label"))
+	).withFilter(all(has("label"), filter))
 
 /** Couleur au format des styles de carte. */
-internal fun css(hex: String?, fallback: String): String = if (parseHex(hex) != null) "#${hex!!.removePrefix("#")}" else fallback
+internal fun css(color: Int): String = "#%06X".format(color and 0xFFFFFF)

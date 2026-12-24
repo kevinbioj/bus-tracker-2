@@ -12,15 +12,15 @@ struct SearchView: View {
 
 	var body: some View {
 		let networks = model.displayedNetworks
+		let suggested = networks.filter(model.isFavorite)
 		List {
 			if query.isEmpty {
-				let suggested = networks.filter(model.isFavorite)
 				if !suggested.isEmpty { Section(title: "Réseaux favoris") { ForEach(suggested) { NetworkRow(network: $0) } } }
 			} else {
 				let matching = networks.filter { $0.matches(query) }
 				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8)) { NetworkRow(network: $0) } } }
 				let lines = searchedNetworks.flatMap { id in
-					(model.catalog.network(id)?.lines ?? []).filter { $0.isActive && $0.number.matches(query) }
+					(model.catalog.network(id)?.lines ?? []).filter { $0.isActive && $0.matches(query) }
 				}
 				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12)) { LineRow(line: $0) } } }
 				if !places.results.isEmpty {
@@ -41,7 +41,7 @@ struct SearchView: View {
 			}
 		}
 		.overlay {
-			if query.isEmpty, model.settings.favoriteNetworks.isEmpty {
+			if query.isEmpty, suggested.isEmpty {
 				ContentUnavailableView(
 					"Rechercher", systemImage: "magnifyingglass",
 					description: Text("Un réseau, une ville, une adresse, ou une ligne de vos réseaux favoris."))

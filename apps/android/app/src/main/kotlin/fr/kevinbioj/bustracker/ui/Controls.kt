@@ -26,10 +26,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.tick
 
 @Composable
@@ -78,11 +81,11 @@ fun Modifier.tappable(
 }
 
 @Composable
-fun BarButton(title: String, symbol: ImageVector, iconSize: Dp = 24.dp, onClick: () -> Unit) {
+fun BarButton(title: String, symbol: ImageVector, onClick: () -> Unit) {
 	Box(
 		Modifier.size(44.dp).tappable(onClick = onClick).semantics { contentDescription = title },
 		Alignment.Center,
-	) { Symbol(symbol, iconSize) }
+	) { Symbol(symbol, 24.dp) }
 }
 
 /** Interrupteur allongé d'iOS. */
@@ -116,19 +119,26 @@ fun <T> Segmented(options: List<Pair<T, String>>, selection: T, modifier: Modifi
 	}
 }
 
-/** Menu déroulant, posé à côté de ce qui l'ouvre. */
+private val LocalCloseMenu = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Menu déroulant, posé à côté de ce qui l'ouvre ; y choisir quelque chose le referme. */
 @Composable
 fun Menu(isOpen: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
 	DropdownMenu(
 		isOpen, onDismiss, Modifier.widthIn(min = 220.dp), shape = RoundedCornerShape(26.dp), containerColor = palette.menu,
 		tonalElevation = 0.dp, shadowElevation = 12.dp,
-	) { content() }
+	) { CompositionLocalProvider(LocalCloseMenu provides onDismiss, content = content) }
 }
 
 @Composable
 fun MenuItem(title: String, symbol: ImageVector? = null, isChecked: Boolean? = null, onClick: () -> Unit) {
+	val close = LocalCloseMenu.current
+	val choose = {
+		close()
+		onClick()
+	}
 	Row(
-		Modifier.fillMaxWidth().tappable(onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 18.dp, vertical = 8.dp),
+		Modifier.fillMaxWidth().tappable(onClick = choose).heightIn(min = 44.dp).padding(horizontal = 18.dp, vertical = 8.dp),
 		Arrangement.spacedBy(10.dp),
 		Alignment.CenterVertically,
 	) {
@@ -145,21 +155,28 @@ fun MenuTitle(title: String) =
 @Composable
 fun MenuDivider() = Separator(Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
 
-/** Menu ouvert depuis la barre de navigation. */
 @Composable
-fun BarMenu(title: String, symbol: ImageVector, content: @Composable (close: () -> Unit) -> Unit) {
+fun BarMenu(title: String, symbol: ImageVector, content: @Composable () -> Unit) {
 	var isOpen by remember { mutableStateOf(false) }
 	Box {
 		BarButton(title, symbol) { isOpen = true }
-		Menu(isOpen, { isOpen = false }) { content { isOpen = false } }
+		Menu(isOpen, { isOpen = false }, content)
 	}
 }
 
 @Composable
 fun Badge(count: Int) = Box(
-	Modifier.defaultMinSize(18.dp, 18.dp).background(Color(0xFFFF3B30), CircleShape).padding(horizontal = 5.dp),
+	Modifier.defaultMinSize(18.dp, 18.dp).background(Color(Hue.SYSTEM_RED), CircleShape).padding(horizontal = 5.dp),
 	Alignment.Center,
 ) { Text("$count", color = Color.White, style = Type.caption.semibold) }
+
+@Composable
+fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+	Box(
+		modifier.height(48.dp).clip(CircleShape).background(Branding).tappable(onClick = onClick).padding(horizontal = 20.dp),
+		Alignment.Center,
+	) { Text(title, color = Color.White, style = Type.headline) }
+}
 
 @Composable
 fun ActionButton(title: String, symbol: ImageVector, modifier: Modifier = Modifier, isOn: Boolean = false, onClick: () -> Unit) {
@@ -175,6 +192,5 @@ fun ActionButton(title: String, symbol: ImageVector, modifier: Modifier = Modifi
 	}
 }
 
-/** Filet entre deux rangées. */
 @Composable
 fun Separator(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(0.5.dp).background(palette.separator))

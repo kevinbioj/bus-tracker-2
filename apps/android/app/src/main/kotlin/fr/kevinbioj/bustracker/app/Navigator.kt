@@ -13,6 +13,9 @@ import fr.kevinbioj.bustracker.ui.Symbols
 
 /** Écrans empilables, aussi bien dans un onglet que dans la feuille posée sur la carte. */
 sealed interface Route {
+	/** Se voit aussi sur la carte, à côté de sa fiche. */
+	val isOnMap: Boolean get() = this is Journey || this is Stop
+
 	data object Map : Route
 	data object Data : Route
 	data object Settings : Route
@@ -78,13 +81,14 @@ class Navigator {
 		get() = if (sheet.isEmpty()) 0.dp else minOf(sheetState.heightOf(sheetState.detent), sheetState.heightOf(Detent.MEDIUM))
 
 	/** Remplace ce que montrait la feuille. Déjà ouverte, elle garde sa hauteur. */
-	fun openSheet(route: Route, detent: Detent = Detent.COMPACT) {
-		if (sheet.isEmpty()) sheetState.detent = detent
+	fun openSheet(route: Route) {
+		if (sheet.isEmpty()) sheetState.detent = if (route is Route.Journey) Detent.COMPACT else Detent.MEDIUM
 		sheet = listOf(route)
 	}
 
-	fun pushSheet(route: Route, detent: Detent) {
-		sheetState.detent = detent
+	/** Ce qui se voit sur la carte lui laisse la moitié de l'écran ; le reste se lit en grand. */
+	fun pushSheet(route: Route) {
+		sheetState.detent = if (route.isOnMap) Detent.MEDIUM else Detent.LARGE
 		sheet = sheet + route
 	}
 

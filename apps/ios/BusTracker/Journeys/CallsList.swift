@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Desserte restante, le long d'un trait aux couleurs de la ligne.
 struct CallsList: View {
 	let journey: Journey
 	let hasLeftOrigin: Bool
@@ -81,7 +80,6 @@ private struct CallRow: View {
 				VStack(spacing: 0) {
 					ZStack(alignment: .bottom) {
 						Rectangle().fill(color).opacity(isFirst ? 0 : 1)
-						// Le chemin déjà fait sort du fondu et s'étire jusqu'au prochain arrêt.
 						Rectangle()
 							.fill(LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom))
 							.padding(.top, -12)
@@ -137,12 +135,9 @@ private struct CallRow: View {
 	}
 
 	private var flag: (symbol: String, label: String)? {
-		let flags = call.flags
-		if !isLast, flags.contains("PHONE_PICKUP") { return ("phone.fill", "Montée sur réservation") }
-		if !isLast, flags.contains("DRIVER_PICKUP") { return ("hand.raised.fill", "Montée sur signe au conducteur") }
-		let (noPickup, noDropOff) = (flags.contains("NO_PICKUP"), flags.contains("NO_DROP_OFF"))
-		if noDropOff, !noPickup { return ("arrow.up.right", "Montée uniquement") }
-		if noPickup, !noDropOff { return ("arrow.down.right", "Descente uniquement") }
+		if !isLast, let onDemand = call.onDemand { return (onDemand.symbol, onDemand.label) }
+		if call.isPickupOnly { return ("arrow.up.right", "Montée uniquement") }
+		if call.isDropOffOnly { return ("arrow.down.right", "Descente uniquement") }
 		return nil
 	}
 }

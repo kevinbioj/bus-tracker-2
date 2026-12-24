@@ -2,14 +2,14 @@ import SwiftUI
 
 struct MonthPicker: View {
 	let months: [String]
-	@Binding var selection: String?
+	@Binding var selection: String
 
 	var body: some View {
-		let index = selection.flatMap(months.firstIndex(of:))
+		let index = months.firstIndex(of: selection)
 		HStack {
 			step("chevron.left", "Mois précédent", index.flatMap { $0 > 0 ? months[$0 - 1] : nil })
 			Spacer()
-			Menu(selection.map(CalendarLabel.month) ?? "") {
+			Menu(CalendarLabel.month(selection)) {
 				ForEach(months.reversed(), id: \.self) { month in Button(CalendarLabel.month(month)) { selection = month } }
 			}
 			.font(.achemine(.headline, bold: true))
@@ -21,7 +21,7 @@ struct MonthPicker: View {
 	}
 
 	private func step(_ symbol: String, _ title: String, _ target: String?) -> some View {
-		Button(title, systemImage: symbol) { selection = target }
+		Button(title, systemImage: symbol) { if let target { selection = target } }
 			.labelStyle(.iconOnly).font(.achemine(.headline, bold: true)).frame(width: 40, height: 36).disabled(target == nil)
 	}
 }
@@ -34,7 +34,7 @@ struct DayStrip: View {
 	var body: some View {
 		VStack(spacing: 6) {
 			MonthPicker(months: months, selection: .init(get: { String(selection.prefix(7)) }, set: { month in
-				if let month, !selection.hasPrefix(month) { selection = "\(month)-01" }
+				if !selection.hasPrefix(month) { selection = "\(month)-01" }
 			}))
 			ScrollViewReader { proxy in
 				ScrollView(.horizontal) {

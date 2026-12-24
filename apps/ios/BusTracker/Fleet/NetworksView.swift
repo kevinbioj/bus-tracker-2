@@ -12,7 +12,7 @@ struct NetworksView: View {
 	var body: some View {
 		@Bindable var settings = model.settings
 		let networks = model.browsedNetworks
-		let byRegion = Dictionary(grouping: networks, by: \.regionId)
+		let (regions, others) = model.catalog.byRegion(networks)
 		List {
 			let favorites = networks.filter(model.isFavorite)
 			if !favorites.isEmpty {
@@ -20,8 +20,8 @@ struct NetworksView: View {
 			}
 			if !networks.isEmpty {
 				Section {
-					ForEach(model.catalog.regions.filter { byRegion[$0.id] != nil }) { region in
-						NavigationLink(value: Route.region(region.id)) { regionRow(region, byRegion[region.id] ?? []) }
+					ForEach(regions, id: \.region.id) { region, networks in
+						NavigationLink(value: Route.region(region.id)) { RegionLabel(region: region, networks: networks) }
 					}
 				} header: {
 					Text("Régions").sectionTitle()
@@ -31,7 +31,7 @@ struct NetworksView: View {
 						: "Les réseaux sans historique des véhicules apparaissent en grisé.")
 						.font(.achemine(.footnote))
 				}
-				if let others = byRegion[nil] {
+				if !others.isEmpty {
 					Section(title: "Autres réseaux") { ForEach(others) { NetworkRow(network: $0) } }
 				}
 			}
@@ -58,19 +58,6 @@ struct NetworksView: View {
 			}
 		}
 	}
-
-	private func regionRow(_ region: Region, _ networks: [Network]) -> some View {
-		HStack(spacing: 6) {
-			VStack(alignment: .leading, spacing: 1) {
-				Text(region.name).font(.achemine(.body, bold: true))
-				Text(counted(networks.count, "réseau", "réseaux")).font(.achemine(.caption)).foregroundStyle(.secondary)
-			}
-			Spacer(minLength: 4)
-			ForEach(networks.filter { $0.logoHref != nil }.uniqued(by: \.logoHref).prefix(3)) {
-				NetworkLogo(network: $0).frame(width: 38, height: 26)
-			}
-		}
-	}
 }
 
 struct RegionView: View {
@@ -79,6 +66,6 @@ struct RegionView: View {
 
 	var body: some View {
 		List(model.browsedNetworks.filter { $0.regionId == id }) { NetworkRow(network: $0) }
-			.navigationTitle(model.catalog.regions.first { $0.id == id }?.name ?? "")
+			.navigationTitle(model.catalog.region(id)?.name ?? "")
 	}
 }

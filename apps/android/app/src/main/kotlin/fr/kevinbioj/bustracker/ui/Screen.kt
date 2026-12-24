@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -52,6 +53,9 @@ import kotlinx.coroutines.launch
 /** Place à laisser en bas des écrans, sous la barre d'onglets. */
 val LocalBottomBarHeight = compositionLocalOf { 0.dp }
 
+/** Fronton posé au-dessus de la barre de navigation, qui en prend la teinte, sombre, et le prolonge. */
+class Banner(val color: Color, val content: @Composable () -> Unit)
+
 /**
  * Écran à barre de navigation : boutons vitrés, titre centré, ou grand titre qui défile avec le contenu. Le contenu
  * est une liste, qui passe sous la barre en s'y estompant.
@@ -63,11 +67,12 @@ fun Screen(
 	/** Texte simple ou `AnnotatedString`, comme le sous-titre. */
 	title: CharSequence,
 	subtitle: CharSequence? = null,
+	/** Pastille accolée au titre, à sa droite. */
+	titleBadge: (@Composable () -> Unit)? = null,
 	isLarge: Boolean = false,
 	/** Fond gris, pour des blocs arrondis ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
-	/** Fronton posé au-dessus de la barre, qui en prend alors le noir et le prolonge. */
-	banner: (@Composable () -> Unit)? = null,
+	banner: Banner? = null,
 	leading: (@Composable () -> Unit)? = null,
 	/** Image posée à même la barre, avant le titre. */
 	emblem: (@Composable () -> Unit)? = null,
@@ -138,7 +143,7 @@ fun Screen(
 				Box(Modifier.matchParentSize().then(veil))
 				Column {
 					Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
-						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, subtitle, banner, leading, emblem, trailing)
+						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, subtitle, titleBadge, banner, leading, emblem, trailing)
 					}
 					// Au-dessus d'un en-tête fixe, la recherche se replie à mesure que la liste défile.
 					if (foldedSearch != null) FoldingSearch(foldedSearch, state)
@@ -197,7 +202,8 @@ private val CharSequence.annotated: AnnotatedString get() = this as? AnnotatedSt
 private fun TopBar(
 	title: CharSequence?,
 	subtitle: CharSequence?,
-	banner: (@Composable () -> Unit)?,
+	titleBadge: (@Composable () -> Unit)?,
+	banner: Banner?,
 	leading: (@Composable () -> Unit)?,
 	emblem: (@Composable () -> Unit)?,
 	trailing: (@Composable () -> Unit)?,
@@ -205,12 +211,12 @@ private fun TopBar(
 	if (banner == null) {
 		// Sous la barre d'état dans un onglet, sous la poignée dans une feuille.
 		val top = if (LocalInSheet.current) 14.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		Bar(title, subtitle, leading, emblem, trailing, Modifier.padding(top = top))
+		Bar(title, subtitle, titleBadge, leading, emblem, trailing, Modifier.padding(top = top))
 	} else {
 		DarkTheme {
-			Column(Modifier.background(GirouettePane)) {
-				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner() }
-				Bar(title, subtitle, leading, emblem, trailing, Modifier)
+			Column(Modifier.background(banner.color)) {
+				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner.content() }
+				Bar(title, subtitle, titleBadge, leading, emblem, trailing, Modifier)
 			}
 		}
 	}
@@ -220,6 +226,7 @@ private fun TopBar(
 private fun Bar(
 	title: CharSequence?,
 	subtitle: CharSequence?,
+	titleBadge: (@Composable () -> Unit)?,
 	leading: (@Composable () -> Unit)?,
 	emblem: (@Composable () -> Unit)?,
 	trailing: (@Composable () -> Unit)?,
@@ -229,7 +236,7 @@ private fun Bar(
 		contents = listOf(
 			{
 				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-					LocalBack.current?.let { back -> BarGroup { BarButton("Retour", Symbols.back, iconSize = 21.dp, onClick = back) } }
+					LocalBack.current?.let { back -> BarGroup { BarButton("Retour", Symbols.back, onClick = back) } }
 					if (leading != null) BarGroup { leading() }
 					emblem?.invoke()
 				}
@@ -237,7 +244,13 @@ private fun Bar(
 			{
 				Column(horizontalAlignment = Alignment.CenterHorizontally) {
 					if (title == null) return@Column
-					Text(title.annotated, style = Type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+					Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+						Text(
+							title.annotated, Modifier.weight(1f, fill = false), style = Type.headline,
+							maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+						)
+						titleBadge?.invoke()
+					}
 					if (!subtitle.isNullOrEmpty()) {
 						Text(subtitle.annotated, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					}
@@ -270,7 +283,6 @@ private fun Bar(
 	}
 }
 
-/** Boutons voisins, réunis dans une même capsule. */
 @Composable
 private fun BarGroup(content: @Composable () -> Unit) {
 	Row(

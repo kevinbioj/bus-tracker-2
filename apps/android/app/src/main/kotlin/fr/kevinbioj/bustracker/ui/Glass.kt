@@ -96,7 +96,6 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
 		drawLayer(backdrop.layer)
 	}
 
-/** Copie floue de ce qui se trouve derrière. */
 @Composable
 fun Modifier.blurred(backdrop: Backdrop, radius: Dp, tint: Color): Modifier {
 	val layer = rememberGraphicsLayer()

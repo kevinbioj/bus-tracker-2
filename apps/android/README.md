@@ -17,26 +17,25 @@ Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `
 
 ## Mesure d'usage
 
-`data/Analytics.kt` envoie à PostHog les événements décrits dans le [README iOS](../ios/README.md#mesure-dusage), sous les mêmes noms. La clé se place dans `local.properties`, hors du dépôt : `posthog.key=phc_…`. **Sans elle, l'app se compile mais ne mesure rien** ; en Debug non plus.
+`app/Analytics.kt` envoie à PostHog les événements décrits dans le [README iOS](../ios/README.md#mesure-dusage), sous les mêmes noms. La clé se place dans `local.properties`, hors du dépôt : `posthog.key=phc_…`. **Sans elle, l'app se compile mais ne mesure rien** ; en Debug non plus.
 
 ## Organisation
 
-Chaque paquet ne dépend que de ceux qui le précèdent.
+Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux et lignes), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
 
-- `support/` : dates, textes, couleurs, géométrie.
-- `data/` : contrats de l'API, requêtes, connexion temps réel, réglages, position.
-- `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
+- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), dates (`Timestamp`), couleurs, textes, géométrie.
 - `ui/` : ce que SwiftUI fournit sur iOS et qu'il a fallu refaire (surfaces vitrées, feuille à trois hauteurs, piles d'écrans, listes groupées). Ne connaît rien des transports.
-- `app/` : l'état. `Navigator` sait où l'on est, `LiveData` garde ce que le temps réel apporte, `AppModel` réunit le tout et porte les actions.
-- `views/` : les écrans, aux noms de ceux d'`apps/ios/BusTracker/Views`, et ce qu'ils partagent (`Components`, `Rows`, `TabBar`, `Environment`).
+- `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
+- `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
+- `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
 
-Rien n'est à « rafraîchir ». La carte lit `MapContent` et les abonnements lisent `Subscriptions` : tous deux découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.
+Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et ce que le serveur envoie (`Subscriptions`) découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.
 
 ## Ce qui diffère d'iOS
 
 - **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.
 - **Satellite et recherche de lieux** : services ouverts de l'IGN, sans clé. Les photos détaillées et les adresses s'arrêtent donc aux frontières françaises.
-- **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes ; Material les remplace.
+- **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes. `ui/Symbols.kt` en contient des sosies, tirés d'Ionicons et de Bootstrap Icons ou redessinés ; `support/Drawing.kt`, ceux que la carte utilise aussi.
 
 ## Police
 
@@ -44,4 +43,4 @@ Achemine, comme la version web : `res/font/achemine_*.ttf` sont les `.woff2` de 
 
 ## Contrats réécrits à la main
 
-Un changement dans `libraries/contracts` se répercute dans `data/Models.kt`, `data/Realtime.kt` (messages du serveur), `app/Subscriptions.kt` (messages du client), `data/Paths.kt` et `support/PathCodec.kt` (tracés). La girouette (`girouette.tsx`) l'est aussi, dans `views/GirouetteView.kt` ; ses polices viennent de `apps/client/src/fonts/girouette`.
+Un changement dans `libraries/contracts` se répercute dans `realtime/` (`ServerMessage`, `ClientMessage`), dans le modèle du domaine concerné (`Journey.kt`, `VehicleMarker.kt`, `Stop.kt`…) et, pour les tracés, dans `journeys/JourneyPath.kt` et `journeys/PathCodec.kt`. Une valeur d'énumération inconnue retombe sur la valeur par défaut du champ : ces champs doivent donc en avoir une. La girouette (`girouette.tsx`) est réécrite dans `journeys/GirouetteView.kt` ; ses polices viennent de `apps/client/src/fonts/girouette`.

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Référentiel : réseaux, régions et lignes, gardés en mémoire et partagés par tous les écrans.
 @Observable
 final class Catalog {
 	private(set) var networks: [Network] = []
@@ -10,20 +9,25 @@ final class Catalog {
 
 	private var detailedNetworks: [Int: Network] = [:]
 	@ObservationIgnored private var loadedAt: [Int: Date] = [:]
-	@ObservationIgnored private var pendingNetworks: Set<Int> = []
 	@ObservationIgnored private var ensuredNetworks: Set<Int> = []
-	@ObservationIgnored private var pendingLines: Set<Int> = []
+	@ObservationIgnored private let networkLoads = SharedLoads<Int, Void>()
+	@ObservationIgnored private let lineLoads = SharedLoads<Int, Void>()
+
+	/// Au lancement : insiste jusqu'à tout obtenir, sans quoi un démarrage hors ligne laisserait les écrans vides.
+	func ensureLoaded() async {
+		await load()
+		while networks.isEmpty || regions.isEmpty {
+			guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+			await load()
+		}
+	}
 
 	func load() async {
-		do {
-			async let networks = API.get(.networks)
-			async let regions = API.get(.regions)
-			self.networks = try await networks.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-			self.regions = try await regions.sorted { $0.sortOrder < $1.sortOrder }
-			failed = false
-		} catch {
-			failed = networks.isEmpty
-		}
+		async let loadedNetworks = API.fetch(.networks)
+		async let loadedRegions = API.fetch(.regions)
+		if let loaded = await loadedNetworks { networks = loaded.sorted { $0.name.isOrdered(before: $1.name) } }
+		if let loaded = await loadedRegions { regions = loaded.sorted { $0.sortOrder < $1.sortOrder } }
+		failed = networks.isEmpty
 	}
 
 	func network(_ id: Int?) -> Network? {
@@ -31,15 +35,24 @@ final class Catalog {
 		return detailedNetworks[id] ?? networks.first { $0.id == id }
 	}
 
+	func region(_ id: Int?) -> Region? { regions.first { $0.id == id } }
+
+	func byRegion(_ networks: [Network]) -> (regions: [(region: Region, networks: [Network])], others: [Network]) {
+		let groups = Dictionary(grouping: networks) { region($0.regionId)?.id }
+		return (regions.compactMap { region in groups[region.id].map { (region, $0) } }, groups[nil] ?? [])
+	}
+
 	func line(_ id: Int?) -> Line? { id.flatMap { lines[$0] } }
 
 	func timeZone(ofNetwork id: Int?) -> TimeZone { network(id)?.timeZone ?? .current }
 
-	/// Lignes comprises. Sans `force`, une réponse de moins de cinq minutes est réutilisée.
+	/// `force` : les véhicules en ligne par ligne, livrés avec le réseau, doivent être ceux de l'instant.
 	func loadNetwork(_ id: Int, force: Bool = false) async {
 		if !force, let date = loadedAt[id], date.timeIntervalSinceNow > -300 { return }
-		guard pendingNetworks.insert(id).inserted else { return }
-		defer { pendingNetworks.remove(id) }
+		await networkLoads.value(for: id) { await self.fetchNetwork(id) }
+	}
+
+	private func fetchNetwork(_ id: Int) async {
 		guard var network = await API.fetch(.network(id)) else { return }
 		let lines = (network.lines ?? []).map { line in
 			var line = line
@@ -65,16 +78,19 @@ final class Catalog {
 	}
 
 	func ensureLines(_ ids: some Sequence<Int>) {
-		for id in Set(ids) where lines[id] == nil && pendingLines.insert(id).inserted {
-			Task {
-				defer { pendingLines.remove(id) }
-				if let line = await API.fetch(.line(id)) { register([line]) }
-			}
+		for id in Set(ids) where lines[id] == nil {
+			Task { await loadLine(id) }
 		}
 	}
 
-	/// Texte d'un contributeur, où les lignes sont citées par leur identifiant.
-	func plainText(_ html: String) -> String { html.plainText { line($0)?.number } }
+	@discardableResult
+	func loadLine(_ id: Int) async -> Line? {
+		if let line = lines[id] { return line }
+		await lineLoads.value(for: id) {
+			if let line = await API.fetch(.line(id)) { self.register([line]) }
+		}
+		return lines[id]
+	}
 
 	/// La version livrée avec son réseau, plus complète, l'emporte.
 	func register(_ lines: [Line]) {

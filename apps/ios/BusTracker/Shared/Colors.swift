@@ -4,9 +4,7 @@ nonisolated extension UIColor {
 	static let branding = UIColor(hex: "8B1A4B")!
 	/// Noir des lignes sans couleur.
 	static let ink = UIColor(hex: "18181B")!
-	/// Bleu nuit des arrêts et de leur nom.
 	static let stopSign = UIColor(hex: "1E2A4A")!
-	/// Noir d'une girouette éteinte.
 	static let girouettePane = UIColor(hex: "1D1D1B")!
 
 	convenience init?(hex: String?) {
@@ -23,7 +21,6 @@ nonisolated extension UIColor {
 	}
 }
 
-/// Couleurs d'une ligne : le fond de son indice, et ce qui s'écrit dessus.
 nonisolated struct LineColors: Hashable, Sendable {
 	var fill: String?
 	var text: String?

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Valeur que les préférences de l'app savent conserver.
 protocol Storable {
 	init?(stored: Any)
 	var stored: Any { get }
@@ -37,7 +36,6 @@ extension Set: Storable where Element: Storable {
 	var stored: Any { map(\.stored) }
 }
 
-/// Préférence observable, conservée d'un lancement à l'autre sous la clé donnée.
 @propertyWrapper
 @Observable
 final class Stored<Value: Storable> {

@@ -29,6 +29,12 @@ nonisolated enum PositionKind: String, CaseIterable, Sendable, Encodable {
 
 extension PositionKind: Storable {}
 
+nonisolated extension URLQueryItem {
+	static func positionTypes(_ kinds: Set<PositionKind>) -> URLQueryItem {
+		.init("positionTypes", kinds.map(\.rawValue).joined(separator: ","))
+	}
+}
+
 extension PositionKind {
 	var tone: Chip.Tone {
 		switch self {

@@ -2,21 +2,18 @@ package fr.kevinbioj.bustracker.map
 
 import android.graphics.BlendMode
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import androidx.compose.runtime.snapshotFlow
-import fr.kevinbioj.bustracker.data.VehicleMarker
+import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.support.Coordinate
-import kotlin.math.hypot
+import fr.kevinbioj.bustracker.support.LineColors
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
-import org.maplibre.android.style.expressions.Expression.has
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.literal
@@ -55,7 +52,6 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		/** Un bond plus long, en dp, n'est pas un déplacement : le véhicule y apparaît directement. */
 		const val LONGEST_MOVE = 200
 
-		/** Quand un véhicule est sélectionné, les autres s'estompent pour le laisser ressortir. */
 		const val DIMMED_OPACITY = 0.45f
 	}
 
@@ -83,9 +79,8 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 
 		fun update(marker: VehicleMarker, now: Long, limit: Double) {
 			val (current, target) = position(now) to marker.coordinate
-			val (a, b) = current.world to target.world
 			this.marker = marker
-			from = if (hypot(b.x - a.x, b.y - a.y) > limit) target else current
+			from = if (current.world.distanceTo(target.world) > limit) target else current
 			to = target
 			startedAt = now
 		}
@@ -106,11 +101,13 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		),
 	)
 	val markers = icons("$MARKERS-dots", MARKERS, "dot", symbolSortKey(get("stack")), iconOpacity(get("opacity")))
-	val names = below("$MARKERS-labels", 12f).withFilter(all(has("label"), eq(get("selected"), false)))
-	val selectedName = below("$MARKERS-selected-label", 14f).withFilter(all(has("label"), eq(get("selected"), true)))
+	val names = below("$MARKERS-labels", 12f, isSelected = false)
+	val selectedName = below("$MARKERS-selected-label", 14f, isSelected = true)
 
-	private fun below(id: String, distance: Float): SymbolLayer =
-		labels(id, MARKERS, iconAnchor(Property.ICON_ANCHOR_TOP), iconOffset(arrayOf(0f, distance)), iconOpacity(get("opacity")))
+	private fun below(id: String, distance: Float, isSelected: Boolean): SymbolLayer = labels(
+		id, MARKERS, iconAnchor(Property.ICON_ANCHOR_TOP), iconOffset(arrayOf(0f, distance)), iconOpacity(get("opacity")),
+		filter = eq(get("selected"), isSelected),
+	)
 
 	init {
 		fun radius(share: Float) = interpolate(linear(), zoom(), stop(7.5, 3.5f * share), stop(11.5, 7.5f * share))
@@ -156,19 +153,18 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		val marker = vehicle.marker
 		val isSelected = marker.id == input.selectedId
 		val text = listOfNotNull(marker.lineNumber, marker.vehicleNumber?.takeIf { input.showsNumbers }?.let { "n°$it" }).joinToString(" | ")
-		val priority = (hash(marker.id) % 200u).toInt()
 		return point(vehicle.position(System.currentTimeMillis())) {
 			set("selected", isSelected)
 			set("opacity", if (input.dimsOthers && !isSelected) DIMMED_OPACITY else 1f)
-			set("stack", if (isSelected) Int.MAX_VALUE else priority)
-			set("order", -priority)
-			set("dot", DotImage(marker.fillColor, marker.color, isSelected))
-			marker.position.bearing?.let {
+			set("stack", if (isSelected) Int.MAX_VALUE else marker.rank)
+			set("order", -marker.rank)
+			set("dot", DotImage(marker.colors, isSelected))
+			marker.bearing?.let {
 				set("bearing", it)
-				set("arrow", ArrowImage(marker.fillColor, marker.color, isSelected))
+				set("arrow", ArrowImage(marker.colors, isSelected))
 			}
-			if (isSelected) set("glow", GlowImage(marker.fillColor))
-			if (text.isNotEmpty()) set("label", TagImage(text, marker.fillColor, marker.color))
+			if (isSelected) set("glow", GlowImage(marker.colors))
+			if (text.isNotEmpty()) set("label", TagImage(text, marker.colors))
 		}
 	}
 
@@ -187,27 +183,13 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 			DOTS,
 			markers.values.map { marker ->
 				point(marker.coordinate) {
-					set("fill", css(marker.fillColor, "#000000"))
-					set("stroke", css(marker.color, "#FFFFFF"))
+					set("fill", css(marker.colors.background))
+					set("stroke", css(marker.colors.foreground))
 				}
 			},
 		)
 	}
 }
-
-/** Propre à la course, mais stable d'une mise à jour à l'autre. */
-private fun hash(id: String): UInt =
-	id.encodeToByteArray().fold(2_166_136_261u) { hash, byte -> (hash xor byte.toUByte().toUInt()) * 16_777_619u }
-
-/** Un léger décalage garde distincts deux véhicules calculés au même point. */
-internal val VehicleMarker.coordinate: Coordinate
-	get() {
-		val coordinate = Coordinate(position.latitude, position.longitude)
-		if (position.type != "COMPUTED") return coordinate
-		val hash = hash(id)
-		fun meters(bits: UInt) = (bits.toDouble() / 65_535 * 2 - 1) * 2.5
-		return coordinate.offset(north = meters(hash and 0xFFFFu), east = meters(hash shr 16))
-	}
 
 /** Un véhicule sélectionné est plus gros, avec autour de lui la place de luire. */
 private abstract class VehicleImage(private val size: Float, private val isSelected: Boolean) : MarkerImage() {
@@ -237,25 +219,22 @@ private abstract class VehicleImage(private val size: Float, private val isSelec
 	}
 }
 
-private data class DotImage(private val fill: String?, private val stroke: String?, private val isSelected: Boolean) :
-	VehicleImage(24f, isSelected) {
+private data class DotImage(private val colors: LineColors, private val isSelected: Boolean) : VehicleImage(24f, isSelected) {
 	override fun drawVehicle(canvas: Canvas) {
-		canvas.drawCircle(12f, 12f, 8.75f, fill(hex(stroke, Color.WHITE)).apply { setShadowLayer(1.5f, 0f, 0.5f, shadowColor) })
-		canvas.drawCircle(12f, 12f, 6.25f, fill(hex(fill, Color.BLACK)))
+		canvas.drawCircle(12f, 12f, 8.75f, fill(colors.foreground).apply { setShadowLayer(1.5f, 0f, 0.5f, shadowColor) })
+		canvas.drawCircle(12f, 12f, 6.25f, fill(colors.background))
 	}
 }
 
-/** Lueur du véhicule sélectionné, de la couleur de sa ligne. */
-private data class GlowImage(private val fill: String?) : VehicleImage(24f, isSelected = true) {
-	override fun drawVehicle(canvas: Canvas) = glow(fill(hex(fill, Color.BLACK))) { canvas.drawCircle(12f, 12f, 8.75f, it) }
+private data class GlowImage(private val colors: LineColors) : VehicleImage(24f, isSelected = true) {
+	override fun drawVehicle(canvas: Canvas) = glow(fill(colors.background)) { canvas.drawCircle(12f, 12f, 8.75f, it) }
 }
 
 /**
  * Pointe tournée vers le nord, à faire pivoter autour du centre de l'image. Sa base, contour compris, tient dans le
  * disque du véhicule : ses coins n'en dépassent pas.
  */
-private data class ArrowImage(private val fill: String?, private val stroke: String?, private val isSelected: Boolean) :
-	VehicleImage(44f, isSelected) {
+private data class ArrowImage(private val colors: LineColors, private val isSelected: Boolean) : VehicleImage(44f, isSelected) {
 	override fun drawVehicle(canvas: Canvas) {
 		val path = Path().apply {
 			moveTo(22f, 4.5f)
@@ -263,9 +242,9 @@ private data class ArrowImage(private val fill: String?, private val stroke: Str
 			lineTo(15.5f, 19.5f)
 			close()
 		}
-		if (isSelected) glow(stroke(hex(fill, Color.BLACK), 3f)) { canvas.drawPath(path, it) }
-		canvas.drawPath(path, stroke(hex(stroke, Color.WHITE), 3f))
-		canvas.drawPath(path, fill(hex(fill, Color.BLACK)))
+		if (isSelected) glow(stroke(colors.background, 3f)) { canvas.drawPath(path, it) }
+		canvas.drawPath(path, stroke(colors.foreground, 3f))
+		canvas.drawPath(path, fill(colors.background))
 		// Estompé, le disque laisserait voir la base de la pointe.
 		canvas.drawCircle(22f, 22f, 8.25f, Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.CLEAR })
 	}

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Fiche d'un véhicule : la pop-up de la version web, avec la place d'afficher toute la desserte. Sa girouette
-/// est posée par la feuille, au-dessus de la barre de navigation.
+/// Fiche d'un véhicule : la pop-up de la version web, avec la place d'afficher toute la desserte.
 struct JourneyView: View {
 	let id: String
 	@Environment(AppModel.self) private var model
@@ -10,7 +9,7 @@ struct JourneyView: View {
 
 	var body: some View {
 		let state = model.live.journeys[id] ?? .init()
-		let hasGirouette = state.showsGirouette
+		let hasGirouette = model.hasGirouette(id)
 		Group {
 			switch state.details {
 			case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -22,18 +21,15 @@ struct JourneyView: View {
 			}
 		}
 		.navigationTitle(String(title(state.details.value).characters))
-		.toolbarBackground(Color.girouettePane, for: .navigationBar)
-		.toolbarBackgroundVisibility(hasGirouette ? .visible : .automatic, for: .navigationBar)
-		.toolbarColorScheme(hasGirouette ? .dark : nil, for: .navigationBar)
+		.girouetteToolbar(hasGirouette)
 		.toolbar {
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(state.details.value)
-				VStack(spacing: 0) {
-					Text(title(state.details.value)).font(.achemine(.headline, bold: true))
-					if !subtitle.characters.isEmpty { Text(subtitle).font(.achemine(.caption)).opacity(0.7) }
-				}
-				.lineLimit(1)
-				.foregroundStyle(hasGirouette ? .white : Color.primary)
+				let color = hasGirouette ? Color.white : .primary
+				NavigationHeading(
+					title: Text(title(state.details.value)),
+					subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7)))
+					.foregroundStyle(color)
 			}
 			if let network = model.catalog.network(state.details.value?.networkId) {
 				ToolbarItem(placement: .topBarLeading) {
@@ -65,7 +61,6 @@ struct JourneyView: View {
 		return .init(Vehicle.title(number: vehicle.number, isTrain: isTrain))
 	}
 
-	/// Le modèle du véhicule, puis ce qui identifie son service.
 	private func subtitle(_ journey: Journey?) -> AttributedString {
 		guard let vehicle = journey?.vehicle else { return .init() }
 		let service = service(journey, codeFont: .caption.monospaced())

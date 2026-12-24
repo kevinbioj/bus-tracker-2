@@ -3,19 +3,18 @@ nonisolated struct Changes<Item: Decodable & Sendable>: Decodable, Sendable {
 	let seq: Int
 	let upsert: [Item]
 	let remove: [String]
+	/// Posé par `RealtimeClient` quand ces différences partent de zéro, et non de ce qui avait été reçu.
+	var replacesEverything = false
+
+	private enum CodingKeys: CodingKey { case seq, upsert, remove }
 }
 
 /// Copie locale d'une collection que le serveur tient à jour en n'envoyant que les différences.
 nonisolated struct Mirror<Item: Decodable & Identifiable & Sendable>: Sendable where Item.ID == String {
 	private(set) var items: [String: Item] = [:]
-	private var expectsEverything = false
-
-	/// Le serveur a oublié ce qu'il avait envoyé. L'ancien contenu reste affiché en attendant le nouveau.
-	mutating func expectEverything() { expectsEverything = true }
 
 	mutating func apply(_ changes: Changes<Item>) {
-		if expectsEverything { items = [:] }
-		expectsEverything = false
+		if changes.replacesEverything { items = [:] }
 		for id in changes.remove { items[id] = nil }
 		for item in changes.upsert { items[item.id] = item }
 	}

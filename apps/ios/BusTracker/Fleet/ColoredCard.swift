@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Carte pleine largeur aux couleurs d'une ligne, comme dans les listes de la version web.
 struct ColoredCard<Content: View>: View {
 	enum Size {
 		case regular, compact(minHeight: CGFloat)

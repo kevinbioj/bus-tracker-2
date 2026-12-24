@@ -3,19 +3,19 @@ import Foundation
 nonisolated extension String {
 	var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 
+	/// « 9 » précède « 10 ».
+	func isOrdered(before other: String) -> Bool { localizedStandardCompare(other) == .orderedAscending }
+
 	func matches(_ query: String) -> Bool {
 		query.split(separator: " ").allSatisfy {
 			range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
 		}
 	}
 
-	/// Texte d'un contenu HTML venu d'un producteur ou d'un contributeur.
-	func plainText(line: (Int) -> String? = { _ in nil }) -> String {
+	var plainText: String {
 		var text = replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
 			.replacing(/(?i)<li[^>]*>/, with: "• ")
 			.replacing(/<[^>]+>/, with: "")
-			.replacing(/\{\{line:(\d+)\}\}/) { match in Int(match.1).flatMap(line) ?? "de la ligne" }
-			.replacing(/\{\{[^}]+\}\}/, with: "")
 		text = text.replacing(/&#(\d+);/) { match in
 			UInt32(match.1).flatMap(Unicode.Scalar.init).map { String(Character($0)) } ?? ""
 		}

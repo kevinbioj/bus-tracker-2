@@ -40,17 +40,14 @@ extension AppModel {
 			"filter_type": filter.selectsLines ? "line" : "network",
 			"network_id": filter.networkId,
 			"network_name": catalog.network(filter.networkId)?.name,
-			"line_ids": filter.selectsLines ? filter.lineIds : nil,
-			"line_numbers": filter.selectsLines ? filter.lineIds.compactMap { catalog.line($0)?.number } : nil,
+			"line_ids": filter.selectedLineIds,
+			"line_numbers": filter.selectedLineIds?.compactMap { catalog.line($0)?.number },
 		])
 	}
 
-	/// À appeler avant d'ouvrir l'écran : revenir à un arrêt déjà affiché n'est pas une ouverture.
-	func trackStop(opening route: Route) {
-		guard case .stop(let ref) = route, sheet.top != route else { return }
+	func trackStop(_ ref: String) {
 		Task {
-			// Le nom de l'arrêt arrive avec son tableau, sauf si l'utilisateur est reparti avant.
-			for await (board, isOpen) in Observations({ (self.live.knownBoard(self.boardKey(for: ref)), self.sheet.stopRef == ref) })
+			for await (board, isOpen) in Observations({ (self.board(ref), self.sheet.stopRef == ref) })
 			where board != nil || !isOpen {
 				Analytics.capture("stop_departures_opened", [
 					"stop_ref": ref,

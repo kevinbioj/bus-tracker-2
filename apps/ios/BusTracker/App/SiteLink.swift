@@ -1,15 +1,12 @@
 import Foundation
 
-/// Adresses du site, que l'app sait ouvrir : `?marker-id=`, `?line-id=`, `?network-id=`,
-/// `#lng,lat,zoom`, `data/networks/1`, `data/lines/8`, `data/vehicles/10056`. S'y ajoutent `?stop=` et
-/// `?nearby=1`, propres à l'app.
+/// Adresses du site, que l'app sait ouvrir ; `?stop=` et `?nearby=1` lui sont propres. Liste dans le README.
 enum SiteLink {
 	case data(Route?)
 	case map(viewport: Viewport?, route: Route?, filter: Filter?)
 
 	enum Filter {
 		case network(Int)
-		/// Le réseau de ces lignes reste à trouver.
 		case lines([Int])
 	}
 

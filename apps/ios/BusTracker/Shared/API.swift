@@ -32,7 +32,7 @@ nonisolated enum API {
 	}()
 
 	@concurrent
-	static func get<Response>(_ endpoint: Endpoint<Response>) async throws -> Response {
+	private static func get<Response>(_ endpoint: Endpoint<Response>) async throws -> Response {
 		let (data, response) = try await session.data(from: endpoint.url)
 		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
 		return try JSONDecoder().decode(Response.self, from: data)

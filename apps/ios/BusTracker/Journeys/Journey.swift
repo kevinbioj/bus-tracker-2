@@ -5,6 +5,18 @@ nonisolated enum CallStatus: String, OpenEnum, Sendable {
 	static let unknown = scheduled
 }
 
+nonisolated enum OnDemand: String, Decodable, Sendable {
+	case phone = "PHONE", driver = "DRIVER"
+
+	var symbol: String { self == .phone ? "phone.fill" : "hand.raised.fill" }
+	var label: String { self == .phone ? "Montée sur réservation" : "Montée sur signe au conducteur" }
+}
+
+nonisolated enum CallFlag: String, OpenEnum, Sendable {
+	case noPickup = "NO_PICKUP", noDropOff = "NO_DROP_OFF", phonePickup = "PHONE_PICKUP", driverPickup = "DRIVER_PICKUP"
+	case unknown = "UNKNOWN"
+}
+
 nonisolated struct Call: Decodable, Equatable, Sendable {
 	struct Time {
 		let aimed: Timestamp
@@ -25,7 +37,7 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	let platformName: String?
 	let distanceTraveled: Double?
 	fileprivate let callStatus: CallStatus
-	@Defaulted var flags: [String]
+	@Defaulted private var flags: [CallFlag]
 
 	var departure: Time { .init(aimed: aimedTime, expected: expectedTime) }
 
@@ -36,6 +48,11 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 		let arrival = Time(aimed: aimedArrivalTime, expected: expectedArrivalTime)
 		return arrival.best.date <= departure.best.date ? arrival : nil
 	}
+
+	/// Même règle que `getCallOnDemand` dans `libraries/contracts`.
+	var onDemand: OnDemand? { flags.contains(.phonePickup) ? .phone : flags.contains(.driverPickup) ? .driver : nil }
+	var isPickupOnly: Bool { flags.contains(.noDropOff) && !flags.contains(.noPickup) }
+	var isDropOffOnly: Bool { flags.contains(.noPickup) && !flags.contains(.noDropOff) }
 
 	var coordinate: CLLocationCoordinate2D? {
 		guard let latitude, let longitude else { return nil }
@@ -49,14 +66,20 @@ nonisolated enum PositionSource: String, OpenEnum, Sendable {
 }
 
 nonisolated struct Journey: Decodable, Equatable, Sendable {
-	struct Position: Decodable, Equatable, Sendable {
-		private let latitude: Double
-		private let longitude: Double
+	struct Position: Decodable, Equatable, Sendable, Located {
+		let latitude: Double
+		let longitude: Double
 		fileprivate let type: PositionSource
 		let distanceTraveled: Double?
 		let recordedAt: Timestamp
+	}
 
-		var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+	enum AirConditioning: String, Decodable, Sendable {
+		case present = "PRESENT", outOfService = "OUT_OF_SERVICE", absent = "ABSENT"
+	}
+
+	enum Occupancy: String, Decodable, Sendable {
+		case low = "LOW", medium = "MEDIUM", high = "HIGH", noPassengers = "NO_PASSENGERS"
 	}
 
 	struct Vehicle: Decodable, Equatable, Sendable {
@@ -64,7 +87,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 		let number: String
 		let type: VehicleType?
 		let designation: String?
-		let airConditioning: String?
+		@Lossy var airConditioning: AirConditioning?
 	}
 
 	enum CallKind: Hashable { case regular, skipped, extra }
@@ -75,7 +98,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 	private let destination: String?
 	@Defaulted var calls: [Call]
 	let position: Position
-	let occupancy: String?
+	@Lossy var occupancy: Occupancy?
 	let pathRef: String?
 	@Defaulted var isAdded: Bool
 	let vehicle: Vehicle?
@@ -83,7 +106,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 	let voitureNumber: String?
 	let wheelchairAccessible: Bool?
 	let bikesAllowed: Bool?
-	private let girouette: Lossy<Girouette>?
+	@Lossy private var girouette: Girouette?
 
 	var headsign: String { destination ?? calls.last?.stopName ?? "Destination inconnue" }
 
@@ -102,5 +125,5 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 		}
 	}
 
-	func girouette(line: Line?) -> Girouette { girouette?.value ?? .automatic(line: line, destination: headsign) }
+	func girouette(line: Line?) -> Girouette { girouette ?? .automatic(line: line, destination: headsign) }
 }

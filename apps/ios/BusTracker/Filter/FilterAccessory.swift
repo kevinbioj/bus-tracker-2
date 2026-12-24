@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Le filtre actif, posé sur la barre d'onglets comme le lecteur d'une app de musique.
 struct FilterAccessory: View {
 	@Environment(AppModel.self) private var model
 

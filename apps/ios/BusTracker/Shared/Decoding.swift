@@ -41,13 +41,21 @@ nonisolated extension KeyedDecodingContainer {
 	func decode<Value>(_ type: Defaulted<Value>.Type, forKey key: Key) throws -> Defaulted<Value> {
 		try decodeIfPresent(type, forKey: key) ?? .init(wrappedValue: .whenAbsent)
 	}
+
+	func decode<Value>(_ type: Lossy<Value>.Type, forKey key: Key) throws -> Lossy<Value> {
+		try decodeIfPresent(type, forKey: key) ?? .init(wrappedValue: nil)
+	}
 }
 
 /// Valeur facultative dont une forme inattendue ne doit pas invalider l'objet qui la porte.
-nonisolated struct Lossy<Value: Decodable & Equatable & Sendable>: Decodable, Equatable, Sendable {
-	let value: Value?
+@propertyWrapper
+nonisolated struct Lossy<Value: Decodable>: Decodable {
+	let wrappedValue: Value?
 
-	init(from decoder: any Decoder) throws {
-		value = try? Value(from: decoder)
-	}
+	init(wrappedValue: Value?) { self.wrappedValue = wrappedValue }
+
+	init(from decoder: any Decoder) throws { wrappedValue = try? Value(from: decoder) }
 }
+
+nonisolated extension Lossy: Equatable where Value: Equatable {}
+nonisolated extension Lossy: Sendable where Value: Sendable {}

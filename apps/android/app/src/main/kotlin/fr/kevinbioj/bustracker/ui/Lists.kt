@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -32,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -54,7 +53,7 @@ fun SectionHeader(title: String) =
 	Text(title, Modifier.padding(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 9.dp), palette.secondary, style = Type.headline)
 
 @Composable
-fun SectionFooter(text: String) =
+private fun SectionFooter(text: String) =
 	Text(text, Modifier.padding(start = 36.dp, end = 36.dp, top = 7.dp), palette.secondary, style = Type.footnote)
 
 /** Séparateur aligné sur le texte d'une rangée, après un élément de tête de cette largeur. */
@@ -72,6 +71,7 @@ fun LazyListScope.section(
 	header: String? = null, footer: String? = null, separatorInset: Dp = RowPadding, vararg rows: (@Composable () -> Unit)?,
 ) = section(header, footer, rows.filterNotNull(), key = null, separatorInset) { it() }
 
+/** Bloc arrondi. [key] n'a qu'à distinguer les rangées d'un même bloc : un élément peut figurer dans plusieurs. */
 fun <T> LazyListScope.section(
 	header: String? = null,
 	footer: String? = null,
@@ -82,7 +82,7 @@ fun <T> LazyListScope.section(
 ) {
 	if (items.isEmpty()) return
 	if (header != null) item { SectionHeader(header) } else item { Spacer(Modifier.height(12.dp)) }
-	items(items.size, key?.let { { index -> it(items[index]) } }) { index ->
+	items(items.size, key?.let { { index -> "$header/${it(items[index])}" } }) { index ->
 		val isFirst = index == 0
 		val isLast = index == items.lastIndex
 		val shape = when {
@@ -101,16 +101,22 @@ fun <T> LazyListScope.section(
 	if (footer != null) item { SectionFooter(footer) }
 }
 
+/** Rangées d'une liste sans blocs, chacune soulignée d'un filet. */
+fun <T> LazyListScope.plainRows(items: List<T>, key: ((T) -> Any)?, row: @Composable (T) -> Unit) = items(items, key) {
+	Column {
+		row(it)
+		PlainSeparator()
+	}
+}
+
 /** Filet d'une liste sans blocs, aligné sur la marge de l'écran. */
 @Composable
 fun PlainSeparator(start: Dp = 16.dp) = Separator(Modifier.padding(start = start, end = 16.dp))
 
-/** Phrase tenant lieu de contenu. */
 fun LazyListScope.message(text: String) = item {
 	Text(text, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), palette.secondary, style = Type.subheadline)
 }
 
-/** Rangée d'une liste, avec le chevron de ce qui mène ailleurs. */
 @Composable
 fun ListRow(
 	onClick: (() -> Unit)? = null,
@@ -130,7 +136,7 @@ fun ListRow(
 		Alignment.CenterVertically,
 	) {
 		content()
-		if (hasChevron) Symbol(Symbols.next, 22.dp, palette.tertiary, Modifier.offset(x = 7.dp))
+		if (hasChevron) Symbol(Symbols.next, 17.dp, palette.tertiary, Modifier.offset(x = 5.dp))
 	}
 }
 
@@ -147,7 +153,6 @@ fun ToggleRow(title: String, isOn: Boolean, isEnabled: Boolean = true, symbol: I
 	}
 }
 
-/** Choix dans une liste : la valeur courante, et le menu des autres. */
 @Composable
 fun <T> PickerRow(title: String, options: List<Pair<T, String>>, selection: T, onSelect: (T) -> Unit) {
 	var isOpen by remember { mutableStateOf(false) }
@@ -156,15 +161,10 @@ fun <T> PickerRow(title: String, options: List<Pair<T, String>>, selection: T, o
 		Box {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				Text(options.firstOrNull { it.first == selection }?.second.orEmpty(), color = palette.secondary, style = Type.body, maxLines = 1)
-				Symbol(Symbols.choose, 20.dp, palette.secondary, Modifier.offset(x = 4.dp))
+				Symbol(Symbols.choose, 18.dp, palette.secondary, Modifier.offset(x = 4.dp))
 			}
 			Menu(isOpen, { isOpen = false }) {
-				for ((value, label) in options) {
-					MenuItem(label, isChecked = value == selection) {
-						isOpen = false
-						onSelect(value)
-					}
-				}
+				for ((value, label) in options) MenuItem(label, isChecked = value == selection) { onSelect(value) }
 			}
 		}
 	}
@@ -233,5 +233,22 @@ fun SwipeRow(leading: SwipeAction? = null, trailing: SwipeAction? = null, conten
 				},
 			),
 		) { content() }
+	}
+}
+
+/** Rangée à glisser, dont [content] ouvre le menu d'un appui long. */
+@Composable
+fun MenuRow(
+	leading: SwipeAction? = null,
+	trailing: SwipeAction? = null,
+	menu: @Composable () -> Unit,
+	content: @Composable (openMenu: () -> Unit) -> Unit,
+) {
+	var isOpen by remember { mutableStateOf(false) }
+	SwipeRow(leading, trailing) {
+		Box {
+			content { isOpen = true }
+			Menu(isOpen, { isOpen = false }, menu)
+		}
 	}
 }

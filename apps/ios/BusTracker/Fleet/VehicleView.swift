@@ -15,7 +15,6 @@ struct VehicleView: View {
 	private var timeZone: TimeZone { model.catalog.timeZone(ofNetwork: vehicle?.networkId) }
 	private var activityLevel: Network.ActivityLevel { network?.activityLevel ?? .line }
 
-	/// Activité à charger, une fois connus le véhicule et la précision de l'historique de son réseau.
 	private var period: Period? {
 		guard let vehicle, let lastMonth = vehicle.activeMonths.last else { return nil }
 		return activityLevel == .line ? .month(month ?? lastMonth) : .day(date)
@@ -30,12 +29,10 @@ struct VehicleView: View {
 				if let position = vehicle.activity.position, let markerId = vehicle.activity.markerId {
 					Section { live(position, markerId: markerId) }.cardRow()
 				}
-				if vehicle.activeMonths.isEmpty {
-					Text("Ce véhicule n'a aucune activité enregistrée.").foregroundStyle(.secondary).listRowSeparator(.hidden)
-				} else if activityLevel == .line {
-					monthActivities(vehicle)
-				} else {
-					dayActivities(vehicle)
+				switch period {
+				case .month(let month): monthActivities(vehicle, month)
+				case .day: dayActivities(vehicle)
+				case nil: EmptyRow("Ce véhicule n'a aucune activité enregistrée.")
 				}
 			}
 		}
@@ -49,8 +46,8 @@ struct VehicleView: View {
 			await loadVehicle()
 			await loadActivities()
 		}
-		.task { await poll(every: 20) { await loadVehicle() } }
-		.task(id: period) { await poll(every: 20) { await loadActivities() } }
+		.task { await poll(every: Fleet.refreshInterval) { await loadVehicle() } }
+		.task(id: period) { await poll(every: Fleet.refreshInterval) { await loadActivities() } }
 	}
 
 	private func loadVehicle() async {
@@ -117,7 +114,7 @@ struct VehicleView: View {
 
 	// MARK: Par mois
 
-	@ViewBuilder private func monthActivities(_ vehicle: Vehicle) -> some View {
+	@ViewBuilder private func monthActivities(_ vehicle: Vehicle, _ shownMonth: String) -> some View {
 		Section {
 			// Le jour en marge plutôt qu'en titre : un mois tient en deux écrans.
 			ForEach(timeline?.timeline ?? []) { day in
@@ -136,8 +133,7 @@ struct VehicleView: View {
 				}
 			}
 		} header: {
-			MonthPicker(
-				months: vehicle.activeMonths, selection: .init(get: { month ?? vehicle.activeMonths.last }, set: { month = $0 }))
+			MonthPicker(months: vehicle.activeMonths, selection: .init(get: { shownMonth }, set: { month = $0 }))
 		}
 	}
 
@@ -154,7 +150,7 @@ struct VehicleView: View {
 					ForEach(day.lineActivities, id: \.self) { LineActivityCard(activity: $0, timeZone: timeZone).cardRow(gap: 4) }
 				}
 				if day.journeys.isEmpty, day.lineActivities.isEmpty {
-					Text("Aucune activité n'a été enregistrée ce jour.").foregroundStyle(.secondary).listRowSeparator(.hidden)
+					EmptyRow("Aucune activité n'a été enregistrée ce jour.")
 				}
 			}
 		} header: {

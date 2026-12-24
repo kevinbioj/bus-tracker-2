@@ -31,7 +31,6 @@ struct LedFont {
 	private let name: String
 	let height: Double
 	let spacing: Double
-	/// Espace à ajouter entre les lettres quand elles sont détourées.
 	let outlineSpacing: Double
 
 	private init(_ name: String, height: Double, spacing: Double, outlineSpacing: Double = 0) {
@@ -41,7 +40,6 @@ struct LedFont {
 		self.outlineSpacing = outlineSpacing
 	}
 
-	/// `fallback` sert aussi quand la police demandée est inconnue de l'app.
 	static func named(_ name: String?, fallback: String) -> LedFont { name.flatMap { byName[$0] } ?? byName[fallback]! }
 
 	var font: CTFont {

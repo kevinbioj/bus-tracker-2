@@ -1,22 +1,16 @@
 import MapKit
 import SwiftUI
 
-/// Tient la carte hors de SwiftUI : la caméra, les gestes, et les couches qui dessinent ce qu'on leur donne.
 @Observable
 final class MapController: NSObject {
 	enum Target {
-		case vehicle(String)
+		case vehicle(VehicleMarker)
 		case stop(StopMark)
 	}
 
 	nonisolated struct VisibleArea: Equatable, Sendable {
 		let bounds: Bounds
 		let zoom: Double
-	}
-
-	nonisolated struct Style: Equatable, Sendable {
-		let theme: MapTheme
-		let background: MapBackground
 	}
 
 	/// Des repères seulement : commerces et arrêts d'Apple disputeraient la place à nos propres arrêts.
@@ -31,21 +25,26 @@ final class MapController: NSObject {
 	@ObservationIgnored fileprivate let mapView = MKMapView()
 	@ObservationIgnored let vehicles: VehicleLayer
 	@ObservationIgnored let stops: StopLayer
-	@ObservationIgnored let paths: PathLayer
+	@ObservationIgnored let journeyPath: JourneyPathLayer
+	@ObservationIgnored let linePaths: LinePathLayer
+	@ObservationIgnored let calls: CallLayer
 	@ObservationIgnored private let labels: LabelLayout
 
-	/// Emprise de la carte une fois immobile ; rien tant qu'elle ne s'est pas affichée.
 	private(set) var visibleArea: VisibleArea?
 	private(set) var tracking = MKUserTrackingMode.none
+	private(set) var isDark = false
+	@ObservationIgnored private(set) var isMovedByUser = false
 
 	@ObservationIgnored var onTap: (Target?) -> Void = { _ in }
 	@ObservationIgnored var onUserPan: () -> Void = {}
-	/// Hauteur que la feuille recouvre, en bas : la carte se centre dans ce qui reste visible.
-	@ObservationIgnored var coveredHeight: () -> CGFloat = { 0 }
+	@ObservationIgnored var onSettle: () -> Void = {}
+	/// Ce que la feuille recouvre, en bas, d'une carte de la hauteur donnée : la carte se centre dans ce qui reste visible.
+	@ObservationIgnored var coveredHeight: (CGFloat) -> CGFloat = { _ in 0 }
 
 	var zoom: Double { mapView.zoom }
-	var height: CGFloat { mapView.bounds.height }
 	var region: MKCoordinateRegion { mapView.region }
+	private var covered: CGFloat { coveredHeight(mapView.bounds.height) }
+	private var visibleMiddle: CGPoint { mapView.bounds.size.middle(above: covered) }
 
 	@ObservationIgnored @Stored("current-location") private var lastViewport = Viewport.france
 	@ObservationIgnored private var settling: Task<Void, Never>?
@@ -54,7 +53,9 @@ final class MapController: NSObject {
 		labels = LabelLayout(mapView: mapView)
 		vehicles = VehicleLayer(mapView: mapView, labels: labels)
 		stops = StopLayer(mapView: mapView, labels: labels)
-		paths = PathLayer(mapView: mapView, labels: labels)
+		journeyPath = JourneyPathLayer(mapView: mapView)
+		linePaths = LinePathLayer(mapView: mapView)
+		calls = CallLayer(mapView: mapView, labels: labels)
 		super.init()
 		mapView.delegate = self
 		mapView.isPitchEnabled = false
@@ -63,10 +64,15 @@ final class MapController: NSObject {
 		let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
 		tap.delegate = self
 		mapView.addGestureRecognizer(tap)
-		mapView.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [stops] (_: MKMapView, _) in stops.mapAppearanceChanged() }
+		mapView.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (_: MKMapView, _) in self?.appearanceChanged() }
 	}
 
-	func apply(_ style: Style) {
+	private func appearanceChanged() {
+		isDark = mapView.isDark
+		stops.mapAppearanceChanged()
+	}
+
+	func apply(_ style: MapStyle) {
 		mapView.overrideUserInterfaceStyle =
 			switch style.theme {
 			case .auto: .unspecified
@@ -81,8 +87,7 @@ final class MapController: NSObject {
 		case .satellite:
 			mapView.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .flat)
 		}
-		// Le fond satellite compte comme sombre, quel que soit le thème.
-		stops.mapAppearanceChanged()
+		appearanceChanged()
 	}
 
 	// MARK: Caméra
@@ -90,8 +95,7 @@ final class MapController: NSObject {
 	func restoreViewport() { center(on: lastViewport, animated: false) }
 
 	func center(on viewport: Viewport, animated: Bool = true) {
-		let size = mapView.bounds.size
-		guard size.width > 0 else { return }
+		guard mapView.bounds.width > 0 else { return }
 		// Un suivi en cours ramènerait aussitôt la carte sur l'utilisateur.
 		if mapView.userTrackingMode != .none { mapView.setUserTrackingMode(.none, animated: false) }
 		let units = Viewport.mapPointsPerPoint(atZoom: viewport.zoom)
@@ -103,9 +107,8 @@ final class MapController: NSObject {
 		camera.centerCoordinateDistance *= units * MKMetersPerMapPointAtLatitude(viewport.center.latitude)
 			/ (mapView.mapPointsPerPoint * MKMetersPerMapPointAtLatitude(current.latitude))
 
-		// Au milieu de ce que la feuille laisse visible, la carte pouvant être tournée.
 		let anchor = mapView.point(for: current)
-		let (dx, dy) = (anchor.x - size.width / 2, anchor.y - (size.height - coveredHeight()) / 2)
+		let (dx, dy) = (anchor.x - visibleMiddle.x, anchor.y - visibleMiddle.y)
 		let heading = camera.heading * .pi / 180
 		var center = MKMapPoint(viewport.center)
 		center.x += (dx * cos(heading) - dy * sin(heading)) * units
@@ -114,9 +117,8 @@ final class MapController: NSObject {
 		mapView.setCamera(camera, animated: animated)
 	}
 
-	/// Ne déplace la carte que si le point est caché, ou presque.
 	func reveal(_ coordinate: CLLocationCoordinate2D) {
-		let visible = mapView.bounds.inset(by: .init(top: 110, left: 40, bottom: coveredHeight() + 40, right: 40))
+		let visible = mapView.bounds.inset(by: .init(top: 110, left: 40, bottom: covered + 40, right: 40))
 		if !visible.contains(mapView.point(for: coordinate)) {
 			center(on: .init(center: coordinate, zoom: zoom))
 		}
@@ -128,21 +130,16 @@ final class MapController: NSObject {
 		}
 		let minimum = Double(mapView.bounds.width) * Viewport.mapPointsPerPoint(atZoom: 15)
 		let padded = rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2))
-		let bottom = max(Self.tabBarHeight, coveredHeight())
+		let bottom = max(Self.tabBarHeight, covered)
 		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: true)
 	}
 
-	var visibleCenter: CLLocationCoordinate2D {
-		let size = mapView.bounds.size
-		return mapView.convert(.init(x: size.width / 2, y: (size.height - coveredHeight()) / 2), toCoordinateFrom: mapView)
-	}
+	var visibleCenter: CLLocationCoordinate2D { mapView.convert(visibleMiddle, toCoordinateFrom: mapView) }
 
 	// MARK: Utilisateur
 
 	/// Seulement une fois l'accès accordé : la carte le demanderait d'elle-même, à contretemps.
 	func showUser() { mapView.showsUserLocation = true }
-
-	func trackUser() { mapView.setUserTrackingMode(.follow, animated: true) }
 
 	func cycleTracking() {
 		mapView.setUserTrackingMode(mapView.userTrackingMode == .follow ? .followWithHeading : .follow, animated: true)
@@ -160,7 +157,7 @@ final class MapController: NSObject {
 		let vehicle = vehicles.nearest(to: point).flatMap { $0.distance < Self.reach ? $0 : nil }
 		let stop = stops.nearest(to: point).flatMap { $0.distance < Self.reach ? $0 : nil }
 		// À distance comparable, le véhicule l'emporte : il est dessiné par-dessus.
-		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + 6 { return .vehicle(vehicle.id) }
+		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + 6 { return .vehicle(vehicle.marker) }
 		return stop.map { .stop($0.mark) }
 	}
 }
@@ -183,11 +180,14 @@ extension MapController: MKMapViewDelegate {
 	/// MapKit ne dit pas si c'est l'utilisateur qui déplace la carte : seuls ses gestes en cours le révèlent.
 	func mapView(_ mapView: MKMapView, regionWillChangeAnimated _: Bool) {
 		let gestures = mapView.subviews.first?.gestureRecognizers ?? []
-		if gestures.contains(where: { [.began, .changed, .ended].contains($0.state) }) { onUserPan() }
+		guard gestures.contains(where: { [.began, .changed, .ended].contains($0.state) }) else { return }
+		isMovedByUser = true
+		onUserPan()
 	}
 
 	func mapViewDidChangeVisibleRegion(_: MKMapView) {
 		vehicles.cameraMoved()
+		linePaths.cameraMoved()
 		labels.layoutWhileMoving()
 	}
 
@@ -203,8 +203,11 @@ extension MapController: MKMapViewDelegate {
 		guard mapView.bounds.width > 0 else { return }
 		lastViewport = .init(center: mapView.centerCoordinate, zoom: mapView.zoom)
 		visibleArea = .init(bounds: mapView.visibleBounds, zoom: mapView.zoom)
+		isMovedByUser = false
 		vehicles.cameraSettled()
+		linePaths.cameraSettled()
 		labels.layout()
+		onSettle()
 	}
 
 	func mapView(_: MKMapView, didChange mode: MKUserTrackingMode, animated _: Bool) { tracking = mode }

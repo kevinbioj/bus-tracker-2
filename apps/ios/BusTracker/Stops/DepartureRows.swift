@@ -55,10 +55,9 @@ private struct DepartureRow: View {
 					Text((isArrivals ? departure.originName : nil) ?? departure.destination ?? departure.stopName)
 						.font(.achemine(.subheadline))
 						.lineLimit(2)
-					if departure.onDemand == "PHONE" { Image(systemName: "phone.fill").font(.caption2).foregroundStyle(.secondary) }
-					if departure.onDemand == "DRIVER" { Image(systemName: "hand.raised.fill").font(.caption2).foregroundStyle(.secondary) }
+					if let onDemand = departure.onDemand { Image(systemName: onDemand.symbol).font(.caption2).foregroundStyle(.secondary) }
 					if settings.showWheelchair, let accessible = departure.wheelchairAccessible {
-						Image(systemName: "figure.roll").font(.caption2).foregroundStyle(accessible ? Color.blue : .cancelled)
+						Image(systemName: Symbol.wheelchair).font(.caption2).foregroundStyle(accessible ? Color.blue : .cancelled)
 					}
 				}
 				if let subtitle { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
@@ -77,7 +76,7 @@ private struct DepartureRow: View {
 				else if let aimedTime { Text(aimedTime).font(.achemine(.caption2)).strikethrough().foregroundStyle(.secondary) }
 			}
 			.foregroundStyle(accent)
-			Image(systemName: "location.magnifyingglass").font(.caption).foregroundStyle(.tertiary).opacity(isTracked ? 1 : 0)
+			Image(systemName: Symbol.locate).font(.caption).foregroundStyle(.tertiary).opacity(isTracked ? 1 : 0)
 		}
 		.frame(minHeight: 44)
 		.contentShape(.rect)

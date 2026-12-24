@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Caractéristiques de la course, en voyants de tableau de bord : tout tient sur une ligne, sans défiler.
-/// Toucher un voyant le déplie, le temps de lire ce qu'il signifie.
 struct VehicleLamps: View {
 	private struct Lamp: Identifiable {
 		let id: String
@@ -24,7 +22,13 @@ struct VehicleLamps: View {
 					.buttonStyle(.plain)
 					.accessibilityLabel(lamp.label)
 			}
-			AlertsButton(title: "Perturbations sur la course", alerts: alerts, isCompact: true)
+			AlertsButton(title: "Perturbations sur la course", alerts: alerts) {
+				HStack(spacing: 3) {
+					Image(systemName: ServiceAlert.symbol).font(.system(size: 12, weight: .semibold))
+					if alerts.count > 1 { Text("\(alerts.count)").font(.achemine(.footnote, bold: true)) }
+				}
+				.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
+			}
 		}
 		.frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
 		.animation(.snappy(duration: 0.28), value: expanded)
@@ -49,21 +53,21 @@ struct VehicleLamps: View {
 	private var lamps: [Lamp] {
 		var lamps: [Lamp] = []
 		switch journey.vehicle?.airConditioning {
-		case "PRESENT": lamps.append(.init(id: "air", symbol: "snowflake", label: "Climatisé", tone: .sky))
-		case "OUT_OF_SERVICE": lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation hors-service", tone: .orange))
-		case "ABSENT": lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation absente", tone: .neutral))
-		default: break
+		case .present: lamps.append(.init(id: "air", symbol: "snowflake", label: "Climatisé", tone: .sky))
+		case .outOfService: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation hors-service", tone: .orange))
+		case .absent: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation absente", tone: .neutral))
+		case nil: break
 		}
 		switch journey.occupancy {
-		case "LOW": lamps.append(.init(id: "occupancy", symbol: "person.fill", label: "Faible affluence", tone: .green))
-		case "MEDIUM": lamps.append(.init(id: "occupancy", symbol: "person.2.fill", label: "Affluence moyenne", tone: .orange))
-		case "HIGH": lamps.append(.init(id: "occupancy", symbol: "person.3.fill", label: "Forte affluence", tone: .red))
-		case "NO_PASSENGERS": lamps.append(.init(id: "occupancy", symbol: "nosign", label: "Ne prend pas de voyageur", tone: .red))
-		default: break
+		case .low: lamps.append(.init(id: "occupancy", symbol: "person.fill", label: "Faible affluence", tone: .green))
+		case .medium: lamps.append(.init(id: "occupancy", symbol: "person.2.fill", label: "Affluence moyenne", tone: .orange))
+		case .high: lamps.append(.init(id: "occupancy", symbol: "person.3.fill", label: "Forte affluence", tone: .red))
+		case .noPassengers: lamps.append(.init(id: "occupancy", symbol: "nosign", label: "Ne prend pas de voyageur", tone: .red))
+		case nil: break
 		}
 		if model.settings.showWheelchair {
 			let label = journey.wheelchairAccessible.map { $0 ? "Accessible PMR" : "Non accessible PMR" } ?? "Accès PMR inconnu"
-			lamps.append(.init(id: "wheelchair", symbol: "figure.roll", label: label, tone: .init(availability: journey.wheelchairAccessible)))
+			lamps.append(.init(id: "wheelchair", symbol: Symbol.wheelchair, label: label, tone: .init(availability: journey.wheelchairAccessible)))
 		}
 		if model.settings.showBikes {
 			let label = journey.bikesAllowed.map { $0 ? "Vélos acceptés" : "Vélos non acceptés" } ?? "Vélos : inconnu"
@@ -73,7 +77,6 @@ struct VehicleLamps: View {
 	}
 }
 
-/// Nature et âge de la position réunis ; l'antenne s'anime à chaque nouveau relevé.
 private struct PositionLamp: View {
 	let journey: Journey
 	let absolute: Bool
@@ -108,5 +111,14 @@ private struct PositionLamp: View {
 		if absolute { return date.formatted("HH:mm:ss") }
 		let seconds = max(0, Int(now.timeIntervalSince(date)))
 		return seconds < 60 ? "\(seconds) s" : seconds < 3600 ? "\(seconds / 60) min" : "\(seconds / 3600) h"
+	}
+}
+
+extension View {
+	fileprivate func lamp(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10) -> some View {
+		self.padding(.horizontal, isStretched ? padding : 0)
+			.frame(minWidth: 28, minHeight: 28)
+			.foregroundStyle(tone.foreground)
+			.background(tone.background, in: .capsule)
 	}
 }

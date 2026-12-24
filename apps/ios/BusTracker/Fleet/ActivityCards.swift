@@ -39,7 +39,7 @@ struct JourneyActivityCard: View {
 			HStack(spacing: 12) {
 				VStack(spacing: 1) {
 					LineBadge(line: line, height: 28, maxWidth: 70)
-					if let direction = journey.direction { Text(direction == "OUTBOUND" ? "Aller" : "Retour").font(.achemine(.caption2)) }
+					if let direction = journey.direction { Text(direction.label).font(.achemine(.caption2)) }
 				}
 				.frame(minWidth: 48)
 				VStack(alignment: .leading, spacing: 0) {

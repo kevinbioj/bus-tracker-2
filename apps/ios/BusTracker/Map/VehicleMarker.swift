@@ -1,9 +1,9 @@
 import CoreLocation
 
 nonisolated struct VehicleMarker: Decodable, Identifiable, Sendable {
-	struct Position: Decodable, Sendable {
-		fileprivate let latitude: Double
-		fileprivate let longitude: Double
+	struct Position: Decodable, Sendable, Located {
+		let latitude: Double
+		let longitude: Double
 		let bearing: Double?
 		fileprivate let type: PositionSource
 	}
@@ -24,7 +24,7 @@ nonisolated struct VehicleMarker: Decodable, Identifiable, Sendable {
 	var rank: Float { Float(hash % 200) }
 
 	var coordinate: CLLocationCoordinate2D {
-		var coordinate = CLLocationCoordinate2D(latitude: position.latitude, longitude: position.longitude)
+		var coordinate = position.coordinate
 		if position.type == .computed {
 			let hash = hash
 			coordinate.latitude += (Double(hash & 0xFFFF) / 65_535 * 2 - 1) * 2.5 / 111_111

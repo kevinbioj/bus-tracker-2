@@ -25,8 +25,8 @@ struct RootView: View {
 		.sheet(item: $model.modal) { modal in
 			switch modal {
 			case .details: DetailSheetView()
-			case .filter: FilterPicker()
-			case .displayOptions: DisplayOptionsView()
+			case .tool(.filter): FilterPicker()
+			case .tool(.displayOptions): DisplayOptionsView()
 			}
 		}
 	}

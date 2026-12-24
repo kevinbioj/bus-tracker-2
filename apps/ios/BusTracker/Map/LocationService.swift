@@ -15,7 +15,6 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 	var isAuthorized: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
 	var coordinate: CLLocationCoordinate2D? { manager.location?.coordinate }
 
-	/// Demande l'accès s'il n'a jamais été demandé ; renvoie vrai s'il est accordé.
 	func authorize() async -> Bool {
 		if status == .notDetermined {
 			await withCheckedContinuation {

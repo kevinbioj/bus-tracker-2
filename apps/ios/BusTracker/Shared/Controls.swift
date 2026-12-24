@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum Symbol {
+	static let wheelchair = "figure.roll"
+	static let locate = "location.magnifyingglass"
+}
+
 struct Chip: View {
 	enum Tone {
 		case neutral, green, orange, red, sky, amber
@@ -64,16 +69,30 @@ struct RealtimeMark: View {
 
 extension View {
 	/// `navigationSubtitle` impose la police du système, au titre comme au sous-titre.
-	func navigationTitle(_ title: String, subtitle: String) -> some View {
+	func navigationTitle(_ title: String, subtitle: String, platform: String? = nil) -> some View {
 		navigationTitle(title).toolbar {
 			ToolbarItem(placement: .principal) {
-				VStack(spacing: 0) {
-					Text(title).font(.achemine(.headline, bold: true))
-					if !subtitle.isEmpty { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary) }
-				}
-				.lineLimit(1)
+				NavigationHeading(
+					title: Text(title), subtitle: subtitle.isEmpty ? nil : Text(subtitle).foregroundStyle(.secondary), platform: platform)
 			}
 		}
+	}
+}
+
+struct NavigationHeading: View {
+	let title: Text
+	let subtitle: Text?
+	var platform: String?
+
+	var body: some View {
+		VStack(spacing: 0) {
+			HStack(spacing: 6) {
+				title.font(.achemine(.headline, bold: true))
+				if let platform { PlatformBadge(code: platform).fixedSize() }
+			}
+			if let subtitle { subtitle.font(.achemine(.caption)) }
+		}
+		.lineLimit(1)
 	}
 }
 
@@ -110,14 +129,16 @@ struct HalfSheet<Content: View>: View {
 	}
 }
 
-extension View {
-	/// Voyant de tableau de bord : rond, ou étiré en pastille quand il porte du texte.
-	func lamp(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10) -> some View {
-		self.padding(.horizontal, isStretched ? padding : 0)
-			.frame(minWidth: 28, minHeight: 28)
-			.foregroundStyle(tone.foreground)
-			.background(tone.background, in: .capsule)
-	}
+struct LoadingRow: View {
+	var body: some View { ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden) }
+}
+
+struct EmptyRow: View {
+	let text: String
+
+	init(_ text: String) { self.text = text }
+
+	var body: some View { Text(text).foregroundStyle(.secondary).listRowSeparator(.hidden) }
 }
 
 struct ActionButton: View {

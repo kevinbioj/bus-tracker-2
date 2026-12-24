@@ -1,10 +1,15 @@
 package fr.kevinbioj.bustracker.map
 
 import androidx.compose.runtime.snapshotFlow
-import fr.kevinbioj.bustracker.data.JourneyPath
+import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.LineColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.toColor
@@ -14,6 +19,7 @@ import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineOffset
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyValue
@@ -23,6 +29,8 @@ internal class PathsLayer(private val content: MapContent, private val canvas: M
 	private companion object {
 		const val LINES = "bt-lines"
 		const val JOURNEY = "bt-path"
+		const val LINE_WIDTH = 4f
+		const val CANCELLED_COLOR = 0xFFFACC15.toInt()
 	}
 
 	private enum class Role { LINE_CASING, LINE, CANCELLED_CASING, CANCELLED, CANCELLED_HATCH, PAST_CASING, PAST, FUTURE_CASING, FUTURE }
@@ -36,8 +44,8 @@ internal class PathsLayer(private val content: MapContent, private val canvas: M
 
 	/** Du dessous vers le dessus. */
 	val all = listOf(
-		layer(LINES, Role.LINE_CASING, 6f),
-		layer(LINES, Role.LINE, 4f),
+		layer(LINES, Role.LINE_CASING, 6f, lineOffset(get("offset"))),
+		layer(LINES, Role.LINE, LINE_WIDTH, lineOffset(get("offset"))),
 		layer(JOURNEY, Role.CANCELLED_CASING, 7f, lineOpacity(0.3f)),
 		layer(JOURNEY, Role.CANCELLED, 5f),
 		layer(JOURNEY, Role.CANCELLED_HATCH, 5f, lineCap(Property.LINE_CAP_BUTT), lineDasharray(arrayOf(1f, 1.4f))),
@@ -54,13 +62,8 @@ internal class PathsLayer(private val content: MapContent, private val canvas: M
 
 	suspend fun run() = coroutineScope {
 		launch {
-			snapshotFlow { content.linePaths }.collect { lines ->
-				canvas.show(
-					LINES,
-					lines.flatMap { line ->
-						line.segments.flatMap { segment(it, Role.LINE_CASING to line.colors.stroke, Role.LINE to line.colors.fill) }
-					},
-				)
+			snapshotFlow { content.linePaths }.collectLatest { lines ->
+				canvas.show(LINES, withContext(Dispatchers.Default) { features(lines) })
 			}
 		}
 		snapshotFlow(::progress).collect { canvas.show(JOURNEY, it?.let(::features).orEmpty()) }
@@ -69,24 +72,32 @@ internal class PathsLayer(private val content: MapContent, private val canvas: M
 	private fun progress(): Progress? {
 		val (journey, path, colors) = content.journey ?: return null
 		if (path == null || path.coordinates.size < 2) return null
-		return Progress(path, path.progress(journey.coordinate, journey.position.distanceTraveled), colors)
+		return Progress(path, path.progress(journey.position.coordinate, journey.position.distanceTraveled), colors)
 	}
+
+	private fun features(lines: List<DrawnLine>): List<MapCanvas.FeatureBuilder> =
+		lines.zip(LineBundle.paths(lines.map { it.segments })).flatMap { (line, paths) ->
+			paths.flatMap { path ->
+				segment(path.coordinates, Role.LINE_CASING to line.colors.foreground, Role.LINE to line.colors.background)
+					.onEach { it.set("offset", path.rank * LINE_WIDTH) }
+			}
+		}
 
 	private fun features(progress: Progress): List<MapCanvas.FeatureBuilder> {
 		val (path, share, colors) = progress
 		val (past, future) = path.split(share)
 		return path.cancelled.flatMap {
-			segment(it, Role.CANCELLED_CASING to "18181B", Role.CANCELLED to "FACC15", Role.CANCELLED_HATCH to "18181B")
-		} + segment(past, Role.PAST_CASING to colors.stroke, Role.PAST to colors.fill) +
-			segment(future, Role.FUTURE_CASING to colors.stroke, Role.FUTURE to colors.fill)
+			segment(it, Role.CANCELLED_CASING to Hue.INK, Role.CANCELLED to CANCELLED_COLOR, Role.CANCELLED_HATCH to Hue.INK)
+		} + segment(past, Role.PAST_CASING to colors.foreground, Role.PAST to colors.background) +
+			segment(future, Role.FUTURE_CASING to colors.foreground, Role.FUTURE to colors.background)
 	}
 
-	private fun segment(coordinates: List<Coordinate>, vararg strokes: Pair<Role, String>): List<MapCanvas.FeatureBuilder> {
+	private fun segment(coordinates: List<Coordinate>, vararg strokes: Pair<Role, Int>): List<MapCanvas.FeatureBuilder> {
 		if (coordinates.size < 2) return emptyList()
 		return strokes.map { (role, color) ->
 			line(coordinates) {
 				set("role", role.name)
-				set("color", css(color, "#000000"))
+				set("color", css(color))
 			}
 		}
 	}

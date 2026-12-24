@@ -6,8 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import fr.kevinbioj.bustracker.data.Viewpoint
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.Viewpoint
 import fr.kevinbioj.bustracker.support.tick
 import kotlin.coroutines.resume
 import kotlin.math.hypot
@@ -38,7 +42,7 @@ class MapController(
 	start: Viewpoint,
 	private val onTap: (Target?) -> Unit,
 	onUserMove: () -> Unit,
-) {
+) : DefaultLifecycleObserver {
 	sealed interface Target {
 		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
 		data class Stop(val ref: String, val coordinate: Coordinate) : Target
@@ -50,7 +54,6 @@ class MapController(
 
 		/** Avance laissée aux véhicules, dessinés par-dessus les arrêts. */
 		const val VEHICLE_ADVANTAGE = 6.0
-		const val USER_COLOR = 0xFF0A84FF.toInt()
 	}
 
 	val mapView: MapView
@@ -58,6 +61,7 @@ class MapController(
 	private var isDisplayed by mutableStateOf(false)
 
 	init {
+		markerTypeface = context.resources.getFont(R.font.achemine_bold)
 		MapLibre.getInstance(context)
 		val options = MapLibreMapOptions.createFromAttributes(context)
 			// Une texture, et non une surface : la barre d'onglets et la feuille en montrent le flou.
@@ -76,6 +80,14 @@ class MapController(
 			scope.launch { snapshotFlow { content.appearance }.collectLatest { display(map, it) } }
 		}
 	}
+
+	override fun onStart(owner: LifecycleOwner) = mapView.onStart()
+
+	override fun onResume(owner: LifecycleOwner) = mapView.onResume()
+
+	override fun onPause(owner: LifecycleOwner) = mapView.onPause()
+
+	override fun onStop(owner: LifecycleOwner) = mapView.onStop()
 
 	suspend fun awaitDisplay() {
 		snapshotFlow { isDisplayed }.first { it }
@@ -118,9 +130,9 @@ class MapController(
 	private fun showUser(map: MapLibreMap, style: Style) {
 		// Le point garde le bleu du système : aux couleurs de l'app, il passerait pour un véhicule.
 		val options = LocationComponentOptions.builder(context)
-			.foregroundTintColor(USER_COLOR)
-			.bearingTintColor(USER_COLOR)
-			.accuracyColor(USER_COLOR)
+			.foregroundTintColor(Hue.SYSTEM_BLUE)
+			.bearingTintColor(Hue.SYSTEM_BLUE)
+			.accuracyColor(Hue.SYSTEM_BLUE)
 			.accuracyAlpha(0.12f)
 			.trackingGesturesManagement(false)
 			.enableStaleState(false)

@@ -4,8 +4,8 @@ nonisolated enum ServerMessage: Decodable, Sendable {
 	case update(Update)
 
 	struct Update: Decodable, Sendable {
-		let markers: Changes<VehicleMarker>?
-		let stops: Changes<StopMarker>?
+		var markers: Changes<VehicleMarker>?
+		var stops: Changes<StopMarker>?
 		let journey: JourneyUpdate?
 		let journeyAlerts: JourneyAlerts?
 		let journeyPaths: JourneyPaths?
@@ -58,7 +58,9 @@ nonisolated enum ServerMessage: Decodable, Sendable {
 		let items: [ServiceAlert]
 	}
 
-	struct Nearby: Decodable, Sendable {
+	struct Nearby: Decodable, Sendable, Located {
+		let latitude: Double
+		let longitude: Double
 		let departures: NearbyDepartures?
 	}
 

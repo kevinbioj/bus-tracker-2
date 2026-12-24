@@ -1,10 +1,5 @@
 import MapKit
 
-/// Élément qui sait se dessiner sur la carte.
-protocol DrawnAnnotation: MKAnnotation {
-	func makeView(in mapView: MKMapView) -> MKAnnotationView
-}
-
 extension MKMapView {
 	func register(_ type: LabeledAnnotationView.Type) {
 		register(type, forAnnotationViewWithReuseIdentifier: String(describing: type))
@@ -15,12 +10,36 @@ extension MKMapView {
 	}
 }
 
-/// Marqueur accompagné d'un libellé, que `LabelLayout` masque quand il en chevauche un plus important.
+/// Qui passe devant qui, marqueurs comme libellés.
+enum MarkerRank {
+	case selectedVehicle, vehicle(Float), selectedStop, call(order: Int), stop
+
+	fileprivate var zPriority: MKAnnotationViewZPriority {
+		switch self {
+		case .selectedVehicle: .max
+		case .vehicle(let rank): .init(600 + rank)
+		case .selectedStop: .init(590)
+		case .call: .init(500)
+		case .stop: .init(200)
+		}
+	}
+
+	fileprivate var labelPriority: Float {
+		switch self {
+		case .selectedVehicle: 2000
+		case .selectedStop: 1900
+		case .call(let order): 1500 - Float(order)
+		case .vehicle(let rank): 1000 + rank
+		case .stop: 100
+		}
+	}
+}
+
 class LabeledAnnotationView: MKAnnotationView {
 	fileprivate let labelLayer = CALayer()
 	/// Position du libellé, relative au point de l'annotation à l'écran.
 	fileprivate var labelFrame: CGRect?
-	var labelPriority: Float = 0
+	var rank = MarkerRank.stop { didSet { zPriority = rank.zPriority } }
 	var labelMinimumZoom = 0.0
 	/// Partie du marqueur, relative à son point, que le libellé d'un marqueur semblable ne doit pas recouvrir.
 	var obstacle: CGRect? { nil }
@@ -74,7 +93,6 @@ class LabeledAnnotationView: MKAnnotationView {
 	}
 }
 
-/// Place les libellés du plus au moins important, et masque ceux qui en chevauchent un déjà placé.
 final class LabelLayout {
 	private let mapView: MKMapView
 	private var lastLayout = Date.distantPast
@@ -114,7 +132,7 @@ final class LabelLayout {
 			}
 		}
 
-		candidates.sort { $0.view.labelPriority > $1.view.labelPriority }
+		candidates.sort { $0.view.rank.labelPriority > $1.view.rank.labelPriority }
 		var placed: [CGRect] = []
 		for (view, frame) in candidates {
 			let hidesNeighbor = view.obstacle != nil && obstacles.contains { $0.view !== view && $0.frame.intersects(frame) }

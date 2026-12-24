@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Réglages de la carte, dans l'onglet Réglages comme derrière le bouton « Affichage » de la carte.
 private struct MapSettingsSections: View {
 	@Environment(AppModel.self) private var model
 
@@ -32,7 +31,7 @@ private struct MapSettingsSections: View {
 				Text("Courses uniquement").tag(PathDisplay.journeys)
 				Text("Courses et lignes").tag(PathDisplay.journeysAndLines)
 			}
-			Toggle("Desserte du véhicule", isOn: $settings.showJourneyStops)
+			if settings.pathDisplay != .disabled { Toggle("Desserte du véhicule", isOn: $settings.showJourneyStops) }
 		}
 		Section(title: "Arrêts") {
 			Toggle("Afficher les arrêts", isOn: $settings.showStops)
@@ -92,10 +91,6 @@ struct SettingsView: View {
 	}
 }
 
-extension AppModel {
-	var unreadAnnouncementCount: Int { announcements.items.count { !settings.readAnnouncements.contains($0.id) } }
-}
-
 extension String {
 	fileprivate var flag: String {
 		String(String.UnicodeScalarView(unicodeScalars.compactMap { Unicode.Scalar(0x1F1E6 - 65 + $0.value) }))
@@ -108,33 +103,12 @@ private struct CountriesView: View {
 	var body: some View {
 		@Bindable var settings = model.settings
 		let codes = Set(model.catalog.networks.map(\.country))
-		let names = codes.map { ($0, Locale(identifier: "fr_FR").localizedString(forRegionCode: $0) ?? $0) }.sorted { $0.1 < $1.1 }
+		let names = codes.map { ($0, Locale.french.localizedString(forRegionCode: $0) ?? $0) }.sorted { $0.1 < $1.1 }
 		List(names, id: \.0) { code, name in
 			Toggle("\(code.flag)  \(name)", isOn: $settings.countries.contains(code))
 				.disabled(settings.countries == [code])
 		}
 		.navigationTitle("Pays à afficher")
-	}
-}
-
-private struct AnnouncementsView: View {
-	@Environment(AppModel.self) private var model
-
-	var body: some View {
-		let announcements = model.announcements.items
-		List(announcements) { announcement in
-			VStack(alignment: .leading, spacing: 6) {
-				Chip(text: announcement.isOutage ? "Incident" : "Information", tone: announcement.isOutage ? .red : .sky)
-				Text(announcement.title).font(.achemine(.headline, bold: true))
-				if let content = announcement.content { Text(model.catalog.plainText(content)).font(.achemine(.callout)) }
-				Text("Publiée le \(announcement.date.date.formatted("d MMMM yyyy"))").font(.achemine(.caption)).foregroundStyle(.secondary)
-			}
-			.padding(.vertical, 4)
-		}
-		.overlay { if announcements.isEmpty { ContentUnavailableView("Aucune actualité pour le moment", systemImage: "megaphone") } }
-		.navigationTitle("Actualités")
-		.refreshable { await model.announcements.load() }
-		.onAppear { model.settings.readAnnouncements.formUnion(announcements.map(\.id)) }
 	}
 }
 

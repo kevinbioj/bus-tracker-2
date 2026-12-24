@@ -7,7 +7,7 @@ struct StopView: View {
 	var body: some View {
 		let key = model.boardKey(for: ref)
 		let direction = key.direction
-		let known = model.live.knownBoard(key)
+		let known = model.board(ref)
 		List {
 			header(known, direction)
 			switch model.live.boards[key] ?? .loading {
@@ -18,24 +18,24 @@ struct StopView: View {
 						? "Aucune arrivée dans les deux prochaines heures." : "Aucun passage dans les deux prochaines heures.")
 				}
 			case .unavailable: message("Les prochains passages de cet arrêt sont indisponibles.")
-			case .loading: ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+			case .loading: LoadingRow()
 			}
 		}
 		.listStyle(.plain)
-		.navigationTitle(known?.name ?? "", subtitle: direction == .arrivals ? "Prochaines arrivées" : "Prochains départs")
+		.navigationTitle(
+			known?.name ?? "", subtitle: direction == .arrivals ? "Prochaines arrivées" : "Prochains départs",
+			platform: known?.stopPoint?.platformCode)
 	}
 
-	private func message(_ text: String) -> some View { Text(text).font(.achemine(.subheadline)).foregroundStyle(.secondary) }
+	private func message(_ text: String) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }
 
 	@ViewBuilder private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
-		let platform = board?.stopPoint?.platformCode
 		let code = model.settings.showStopCode ? board?.shared(\.code) : nil
 		let alerts = model.live.stopAlerts[ref] ?? []
 		let accessible = model.settings.showWheelchair ? board : nil
 		// Une ligne vide laisserait un trou sous le titre.
-		if platform != nil || code != nil || !alerts.isEmpty || accessible != nil {
+		if code != nil || !alerts.isEmpty || accessible != nil {
 			HStack {
-				if let platform { PlatformBadge(code: platform) }
 				if let code { Text(code).font(.caption.monospaced()) }
 				if let accessible { wheelchair(accessible.shared(\.wheelchairBoarding)) }
 				AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
@@ -44,7 +44,7 @@ struct StopView: View {
 			.listRowSeparator(.hidden)
 		}
 		if board?.stop.arrivals == true {
-			Picker("Sens", selection: .init(get: { direction }, set: { model.setDirection($0, for: ref) })) {
+			Picker("Sens", selection: .init(get: { direction }, set: { model.boardDirections[ref] = $0 })) {
 				Text("Départs").tag(BoardDirection.departures)
 				Text("Arrivées").tag(BoardDirection.arrivals)
 			}
@@ -56,7 +56,7 @@ struct StopView: View {
 
 	private func wheelchair(_ isAccessible: Bool?) -> some View {
 		Chip(
-			symbol: "figure.roll", text: isAccessible.map { $0 ? "Accessible" : "Non accessible" } ?? "Inconnu",
+			symbol: Symbol.wheelchair, text: isAccessible.map { $0 ? "Accessible" : "Non accessible" } ?? "Inconnu",
 			tone: .init(availability: isAccessible))
 	}
 }

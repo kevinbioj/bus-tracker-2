@@ -1,0 +1,99 @@
+package fr.kevinbioj.bustracker.journeys
+
+import fr.kevinbioj.bustracker.catalog.VehicleType
+import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.Timestamp
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Call(
+	private val aimedTime: Timestamp,
+	private val expectedTime: Timestamp? = null,
+	private val aimedArrivalTime: Timestamp? = null,
+	private val expectedArrivalTime: Timestamp? = null,
+	val stopRef: String,
+	val stopName: String,
+	val stopOrder: Int,
+	private val latitude: Double? = null,
+	private val longitude: Double? = null,
+	val platformName: String? = null,
+	val distanceTraveled: Double? = null,
+	val callStatus: CallStatus = CallStatus.SCHEDULED,
+	val flags: List<String> = emptyList(),
+) {
+	class Time(val aimed: Timestamp, val expected: Timestamp?) {
+		val best: Timestamp get() = expected ?: aimed
+	}
+
+	val departure: Time get() = Time(aimedTime, expectedTime)
+
+	/**
+	 * Publiée seulement si elle diffère du départ ; elle ne se compare qu'à un départ de même nature, théorique ou
+	 * temps réel.
+	 */
+	val arrival: Time?
+		get() {
+			if (aimedArrivalTime == null || (expectedArrivalTime == null) != (expectedTime == null)) return null
+			return Time(aimedArrivalTime, expectedArrivalTime).takeIf { it.best.instant <= departure.best.instant }
+		}
+
+	val coordinate: Coordinate?
+		get() = if (latitude != null && longitude != null) Coordinate(latitude, longitude) else null
+}
+
+/** Les providers ne disent pas mieux : `COMPUTED` couvre l'estimé comme le théorique, que [PositionKind] distingue. */
+enum class PositionSource { GPS, COMPUTED }
+
+@Serializable
+data class Journey(
+	val id: String,
+	val lineId: Int? = null,
+	val networkId: Int,
+	private val destination: String? = null,
+	val calls: List<Call> = emptyList(),
+	val position: Position,
+	val occupancy: String? = null,
+	val pathRef: String? = null,
+	val isAdded: Boolean = false,
+	val vehicle: Vehicle? = null,
+	val missionCode: String? = null,
+	val voitureNumber: String? = null,
+	val wheelchairAccessible: Boolean? = null,
+	val bikesAllowed: Boolean? = null,
+	@Serializable(with = LossyGirouette::class) val girouette: Girouette? = null,
+) {
+	@Serializable
+	data class Position(
+		private val latitude: Double,
+		private val longitude: Double,
+		val type: PositionSource = PositionSource.COMPUTED,
+		val distanceTraveled: Double? = null,
+		val recordedAt: Timestamp,
+	) {
+		val coordinate: Coordinate get() = Coordinate(latitude, longitude)
+	}
+
+	@Serializable
+	data class Vehicle(
+		val id: Int? = null,
+		val number: String,
+		val type: VehicleType? = null,
+		val designation: String? = null,
+		val airConditioning: String? = null,
+	)
+
+	val headsign: String get() = destination ?: calls.lastOrNull()?.stopName ?: "Destination inconnue"
+
+	/** Même règle que `getVehicleJourneyPositionType` dans `libraries/contracts`. */
+	val positionKind: PositionKind
+		get() = when {
+			position.type == PositionSource.GPS -> PositionKind.GPS
+			isAdded -> PositionKind.ESTIMATED
+			calls.any { it.callStatus != CallStatus.UNSCHEDULED && it.departure.expected != null } -> PositionKind.ESTIMATED
+			else -> PositionKind.SCHEDULED
+		}
+
+	/** Une course ajoutée n'a que des passages supplémentaires : aucun ne mérite d'être signalé. */
+	fun statusOf(call: Call): CallStatus =
+		if (isAdded && call.callStatus == CallStatus.UNSCHEDULED) CallStatus.SCHEDULED else call.callStatus
+}

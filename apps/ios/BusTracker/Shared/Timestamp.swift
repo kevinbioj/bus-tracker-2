@@ -28,7 +28,6 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 
 	func time(in timeZone: TimeZone) -> String { date.formatted("HH:mm", in: timeZone) }
 
-	/// Heure de l'arrêt, ou temps restant si l'utilisateur préfère les heures relatives.
 	func label(absolute: Bool, now: Date, imminent: String) -> String {
 		if absolute { return localTime }
 		let minutes = Int(date.timeIntervalSince(now) / 60)
@@ -41,12 +40,17 @@ nonisolated extension Timestamp? {
 	func time(in timeZone: TimeZone) -> String { self?.time(in: timeZone) ?? "--:--" }
 }
 
+nonisolated extension Locale {
+	static let french = Locale(identifier: "fr_FR")
+}
+
 nonisolated extension Date {
 	static let dayPattern = "dd/MM/yyyy"
+	static let isoDayPattern = "yyyy-MM-dd"
 
 	func formatted(_ pattern: String, in timeZone: TimeZone = .current) -> String {
 		let formatter = DateFormatter()
-		formatter.locale = Locale(identifier: "fr_FR")
+		formatter.locale = .french
 		formatter.timeZone = timeZone
 		formatter.dateFormat = pattern
 		return formatter.string(from: self)
@@ -55,11 +59,11 @@ nonisolated extension Date {
 
 /// Jours (`2026-12-23`) et mois (`2026-12`), que l'API échange comme des identifiants.
 nonisolated enum CalendarLabel {
-	static var today: String { Date.now.formatted("yyyy-MM-dd") }
+	static var today: String { Date.now.formatted(Date.isoDayPattern) }
 
 	static func month(_ month: String) -> String { format(month, from: "yyyy-MM", to: "MMMM yyyy").capitalizedFirst }
-	static func weekday(_ day: String) -> String { format(day, from: "yyyy-MM-dd", to: "EEE") }
-	static func dayNumber(_ day: String) -> String { format(day, from: "yyyy-MM-dd", to: "d") }
+	static func weekday(_ day: String) -> String { format(day, from: Date.isoDayPattern, to: "EEE") }
+	static func dayNumber(_ day: String) -> String { format(day, from: Date.isoDayPattern, to: "d") }
 
 	private static func format(_ value: String, from pattern: String, to output: String) -> String {
 		let parser = DateFormatter()

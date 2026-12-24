@@ -12,7 +12,6 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import kotlinx.coroutines.launch
 
-/** Léger voile sous le doigt, qui s'efface au relâchement. */
 object PressFade : IndicationNodeFactory {
 	override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource)
 

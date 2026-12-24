@@ -1,0 +1,50 @@
+package fr.kevinbioj.bustracker.support
+
+import android.icu.text.Collator
+import android.icu.text.RuleBasedCollator
+import java.text.Normalizer
+import java.util.Locale
+
+fun counted(count: Int, singular: String, plural: String): String = "$count ${if (count < 2) singular else plural}"
+
+/** Ordre naturel : « 2 » avant « 10 ». */
+val naturalOrder: Comparator<String> by lazy {
+	val collator = Collator.getInstance(Locale.FRANCE)
+	(collator as? RuleBasedCollator)?.numericCollation = true
+	Comparator { a, b -> collator.compare(a, b) }
+}
+
+private val diacritics = Regex("\\p{Mn}+")
+
+private fun String.folded(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(diacritics, "").lowercase()
+
+/** Recherche insensible à la casse et aux accents. */
+fun String.matches(query: String): Boolean {
+	val text = folded()
+	return query.split(" ").filter { it.isNotEmpty() }.all { it.folded() in text }
+}
+
+fun String.capitalizedFirst(): String = replaceFirstChar { it.titlecase(Locale.FRANCE) }
+
+private val htmlBreaks = Regex("<(br|/p|/li|/h\\d|/div)[^>]*>", RegexOption.IGNORE_CASE)
+private val htmlItems = Regex("<li[^>]*>", RegexOption.IGNORE_CASE)
+private val htmlTags = Regex("<[^>]+>")
+private val numericEntities = Regex("&#(\\d+);")
+private val emptyLines = Regex("\n{3,}")
+private val namedEntities = listOf(
+	"&nbsp;" to "\u00A0", "&lt;" to "<", "&gt;" to ">", "&quot;" to "\"", "&apos;" to "'", "&rsquo;" to "’",
+	"&eacute;" to "é", "&egrave;" to "è", "&agrave;" to "à", "&ecirc;" to "ê", "&ccedil;" to "ç", "&ocirc;" to "ô",
+	"&euro;" to "€",
+	// En dernier : « &amp;lt; » désigne le texte « &lt; ».
+	"&amp;" to "&",
+)
+
+/** Texte d'un contenu HTML venu d'un producteur ou d'un contributeur. */
+fun String.plainText(): String {
+	var text = replace(htmlBreaks, "\n").replace(htmlItems, "• ").replace(htmlTags, "")
+		.replace(numericEntities) { match ->
+			match.groupValues[1].toIntOrNull()?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) } ?: ""
+		}
+	for ((entity, character) in namedEntities) text = text.replace(entity, character)
+	return text.replace(emptyLines, "\n\n").trim()
+}

@@ -1,12 +1,14 @@
-import CoreLocation
+import Foundation
+
+enum Fleet {
+	static let refreshInterval = 20.0
+}
 
 nonisolated struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 	struct Activity: Decodable, Equatable, Sendable {
-		struct Position: Decodable, Equatable, Sendable {
-			private let latitude: Double
-			private let longitude: Double
-
-			var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+		struct Position: Decodable, Equatable, Sendable, Located {
+			let latitude: Double
+			let longitude: Double
 		}
 
 		fileprivate let status: String
@@ -39,8 +41,6 @@ nonisolated struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 	func archivedLabel(in timeZone: TimeZone) -> String? {
 		archivedAt.map { "Archivé le \($0.date.formatted(Date.dayPattern, in: timeZone))" }
 	}
-
-	func isNumbered(before other: Vehicle) -> Bool { number.localizedStandardCompare(other.number) == .orderedAscending }
 }
 
 nonisolated struct LineActivity: Decodable, Hashable, Sendable {
@@ -63,6 +63,12 @@ nonisolated struct VehicleTimeline: Decodable, Sendable {
 }
 
 nonisolated struct JourneyActivity: Decodable, Sendable, Identifiable {
+	enum Direction: String, Decodable, Sendable {
+		case outbound = "OUTBOUND", inbound = "INBOUND"
+
+		var label: String { self == .outbound ? "Aller" : "Retour" }
+	}
+
 	struct Endpoint: Decodable, Sendable {
 		let name: String?
 		let aimedTime: Timestamp?
@@ -78,7 +84,7 @@ nonisolated struct JourneyActivity: Decodable, Sendable, Identifiable {
 
 	let id: Int
 	let lineId: Int
-	let direction: String?
+	@Lossy var direction: Direction?
 	let voitureNumber: String?
 	let origin: Endpoint
 	let terminus: Endpoint
@@ -112,10 +118,9 @@ nonisolated struct LineAssignments: Decodable, Sendable {
 	let activeDays: [String]
 	private(set) var vehicles: [Assignment]
 
-	/// Par numéro de parc croissant.
 	var sorted: LineAssignments {
 		var copy = self
-		copy.vehicles.sort { $0.number.localizedStandardCompare($1.number) == .orderedAscending }
+		copy.vehicles.sort { $0.number.isOrdered(before: $1.number) }
 		return copy
 	}
 }

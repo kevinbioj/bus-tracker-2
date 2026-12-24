@@ -6,20 +6,12 @@ struct NetworkRow: View {
 
 	var body: some View {
 		let isFavorite = model.isFavorite(network)
-		let favoriteSymbol = isFavorite ? "star.slash" : "star"
 		NavigationLink(value: Route.network(network.id)) {
-			HStack(spacing: 12) {
-				NetworkLabel(network: network)
-				Spacer(minLength: 0)
-				if isFavorite { Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow) }
-			}
-			.opacity(network.hasVehiclesFeature ? 1 : 0.6)
+			NetworkLabel(network: network, isFavorite: isFavorite).opacity(network.hasVehiclesFeature ? 1 : 0.6)
 		}
-		.swipeActions(edge: .leading) {
-			Button("Favori", systemImage: favoriteSymbol) { model.toggleFavorite(network) }.tint(.yellow)
-		}
+		.favoriteSwipe(isFavorite) { model.toggleFavorite(network) }
 		.mapActions("Voir tout le réseau") { model.showAlone(networkId: network.id) } others: {
-			Button(isFavorite ? "Retirer des favoris" : "Mettre en favori", systemImage: favoriteSymbol) { model.toggleFavorite(network) }
+			FavoriteButton(isFavorite: isFavorite) { model.toggleFavorite(network) }
 		}
 	}
 }

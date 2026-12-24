@@ -62,7 +62,6 @@ enum class Detent { COMPACT, MEDIUM, LARGE }
 private val Margin = 8.dp
 private val CompactHeight = 250.dp
 
-/** Hauteur courante d'une feuille, et place qu'elle prend à chacun de ses arrêts. */
 class SheetState(internal val detents: List<Detent>) {
 	var detent by mutableStateOf(detents.first())
 	internal var heights by mutableStateOf(emptyMap<Detent, Dp>())

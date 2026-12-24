@@ -12,7 +12,7 @@ struct LiveLinesView: View {
 			ToolbarItem(placement: .topBarLeading) {
 				Button("Changer de ligne", systemImage: "line.3.horizontal.decrease") {
 					model.closeSheet()
-					model.pickFilter()
+					model.tool = .filter
 				}
 			}
 		}
@@ -36,6 +36,11 @@ private struct RunningLinesList: View {
 			.buttonStyle(.plain)
 		}
 		.navigationTitle("Lignes en service", subtitle: model.filteredNetwork?.name ?? "")
+		// Le nombre de véhicules de chaque ligne arrive avec son réseau.
+		.task(id: model.filter?.networkId) {
+			guard let networkId = model.filter?.networkId else { return }
+			await poll(every: 20) { await model.catalog.loadNetwork(networkId, force: true) }
+		}
 	}
 }
 
@@ -57,7 +62,7 @@ private struct LiveVehiclesList: View {
 			let alerts = lines.flatMap { model.live.lineAlerts[$0.id] ?? [] }.uniqued(by: \.id)
 			if !alerts.isEmpty { AlertsButton(title: "Perturbations sur la ligne", alerts: alerts).listRowSeparator(.hidden) }
 			if let entries {
-				if entries.isEmpty { Text("Aucun véhicule identifiable ne circule sur la ligne.").font(.achemine(.subheadline)).foregroundStyle(.secondary) }
+				if entries.isEmpty { EmptyRow("Aucun véhicule identifiable ne circule sur la ligne.").font(.achemine(.subheadline)) }
 				ForEach(entries) { entry in
 					Button { model.push(.journey(entry.id)) } label: { row(entry, showsLine: lines.count > 1) }
 						.buttonStyle(.plain)
@@ -68,7 +73,7 @@ private struct LiveVehiclesList: View {
 						}
 				}
 			} else {
-				ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+				LoadingRow()
 			}
 		}
 		.navigationTitle("Véhicules en ligne", subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name ?? "")
@@ -87,7 +92,7 @@ private struct LiveVehiclesList: View {
 				if let subtitle = entry.subtitle { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
 			}
 			Spacer(minLength: 0)
-			Image(systemName: "location.magnifyingglass").font(.caption).foregroundStyle(.tertiary)
+			Image(systemName: Symbol.locate).font(.caption).foregroundStyle(.tertiary)
 		}
 		.frame(minHeight: 40)
 		.contentShape(.rect)
@@ -113,7 +118,7 @@ private struct LiveVehiclesList: View {
 
 	private func vehicles(on line: Line, _ timeZone: TimeZone) async -> [Entry] {
 		let vehicles = (await API.fetch(.onlineVehicles(ofLine: line.id))) ?? []
-		return vehicles.filter(\.isOnline).sorted { $0.isNumbered(before: $1) }.compactMap { vehicle in
+		return vehicles.filter(\.isOnline).sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
 			vehicle.activity.markerId.map { markerId in
 				let since = "depuis \(vehicle.activity.since.time(in: timeZone))"
 				return .init(
@@ -134,7 +139,7 @@ private nonisolated struct OnlineJourney: Decodable, Sendable {
 
 private nonisolated extension Endpoint {
 	static func onlineJourneys(ofLine id: Int, kinds: Set<PositionKind>) -> Endpoint<[OnlineJourney]> {
-		.init("lines", "\(id)", "online-journeys", query: [.init("positionTypes", kinds.map(\.rawValue).joined(separator: ","))])
+		.init("lines", "\(id)", "online-journeys", query: [.positionTypes(kinds)])
 	}
 
 	static func onlineVehicles(ofLine id: Int) -> Endpoint<[Vehicle]> { .init("lines", "\(id)", "online-vehicles") }

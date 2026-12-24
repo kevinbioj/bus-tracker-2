@@ -7,7 +7,6 @@ struct LineView: View {
 	@State private var date: String?
 	@State private var assignments: LineAssignments?
 
-	/// Le jour choisi, à défaut le dernier où la ligne a circulé.
 	private var shownDate: String? { date ?? line.map { $0.latestServiceDate ?? CalendarLabel.today } }
 
 	var body: some View {
@@ -34,7 +33,7 @@ struct LineView: View {
 						NavigationLink(value: Route.vehicle(assignment.id)) { row(assignment, model.catalog.timeZone(ofNetwork: line.networkId)) }
 					}
 					if let assignments, assignments.vehicles.isEmpty {
-						Text("Aucun véhicule n'a été observé sur cette ligne à cette date.").foregroundStyle(.secondary).listRowSeparator(.hidden)
+						EmptyRow("Aucun véhicule n'a été observé sur cette ligne à cette date.")
 					}
 				} header: {
 					DayStrip(months: line.activeMonths, activeDays: assignments?.activeDays ?? [], selection: .init(get: { shownDate ?? "" }, set: { date = $0 }))
@@ -47,13 +46,15 @@ struct LineView: View {
 		.navigationTitle(line?.label ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.task {
-			guard let loaded = await API.fetch(.line(id)) else { return }
-			line = loaded
-			if let networkId = loaded.networkId { model.catalog.ensureNetworks([networkId]) }
+			await poll(every: Fleet.refreshInterval) {
+				guard let loaded = await API.fetch(.line(id)) else { return }
+				line = loaded
+				if let networkId = loaded.networkId { model.catalog.ensureNetworks([networkId]) }
+			}
 		}
 		.task(id: shownDate) {
 			guard let shownDate else { return }
-			await poll(every: 20) {
+			await poll(every: Fleet.refreshInterval) {
 				if let loaded = await API.fetch(.assignments(ofLine: id, date: shownDate)) { assignments = loaded.sorted }
 			}
 		}

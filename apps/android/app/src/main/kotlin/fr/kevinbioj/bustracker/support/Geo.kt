@@ -14,10 +14,7 @@ private const val METERS_PER_DEGREE = EARTH_CIRCUMFERENCE / 360
 
 data class Coordinate(val latitude: Double, val longitude: Double) {
 	/** Distance à vol d'oiseau, juste tant que les deux points sont voisins. */
-	fun metersTo(other: Coordinate): Double {
-		val (a, b) = world to other.world
-		return hypot(b.x - a.x, b.y - a.y) * WorldPoint.metersPerUnit(latitude)
-	}
+	fun metersTo(other: Coordinate): Double = world.distanceTo(other.world) * WorldPoint.metersPerUnit(latitude)
 
 	val world: WorldPoint
 		get() = WorldPoint(
@@ -36,19 +33,48 @@ data class WorldPoint(val x: Double, val y: Double) {
 	val coordinate: Coordinate
 		get() = Coordinate(latitude = 360 / PI * atan(exp((0.5 - y) * 2 * PI)) - 90, longitude = x * 360 - 180)
 
+	fun distanceTo(other: WorldPoint): Double = hypot(other.x - x, other.y - y)
+
+	/** Point atteint après avoir parcouru cette part du chemin vers [other]. */
+	fun towards(other: WorldPoint, share: Double) = WorldPoint(x + share * (other.x - x), y + share * (other.y - y))
+
+	/** Part du segment au bout de laquelle on passe au plus près de ce point. */
+	fun shareAlong(start: WorldPoint, end: WorldPoint): Double {
+		val dx = end.x - start.x
+		val dy = end.y - start.y
+		val squared = dx * dx + dy * dy
+		return if (squared == 0.0) 0.0 else (((x - start.x) * dx + (y - start.y) * dy) / squared).coerceIn(0.0, 1.0)
+	}
+
 	companion object {
 		fun metersPerUnit(latitude: Double): Double = EARTH_CIRCUMFERENCE * cos(latitude * PI / 180)
 	}
 }
 
 data class Bounds(val south: Double, val west: Double, val north: Double, val east: Double) {
+	/** Les quatre côtés, aux noms que leur donnent l'API et le temps réel. */
+	val sides: List<Pair<String, Double>> get() = listOf("swLat" to south, "swLon" to west, "neLat" to north, "neLon" to east)
+
 	/** Emprise agrandie d'une part de sa taille et d'une distance, sans sortir du globe. */
 	fun expanded(ratio: Double, meters: Double): Bounds {
 		val vertical = (north - south) * ratio + meters / METERS_PER_DEGREE
 		val horizontal = (east - west) * ratio + meters / metersPerDegreeOfLongitude((north + south) / 2)
 		return Bounds(
-			max(-90.0, south - vertical), max(-180.0, west - horizontal),
-			(north + vertical).coerceAtMost(90.0), (east + horizontal).coerceAtMost(180.0),
+			(south - vertical).coerceAtLeast(WORLD.south), (west - horizontal).coerceAtLeast(WORLD.west),
+			(north + vertical).coerceAtMost(WORLD.north), (east + horizontal).coerceAtMost(WORLD.east),
 		)
+	}
+
+	companion object {
+		val WORLD = Bounds(-90.0, -180.0, 90.0, 180.0)
+	}
+}
+
+/** Vue de la carte. Les zooms sont ceux du site : un monde de 512 dp au zoom 0. */
+data class Viewpoint(val center: Coordinate, val zoom: Double) {
+	companion object {
+		/** Dans l'ordre des adresses du site et de l'API ; nulle si les trois valeurs n'y sont pas. */
+		fun ofLongitudeLatitudeZoom(values: List<Double>): Viewpoint? =
+			values.takeIf { it.size == 3 }?.let { (longitude, latitude, zoom) -> Viewpoint(Coordinate(latitude, longitude), zoom) }
 	}
 }

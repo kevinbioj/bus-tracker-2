@@ -59,4 +59,3 @@ fun SearchField(search: Search, modifier: Modifier = Modifier, isGlass: Boolean 
 		},
 	)
 }
-

@@ -4,6 +4,15 @@ nonisolated extension CLLocationCoordinate2D: @retroactive Equatable {
 	public static func == (a: Self, b: Self) -> Bool { a.latitude == b.latitude && a.longitude == b.longitude }
 }
 
+nonisolated protocol Located {
+	var latitude: Double { get }
+	var longitude: Double { get }
+}
+
+nonisolated extension Located {
+	var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+}
+
 /// Endroit de la carte. Le zoom suit l'échelle de MapLibre, comme sur le site : un monde de 512 points au zoom 0.
 nonisolated struct Viewport: Equatable, Sendable {
 	var center: CLLocationCoordinate2D
@@ -52,4 +61,25 @@ nonisolated struct Bounds: Equatable, Sendable {
 
 	/// Noms des quatre côtés dans l'API REST comme dans le protocole temps réel.
 	var sides: [String: Double] { ["swLat": south, "swLon": west, "neLat": north, "neLon": east] }
+}
+
+nonisolated extension MKMapPoint {
+	init(_ vector: SIMD2<Double>) { self.init(x: vector.x, y: vector.y) }
+
+	var vector: SIMD2<Double> { .init(x, y) }
+}
+
+nonisolated extension SIMD where Scalar == Double {
+	var length: Double { dot(self).squareRoot() }
+
+	func dot(_ other: Self) -> Double { (self * other).sum() }
+
+	/// Part du segment, de 0 à 1, où se trouve son point le plus proche.
+	func ratio(alongSegment a: Self, _ b: Self) -> Double {
+		let vector = b - a
+		let squared = vector.dot(vector)
+		return squared == 0 ? 0 : Swift.min(1, Swift.max(0, (self - a).dot(vector) / squared))
+	}
+
+	func distance(toSegment a: Self, _ b: Self) -> Double { (self - a - (b - a) * ratio(alongSegment: a, b)).length }
 }

@@ -1,15 +1,16 @@
 import CryptoKit
+import ImageIO
 import SwiftUI
 import WebKit
 
-/// Logos et pictogrammes de ligne. La plupart sont des SVG, qu'iOS ne sait pas charger depuis le réseau :
+/// Logos, pictogrammes de ligne et images d'info trafic. La plupart sont des SVG, qu'iOS ne sait pas charger depuis le réseau :
 /// WebKit les convertit une fois en image, conservée ensuite sur le disque.
 @MainActor
 final class ImageStore {
 	static let shared = ImageStore()
 
 	private let memory = NSCache<NSString, UIImage>()
-	private var pending: [String: Task<UIImage?, Never>] = [:]
+	private let loads = SharedLoads<String, UIImage?>()
 	private let rasterizer = SVGRasterizer()
 	private let directory: URL
 
@@ -22,11 +23,7 @@ final class ImageStore {
 
 	func image(_ href: String) async -> UIImage? {
 		if let image = cached(href) { return image }
-		if let task = pending[href] { return await task.value }
-		let task = Task { await load(href) }
-		pending[href] = task
-		let image = await task.value
-		pending[href] = nil
+		let image = await loads.value(for: href) { await self.load(href) }
 		if let image { memory.setObject(image, forKey: href as NSString) }
 		return image
 	}
@@ -34,7 +31,7 @@ final class ImageStore {
 	private func load(_ href: String) async -> UIImage? {
 		let name = SHA256.hash(data: Data(href.utf8)).map { String(format: "%02x", $0) }.joined()
 		let file = directory.appending(path: name)
-		if let data = try? Data(contentsOf: file), let image = UIImage(data: data, scale: 3) { return image }
+		if let data = try? Data(contentsOf: file), let image = await Self.decode(data) { return image }
 
 		guard let url = URL(string: href), url.scheme == "https",
 			let (data, response) = try? await URLSession.shared.data(from: url),
@@ -42,9 +39,24 @@ final class ImageStore {
 		else { return nil }
 		let isSVG = url.pathExtension.lowercased() == "svg" || response.mimeType == "image/svg+xml"
 		let bitmap = isSVG ? await rasterizer.rasterize(data) : data
-		guard let bitmap, let image = UIImage(data: bitmap, scale: 3) else { return nil }
+		guard let bitmap, let image = await Self.decode(bitmap) else { return nil }
 		try? bitmap.write(to: file)
 		return image
+	}
+
+	/// Certaines images d'info trafic dépassent 3000 pixels de côté, soit 20 Mo une fois décodées.
+	@concurrent
+	private nonisolated static func decode(_ data: Data) async -> UIImage? {
+		guard let image = UIImage(data: data, scale: 3) else { return nil }
+		let maximum: CGFloat = 1600
+		let side = max(image.size.width, image.size.height) * image.scale
+		guard side > maximum, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return image }
+		let options: [CFString: Any] = [
+			kCGImageSourceCreateThumbnailFromImageAlways: true,
+			kCGImageSourceCreateThumbnailWithTransform: true,
+			kCGImageSourceThumbnailMaxPixelSize: maximum,
+		]
+		return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0, scale: 3, orientation: .up) } ?? image
 	}
 }
 
@@ -118,22 +130,33 @@ private final class SVGRasterizer: NSObject, WKNavigationDelegate {
 	}
 }
 
-struct RemoteImage<Placeholder: View>: View {
+enum RemoteImagePhase { case loading, loaded(UIImage), failed }
+
+struct RemoteImage<Content: View>: View {
 	let href: String
-	@ViewBuilder let placeholder: Placeholder
-	@State private var image: UIImage?
+	@ViewBuilder let content: (RemoteImagePhase) -> Content
+	@State private var phase = RemoteImagePhase.loading
 
 	var body: some View {
-		Group {
-			if let image = image ?? ImageStore.shared.cached(href) {
-				Image(uiImage: image).resizable().scaledToFit()
-			} else {
-				placeholder
+		Group { content(shownPhase) }
+			.task(id: href) {
+				phase = .loading
+				phase = await ImageStore.shared.image(href).map(RemoteImagePhase.loaded) ?? .failed
 			}
-		}
-		.task(id: href) {
-			image = nil
-			image = await ImageStore.shared.image(href)
+	}
+
+	private var shownPhase: RemoteImagePhase {
+		if case .loaded = phase { phase } else { ImageStore.shared.cached(href).map(RemoteImagePhase.loaded) ?? phase }
+	}
+}
+
+struct RemotePicture<Placeholder: View>: View {
+	let href: String
+	@ViewBuilder let placeholder: Placeholder
+
+	var body: some View {
+		RemoteImage(href: href) { phase in
+			if case .loaded(let image) = phase { Image(uiImage: image).resizable().scaledToFit() } else { placeholder }
 		}
 	}
 }
