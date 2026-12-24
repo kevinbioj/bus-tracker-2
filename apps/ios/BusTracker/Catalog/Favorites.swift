@@ -30,4 +30,6 @@ extension AppModel {
 	func toggleFavorite(_ network: Network) { settings.favoriteNetworks.formSymmetricDifference([network.id]) }
 	func isFavorite(_ line: Line) -> Bool { settings.favoriteLines.contains(line.id) }
 	func toggleFavorite(_ line: Line) { settings.favoriteLines.formSymmetricDifference([line.id]) }
+	func isFavorite(stop ref: String) -> Bool { settings.favoriteStops.contains(ref) }
+	func toggleFavorite(stop ref: String) { settings.favoriteStops.formSymmetricDifference([ref]) }
 }

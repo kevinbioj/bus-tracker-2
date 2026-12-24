@@ -131,9 +131,14 @@ export async function findStopAreasWithin(
 		.slice(0, limit);
 }
 
-async function findStopArea(ref: string): Promise<StopArea | undefined> {
+/** Stations désignées, dans l'ordre des références. Celles qui n'existent plus manquent à l'appel. */
+export async function findStopAreas(refs: string[]): Promise<StopArea[]> {
 	assertRedisConnected("Stops");
-	const [stopArea] = await attachNetworks(await readStopAreas([ref]));
+	return attachNetworks(await readStopAreas(refs));
+}
+
+async function findStopArea(ref: string): Promise<StopArea | undefined> {
+	const [stopArea] = await findStopAreas([ref]);
 	return stopArea;
 }
 

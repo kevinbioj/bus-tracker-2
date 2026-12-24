@@ -25,6 +25,18 @@ struct StopView: View {
 		.navigationTitle(
 			known?.name ?? "", subtitle: direction == .arrivals ? "Prochaines arrivées" : "Prochains départs",
 			platform: known?.stopPoint?.platformCode)
+		.toolbar {
+			// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
+			if let station = known?.stop.ref {
+				ToolbarItem(placement: .topBarLeading) {
+					let isFavorite = model.isFavorite(stop: station)
+					Button(isFavorite ? "Retirer des favoris" : "Mettre en favori", systemImage: isFavorite ? "star.fill" : "star") {
+						model.toggleFavorite(stop: station)
+					}
+					.sensoryFeedback(.selection, trigger: isFavorite)
+				}
+			}
+		}
 	}
 
 	private func message(_ text: String) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }

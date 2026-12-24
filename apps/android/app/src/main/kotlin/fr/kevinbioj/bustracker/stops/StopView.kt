@@ -15,6 +15,7 @@ import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.journeys.PlatformBadge
 import fr.kevinbioj.bustracker.support.Remote
+import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
@@ -37,6 +38,8 @@ fun StopView(ref: String) {
 	Screen(
 		title = known?.name.orEmpty(),
 		subtitle = if (isArrivals) "Prochaines arrivées" else "Prochains départs",
+		// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
+		leading = known?.stop?.ref?.let { station -> { FavoriteStopButton(station) } },
 		titleBadge = known?.stopPoint?.platformCode?.let { { PlatformBadge(it) } },
 	) {
 		item(key = "header") { StopHeader(key, known) }
@@ -51,6 +54,13 @@ fun StopView(ref: String) {
 			Remote.Loading -> item { Loading() }
 		}
 	}
+}
+
+@Composable
+private fun FavoriteStopButton(ref: String) {
+	val settings = LocalModel.current.settings
+	if (settings.isFavoriteStop(ref)) BarButton("Retirer des favoris", Symbols.star) { settings.toggleFavoriteStop(ref) }
+	else BarButton("Mettre en favori", Symbols.starOutline) { settings.toggleFavoriteStop(ref) }
 }
 
 /** Rien ne s'affiche ici pour la plupart des arrêts : une ligne vide laisserait un trou sous le titre. */

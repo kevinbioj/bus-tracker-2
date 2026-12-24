@@ -25,5 +25,7 @@ final class Settings: Observable {
 	@Stored("displayed-countries") var countries: Set<String> = ["FR"]
 	@Stored("favorite-networks") var favoriteNetworks: Set<Int> = []
 	@Stored("favorite-lines") var favoriteLines: Set<Int> = []
+	/// Références de stations.
+	@Stored("favorite-stops") var favoriteStops: Set<String> = []
 	@Stored("read-announcements") var readAnnouncements: Set<Int> = []
 }

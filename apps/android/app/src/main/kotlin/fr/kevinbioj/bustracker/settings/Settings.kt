@@ -71,6 +71,9 @@ class Settings(context: Context) {
 	var countries by set("displayed-countries", setOf("FR")) { it }
 	var favoriteNetworks by set("favorite-networks", emptySet()) { it.toIntOrNull() }
 	var favoriteLines by set("favorite-lines", emptySet()) { it.toIntOrNull() }
+
+	/** Références de stations. */
+	var favoriteStops by set("favorite-stops", emptySet()) { it }
 	var readAnnouncements by set("read-announcements", emptySet()) { it.toIntOrNull() }
 
 	fun isFavorite(network: Network) = network.id in favoriteNetworks
@@ -85,7 +88,13 @@ class Settings(context: Context) {
 		favoriteLines = favoriteLines.toggling(line.id)
 	}
 
-	private fun Set<Int>.toggling(id: Int) = if (id in this) this - id else this + id
+	fun isFavoriteStop(ref: String) = ref in favoriteStops
+
+	fun toggleFavoriteStop(ref: String) {
+		favoriteStops = favoriteStops.toggling(ref)
+	}
+
+	private fun <T> Set<T>.toggling(id: T) = if (id in this) this - id else this + id
 
 	/** Dernière vue de la carte ; au premier lancement, la France entière. */
 	var viewport: Viewpoint

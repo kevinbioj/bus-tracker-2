@@ -1,10 +1,12 @@
+import { isRefOf } from "@bus-tracker/contracts";
 import { Hono } from "hono";
 import * as z from "zod";
 
 import { buildNearbyDepartures } from "../core/services/nearby-departures-service.js";
 import { buildStopAlerts, buildStopDepartures } from "../core/services/stop-board-service.js";
 import { findStopMarkers } from "../core/services/stop-markers-service.js";
-import { orNotFound } from "../utils/http-errors.js";
+import { describeStops, MIN_STOP_QUERY_LENGTH, searchStops } from "../core/services/stop-results-service.js";
+import { httpError, orNotFound } from "../utils/http-errors.js";
 import {
 	BOUNDS_ERROR,
 	boundsQueryShape,
@@ -15,6 +17,8 @@ import {
 	MAX_LINE_IDS,
 	MAX_NETWORK_IDS,
 } from "../utils/validator-helpers.js";
+
+const MAX_STOP_REFS = 100;
 
 const getStopMarkersQuery = z
 	.object({
@@ -35,6 +39,30 @@ const getNearbyDeparturesQuery = z.object({
 	longitude: z.coerce.number().min(-180).max(180),
 });
 
+const stopAreaRefSchema = z.string().refine((ref) => isRefOf(ref, "StopArea"), { message: "Not a stop area ref." });
+
+const getStopsQuery = z.object({
+	ref: z
+		.union([stopAreaRefSchema, z.array(stopAreaRefSchema).max(MAX_STOP_REFS)])
+		.transform((refs) => (typeof refs === "string" ? [refs] : refs)),
+});
+
+const searchStopsQuery = z
+	.object({
+		query: z.string().trim().min(MIN_STOP_QUERY_LENGTH).max(100),
+		// Pays affichés sur la carte, séparés par des virgules. Absent : tous.
+		countryCodes: z
+			.string()
+			.optional()
+			.transform((value) => value?.split(",")),
+		// Lieu autour duquel chercher d'abord. Absent : aucune préférence.
+		latitude: z.coerce.number().min(-90).max(90).optional(),
+		longitude: z.coerce.number().min(-180).max(180).optional(),
+	})
+	.refine(({ latitude, longitude }) => (latitude === undefined) === (longitude === undefined), {
+		message: "Latitude and longitude must be given together.",
+	});
+
 const getStopParams = z.object({ ref: z.string() });
 
 const getStopDeparturesQuery = z.object({
@@ -44,6 +72,9 @@ const getStopDeparturesQuery = z.object({
 });
 
 export const stopRoutes = new Hono()
+	.get("/stops", createQueryValidator(getStopsQuery), async (c) => {
+		return c.json({ items: await describeStops(c.req.valid("query").ref) });
+	})
 	.get("/stops/markers", createQueryValidator(getStopMarkersQuery), async (c) => {
 		const { networkId, lineId, ...filter } = c.req.valid("query");
 		const items = await findStopMarkers({ ...filter, networkIds: networkId, lineIds: lineId });
@@ -51,6 +82,13 @@ export const stopRoutes = new Hono()
 	})
 	.get("/stops/nearby", createQueryValidator(getNearbyDeparturesQuery), async (c) => {
 		return c.json(await buildNearbyDepartures(c.req.valid("query")));
+	})
+	.get("/stops/search", createQueryValidator(searchStopsQuery), async (c) => {
+		const { query, countryCodes, latitude, longitude } = c.req.valid("query");
+		const near = latitude !== undefined && longitude !== undefined ? { latitude, longitude } : undefined;
+		const items = await searchStops({ query, countryCodes, near });
+		if (items === undefined) throw httpError(503, "Stop search is temporarily unavailable.");
+		return c.json({ items });
 	})
 	.get(
 		"/stops/:ref/departures",
