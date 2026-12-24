@@ -10,6 +10,7 @@ ENABLE_PREVIEWS = YES
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_FILE = Config/Info.plist
 INFOPLIST_KEY_CFBundleDisplayName = Bus Tracker
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.navigation
 INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = Pour centrer la carte sur votre position et trouver les départs à proximité.
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES

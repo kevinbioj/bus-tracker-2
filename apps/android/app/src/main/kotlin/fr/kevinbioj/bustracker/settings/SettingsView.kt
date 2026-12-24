@@ -1,5 +1,7 @@
 package fr.kevinbioj.bustracker.settings
 
+import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -153,6 +155,9 @@ fun CountriesView() {
 @Composable
 fun AboutView() {
 	val context = LocalContext.current
+	// Le numéro de build distingue deux versions de test d'une même version.
+	val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+	val subject = Uri.encode("Bus Tracker $version, Android ${Build.VERSION.RELEASE}")
 	Screen("À propos", isGrouped = true) {
 		item {
 			Column(
@@ -168,6 +173,15 @@ fun AboutView() {
 				)
 			}
 		}
+		val contacts = listOf(
+			"Rejoindre le Discord" to "https://discord.gg/DpwtEU4qBg",
+			"Envoyer un e-mail" to "mailto:contact@bus-tracker.fr?subject=$subject",
+		)
+		section("Vos retours", "Un bug, une donnée erronée, une idée ? Dites-le-nous.", contacts, key = null) { (title, url) ->
+			ListRow(onClick = { context.browse(url) }) {
+				Text(title, color = palette.accent, style = Type.body)
+			}
+		}
 		val links = listOf("bus-tracker.fr" to "", "Attributions des sources" to "attributions", "Mentions légales" to "legal")
 		section("Liens", items = links, key = null) { (title, path) ->
 			ListRow(onClick = { context.browse(API.page(path)) }) {
@@ -178,7 +192,7 @@ fun AboutView() {
 			rows = arrayOf({
 				ListRow {
 					Text("Version", Modifier.weight(1f), style = Type.body)
-					Text(BuildConfig.VERSION_NAME, color = palette.secondary, style = Type.body)
+					Text(version, color = palette.secondary, style = Type.body)
 				}
 			}),
 		)

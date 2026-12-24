@@ -113,6 +113,20 @@ private struct CountriesView: View {
 }
 
 private struct AboutView: View {
+	/// Le numéro de build distingue deux versions de test d'une même version.
+	private let version = {
+		let info = Bundle.main.infoDictionary
+		return "\(info?["CFBundleShortVersionString"] as? String ?? "—") (\(info?["CFBundleVersion"] as? String ?? "—"))"
+	}()
+
+	private var email: URL {
+		var components = URLComponents()
+		components.scheme = "mailto"
+		components.path = "contact@bus-tracker.fr"
+		components.queryItems = [URLQueryItem(name: "subject", value: "Bus Tracker \(version), iOS \(UIDevice.current.systemVersion)")]
+		return components.url!
+	}
+
 	var body: some View {
 		List {
 			VStack(spacing: 8) {
@@ -123,12 +137,20 @@ private struct AboutView: View {
 			}
 			.frame(maxWidth: .infinity)
 			.listRowBackground(Color.clear)
+			Section {
+				Link("Rejoindre le Discord", destination: URL(string: "https://discord.gg/DpwtEU4qBg")!)
+				Link("Envoyer un e-mail", destination: email)
+			} header: {
+				Text("Vos retours").sectionTitle()
+			} footer: {
+				Text("Un bug, une donnée erronée, une idée ? Dites-le-nous.").font(.achemine(.footnote))
+			}
 			Section(title: "Liens") {
 				Link("bus-tracker.fr", destination: Site.page(""))
 				Link("Attributions des sources", destination: Site.page("attributions"))
 				Link("Mentions légales", destination: Site.page("legal"))
 			}
-			Section { LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—") }
+			Section { LabeledContent("Version", value: version) }
 		}
 		.navigationTitle("À propos")
 		.navigationBarTitleDisplayMode(.inline)
