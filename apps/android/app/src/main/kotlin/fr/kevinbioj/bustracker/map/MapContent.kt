@@ -21,11 +21,17 @@ interface MapContent {
 	/** Hauteur, en dp, que ce qui est posé sur la carte lui cache en bas. */
 	val coveredHeight: Double
 
+	/** En suivi, la carte ne montre que la course, et n'accepte plus que le zoom, autour d'elle. */
+	val isReservedToJourney: Boolean
+
 	val vehicles: Map<String, VehicleMarker>
 
 	/** Change quand [vehicles] répond à une nouvelle demande : autre emprise ou autre filtre. */
 	val vehiclesRequest: Int
 	val selectedVehicleId: String?
+
+	/** Tracé de la course sélectionnée, le long duquel glisse son véhicule. */
+	val selectedPath: JourneyPath?
 	val showsVehicleNumbers: Boolean
 
 	val stops: Collection<StopMarker>

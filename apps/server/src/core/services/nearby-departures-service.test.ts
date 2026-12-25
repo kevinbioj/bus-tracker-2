@@ -130,7 +130,7 @@ describe("computeNearbyDepartures", () => {
 		expect(payload.departures).toHaveLength(15);
 		expect(vi.mocked(loadStopBoard).mock.calls.length).toBeLessThanOrEqual(8);
 		expect(payload.departures[0]).toMatchObject({ stopAreaRef: near.ref, distance: 50 });
-		expect(payload.departures[0]).not.toHaveProperty("journeyRef");
+		expect(payload.departures[0]).not.toHaveProperty("lineRef");
 	});
 
 	it("n'affiche pas un passage moins intéressant que ceux qu'un tableau complet a tronqués", async () => {

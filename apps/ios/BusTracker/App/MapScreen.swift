@@ -14,9 +14,10 @@ struct MapScreen: View {
 				controls
 					.padding(.trailing, 14)
 					.padding(.bottom, isSheetOpen ? DetailSheet.compactHeight + 12 : 14)
-					.opacity(!isSheetOpen || model.sheet.isCompact ? 1 : 0)
+					.opacity((!isSheetOpen || model.sheet.isCompact) && !model.sheet.isFollowing ? 1 : 0)
 					.animation(.smooth, value: isSheetOpen)
 					.animation(.smooth, value: model.sheet.detent)
+					.animation(.smooth, value: model.sheet.isFollowing)
 			}
 			.toolbarVisibility(isSheetOpen ? .hidden : .automatic, for: .tabBar)
 			.sensoryFeedback(.impact(weight: .light), trigger: model.map.tracking)

@@ -43,6 +43,7 @@ extension UIFont {
 
 	static func achemine(size: CGFloat, bold: Bool = false) -> UIFont { UIFont(name: achemineName(bold: bold), size: size)! }
 
+	#if !os(watchOS)
 	/// Ce que SwiftUI laisse à UIKit : barres de navigation et d'onglets, sélecteurs.
 	static func applyAchemine() {
 		let navigationBar = UINavigationBar.appearance()
@@ -55,4 +56,5 @@ extension UIFont {
 		UITabBar.appearance().standardAppearance = tabBar
 		UISegmentedControl.appearance().setTitleTextAttributes([.font: achemine(size: 13, bold: true)], for: .normal)
 	}
+	#endif
 }

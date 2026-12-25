@@ -8,18 +8,136 @@
 
 /* Begin PBXBuildFile section */
 		B10000000000000000000017 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000016 /* PostHog */; };
+		B10000000000000000000028 /* BusTrackerWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* BusTrackerWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000058 /* BusTrackerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B10000000000000000000050 /* BusTrackerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000029 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1000000000000000000000B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000024;
+			remoteInfo = BusTrackerWatch;
+		};
+		B10000000000000000000059 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1000000000000000000000B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000054;
+			remoteInfo = BusTrackerWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B10000000000000000000027 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B10000000000000000000028 /* BusTrackerWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000057 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000000000000000000058 /* BusTrackerWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B10000000000000000000001 /* BusTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BusTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000000000000000000014 /* BusTracker.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BusTracker.xcconfig; sourceTree = "<group>"; };
+		B10000000000000000000020 /* BusTrackerWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BusTrackerWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000002E /* BusTrackerWatch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BusTrackerWatch.xcconfig; sourceTree = "<group>"; };
+		B1000000000000000000002F /* WatchInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WatchInfo.plist; sourceTree = "<group>"; };
+		B10000000000000000000050 /* BusTrackerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BusTrackerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000005E /* BusTrackerWidget.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BusTrackerWidget.xcconfig; sourceTree = "<group>"; };
+		B1000000000000000000005F /* WidgetInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
+		B10000000000000000000060 /* BusTracker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BusTracker.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B10000000000000000000022 /* Exceptions for "BusTracker" folder in "BusTrackerWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+				Catalog/Line.swift,
+				Catalog/VehicleType.swift,
+				Journeys/Call.swift,
+				Journeys/CallState.swift,
+				Journeys/CallStatus.swift,
+				Journeys/CallTrack.swift,
+				Map/LocationService.swift,
+				Resources/Fonts/achemine_bold.ttf,
+				Resources/Fonts/achemine_regular.ttf,
+				Shared/API.swift,
+				Shared/Achemine.swift,
+				Shared/Colors.swift,
+				Shared/Decoding.swift,
+				Shared/PlatformBadge.swift,
+				Shared/RealtimeMark.swift,
+				Shared/Remote.swift,
+				Shared/Text.swift,
+				Shared/Timestamp.swift,
+				Stops/Departure.swift,
+			);
+			target = B10000000000000000000024 /* BusTrackerWatch */;
+		};
+		B10000000000000000000052 /* Exceptions for "BusTracker" folder in "BusTrackerWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Catalog/Line.swift,
+				Catalog/VehicleType.swift,
+				Journeys/CallStatus.swift,
+				Resources/Fonts/achemine_bold.ttf,
+				Resources/Fonts/achemine_regular.ttf,
+				Shared/API.swift,
+				Shared/Achemine.swift,
+				Shared/AppGroup.swift,
+				Shared/Colors.swift,
+				Shared/Decoding.swift,
+				Shared/PlatformBadge.swift,
+				Shared/RealtimeMark.swift,
+				Shared/SharedImages.swift,
+				Shared/Text.swift,
+				Shared/Timestamp.swift,
+				Shared/WidgetSettings.swift,
+				Stops/Departure.swift,
+				Stops/StopResult.swift,
+			);
+			target = B10000000000000000000054 /* BusTrackerWidget */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B10000000000000000000003 /* BusTracker */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B10000000000000000000022 /* Exceptions for "BusTracker" folder in "BusTrackerWatch" target */,
+				B10000000000000000000052 /* Exceptions for "BusTracker" folder in "BusTrackerWidget" target */,
+			);
 			path = BusTracker;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000021 /* BusTrackerWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BusTrackerWatch;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000051 /* BusTrackerWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BusTrackerWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +151,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000053 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -40,6 +172,8 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000003 /* BusTracker */,
+				B10000000000000000000021 /* BusTrackerWatch */,
+				B10000000000000000000051 /* BusTrackerWidget */,
 				B10000000000000000000006 /* Config */,
 				B10000000000000000000007 /* Products */,
 			);
@@ -48,8 +182,13 @@
 		B10000000000000000000006 /* Config */ = {
 			isa = PBXGroup;
 			children = (
+				B10000000000000000000060 /* BusTracker.entitlements */,
 				B10000000000000000000014 /* BusTracker.xcconfig */,
+				B1000000000000000000002E /* BusTrackerWatch.xcconfig */,
+				B1000000000000000000005E /* BusTrackerWidget.xcconfig */,
 				B10000000000000000000002 /* Info.plist */,
+				B1000000000000000000002F /* WatchInfo.plist */,
+				B1000000000000000000005F /* WidgetInfo.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -58,6 +197,8 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000001 /* BusTracker.app */,
+				B10000000000000000000020 /* BusTrackerWatch.app */,
+				B10000000000000000000050 /* BusTrackerWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,10 +213,14 @@
 				B10000000000000000000009 /* Sources */,
 				B10000000000000000000004 /* Frameworks */,
 				B1000000000000000000000A /* Resources */,
+				B10000000000000000000027 /* Embed Watch Content */,
+				B10000000000000000000057 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1000000000000000000002A /* PBXTargetDependency */,
+				B1000000000000000000005A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B10000000000000000000003 /* BusTracker */,
@@ -87,6 +232,46 @@
 			productName = BusTracker;
 			productReference = B10000000000000000000001 /* BusTracker.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000024 /* BusTrackerWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000002D /* Build configuration list for PBXNativeTarget "BusTrackerWatch" */;
+			buildPhases = (
+				B10000000000000000000025 /* Sources */,
+				B10000000000000000000023 /* Frameworks */,
+				B10000000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000021 /* BusTrackerWatch */,
+			);
+			name = BusTrackerWatch;
+			productName = BusTrackerWatch;
+			productReference = B10000000000000000000020 /* BusTrackerWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000054 /* BusTrackerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000005D /* Build configuration list for PBXNativeTarget "BusTrackerWidget" */;
+			buildPhases = (
+				B10000000000000000000055 /* Sources */,
+				B10000000000000000000053 /* Frameworks */,
+				B10000000000000000000056 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000051 /* BusTrackerWidget */,
+			);
+			name = BusTrackerWidget;
+			productName = BusTrackerWidget;
+			productReference = B10000000000000000000050 /* BusTrackerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -116,12 +301,28 @@
 			projectRoot = "";
 			targets = (
 				B10000000000000000000008 /* BusTracker */,
+				B10000000000000000000024 /* BusTrackerWatch */,
+				B10000000000000000000054 /* BusTrackerWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B1000000000000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000056 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -138,7 +339,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000025 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000055 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1000000000000000000002A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000024 /* BusTrackerWatch */;
+			targetProxy = B10000000000000000000029 /* PBXContainerItemProxy */;
+		};
+		B1000000000000000000005A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000054 /* BusTrackerWidget */;
+			targetProxy = B10000000000000000000059 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B10000000000000000000010 /* Debug */ = {
@@ -191,6 +419,34 @@
 			};
 			name = Release;
 		};
+		B1000000000000000000002B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000002E /* BusTrackerWatch.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		B1000000000000000000002C /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000002E /* BusTrackerWatch.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		B1000000000000000000005B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000005E /* BusTrackerWidget.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		B1000000000000000000005C /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000005E /* BusTrackerWidget.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -208,6 +464,24 @@
 			buildConfigurations = (
 				B10000000000000000000010 /* Debug */,
 				B10000000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000002D /* Build configuration list for PBXNativeTarget "BusTrackerWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000002B /* Debug */,
+				B1000000000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000005D /* Build configuration list for PBXNativeTarget "BusTrackerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000005B /* Debug */,
+				B1000000000000000000005C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

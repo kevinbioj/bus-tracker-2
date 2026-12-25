@@ -1,0 +1,10 @@
+// Équipe, version et réglages Swift de l'app iOS : App Store Connect refuse deux versions différentes.
+#include "BusTracker.xcconfig"
+
+// Le catalogue d'images reste dans l'app.
+ASSETCATALOG_COMPILER_APPICON_NAME =
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME =
+INFOPLIST_FILE = Config/WidgetInfo.plist
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks
+PRODUCT_BUNDLE_IDENTIFIER = fr.kevinbioj.bustracker.widget
+SKIP_INSTALL = YES

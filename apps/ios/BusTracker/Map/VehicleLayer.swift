@@ -6,6 +6,7 @@ final class VehicleLayer {
 		var selectedId: String?
 		var showsNumbers = false
 		var labelMinimumZoom = 13.0
+		var showsOnlySelected = false
 	}
 
 	var style = Style() {
@@ -26,6 +27,24 @@ final class VehicleLayer {
 		var bearingOpacity = 0.0
 	}
 
+	private static let glideDuration = 1.5
+
+	/// Tracé de la course sélectionnée, le long duquel glisse son véhicule.
+	var path: JourneyPath?
+	/// État du véhicule sélectionné à une image de son glissement.
+	struct GlideFrame {
+		let coordinate: CLLocationCoordinate2D
+		let heading: Double?
+		/// Part du tracé parcourue. Absente à la dernière image.
+		let progress: Double?
+	}
+
+	var onGlide: (GlideFrame) -> Void = { _ in }
+	var isGliding: Bool { clock.isRunning }
+	var selectedCoordinate: CLLocationCoordinate2D? { style.selectedId.flatMap { vehicles[$0]?.coordinate } }
+	private let clock = FrameClock()
+	private var glideEnd: CLLocationCoordinate2D?
+
 	private let mapView: MKMapView
 	private let labels: LabelLayout
 	private var markers = Mirror<VehicleMarker>()
@@ -45,10 +64,15 @@ final class VehicleLayer {
 
 	func apply(_ changes: Changes<VehicleMarker>) {
 		markers.apply(changes)
-		let moved = changes.upsert.compactMap { marker in
+		var moved = changes.upsert.compactMap { marker in
 			vehicles[marker.id].map { (annotation: $0, coordinate: marker.coordinate) }
 		}
+		let bearing = style.selectedId.flatMap { vehicles[$0]?.shownBearing }
 		for marker in changes.upsert { vehicles[marker.id]?.marker = marker }
+		if let index = moved.firstIndex(where: \.annotation.isSelected), glide(moved[index].annotation, to: moved[index].coordinate, from: bearing) {
+			let (annotation, _) = moved.remove(at: index)
+			restyle([annotation])
+		}
 		restyle(moved.map(\.annotation))
 		// Les véhicules de la nouvelle emprise, ou du nouveau filtre, n'attendent pas le prochain rafraîchissement.
 		sync(redrawsDots: changes.seq != lastSeq)
@@ -64,6 +88,35 @@ final class VehicleLayer {
 			for (annotation, coordinate) in moved where annotation.coordinate != coordinate { annotation.coordinate = coordinate }
 		}
 		labels.schedule()
+	}
+
+	/// Faux si le véhicule ne se déplace pas le long du tracé : il ira alors tout droit, comme les autres.
+	private func glide(_ annotation: VehicleAnnotation, to end: CLLocationCoordinate2D, from bearing: Double?) -> Bool {
+		if clock.isRunning, end == glideEnd { return true }
+		clock.stop()
+		annotation.glidingBearing = nil
+		guard let glide = path?.glide(from: annotation.coordinate, to: end) else { return false }
+		glideEnd = end
+		let target = annotation.marker.position.bearing
+		annotation.glidingBearing = bearing
+		clock.run(for: Self.glideDuration) { [weak self, weak annotation] share in
+			guard let self, let annotation, vehicles[annotation.marker.id] === annotation else {
+				self?.clock.stop()
+				return
+			}
+			let heading = target.map { target in
+				guard let bearing else { return target }
+				return bearing + (target - bearing).remainder(dividingBy: 360) * share
+			}
+			annotation.coordinate = share < 1 ? glide.coordinate(at: share) : end
+			annotation.glidingBearing = share < 1 ? heading : nil
+			if annotation.isSelected {
+				onGlide(.init(coordinate: annotation.coordinate, heading: heading, progress: share < 1 ? glide.progress(at: share) : nil))
+			}
+			view(for: annotation)?.updateBearing(annotation, mapView.vehicleCamera)
+			labels.schedule()
+		}
+		return true
 	}
 
 	func nearest(to point: CGPoint) -> (marker: VehicleMarker, distance: Double)? {
@@ -103,8 +156,8 @@ final class VehicleLayer {
 			dots.opacity = dimsOthers ? VehicleAnnotationView.dimmedOpacity : 1
 		}
 		// L'écart entre les deux seuils évite d'osciller de l'un à l'autre.
-		let usesDots = markers.items.count > (dots.isShown ? 350 : 500)
-		let wanted = usesDots ? markers.items.filter { $0.key == style.selectedId } : markers.items
+		let usesDots = !style.showsOnlySelected && markers.items.count > (dots.isShown ? 350 : 500)
+		let wanted = usesDots || style.showsOnlySelected ? markers.items.filter { $0.key == style.selectedId } : markers.items
 
 		let obsolete = vehicles.filter { wanted[$0.key] == nil }
 		for id in obsolete.keys { vehicles[id] = nil }
@@ -127,6 +180,10 @@ private final class VehicleAnnotation: NSObject, DrawnAnnotation {
 	fileprivate(set) var marker: VehicleMarker
 	fileprivate(set) var appearance: VehicleLayer.Appearance
 	@objc dynamic var coordinate: CLLocationCoordinate2D
+
+	/// Cap intermédiaire pendant un glissement.
+	fileprivate var glidingBearing: Double?
+	fileprivate var shownBearing: Double? { glidingBearing ?? marker.position.bearing }
 
 	var isSelected: Bool { marker.id == appearance.style.selectedId }
 	var isDimmed: Bool { appearance.dimsOthers && !isSelected }
@@ -179,7 +236,7 @@ private final class VehicleAnnotationView: LabeledAnnotationView {
 
 	fileprivate func updateBearing(_ annotation: VehicleAnnotation, _ camera: VehicleLayer.Camera) {
 		bearingLayer.opacity = annotation.isSelected ? 1 : Float(camera.bearingOpacity)
-		guard let bearing = annotation.marker.position.bearing else { return }
+		guard let bearing = annotation.shownBearing else { return }
 		bearingLayer.transform = CATransform3DMakeRotation((bearing - camera.heading) * .pi / 180, 0, 0, 1)
 	}
 }

@@ -21,8 +21,12 @@ struct BusTrackerApp: App {
 		}
 		.onChange(of: scenePhase, initial: true) { _, phase in
 			switch phase {
-			case .active: model.realtime.start()
-			case .background: model.realtime.stop()
+			case .active:
+				model.realtime.start()
+				Task { await model.convertWidgetImages() }
+			case .background:
+				model.realtime.stop()
+				model.updateWidgets()
 			default: break
 			}
 		}

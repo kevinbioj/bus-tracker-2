@@ -11,6 +11,7 @@ object Hue {
 	const val ORANGE = 0xFFC2410C.toInt()
 	const val RED = 0xFFB91C1C.toInt()
 	const val BRIGHT_RED = 0xFFEF4444.toInt()
+	const val GRAY = 0xFF6B7280.toInt()
 
 	// Couleurs du système, sur iOS.
 	const val SYSTEM_BLUE = 0xFF0A84FF.toInt()

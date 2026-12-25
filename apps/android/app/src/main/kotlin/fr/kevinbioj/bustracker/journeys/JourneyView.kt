@@ -59,16 +59,17 @@ fun JourneyView(id: String) {
 	var explainsPosition by remember { mutableStateOf(false) }
 	val now by rememberNow(5000)
 	val vehicle = journey?.vehicle
-	val service = service(journey?.missionCode, journey?.voitureNumber?.takeIf { model.settings.showVoitureNumber })
+	val mission = mission(journey?.missionCode)
 
 	Screen(
 		// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
-		title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else service,
+		title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else mission,
+		titleBadge = journey?.voitureNumber?.let { { VoitureChip(it) } },
 		subtitle = vehicle?.let {
 			buildAnnotatedString {
 				append(it.designation.orEmpty())
-				if (!it.designation.isNullOrEmpty() && service.isNotEmpty()) append(" · ")
-				append(service)
+				if (!it.designation.isNullOrEmpty() && mission.isNotEmpty()) append(" · ")
+				append(mission)
 			}
 		},
 		banner = if (isMissing) null else Banner(GirouettePane) {
@@ -104,14 +105,8 @@ fun JourneyView(id: String) {
 	if (explainsPosition) ModalSheet({ explainsPosition = false }) { PositionHelpView() }
 }
 
-private fun service(missionCode: String?, voitureNumber: String?): AnnotatedString = buildAnnotatedString {
-	val code = SpanStyle(fontFamily = FontFamily.Monospace)
-	missionCode?.let { withStyle(code) { append(it) } }
-	if (missionCode != null && voitureNumber != null) append(" · ")
-	voitureNumber?.let {
-		append("voiture ")
-		withStyle(code) { append(it) }
-	}
+private fun mission(code: String?): AnnotatedString = buildAnnotatedString {
+	code?.let { withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(it) } }
 }
 
 @Composable
@@ -125,11 +120,12 @@ private fun NetworkButton(network: Network, onClick: () -> Unit) {
 @Composable
 private fun Actions(line: Line?) {
 	val model = LocalModel.current
+	val isFollowing = model.navigator.isFollowing
 	Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
 		ActionButton(
-			if (model.isFollowing) "Suivi" else "Suivre", if (model.isFollowing) Symbols.following else Symbols.scope,
-			Modifier.weight(1f), model.isFollowing, model::toggleFollow,
+			if (isFollowing) "Suivi" else "Suivre", if (isFollowing) Symbols.following else Symbols.scope,
+			Modifier.weight(1f), isFollowing, onClick = model::toggleFollow,
 		)
-		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f)) { model.filterBy(line) }
+		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f), isEnabled = !isFollowing) { model.filterBy(line) }
 	}
 }

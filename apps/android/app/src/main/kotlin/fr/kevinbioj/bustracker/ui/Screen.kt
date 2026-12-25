@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -45,9 +47,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /** Place à laisser en bas des écrans, sous la barre d'onglets. */
@@ -69,6 +74,8 @@ fun Screen(
 	subtitle: CharSequence? = null,
 	/** Pastille accolée au titre, à sa droite. */
 	titleBadge: (@Composable () -> Unit)? = null,
+	/** Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long. */
+	isTitleAlone: Boolean = false,
 	isLarge: Boolean = false,
 	/** Fond gris, pour des blocs arrondis ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
@@ -143,7 +150,7 @@ fun Screen(
 				Box(Modifier.matchParentSize().then(veil))
 				Column {
 					Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
-						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, subtitle, titleBadge, banner, leading, emblem, trailing)
+						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, isTitleAlone, subtitle, titleBadge, banner, leading, emblem, trailing)
 					}
 					// Au-dessus d'un en-tête fixe, la recherche se replie à mesure que la liste défile.
 					if (foldedSearch != null) FoldingSearch(foldedSearch, state)
@@ -201,6 +208,7 @@ private val CharSequence.annotated: AnnotatedString get() = this as? AnnotatedSt
 @Composable
 private fun TopBar(
 	title: CharSequence?,
+	isTitleAlone: Boolean,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
 	banner: Banner?,
@@ -211,12 +219,12 @@ private fun TopBar(
 	if (banner == null) {
 		// Sous la barre d'état dans un onglet, sous la poignée dans une feuille.
 		val top = if (LocalInSheet.current) 14.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		Bar(title, subtitle, titleBadge, leading, emblem, trailing, Modifier.padding(top = top))
+		Bar(title, isTitleAlone, subtitle, titleBadge, leading, emblem, trailing, Modifier.padding(top = top))
 	} else {
 		DarkTheme {
 			Column(Modifier.background(banner.color)) {
 				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner.content() }
-				Bar(title, subtitle, titleBadge, leading, emblem, trailing, Modifier)
+				Bar(title, isTitleAlone, subtitle, titleBadge, leading, emblem, trailing, Modifier)
 			}
 		}
 	}
@@ -225,6 +233,7 @@ private fun TopBar(
 @Composable
 private fun Bar(
 	title: CharSequence?,
+	isTitleAlone: Boolean,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
 	leading: (@Composable () -> Unit)?,
@@ -245,9 +254,12 @@ private fun Bar(
 				Column(horizontalAlignment = Alignment.CenterHorizontally) {
 					if (title == null) return@Column
 					Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-						Text(
+						if (isTitleAlone) LoneTitle(title.annotated, Modifier.weight(1f, fill = false))
+						else Text(
 							title.annotated, Modifier.weight(1f, fill = false), style = Type.headline,
 							maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+							// Une pastille dépliée ne doit pas couper le numéro d'un véhicule.
+							autoSize = if (titleBadge == null) null else HeadlineAutoSize,
 						)
 						titleBadge?.invoke()
 					}
@@ -280,6 +292,23 @@ private fun Bar(
 			val latest = constraints.maxWidth - right.width - gap - middle.width
 			middle.place(centered.coerceAtMost(latest).coerceAtLeast(left.width + gap), y(middle.height))
 		}
+	}
+}
+
+private val HeadlineAutoSize = TextAutoSize.StepBased(Type.headline.fontSize * 0.7f, Type.headline.fontSize, 0.5.sp)
+
+@Composable
+private fun LoneTitle(title: AnnotatedString, modifier: Modifier) {
+	val measurer = rememberTextMeasurer()
+	BoxWithConstraints(modifier) {
+		val style = listOf(Type.title2, Type.title3.bold).firstOrNull {
+			measurer.measure(title, it, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
+		}
+		if (style != null) Text(title, style = style, maxLines = 1)
+		else Text(
+			title, style = Type.headline.copy(lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis,
+			textAlign = TextAlign.Center, autoSize = HeadlineAutoSize,
+		)
 	}
 }
 

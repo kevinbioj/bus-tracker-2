@@ -34,6 +34,15 @@ export function journeyKeyOf(departure: { journeyRef?: string; serviceDate?: str
 	return `${departure.journeyRef}|${departure.serviceDate ?? ""}`;
 }
 
-/** Les références internes n'ont servi qu'au rapprochement : le client n'en a pas l'usage. */
-export const toPublicDeparture = ({ lineRef, journeyRef, serviceDate, vehicleId, ...departure }: ResolvedDeparture) =>
-	departure;
+/**
+ * Les références internes n'ont servi qu'au rapprochement. Celles de la course ne sont servies que si
+ * personne ne la suit : c'est alors par elles, et non par `journeyId`, que le client demande sa desserte.
+ */
+export const toPublicDeparture = ({
+	lineRef,
+	journeyRef,
+	serviceDate,
+	vehicleId,
+	...departure
+}: ResolvedDeparture): Omit<ResolvedDeparture, "lineRef" | "vehicleId"> =>
+	departure.tracked ? departure : { ...departure, journeyRef, serviceDate };

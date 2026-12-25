@@ -18,7 +18,8 @@ extension AppModel {
 		keep(\.mapStyle) { $0.map.apply($1) }
 		keep(\.vehicleStyle) { $0.map.vehicles.style = $1 }
 		keep(\.stopMarks) { $0.map.stops.show($1) }
-		keep(\.journeyTrace) { $0.map.journeyPath.show($1) }
+		keep(\.activeJourney?.path) { $0.map.vehicles.path = $1 }
+		keep(\.journeyTrace) { $0.map.journeyPath.show($1, isGliding: $0.map.vehicles.isGliding) }
 		keep(\.callMarks) { $0.map.calls.show($1) }
 		keep(\.lineTraces) { $0.map.linePaths.show($1) }
 		keep(\.awaitedViewport) { model, viewport in
@@ -26,10 +27,10 @@ extension AppModel {
 			model.map.center(on: .init(center: viewport.center, zoom: max(model.map.zoom, viewport.zoom)))
 			model.sheet.awaitingCenter = nil
 		}
-		// Recentrée à chaque relevé, même immobile : l'utilisateur a pu consulter un arrêt entre-temps.
-		keep(\.followedJourney) { model, journey in
-			guard let journey, let zoom = model.sheet.following?.zoom else { return }
-			model.map.center(on: .init(center: journey.position.coordinate, zoom: zoom))
+		keep(\.sheet.isFollowing) { $0.map.isReservedToJourney = $1 }
+		keep(\.followedVehicle) { model, vehicle in
+			guard let vehicle else { return model.map.stopFollowing() }
+			model.map.follow(vehicle.position.coordinate, zoom: vehicle.zoom, heading: vehicle.position.bearing)
 		}
 	}
 
@@ -65,7 +66,7 @@ extension AppModel {
 		subscriptions.markers = .init(
 			bounds: area.bounds.widened(by: margin), networkIds: networkIds, lineIds: lineIds,
 			positionTypes: settings.positionKinds, countryCodes: filter == nil ? settings.countries : nil, includeMarker: sheet.journeyId)
-		if showsStops(at: area.zoom) {
+		if !sheet.isFollowing, showsStops(at: area.zoom) {
 			let withStopPoints = showsStopPoints(at: area.zoom, from: Self.stopPointsLoadingZoom)
 			subscriptions.stops = .init(
 				// Une station se cherche par son barycentre : il peut sortir de l'écran quand ses quais y sont encore.
@@ -95,6 +96,7 @@ extension AppModel {
 	private var vehicleStyle: VehicleLayer.Style {
 		var style = VehicleLayer.Style(selectedId: sheet.journeyId, showsNumbers: settings.showVehicleNumber)
 		if filter?.selectsLines == true { style.labelMinimumZoom = 0 }
+		style.showsOnlySelected = sheet.isFollowing
 		return style
 	}
 
@@ -102,7 +104,8 @@ extension AppModel {
 		let zoom = map.visibleArea?.zoom ?? 0
 		let board = activeBoard
 		var marks: [StopMark] = []
-		if showsStops(at: zoom) {
+		// En suivi, les seuls arrêts montrés sont ceux de la course, et celui qu'on y consulte.
+		if !sheet.isFollowing, showsStops(at: zoom) {
 			let showsPoints = showsStopPoints(at: zoom, from: Self.stopPointsMinimumZoom)
 			let showsBadges = settings.showStopLines && zoom >= Self.stopPointsMinimumZoom
 			let selectedArea = board?.stop.ref ?? sheet.stopRef
@@ -153,20 +156,22 @@ extension AppModel {
 		guard settings.showJourneyStops, let (journey, colors) = tracedJourney else { return [] }
 		return journey.calls.compactMap { call in
 			call.coordinate.map {
-				.init(order: call.stopOrder, name: call.stopName, coordinate: $0, colors: colors, kind: journey.kind(of: call))
+				.init(order: call.stopOrder, name: call.stopName, coordinate: $0, colors: colors, kind: call.kind(isAdded: journey.isAdded))
 			}
 		}
 	}
 
 	private var lineTraces: [LineTrace] {
-		guard settings.pathDisplay == .journeysAndLines, activeJourney?.path == nil else { return [] }
+		guard settings.pathDisplay == .journeysAndLines, !sheet.isFollowing, activeJourney?.path == nil else { return [] }
 		return filteredLines.compactMap { line in live.linePaths[line.id].map { .init(colors: line.colors, segments: $0) } }
 	}
 
 	// MARK: Caméra
 
 	private var awaitedViewport: Viewport? {
-		switch sheet.awaitingCenter {
+		// Refermé avant d'avoir répondu, un arrêt n'a plus à attirer la carte.
+		guard sheet.awaitingCenter == sheet.top else { return nil }
+		return switch sheet.awaitingCenter {
 		case .journey(let id):
 			live.journeys[id]?.details.value.map { .init(center: $0.position.coordinate, zoom: 14) }
 		case .stop(let ref):
@@ -175,5 +180,18 @@ extension AppModel {
 		}
 	}
 
-	private var followedJourney: Journey? { sheet.isFollowing ? activeJourney?.details.value : nil }
+	private nonisolated struct FollowedVehicle: Equatable, Sendable {
+		let position: Journey.Position
+		let zoom: Double
+		/// La feuille, en changeant de taille, déplace le milieu de ce qui reste visible.
+		let isSheetCompact: Bool
+	}
+
+	/// Rien pendant qu'on consulte un arrêt empilé sur la fiche : la carte le montre, et revient au véhicule avec elle.
+	private var followedVehicle: FollowedVehicle? {
+		guard sheet.isFollowing, let following = sheet.following, sheet.top == .journey(following.journeyId),
+			let position = activeJourney?.details.value?.position
+		else { return nil }
+		return .init(position: position, zoom: following.zoom, isSheetCompact: sheet.isCompact)
+	}
 }

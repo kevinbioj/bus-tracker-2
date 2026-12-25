@@ -28,8 +28,11 @@ struct JourneyView: View {
 				let color = hasGirouette ? Color.white : .primary
 				NavigationHeading(
 					title: Text(title(state.details.value)),
-					subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7)))
-					.foregroundStyle(color)
+					subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
+				) {
+					if let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+				}
+				.foregroundStyle(color)
 			}
 			if let network = model.catalog.network(state.details.value?.networkId) {
 				ToolbarItem(placement: .topBarLeading) {
@@ -55,7 +58,7 @@ struct JourneyView: View {
 
 	/// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
 	private func title(_ journey: Journey?) -> AttributedString {
-		guard let vehicle = journey?.vehicle else { return service(journey, codeFont: .headline.monospaced().bold()) }
+		guard let vehicle = journey?.vehicle else { return mission(journey, font: .headline.monospaced().bold()) }
 		// La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train.
 		let isTrain = vehicle.type == .rail || model.catalog.line(journey?.lineId)?.type == .rail
 		return .init(Vehicle.title(number: vehicle.number, isTrain: isTrain))
@@ -63,21 +66,13 @@ struct JourneyView: View {
 
 	private func subtitle(_ journey: Journey?) -> AttributedString {
 		guard let vehicle = journey?.vehicle else { return .init() }
-		let service = service(journey, codeFont: .caption.monospaced())
-		guard let designation = vehicle.designation else { return service }
-		return .init(designation) + .init(service.characters.isEmpty ? "" : " · ") + service
+		let mission = mission(journey, font: .caption.monospaced())
+		guard let designation = vehicle.designation else { return mission }
+		return .init(designation) + .init(mission.characters.isEmpty ? "" : " · ") + mission
 	}
 
-	private func service(_ journey: Journey?, codeFont: Font) -> AttributedString {
-		var service = AttributedString()
-		func append(_ code: String, prefix: String = "") {
-			if !service.characters.isEmpty { service += .init(" · ") }
-			service += .init(prefix)
-			service += .init(code, attributes: .init().font(codeFont))
-		}
-		if let code = journey?.missionCode { append(code) }
-		if model.settings.showVoitureNumber, let number = journey?.voitureNumber { append(number, prefix: "voiture ") }
-		return service
+	private func mission(_ journey: Journey?, font: Font) -> AttributedString {
+		.init(journey?.missionCode ?? "", attributes: .init().font(font))
 	}
 
 	private func content(_ journey: Journey, _ state: LiveData.JourneyState) -> some View {
@@ -107,6 +102,7 @@ struct JourneyView: View {
 			}
 			if let line {
 				ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.setFilter(line) }
+					.disabled(isFollowing)
 			}
 		}
 		.padding(.horizontal, 16)

@@ -19,7 +19,8 @@ fun AppModel.subscriptions(): List<Subscription<*>> = listOf(
 	Subscription(
 		{
 			map.camera.viewport?.let {
-				stopsMessage(it.bounds, filter, if (settings.showStops) StopDetail.loaded(it.zoom, filter?.isByLine == true) else StopDetail.NONE)
+				val showsStops = settings.showStops && !navigator.isFollowing
+				stopsMessage(it.bounds, filter, if (showsStops) StopDetail.loaded(it.zoom, filter?.isByLine == true) else StopDetail.NONE)
 			}
 		},
 		onSent = { seq, message -> if (message.area == null) live.stops.clear(seq) },

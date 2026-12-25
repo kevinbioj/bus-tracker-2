@@ -32,10 +32,8 @@ final class AppModel {
 	init() {
 		realtime.onUpdate = { [unowned self] in receive($0) }
 		map.onTap = { [unowned self] in mapTapped($0) }
-		map.onUserPan = { [unowned self] in
-			sheet.following = nil
-			attachNearbyToMap()
-		}
+		map.onUserPan = { [unowned self] in attachNearbyToMap() }
+		map.onFollowedZoom = { [unowned self] in sheet.following?.zoom = $0 }
 		map.onSettle = { [unowned self] in moveNearbyToMapCenter() }
 		map.coveredHeight = { [unowned self] in sheet.covered(of: $0) }
 		keepMapInSync()
@@ -195,7 +193,7 @@ final class AppModel {
 	}
 
 	private func fit(_ filter: MapFilter) async {
-		guard let markers = await count(filter) else { return }
+		guard let markers = await count(filter), !sheet.isFollowing else { return }
 		let coordinates = markers.filter(\.isLocated).map(\.coordinate)
 		if !coordinates.isEmpty {
 			map.fit(coordinates)

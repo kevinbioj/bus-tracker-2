@@ -2,6 +2,7 @@ package fr.kevinbioj.bustracker.map
 
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.VehicleType
+import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.stops.StopBoard
 import fr.kevinbioj.bustracker.stops.StopMarker
@@ -27,9 +28,11 @@ class DisplayedStopsTest {
 		override val appearance = MapAppearance.LIGHT
 		override val showsUser = false
 		override val coveredHeight = 0.0
+		override val isReservedToJourney = false
 		override val vehicles = emptyMap<String, VehicleMarker>()
 		override val vehiclesRequest = 0
 		override val selectedVehicleId: String? = null
+		override val selectedPath: JourneyPath? = null
 		override val showsVehicleNumbers = false
 		override fun lines(point: StopPoint) = listOf(line)
 		override val linePaths = emptyList<DrawnLine>()

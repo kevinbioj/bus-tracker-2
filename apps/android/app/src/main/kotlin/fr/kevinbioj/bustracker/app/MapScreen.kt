@@ -120,7 +120,7 @@ private fun controlsInset(): Dp {
 private fun Controls(backdrop: Backdrop, modifier: Modifier, openDisplayOptions: () -> Unit) {
 	val model = LocalModel.current
 	val navigator = model.navigator
-	val isVisible = navigator.sheet.isEmpty() || navigator.sheetState.detent == Detent.COMPACT
+	val isVisible = navigator.sheet.isEmpty() || navigator.sheetState.detent == Detent.COMPACT && !navigator.isFollowing
 	val opacity by animateFloatAsState(if (isVisible) 1f else 0f, label = "controls")
 	if (opacity == 0f) return
 	Column(modifier.alpha(opacity), Arrangement.spacedBy(10.dp)) {
@@ -130,7 +130,7 @@ private fun Controls(backdrop: Backdrop, modifier: Modifier, openDisplayOptions:
 		val symbol = when (model.map.camera.target) {
 			MapCamera.Target.USER -> Symbols.locationFilled
 			MapCamera.Target.USER_HEADING -> Symbols.heading
-			MapCamera.Target.NOTHING, MapCamera.Target.VEHICLE -> Symbols.location
+			MapCamera.Target.NOTHING -> Symbols.location
 		}
 		MapButton("Ma position", symbol, backdrop, ticks = true, model::locate)
 	}
@@ -144,14 +144,15 @@ private fun MapButton(title: String, symbol: ImageVector, backdrop: Backdrop, ti
 	) { AnimatedContent(symbol, label = title) { Symbol(it, 24.dp) } }
 }
 
-/** N'apparaît que si la carte est tournée ; la toucher remet le nord en haut. */
+/** N'apparaît que si la carte est tournée ; la toucher remet le nord en haut, sauf en suivi, où le véhicule décide. */
 @Composable
 private fun Compass(backdrop: Backdrop, modifier: Modifier) {
-	val camera = LocalModel.current.map.camera
+	val model = LocalModel.current
+	val camera = model.map.camera
 	val isTurned = abs(((camera.heading + 180) % 360) - 180) > 1
 	AnimatedVisibility(isTurned, modifier, enter = fadeIn(), exit = fadeOut()) {
 		Box(
-			Modifier.size(42.dp).glass(CircleShape, backdrop).tappable(onClick = camera::resetNorth)
+			Modifier.size(42.dp).glass(CircleShape, backdrop).tappable(isEnabled = !model.navigator.isFollowing, onClick = camera::resetNorth)
 				.semantics { contentDescription = "Remettre le nord en haut" },
 			Alignment.Center,
 		) {

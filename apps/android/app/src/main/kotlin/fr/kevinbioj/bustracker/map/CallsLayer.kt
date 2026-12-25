@@ -51,7 +51,7 @@ internal class CallsLayer(private val content: MapContent, private val canvas: M
 				coordinate = call.coordinate ?: return@mapNotNull null,
 				order = call.stopOrder,
 				dot = CallImage(colors, status),
-				name = TagImage(call.stopName, colors, alpha = if (status == CallStatus.SKIPPED) 0.4f else 0.8f),
+				name = TagImage(call.stopName, colors, alpha = 1f, isMuted = status == CallStatus.SKIPPED),
 			)
 		}
 	}

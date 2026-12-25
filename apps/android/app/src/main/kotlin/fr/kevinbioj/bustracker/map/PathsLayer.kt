@@ -25,7 +25,11 @@ import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyValue
 
 /** Tracés des lignes filtrées et de la course sélectionnée, dont le chemin déjà parcouru s'efface. */
-internal class PathsLayer(private val content: MapContent, private val canvas: MapCanvas) {
+internal class PathsLayer(
+	private val content: MapContent, private val canvas: MapCanvas,
+	/** Prime sur la position publiée : le véhicule qui glisse n'y est pas encore. */
+	private val glidingProgress: () -> Double?,
+) {
 	private companion object {
 		const val LINES = "bt-lines"
 		const val JOURNEY = "bt-path"
@@ -72,7 +76,7 @@ internal class PathsLayer(private val content: MapContent, private val canvas: M
 	private fun progress(): Progress? {
 		val (journey, path, colors) = content.journey ?: return null
 		if (path == null || path.coordinates.size < 2) return null
-		return Progress(path, path.progress(journey.position.coordinate, journey.position.distanceTraveled), colors)
+		return Progress(path, glidingProgress() ?: path.progress(journey.position.coordinate, journey.position.distanceTraveled), colors)
 	}
 
 	private fun features(lines: List<DrawnLine>): List<MapCanvas.FeatureBuilder> =

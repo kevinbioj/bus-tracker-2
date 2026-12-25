@@ -1,7 +1,11 @@
+import CryptoKit
 import Foundation
 
 nonisolated extension String {
 	var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+
+	/// Nom de fichier tiré d'une adresse.
+	var digest: String { SHA256.hash(data: Data(utf8)).map { String(format: "%02x", $0) }.joined() }
 
 	/// « 9 » précède « 10 ».
 	func isOrdered(before other: String) -> Bool { localizedStandardCompare(other) == .orderedAscending }

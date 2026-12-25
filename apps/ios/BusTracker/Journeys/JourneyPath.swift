@@ -5,9 +5,9 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 	let coordinates: [CLLocationCoordinate2D]
 	let cancelled: [[CLLocationCoordinate2D]]
 	private let distances: [Double?]
-	private let points: [SIMD2<Double>]
+	let points: [SIMD2<Double>]
 	/// Longueur cumulée, dans l'unité de la carte : celle que mesure `strokeStart`.
-	private let lengths: [Double]
+	let lengths: [Double]
 
 	init(ref: String, encoded: EncodedJourneyPaths) {
 		self.ref = ref

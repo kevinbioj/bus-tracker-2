@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.map
 
+import android.graphics.PointF
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.gestures.MoveGestureDetector
+import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
@@ -48,7 +50,7 @@ class MapCamera(
 	private val onUserMove: () -> Unit,
 ) {
 	enum class Target {
-		NOTHING, USER, USER_HEADING, VEHICLE;
+		NOTHING, USER, USER_HEADING;
 
 		val isUser: Boolean get() = this == USER || this == USER_HEADING
 	}
@@ -90,8 +92,8 @@ class MapCamera(
 	internal fun attach(map: MapLibreMap) {
 		map.addOnCameraMoveStartedListener { reason ->
 			// Le suivi de l'utilisateur gère lui-même les gestes : un zoom ne l'interrompt pas.
-			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
-				if (!target.isUser) stopFollowing()
+			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && carrier == null) {
+				if (!target.isUser) interrupt()
 				onUserMove()
 			}
 		}
@@ -100,6 +102,20 @@ class MapCamera(
 			override fun onMoveBegin(detector: MoveGestureDetector) = onUserMove()
 			override fun onMove(detector: MoveGestureDetector) {}
 			override fun onMoveEnd(detector: MoveGestureDetector) {}
+		})
+		map.addOnScaleListener(object : MapLibreMap.OnScaleListener {
+			override fun onScaleBegin(detector: StandardScaleGestureDetector) {
+				isScaling = true
+			}
+
+			override fun onScale(detector: StandardScaleGestureDetector) {
+				if (carrier != null) followedZoom = map.cameraPosition.zoom
+			}
+
+			override fun onScaleEnd(detector: StandardScaleGestureDetector) {
+				isScaling = false
+				if (carrier != null) onFollowedZoom(followedZoom)
+			}
 		})
 		map.addOnCameraMoveListener { heading = map.cameraPosition.bearing }
 		map.addOnCameraIdleListener {
@@ -142,9 +158,11 @@ class MapCamera(
 	// MARK: Commandes
 
 	private fun run(target: Target = Target.NOTHING, block: suspend (MapLibreMap) -> Unit) {
-		command?.cancel()
+		val previous = command?.apply { cancel() }
 		this.target = target
 		command = scope.launch {
+			// Un suivi défait en partant ce que le suivant met en place.
+			previous?.join()
 			val map = ready.await()
 			val user = map.locationComponent
 			if (!target.isUser && user.isLocationComponentActivated && user.cameraMode != CameraMode.NONE) user.cameraMode = CameraMode.NONE
@@ -182,20 +200,62 @@ class MapCamera(
 		map.move(WorldPoint((west + east) / 2, (north + south) / 2).coordinate, log2(scale / 512).coerceIn(2.0, CLOSEST_FIT), top = TOP_MARGIN, bottom = bottom)
 	}
 
-	/**
-	 * Va à une position dès qu'elle est connue et, avec [follows], l'accompagne ensuite. S'arrête de soi-même quand
-	 * [isWanted] devient faux.
-	 */
-	fun aim(minZoom: Double, follows: Boolean = false, isWanted: () -> Boolean, position: () -> Coordinate?) =
-		run(if (follows) Target.VEHICLE else Target.NOTHING) { map ->
-			// Zoom visé, et non celui de l'instant : une mise à jour peut tomber en pleine animation.
-			val zoom = max(map.cameraPosition.zoom, minZoom)
-			val positions = snapshotFlow { isWanted() to position() }.takeWhile { it.first }.mapNotNull { it.second }
-			(if (follows) positions else positions.take(1)).collect { map.move(it, zoom) }
-			target = Target.NOTHING
-		}
+	/** Va à une position dès qu'elle est connue. Y renonce si [isWanted] devient faux entre-temps. */
+	fun aim(minZoom: Double, isWanted: () -> Boolean, position: () -> Coordinate?) = run { map ->
+		val zoom = max(map.cameraPosition.zoom, minZoom)
+		snapshotFlow { isWanted() to position() }.takeWhile { it.first }.mapNotNull { it.second }.take(1).collect { map.move(it, zoom) }
+	}
 
-	fun stopFollowing() = run { }
+	/**
+	 * Accompagne une position, et tourne la carte dans le sens de sa marche s'il est connu, tant que [isWanted] est vrai.
+	 * La feuille, en changeant de taille, déplace le milieu de ce qui reste visible : la carte s'y recentre aussi.
+	 */
+	fun follow(zoom: Double, isWanted: () -> Boolean, position: () -> Pair<Coordinate, Double?>?) = run { map ->
+		try {
+			followedZoom = zoom
+			carrier = { coordinate, bearing -> map.move(coordinate, followedZoom, bearing ?: map.cameraPosition.bearing, isAnimated = false) }
+			snapshotFlow { Triple(isWanted(), position(), coveredHeight()) }.takeWhile { it.first }.mapNotNull { it.second }
+				.collect { (coordinate, bearing) ->
+					// Une animation ramènerait au zoom d'avant celui que les doigts sont en train de régler.
+					if (!isCarried) map.move(coordinate, followedZoom, bearing ?: map.cameraPosition.bearing, isAnimated = !isScaling)
+				}
+		} finally {
+			carrier = null
+			isCarried = false
+		}
+	}
+
+	/** Déplace la carte avec le véhicule suivi. Nul hors d'un suivi. */
+	private var carrier: ((Coordinate, Double?) -> Unit)? = null
+
+	private var followedZoom = 0.0
+	private var isScaling = false
+
+	/** Zoom choisi par l'utilisateur pour la suite du suivi. */
+	var onFollowedZoom: (Double) -> Unit = {}
+
+	/** En suivi, seul reste le zoom, autour du milieu de ce qui est visible : là où se tient le véhicule. */
+	internal suspend fun reserve(isReserved: Boolean) {
+		val settings = ready.await().uiSettings
+		settings.isScrollGesturesEnabled = !isReserved
+		settings.isRotateGesturesEnabled = !isReserved
+		settings.isDoubleTapGesturesEnabled = !isReserved
+		settings.isScaleVelocityAnimationEnabled = !isReserved
+		if (!isReserved) settings.focalPoint = null
+		else snapshotFlow(coveredHeight).collect { settings.focalPoint = PointF((width / 2 * density).toFloat(), ((height - it) / 2 * density).toFloat()) }
+	}
+
+	/** Un véhicule glisse, et emmène la carte image par image : rien d'autre ne doit l'animer. */
+	internal var isCarried = false
+		private set
+
+	internal fun carry(coordinate: Coordinate, bearing: Double?, isLast: Boolean) {
+		val carrier = carrier ?: return
+		isCarried = !isLast
+		carrier(coordinate, bearing)
+	}
+
+	private fun interrupt() = run { }
 
 	fun trackUser() = track(Target.USER)
 
@@ -244,11 +304,12 @@ class MapCamera(
 
 	/** Place [on] au milieu de ce que [top] et [bottom] laissent visible. */
 	private fun MapLibreMap.move(
-		on: Coordinate, zoom: Double, isAnimated: Boolean = true, top: Double = 0.0, bottom: Double = coveredHeight(),
+		on: Coordinate, zoom: Double, bearing: Double = cameraPosition.bearing, isAnimated: Boolean = true,
+		top: Double = 0.0, bottom: Double = coveredHeight(),
 	) {
-		val center = on.shifted((bottom - top) / 2, zoom, cameraPosition.bearing)
+		val center = on.shifted((bottom - top) / 2, zoom, bearing)
 		val update = CameraUpdateFactory.newCameraPosition(
-			CameraPosition.Builder(cameraPosition).target(LatLng(center.latitude, center.longitude)).zoom(zoom).build(),
+			CameraPosition.Builder(cameraPosition).target(LatLng(center.latitude, center.longitude)).zoom(zoom).bearing(bearing).build(),
 		)
 		if (isAnimated) easeCamera(update, DURATION, true) else moveCamera(update)
 	}

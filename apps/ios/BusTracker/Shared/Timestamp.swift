@@ -15,6 +15,19 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 		localTime = String(text.dropFirst(11).prefix(5))
 	}
 
+	private init(date: Date, localTime: String) {
+		self.date = date
+		self.localTime = localTime
+	}
+
+	func advanced(by seconds: TimeInterval) -> Timestamp {
+		let parts = localTime.split(separator: ":").compactMap { Int($0) }
+		guard parts.count == 2 else { return .init(date: date.addingTimeInterval(seconds), localTime: localTime) }
+		let day = 24 * 60
+		let minutes = ((parts[0] * 60 + parts[1] + Int((seconds / 60).rounded(.down))) % day + day) % day
+		return .init(date: date.addingTimeInterval(seconds), localTime: String(format: "%02d:%02d", minutes / 60, minutes % 60))
+	}
+
 	/// L'API renvoie tantôt de l'ISO 8601, tantôt un `Temporal.ZonedDateTime` (`…+01:00[Europe/Paris]`),
 	/// avec parfois des nanosecondes : ni l'un ni l'autre n'est compris par Foundation.
 	private static func parse(_ value: String) -> Date? {

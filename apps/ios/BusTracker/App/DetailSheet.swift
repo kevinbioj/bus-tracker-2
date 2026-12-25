@@ -14,7 +14,7 @@ struct DetailSheet {
 	struct Following: Equatable {
 		let journeyId: String
 		/// Zoom visé, et non celui de l'instant : une mise à jour peut tomber en pleine animation.
-		let zoom: Double
+		var zoom: Double
 	}
 
 	private var stack: [Route] { (root.map { [$0] } ?? []) + path }

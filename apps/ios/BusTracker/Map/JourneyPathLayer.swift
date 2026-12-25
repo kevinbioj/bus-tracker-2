@@ -14,20 +14,30 @@ final class JourneyPathLayer {
 
 	init(mapView: MKMapView) { self.mapView = mapView }
 
-	func show(_ trace: JourneyTrace?) {
+	/// `isGliding` : le véhicule n'est pas encore au bout de ce qu'il a parcouru, `advance` y mènera.
+	func show(_ trace: JourneyTrace?, isGliding: Bool) {
 		defer { self.trace = trace }
 		if let trace, trace.path == self.trace?.path, trace.colors == self.trace?.colors {
-			for overlay in overlays {
-				overlay.progress = trace.progress
-				guard let renderer = mapView.renderer(for: overlay) as? MKPolylineRenderer else { continue }
-				overlay.applyProgress(to: renderer)
-				renderer.setNeedsDisplay()
-			}
+			if !isGliding { mark(trace.progress) }
 			return
 		}
 		mapView.removeOverlays(overlays)
 		overlays = trace.map { PathOverlay.overlays(for: $0) } ?? []
 		mapView.addOverlays(overlays, level: .aboveRoads)
+	}
+
+	/// Sans valeur, le véhicule est arrivé.
+	func advance(to progress: Double?) {
+		if let progress = progress ?? trace?.progress { mark(progress) }
+	}
+
+	private func mark(_ progress: Double) {
+		for overlay in overlays where overlay.progress != progress {
+			overlay.progress = progress
+			guard let renderer = mapView.renderer(for: overlay) as? MKPolylineRenderer else { continue }
+			overlay.applyProgress(to: renderer)
+			renderer.setNeedsDisplay()
+		}
 	}
 }
 

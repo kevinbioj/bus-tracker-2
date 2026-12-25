@@ -32,21 +32,31 @@ nonisolated enum API {
 	}()
 
 	@concurrent
-	private static func get<Response>(_ endpoint: Endpoint<Response>) async throws -> Response {
+	private static func get<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL? = nil) async throws -> Response {
 		let (data, response) = try await session.data(from: endpoint.url)
 		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-		return try JSONDecoder().decode(Response.self, from: data)
+		let decoded = try JSONDecoder().decode(Response.self, from: data)
+		if let file { try? data.write(to: file, options: .atomic) }
+		return decoded
 	}
 
 	/// Rien en cas d'échec : l'écran garde ce qu'il avait. Seule une réponse illisible, signe d'un contrat qui
 	/// a changé, mérite une trace.
-	static func fetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
+	static func fetch<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL? = nil) async -> Response? {
 		do {
-			return try await get(endpoint)
+			return try await get(endpoint, keepingIn: file)
 		} catch {
 			if error is DecodingError { print("✘ Réponse illisible :", endpoint.url, error) }
 			return nil
 		}
+	}
+
+	/// En cas d'échec, la dernière réponse reçue ainsi, si ancienne soit-elle. `URLCache` n'écrit sur le disque que lorsqu'il
+	/// le juge bon : une extension est souvent arrêtée avant.
+	static func fetchOrRecall<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
+		let file = URL.cachesDirectory.appending(path: "api-\(endpoint.url.absoluteString.digest)")
+		if let response = await fetch(endpoint, keepingIn: file) { return response }
+		return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Response.self, from: $0) }
 	}
 }
 

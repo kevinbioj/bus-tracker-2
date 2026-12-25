@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.app
 
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.map.DrawnJourney
 import fr.kevinbioj.bustracker.map.DrawnLine
@@ -36,12 +37,15 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 	override val showsUser: Boolean get() = model.location.isAuthorized
 	override val coveredHeight: Double get() = navigator.coveredHeight.value.toDouble()
 
-	override val vehicles: Map<String, VehicleMarker> get() = live.vehicles.items
+	override val isReservedToJourney: Boolean get() = navigator.isFollowing
+	override val vehicles: Map<String, VehicleMarker>
+		get() = if (isReservedToJourney) live.vehicles.items.filterKeys { it == selectedVehicleId } else live.vehicles.items
 	override val vehiclesRequest: Int get() = live.vehicles.seq
 	override val selectedVehicleId: String? get() = navigator.activeJourneyId
+	override val selectedPath: JourneyPath? get() = live.journeys[navigator.activeJourneyId]?.path
 	override val showsVehicleNumbers: Boolean get() = settings.showVehicleNumber
 
-	override val stops: Collection<StopMarker> get() = if (settings.showStops) live.stops.items.values else emptyList()
+	override val stops: Collection<StopMarker> get() = if (settings.showStops && !isReservedToJourney) live.stops.items.values else emptyList()
 	override val selectedStop: SelectedStop? get() = navigator.activeStopRef?.let { SelectedStop(it, live.describedBy(it)) }
 
 	override fun lines(point: StopPoint): List<Line> =
@@ -50,7 +54,8 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 	override val isLineFiltered: Boolean get() = model.filter?.isByLine == true
 	override val linePaths: List<DrawnLine>
 		get() {
-			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || live.journeys[navigator.activeJourneyId]?.path != null
+			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || isReservedToJourney ||
+				live.journeys[navigator.activeJourneyId]?.path != null
 			if (hidesLines) return emptyList()
 			return model.filteredLines.mapNotNull { line -> live.linePaths[line.id]?.let { DrawnLine(line.colors, it) } }
 		}

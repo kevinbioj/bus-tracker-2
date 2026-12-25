@@ -21,8 +21,10 @@ final class MapController: NSObject {
 	private static let tabBarHeight: CGFloat = 130
 	/// Portée d'un toucher, en points.
 	private static let reach = 24.0
+	private static let followedZooms = 10.0...19.0
 
-	@ObservationIgnored fileprivate let mapView = MKMapView()
+	@ObservationIgnored fileprivate let canvas = UIView()
+	@ObservationIgnored private let mapView = MKMapView()
 	@ObservationIgnored let vehicles: VehicleLayer
 	@ObservationIgnored let stops: StopLayer
 	@ObservationIgnored let journeyPath: JourneyPathLayer
@@ -41,6 +43,23 @@ final class MapController: NSObject {
 	/// Ce que la feuille recouvre, en bas, d'une carte de la hauteur donnée : la carte se centre dans ce qui reste visible.
 	@ObservationIgnored var coveredHeight: (CGFloat) -> CGFloat = { _ in 0 }
 
+	/// En suivi, la carte ne montre que la course, et n'accepte plus que le zoom, autour d'elle.
+	@ObservationIgnored var isReservedToJourney = false {
+		didSet {
+			veil.isHidden = !isReservedToJourney
+			mapView.showsUserLocation = canShowUser && !isReservedToJourney
+		}
+	}
+	@ObservationIgnored private var canShowUser = false
+	@ObservationIgnored private var followedZoom: Double?
+	/// Couvre la carte en suivi, boussole comprise, et n'y reconnaît que le pincement. Le zoom de MapKit se ferait autour
+	/// des doigts, ou du milieu de l'écran : le véhicule s'écarterait.
+	@ObservationIgnored private let veil = UIView()
+	/// Vue au début du pincement en cours.
+	@ObservationIgnored private var pinched: Viewport?
+	/// Zoom choisi par l'utilisateur pour la suite du suivi.
+	@ObservationIgnored var onFollowedZoom: (Double) -> Void = { _ in }
+
 	var zoom: Double { mapView.zoom }
 	var region: MKCoordinateRegion { mapView.region }
 	private var covered: CGFloat { coveredHeight(mapView.bounds.height) }
@@ -58,12 +77,21 @@ final class MapController: NSObject {
 		calls = CallLayer(mapView: mapView, labels: labels)
 		super.init()
 		mapView.delegate = self
+		vehicles.onGlide = { [unowned self] in vehicleGlided($0) }
 		mapView.isPitchEnabled = false
 		// Le point de l'utilisateur garde son bleu : aux couleurs de l'app, il passerait pour un véhicule.
 		mapView.tintColor = .systemBlue
 		let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
 		tap.delegate = self
 		mapView.addGestureRecognizer(tap)
+		veil.isHidden = true
+		veil.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(handlePinch)))
+		// À côté de la carte et non dedans : MapKit y poserait sa boussole par-dessus.
+		for view in [mapView, veil] {
+			view.frame = canvas.bounds
+			view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+			canvas.addSubview(view)
+		}
 		mapView.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (_: MKMapView, _) in self?.appearanceChanged() }
 	}
 
@@ -94,13 +122,15 @@ final class MapController: NSObject {
 
 	func restoreViewport() { center(on: lastViewport, animated: false) }
 
-	func center(on viewport: Viewport, animated: Bool = true) {
+	/// Sans cap donné, la carte garde le sien.
+	func center(on viewport: Viewport, heading: Double? = nil, animated: Bool = true) {
 		guard mapView.bounds.width > 0 else { return }
 		// Un suivi en cours ramènerait aussitôt la carte sur l'utilisateur.
 		if mapView.userTrackingMode != .none { mapView.setUserTrackingMode(.none, animated: false) }
 		let units = Viewport.mapPointsPerPoint(atZoom: viewport.zoom)
 		let camera = mapView.camera.copy() as! MKMapCamera
 		let current = mapView.centerCoordinate
+		if let heading { camera.heading = heading }
 
 		// `setVisibleMapRect` ajoute les marges de la carte à l'emprise demandée : répété pendant un suivi, il
 		// dézoomerait à chaque fois. La caméra, elle, garde exactement son échelle.
@@ -115,6 +145,21 @@ final class MapController: NSObject {
 		center.y += (dx * sin(heading) + dy * cos(heading)) * units
 		camera.centerCoordinate = center.coordinate
 		mapView.setCamera(camera, animated: animated)
+	}
+
+	/// Accompagne un véhicule au zoom donné, jusqu'à `stopFollowing`. Sans cap connu, la carte garde le sien.
+	func follow(_ coordinate: CLLocationCoordinate2D, zoom: Double, heading: Double?) {
+		// Le zoom en cours de réglage prime sur celui d'avant.
+		if pinched == nil { followedZoom = zoom }
+		// Pendant un glissement, la carte avance déjà avec le véhicule, image par image.
+		if !vehicles.isGliding, pinched == nil { center(on: .init(center: coordinate, zoom: zoom), heading: heading) }
+	}
+
+	func stopFollowing() { followedZoom = nil }
+
+	private func vehicleGlided(_ frame: VehicleLayer.GlideFrame) {
+		journeyPath.advance(to: frame.progress)
+		if let followedZoom { center(on: .init(center: frame.coordinate, zoom: followedZoom), heading: frame.heading, animated: false) }
 	}
 
 	func reveal(_ coordinate: CLLocationCoordinate2D) {
@@ -139,7 +184,10 @@ final class MapController: NSObject {
 	// MARK: Utilisateur
 
 	/// Seulement une fois l'accès accordé : la carte le demanderait d'elle-même, à contretemps.
-	func showUser() { mapView.showsUserLocation = true }
+	func showUser() {
+		canShowUser = true
+		mapView.showsUserLocation = !isReservedToJourney
+	}
 
 	func cycleTracking() {
 		mapView.setUserTrackingMode(mapView.userTrackingMode == .follow ? .followWithHeading : .follow, animated: true)
@@ -147,7 +195,26 @@ final class MapController: NSObject {
 
 	// MARK: Toucher
 
+	@objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+		switch recognizer.state {
+		case .began: pinched = .init(center: visibleCenter, zoom: followedZoom ?? zoom)
+		case .changed:
+			guard let pinched else { return }
+			let zoom = (pinched.zoom + log2(recognizer.scale)).clamped(to: Self.followedZooms)
+			let isFollowing = followedZoom != nil
+			if isFollowing { followedZoom = zoom }
+			// Un glissement en cours applique déjà ce zoom à chaque image.
+			if isFollowing, vehicles.isGliding { return }
+			let center = isFollowing ? vehicles.selectedCoordinate : nil
+			self.center(on: .init(center: center ?? pinched.center, zoom: zoom), animated: false)
+		default:
+			pinched = nil
+			if let followedZoom { onFollowedZoom(followedZoom) }
+		}
+	}
+
 	@objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
+		if isReservedToJourney { return }
 		let target = target(at: recognizer.location(in: mapView))
 		if target != nil { UISelectionFeedbackGenerator().selectionChanged() }
 		onTap(target)
@@ -216,6 +283,6 @@ extension MapController: MKMapViewDelegate {
 struct MapCanvas: UIViewRepresentable {
 	let controller: MapController
 
-	func makeUIView(context _: Context) -> MKMapView { controller.mapView }
-	func updateUIView(_: MKMapView, context _: Context) {}
+	func makeUIView(context _: Context) -> UIView { controller.canvas }
+	func updateUIView(_: UIView, context _: Context) {}
 }

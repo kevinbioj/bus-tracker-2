@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.core.graphics.createBitmap
+import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.LineColors
 import kotlin.math.ceil
 import kotlin.math.max
@@ -59,6 +60,8 @@ data class TagImage(
 	private val size: Float = 11f,
 	private val margin: Float = 4f,
 	private val minimumWidth: Float = 0f,
+	/** Grisée, mais sans rien laisser voir de ce qui passe derrière. */
+	private val isMuted: Boolean = false,
 ) : MarkerImage() {
 	// À la demande : l'animation recrée des centaines d'étiquettes dont le dessin, lui, est déjà fait.
 	private val paint by lazy {
@@ -72,7 +75,8 @@ data class TagImage(
 	override val height by lazy { ceil(paint.fontMetrics.descent - paint.fontMetrics.ascent) + 2 }
 
 	override fun draw(canvas: Canvas) {
-		canvas.drawRoundRect(0f, 0f, width, height, 4f, 4f, fill(translucent(colors.background, alpha)))
+		if (isMuted) canvas.drawRoundRect(0f, 0f, width, height, 4f, 4f, fill(Hue.GRAY))
+		canvas.drawRoundRect(0f, 0f, width, height, 4f, 4f, fill(translucent(colors.background, if (isMuted) 0.4f else alpha)))
 		canvas.drawText(text, (width - paint.measureText(text)) / 2, 1 - paint.fontMetrics.ascent, paint)
 	}
 }

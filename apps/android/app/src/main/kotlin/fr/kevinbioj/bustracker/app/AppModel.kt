@@ -27,6 +27,7 @@ import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.ImageStore
+import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +39,10 @@ import kotlinx.coroutines.launch
  * les abonnements découlent de l'état, et le suivent d'eux-mêmes.
  */
 class AppModel(context: Context) {
+	private companion object {
+		const val FOLLOW_MIN_ZOOM = 15.0
+	}
+
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 	val settings = Settings(context)
 	val catalog = Catalog(scope)
@@ -85,6 +90,8 @@ class AppModel(context: Context) {
 		observe({ map.camera.viewport?.viewpoint }) { viewpoint -> viewpoint?.let { settings.viewport = it } }
 		observe({ map.camera.viewport }) { nearby.mapSettled() }
 		observe({ Route.Nearby in navigator.sheet }) { isOpen -> if (isOpen) nearby.start() else nearby.stop() }
+		map.camera.onFollowedZoom = { zoom -> navigator.following = navigator.following?.copy(zoom = zoom) }
+		observe({ accompanied }) { it?.let(::accompany) }
 		observe({ live.neededNetworks(settings.showStopLines) }, catalog::ensureNetworks)
 		observe({ filter to settings.positionKinds }) { (filter, kinds) ->
 			filterCount = null
@@ -192,16 +199,22 @@ class AppModel(context: Context) {
 
 	private fun journeyPosition(id: String) = live.journeys[id]?.details?.value?.position?.coordinate
 
-	val isFollowing: Boolean get() = map.camera.target == MapCamera.Target.VEHICLE
-
 	fun toggleFollow() {
 		val id = navigator.activeJourneyId
-		if (isFollowing || id == null) {
-			map.camera.stopFollowing()
+		if (navigator.isFollowing || id == null) {
+			navigator.following = null
 		} else {
-			map.camera.aim(15.0, follows = true, isWanted = { navigator.activeJourneyId == id }) { journeyPosition(id) }
+			navigator.following = Navigator.Following(id, max(map.camera.viewport?.zoom ?: 0.0, FOLLOW_MIN_ZOOM))
 			trackFollow(id)
 		}
+	}
+
+	/** Rien pendant qu'on consulte un arrêt empilé sur la fiche : la carte le montre, et revient au véhicule avec elle. */
+	private val accompanied: Navigator.Following?
+		get() = navigator.following?.takeIf { navigator.sheet.lastOrNull() == Route.Journey(it.journeyId) }
+
+	private fun accompany(following: Navigator.Following) = map.camera.follow(following.zoom, isWanted = { accompanied == following }) {
+		live.journeys[following.journeyId]?.details?.value?.position?.let { it.coordinate to it.bearing }
 	}
 
 	/** Répété, il oriente la carte. Les départs à proximité, eux, reviennent autour de l'utilisateur. */
@@ -261,7 +274,7 @@ class AppModel(context: Context) {
 		}
 		val markers = API.fetch(markersEndpoint(filter, kinds))?.items ?: return
 		filterCount = markers.size
-		if (filter != framedFilter) frame(filter, markers)
+		if (filter != framedFilter && !navigator.isFollowing) frame(filter, markers)
 		framedFilter = filter
 	}
 

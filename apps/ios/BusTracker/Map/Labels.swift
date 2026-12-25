@@ -12,11 +12,13 @@ extension MKMapView {
 
 /// Qui passe devant qui, marqueurs comme libellés.
 enum MarkerRank {
-	case selectedVehicle, vehicle(Float), selectedStop, call(order: Int), stop
+	case selectedVehicle, vehicle(Float), selectedStop, call, callName(order: Int), stop
 
 	fileprivate var zPriority: MKAnnotationViewZPriority {
 		switch self {
-		case .selectedVehicle: .max
+		// Le nom d'un arrêt desservi reste lisible quand un véhicule passe derrière, même celui de la course.
+		case .callName: .max
+		case .selectedVehicle: .init(900)
 		case .vehicle(let rank): .init(600 + rank)
 		case .selectedStop: .init(590)
 		case .call: .init(500)
@@ -28,9 +30,9 @@ enum MarkerRank {
 		switch self {
 		case .selectedVehicle: 2000
 		case .selectedStop: 1900
-		case .call(let order): 1500 - Float(order)
+		case .callName(let order): 1500 - Float(order)
 		case .vehicle(let rank): 1000 + rank
-		case .stop: 100
+		case .call, .stop: 100
 		}
 	}
 }

@@ -2,7 +2,9 @@ import { isRefOf } from "@bus-tracker/contracts";
 import { Hono } from "hono";
 import * as z from "zod";
 
+import { findScheduledCalls } from "../core/services/journey-calls-service.js";
 import { buildNearbyDepartures } from "../core/services/nearby-departures-service.js";
+import { resolveStop } from "../core/services/stop-area-service.js";
 import { buildStopAlerts, buildStopDepartures } from "../core/services/stop-board-service.js";
 import { findStopMarkers } from "../core/services/stop-markers-service.js";
 import { describeStops, MIN_STOP_QUERY_LENGTH, searchStops } from "../core/services/stop-results-service.js";
@@ -71,6 +73,14 @@ const getStopDeparturesQuery = z.object({
 	lineId: idListSchema(MAX_LINE_IDS),
 });
 
+const getJourneyCallsQuery = z.object({
+	journeyRef: z
+		.string()
+		.max(512)
+		.refine((ref) => isRefOf(ref, "ServiceJourney"), { message: "Not a service journey ref." }),
+	serviceDate: z.iso.date(),
+});
+
 export const stopRoutes = new Hono()
 	.get("/stops", createQueryValidator(getStopsQuery), async (c) => {
 		return c.json({ items: await describeStops(c.req.valid("query").ref) });
@@ -101,6 +111,26 @@ export const stopRoutes = new Hono()
 			const result = await buildStopDepartures(ref, direction, lineId);
 			if ("error" in result) return c.json({ error: result.error }, result.status);
 			return c.json(result.payload);
+		},
+	)
+	/**
+	 * Desserte théorique d'un départ de la station que personne ne suit, désigné par ses `journeyRef` et
+	 * `serviceDate`. La station dit quel provider interroger.
+	 */
+	.get(
+		"/stops/:ref/journey-calls",
+		createParamValidator(getStopParams),
+		createQueryValidator(getJourneyCallsQuery),
+		async (c) => {
+			const { ref } = c.req.valid("param");
+			const journey = c.req.valid("query");
+
+			const { stopArea } = orNotFound(await resolveStop(ref), `No stop area was found for ref "${ref}".`);
+			const calls = await findScheduledCalls(stopArea.providerId, journey);
+			return c.json({
+				calls: orNotFound(calls ?? undefined, `No journey was found with ref "${journey.journeyRef}".`),
+				at: Temporal.Now.instant(),
+			});
 		},
 	)
 	.get("/stops/:ref/alerts", createParamValidator(getStopParams), async (c) => {

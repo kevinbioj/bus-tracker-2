@@ -22,10 +22,13 @@ struct StopView: View {
 			}
 		}
 		.listStyle(.plain)
-		.navigationTitle(
-			known?.name ?? "", subtitle: direction == .arrivals ? "Prochaines arrivées" : "Prochains départs",
-			platform: known?.stopPoint?.platformCode)
+		.navigationTitle(known?.name ?? "")
 		.toolbar {
+			ToolbarItem(placement: .principal) {
+				NavigationHeading(title: Text(known?.name ?? ""), isAlone: true) {
+					if let platform = known?.stopPoint?.platformCode { PlatformBadge(code: platform).fixedSize() }
+				}
+			}
 			// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
 			if let station = known?.stop.ref {
 				ToolbarItem(placement: .topBarLeading) {

@@ -17,6 +17,33 @@ Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajo
 - `Map/` : `MapController` tient la carte hors de SwiftUI et confie les véhicules, les arrêts, la desserte, le tracé de la course et ceux des lignes à une couche chacun. Chaque couche déclare les dessins de ses marqueurs ; `MarkerImage` les garde en cache.
 - `Shared/` : ce que plusieurs domaines partagent, sans dépendre d'aucun.
 
+## Apple Watch
+
+`BusTrackerWatch/` est l'app de la montre : les prochains passages à proximité (`/stops/nearby`) et, en touchant un départ, sa desserte à partir de l'arrêt (`/vehicle-journeys/:id`). Celle d'un départ que personne ne suit vient de l'horaire théorique (`/stops/:ref/journey-calls`) : elle avance à l'horloge, décalée du retard annoncé à l'arrêt. watchOS 26.1 au minimum. Elle est embarquée dans l'app iOS mais fonctionne sans l'iPhone, avec sa propre autorisation de localisation.
+
+- watchOS réserve les WebSockets à quelques usages : la montre interroge l'API REST toutes les 15 secondes, ou dès 100 mètres parcourus, et seulement tant que l'app est active.
+- Les fichiers de `BusTracker/` dont elle se sert sont cochés dans la cible `BusTrackerWatch` : ils ne doivent dépendre ni d'`AppModel`, ni de WebKit, ni de ce qu'UIKit n'a pas sur watchOS.
+- Les pictogrammes de ligne sont des SVG, que seul WebKit convertit : la montre affiche le numéro sur la couleur de la ligne.
+- Les réglages de l'iPhone ne lui sont pas transmis, et elle n'envoie rien à PostHog.
+
+`Config/BusTrackerWatch.xcconfig` reprend équipe et version de l'app iOS. Le simulateur demande le runtime watchOS (`xcodebuild -downloadPlatform watchOS`).
+
+## Widgets
+
+`BusTrackerWidget/` est l'extension WidgetKit, pour l'écran d'accueil seulement :
+
+- « Prochains départs » : ceux d'une station, ou d'un seul de ses quais, dans l'ordre de passage. On peut n'en garder que certaines lignes.
+- « Ligne à un arrêt » : les deux prochains passages d'une ligne vers chacune de ses destinations. Celles d'une même direction se suivent : l'API ne donne pas le sens des départs, il est déduit du quai.
+
+Tout se choisit en modifiant le widget. Le toucher ouvre la station ou le quai dans l'app (`?stop=`).
+
+- La liste d'iOS ne sait pas déplier une station : le quai est un réglage à part, proposé une fois la station choisie. Chaque quai y est décrit par ses lignes (`/stops/markers`) et leurs directions, tirées de ses départs des deux prochaines heures : une ligne qui n'en a pas figure sans direction.
+- Une extension ne reste pas en vie : le widget reçoit d'avance une vue par minute, pour une heure. Il demande de nouveaux départs toutes les 15 minutes, quand iOS le veut bien, ou tout de suite par son bouton et quand on quitte l'app. L'heure du relevé figure à côté du bouton, sauf en petit.
+- Sans réseau, il garde les derniers départs reçus (`API.fetchOrRecall`). Passé 15 minutes, plus aucune heure n'y est dite en temps réel.
+- iOS arrête une extension de widget au-delà d'une trentaine de Mo : attention à ce que chaque vue compose, il y en a soixante.
+- L'app et ses widgets ne partagent que le groupe `group.fr.kevinbioj.bustracker` (`Shared/AppGroup.swift`) : favoris, pays et format des horaires (`WidgetSettings`), et pictogrammes de ligne (`SharedImages`). Une extension n'a pas droit à WebKit pour convertir les SVG : elle note ceux qui lui manquent, l'app les convertit à sa prochaine ouverture, avec ceux des arrêts favoris. D'ici là, le numéro s'affiche sur la couleur de la ligne.
+- Les fichiers de `BusTracker/` dont elle se sert sont cochés dans la cible `BusTrackerWidget`, aux mêmes conditions que pour la montre.
+
 ## Mesure d'usage
 
 `App/Analytics.swift` envoie à PostHog, dans le projet du site :

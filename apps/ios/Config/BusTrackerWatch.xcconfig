@@ -1,0 +1,16 @@
+// Équipe, version et réglages Swift de l'app iOS : App Store Connect refuse deux versions différentes.
+#include "BusTracker.xcconfig"
+
+CODE_SIGN_ENTITLEMENTS =
+INFOPLIST_FILE = Config/WatchInfo.plist
+INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = Pour trouver les prochains passages autour de vous.
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO
+INFOPLIST_KEY_UILaunchScreen_Generation = NO
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+INFOPLIST_KEY_WKCompanionAppBundleIdentifier = fr.kevinbioj.bustracker
+INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES
+PRODUCT_BUNDLE_IDENTIFIER = fr.kevinbioj.bustracker.watchkitapp
+SDKROOT = watchos
+SKIP_INSTALL = YES
+TARGETED_DEVICE_FAMILY = 4
+WATCHOS_DEPLOYMENT_TARGET = 26.1

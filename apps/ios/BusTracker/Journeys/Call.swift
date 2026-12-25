@@ -1,0 +1,67 @@
+import CoreLocation
+
+nonisolated enum CallFlag: String, OpenEnum, Sendable {
+	case noPickup = "NO_PICKUP", noDropOff = "NO_DROP_OFF", phonePickup = "PHONE_PICKUP", driverPickup = "DRIVER_PICKUP"
+	case unknown = "UNKNOWN"
+}
+
+nonisolated enum CallKind: Hashable, Sendable { case regular, skipped, extra }
+
+nonisolated struct Call: Decodable, Equatable, Sendable {
+	struct Time {
+		let aimed: Timestamp
+		let expected: Timestamp?
+
+		var best: Timestamp { expected ?? aimed }
+	}
+
+	private let aimedTime: Timestamp
+	private var expectedTime: Timestamp?
+	private let aimedArrivalTime: Timestamp?
+	private let expectedArrivalTime: Timestamp?
+	let stopRef: String
+	let stopName: String
+	let stopOrder: Int
+	private let latitude: Double?
+	private let longitude: Double?
+	let platformName: String?
+	let distanceTraveled: Double?
+	let callStatus: CallStatus
+	@Defaulted private var flags: [CallFlag]
+
+	var departure: Time { .init(aimed: aimedTime, expected: expectedTime) }
+
+	/// Publiée seulement si elle diffère du départ ; elle ne se compare qu'à un départ de même nature,
+	/// théorique ou temps réel.
+	var arrival: Time? {
+		guard let aimedArrivalTime, (expectedArrivalTime == nil) == (expectedTime == nil) else { return nil }
+		let arrival = Time(aimed: aimedArrivalTime, expected: expectedArrivalTime)
+		return arrival.best.date <= departure.best.date ? arrival : nil
+	}
+
+	/// Même règle que `getCallOnDemand` dans `libraries/contracts`.
+	var onDemand: OnDemand? { flags.contains(.phonePickup) ? .phone : flags.contains(.driverPickup) ? .driver : nil }
+	var isPickupOnly: Bool { flags.contains(.noDropOff) && !flags.contains(.noPickup) }
+	var isDropOffOnly: Bool { flags.contains(.noPickup) && !flags.contains(.noDropOff) }
+
+	var coordinate: CLLocationCoordinate2D? {
+		guard let latitude, let longitude else { return nil }
+		return .init(latitude: latitude, longitude: longitude)
+	}
+
+	/// La desserte théorique n'a pas de temps réel : le retard connu à un arrêt y vaut pour les suivants, comme dans le GTFS-RT.
+	func delayed(by seconds: TimeInterval) -> Call {
+		var call = self
+		call.expectedTime = aimedTime.advanced(by: seconds)
+		return call
+	}
+
+	/// Une course ajoutée n'a que des arrêts hors horaire : aucun n'y est supplémentaire.
+	func kind(isAdded: Bool) -> CallKind {
+		switch callStatus {
+		case .skipped: .skipped
+		case .unscheduled where !isAdded: .extra
+		case .scheduled, .unscheduled: .regular
+		}
+	}
+}

@@ -72,6 +72,13 @@ class Navigator {
 
 	// MARK: Feuille
 
+	/** [zoom] visé, et non celui de l'instant : une mise à jour peut tomber en pleine animation. */
+	data class Following(val journeyId: String, val zoom: Double)
+
+	/** Course que la carte suit. Elle le reste sous un arrêt empilé par-dessus sa fiche. */
+	var following by mutableStateOf<Following?>(null)
+	val isFollowing: Boolean get() = following != null && following?.journeyId == activeJourneyId
+
 	/** Le véhicule reste tracé pendant qu'on consulte un arrêt empilé par-dessus sa fiche. */
 	val activeJourneyId: String? get() = sheet.filterIsInstance<Route.Journey>().lastOrNull()?.id
 	val activeStopRef: String? get() = sheet.filterIsInstance<Route.Stop>().lastOrNull()?.ref
@@ -84,6 +91,7 @@ class Navigator {
 	fun openSheet(route: Route) {
 		if (sheet.isEmpty()) sheetState.detent = if (route is Route.Journey) Detent.COMPACT else Detent.MEDIUM
 		sheet = listOf(route)
+		following = null
 	}
 
 	/** Ce qui se voit sur la carte lui laisse la moitié de l'écran ; le reste se lit en grand. */
@@ -98,5 +106,6 @@ class Navigator {
 
 	fun closeSheet() {
 		sheet = emptyList()
+		following = null
 	}
 }

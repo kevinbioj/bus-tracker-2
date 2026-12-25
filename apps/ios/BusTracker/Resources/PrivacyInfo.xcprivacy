@@ -8,13 +8,14 @@
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- Réglages et favoris (Shared/Stored.swift), lus par l'app seule. -->
+		<!-- Réglages et favoris : lus par l'app seule (Shared/Stored.swift), ou partagés avec ses widgets (Shared/WidgetSettings.swift). -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 	</array>

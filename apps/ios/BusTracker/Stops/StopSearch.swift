@@ -1,37 +1,6 @@
 import CoreLocation
 import SwiftUI
 
-/// Station trouvée par son nom. Un quai n'y figure que faute de station à laquelle le rattacher.
-nonisolated struct StopResult: Decodable, Identifiable, Sendable {
-	struct ServingNetwork: Decodable, Identifiable, Sendable {
-		let id: Int
-		let lines: [Line]
-	}
-
-	let ref: String
-	let name: String
-	/// Le réseau principal d'abord.
-	let networks: [ServingNetwork]
-
-	var id: String { ref }
-}
-
-nonisolated struct StopResults: Decodable, Sendable {
-	let items: [StopResult]
-}
-
-nonisolated extension Endpoint {
-	static func stops(_ refs: some Sequence<String>) -> Endpoint<StopResults> {
-		.init("stops", query: refs.map { URLQueryItem("ref", $0) })
-	}
-
-	static func stops(named query: String, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<StopResults> {
-		var parameters = [URLQueryItem("query", query), .init("countryCodes", countries.sorted().joined(separator: ","))]
-		if let near { parameters += [.init("latitude", near.latitude), .init("longitude", near.longitude)] }
-		return .init("stops", "search", query: parameters)
-	}
-}
-
 extension AppModel {
 	/// En deçà, la carte montre trop de pays pour dire quels arrêts intéressent l'utilisateur.
 	private static let surroundingsMinimumZoom = 8.0

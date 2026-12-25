@@ -5,30 +5,31 @@ nonisolated struct CallMark: Equatable, Sendable {
 	let name: String
 	let coordinate: CLLocationCoordinate2D
 	let colors: LineColors
-	let kind: Journey.CallKind
+	let kind: CallKind
 }
 
 final class CallLayer {
 	private let mapView: MKMapView
 	private let labels: LabelLayout
-	private var calls: [CallAnnotation] = []
+	private var calls: [any MKAnnotation] = []
 
 	init(mapView: MKMapView, labels: LabelLayout) {
 		self.mapView = mapView
 		self.labels = labels
 		mapView.register(CallAnnotationView.self)
+		mapView.register(CallNameAnnotationView.self)
 	}
 
 	func show(_ marks: [CallMark]) {
 		mapView.removeAnnotations(calls)
-		calls = marks.map { CallAnnotation($0) }
+		calls = marks.flatMap { [CallAnnotation($0), CallNameAnnotation($0)] }
 		mapView.addAnnotations(calls)
 		labels.schedule()
 	}
 }
 
-private final class CallAnnotation: NSObject, DrawnAnnotation {
-	private let mark: CallMark
+private class CallAnnotation: NSObject, DrawnAnnotation {
+	fileprivate let mark: CallMark
 	var coordinate: CLLocationCoordinate2D { mark.coordinate }
 
 	init(_ mark: CallMark) { self.mark = mark }
@@ -37,6 +38,28 @@ private final class CallAnnotation: NSObject, DrawnAnnotation {
 		let view = mapView.dequeue(CallAnnotationView.self, for: self)
 		view.configure(mark)
 		return view
+	}
+}
+
+/// À part de la pastille : les véhicules passent entre les deux.
+private final class CallNameAnnotation: CallAnnotation {
+	override func makeView(in mapView: MKMapView) -> MKAnnotationView {
+		let view = mapView.dequeue(CallNameAnnotationView.self, for: self)
+		view.configure(mark)
+		return view
+	}
+}
+
+private final class CallNameAnnotationView: LabeledAnnotationView {
+	override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
+		super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+		frame.size = CallAnnotationView.size
+		labelMinimumZoom = 11
+	}
+
+	func configure(_ mark: CallMark) {
+		rank = .callName(order: mark.order)
+		setLabel(TagDrawing(text: mark.name, colors: mark.colors, isMuted: mark.kind == .skipped).image, at: .init(x: 17, y: -1))
 	}
 }
 
@@ -50,19 +73,17 @@ private final class CallAnnotationView: LabeledAnnotationView {
 		frame.size = Self.size
 		dotLayer.frame = bounds
 		addLayerBelowLabel(dotLayer)
-		labelMinimumZoom = 11
+		rank = .call
 	}
 
 	func configure(_ mark: CallMark) {
 		dotLayer.contents = CallDrawing(colors: mark.colors, kind: mark.kind).image.cgImage
-		rank = .call(order: mark.order)
-		setLabel(TagDrawing(text: mark.name, colors: mark.colors, opacity: mark.kind == .skipped ? 0.4 : 0.8).image, at: .init(x: 17, y: -1))
 	}
 }
 
 private struct CallDrawing: MarkerDrawing {
 	let colors: LineColors
-	let kind: Journey.CallKind
+	let kind: CallKind
 
 	func draw() -> UIImage {
 		MarkerImage.render(CallAnnotationView.size) { context in

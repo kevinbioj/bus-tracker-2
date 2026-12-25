@@ -34,6 +34,7 @@ nonisolated enum Palette {
 	static let orange = "C2410C"
 	static let red = "B91C1C"
 	static let brightRed = "EF4444"
+	static let gray = "6B7280"
 }
 
 extension Color {
@@ -47,6 +48,11 @@ extension Color {
 	init(hex: String) { self.init(uiColor: UIColor(hex: hex)!) }
 
 	private static func adaptive(light: String, dark: String) -> Color {
+		#if os(watchOS)
+		// La montre n'a pas de mode clair.
+		Color(hex: dark)
+		#else
 		Color(uiColor: .init { UIColor(hex: $0.userInterfaceStyle == .dark ? dark : light)! })
+		#endif
 	}
 }

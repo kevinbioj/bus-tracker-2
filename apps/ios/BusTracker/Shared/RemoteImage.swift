@@ -1,4 +1,3 @@
-import CryptoKit
 import ImageIO
 import SwiftUI
 import WebKit
@@ -12,12 +11,6 @@ final class ImageStore {
 	private let memory = NSCache<NSString, UIImage>()
 	private let loads = SharedLoads<String, UIImage?>()
 	private let rasterizer = SVGRasterizer()
-	private let directory: URL
-
-	private init() {
-		directory = URL.cachesDirectory.appending(path: "images")
-		try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-	}
 
 	func cached(_ href: String) -> UIImage? { memory.object(forKey: href as NSString) }
 
@@ -29,8 +22,7 @@ final class ImageStore {
 	}
 
 	private func load(_ href: String) async -> UIImage? {
-		let name = SHA256.hash(data: Data(href.utf8)).map { String(format: "%02x", $0) }.joined()
-		let file = directory.appending(path: name)
+		let file = SharedImages.file(for: href)
 		if let data = try? Data(contentsOf: file), let image = await Self.decode(data) { return image }
 
 		guard let url = URL(string: href), url.scheme == "https",

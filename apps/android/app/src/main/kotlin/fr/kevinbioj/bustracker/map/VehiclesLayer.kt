@@ -4,10 +4,16 @@ import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import fr.kevinbioj.bustracker.journeys.JourneyPath
+import fr.kevinbioj.bustracker.journeys.PathGlide
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
+import kotlin.math.IEEErem
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -46,7 +52,11 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		const val LEAVE_DOTS = 350
 		const val LABELS_MIN_ZOOM = 13f
 		const val MOVE_DURATION = 1000L
+		const val GLIDE_DURATION = 1500L
 		const val FRAME = 66L
+
+		/** La carte peut avancer avec le véhicule : à moins, elle saccaderait. */
+		const val GLIDE_FRAME = 16L
 		const val DOTS_PERIOD = 4000L
 
 		/** Un bond plus long, en dp, n'est pas un déplacement : le véhicule y apparaît directement. */
@@ -56,7 +66,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	}
 
 	private data class Input(
-		val markers: Map<String, VehicleMarker>, val request: Int, val selectedId: String?, val showsNumbers: Boolean,
+		val markers: Map<String, VehicleMarker>, val request: Int, val selectedId: String?, val path: JourneyPath?, val showsNumbers: Boolean,
 	) {
 		val dimsOthers = selectedId in markers
 	}
@@ -65,22 +75,49 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		private var from = marker.coordinate
 		private var to = from
 		private var startedAt = 0L
+		private var glide: PathGlide? = null
+		private var fromBearing: Double? = null
+		private val duration get() = if (glide != null) GLIDE_DURATION else MOVE_DURATION
 
-		fun isMoving(now: Long) = from != to && now - startedAt < MOVE_DURATION
+		fun isMoving(now: Long) = from != to && now - startedAt < duration
+
+		fun isGliding(now: Long) = glide != null && isMoving(now)
+
+		fun progress(now: Long): Double? = if (isGliding(now)) glide?.progress(glideShare(now)) else null
+
+		private fun ratio(now: Long) = ((now - startedAt).toDouble() / duration).coerceIn(0.0, 1.0)
+
+		/** Adoucie au départ et à l'arrivée. */
+		private fun glideShare(now: Long) = ratio(now).let { it * it * (3 - 2 * it) }
+
+		/** Pendant un glissement, le cap passe de l'ancien au nouveau par le plus court. */
+		fun bearing(now: Long): Double? {
+			val target = marker.bearing ?: return null
+			val from = fromBearing?.takeIf { isGliding(now) } ?: return target
+			return from + (target - from).IEEErem(360.0) * glideShare(now)
+		}
 
 		fun position(now: Long): Coordinate {
-			val ratio = ((now - startedAt).toDouble() / MOVE_DURATION).coerceIn(0.0, 1.0)
+			val ratio = ratio(now)
 			if (ratio >= 1) return to
+			glide?.let { return it.coordinate(glideShare(now)) }
 			return Coordinate(
 				from.latitude + (to.latitude - from.latitude) * ratio,
 				from.longitude + (to.longitude - from.longitude) * ratio,
 			)
 		}
 
-		fun update(marker: VehicleMarker, now: Long, limit: Double) {
+		fun update(marker: VehicleMarker, now: Long, limit: Double, path: JourneyPath?) {
 			val (current, target) = position(now) to marker.coordinate
+			// Autre chose que la position a changé : le déplacement en cours se poursuit.
+			if (target == to && isMoving(now)) {
+				this.marker = marker
+				return
+			}
+			fromBearing = bearing(now)
 			this.marker = marker
-			from = if (current.world.distanceTo(target.world) > limit) target else current
+			glide = path?.let { PathGlide.along(it, current, target) }
+			from = if (glide == null && current.world.distanceTo(target.world) > limit) target else current
 			to = target
 			startedAt = now
 		}
@@ -90,6 +127,10 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 
 	private val displayed = HashMap<String, Displayed>()
 	private var drawnDots: DrawnDots? = null
+
+	/** Part du tracé que le véhicule sélectionné a parcourue, tant qu'il glisse vers sa nouvelle position. */
+	var glidingProgress by mutableStateOf<Double?>(null)
+		private set
 
 	val dots: CircleLayer
 	val glows = icons("$MARKERS-glows", MARKERS, "glow", symbolSortKey(get("stack")))
@@ -123,7 +164,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 			snapshotFlow { content.isLineFiltered }.collect { names.minZoom = if (it) 0f else LABELS_MIN_ZOOM }
 		}
 		snapshotFlow {
-			Input(content.vehicles, content.vehiclesRequest, content.selectedVehicleId, content.showsVehicleNumbers)
+			Input(content.vehicles, content.vehiclesRequest, content.selectedVehicleId, content.selectedPath, content.showsVehicleNumbers)
 		}.collectLatest { input ->
 			val usesDots = input.markers.size > if (drawnDots != null) LEAVE_DOTS else ENTER_DOTS
 			coroutineScope {
@@ -140,26 +181,37 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		displayed.keys.retainAll(markers.keys)
 		for ((id, marker) in markers) {
 			val known = displayed.getOrPut(id) { Displayed(marker) }
-			if (known.marker != marker) known.update(marker, now, LONGEST_MOVE / camera.worldSize)
+			if (known.marker != marker) known.update(marker, now, LONGEST_MOVE / camera.worldSize, input.path.takeIf { id == input.selectedId })
 		}
 		do {
 			// Un déplacement reste sous le dp d'une étape à l'autre : inutile de suivre l'affichage.
 			canvas.show(MARKERS, displayed.values.map { feature(it, input) })
-			delay(FRAME)
+			val isGliding = accompany(displayed[input.selectedId])
+			delay(if (isGliding) GLIDE_FRAME else FRAME)
 		} while (displayed.values.any { it.isMoving(System.currentTimeMillis() - FRAME) })
+	}
+
+	/** En suivi, la carte avance avec le véhicule qui glisse, et s'arrête avec lui. */
+	private fun accompany(selected: Displayed?): Boolean {
+		val now = System.currentTimeMillis()
+		val isGliding = selected?.isGliding(now) == true
+		glidingProgress = selected?.progress(now)
+		if (selected != null && (isGliding || camera.isCarried)) camera.carry(selected.position(now), selected.bearing(now), isLast = !isGliding)
+		return isGliding
 	}
 
 	private fun feature(vehicle: Displayed, input: Input): MapCanvas.FeatureBuilder {
 		val marker = vehicle.marker
 		val isSelected = marker.id == input.selectedId
 		val text = listOfNotNull(marker.lineNumber, marker.vehicleNumber?.takeIf { input.showsNumbers }?.let { "n°$it" }).joinToString(" | ")
-		return point(vehicle.position(System.currentTimeMillis())) {
+		val now = System.currentTimeMillis()
+		return point(vehicle.position(now)) {
 			set("selected", isSelected)
 			set("opacity", if (input.dimsOthers && !isSelected) DIMMED_OPACITY else 1f)
 			set("stack", if (isSelected) Int.MAX_VALUE else marker.rank)
 			set("order", -marker.rank)
 			set("dot", DotImage(marker.colors, isSelected))
-			marker.bearing?.let {
+			vehicle.bearing(now)?.let {
 				set("bearing", it)
 				set("arrow", ArrowImage(marker.colors, isSelected))
 			}

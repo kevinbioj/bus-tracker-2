@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Une ligne à un arrêt : ses deux prochains passages vers chaque destination.
+struct LineDeparturesView: View {
+	let entry: DeparturesEntry
+	let isSmall: Bool
+	@ScaledMetric(relativeTo: .subheadline) private var singleRowHeight = 22.0
+	@ScaledMetric(relativeTo: .footnote) private var stackedRowHeight = 32.0
+	@ScaledMetric(relativeTo: .subheadline) private var minutesWidth = 30.0
+	/// « 1h19 » ou « 20:34 ».
+	@ScaledMetric(relativeTo: .subheadline) private var hoursWidth = 50.0
+
+	var body: some View {
+		if case .board(let board) = entry.content {
+			VStack(alignment: .leading, spacing: isSmall ? 6 : 10) {
+				header(board)
+				destinations(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+			}
+		} else {
+			Hint(entry: entry)
+		}
+	}
+
+	private func header(_ board: Board) -> some View {
+		HStack(spacing: isSmall ? 5 : 8) {
+			if let line = board.line { LineMark(line: line, height: isSmall ? 18 : 22, maxWidth: isSmall ? 44 : 64) }
+			Text(board.stopName)
+				.font(.achemine(isSmall ? .footnote : .headline, bold: true))
+				.lineLimit(1)
+				.minimumScaleFactor(0.8)
+				.widgetAccentable()
+			Spacer(minLength: 0)
+			RefreshButton(loadedAt: isSmall ? nil : board.loadedAt)
+		}
+	}
+
+	@ViewBuilder private func destinations(_ board: Board) -> some View {
+		let destinations = board.destinations(at: entry.date)
+		if destinations.isEmpty {
+			NoDeparture()
+		} else {
+			// Un passage seul se range dans la seconde colonne, au bord du widget.
+			let widths = [
+				width(of: destinations.filter { $0.passages.count == 2 }.map { $0.passages[0] }),
+				width(of: destinations.compactMap(\.passages.last)),
+			]
+			FittingRows(items: destinations, rowHeight: isSmall ? stackedRowHeight : singleRowHeight) { destination in
+				row(destination, on: board, widths: widths.suffix(destination.passages.count))
+					.accessibilityElement(children: .combine)
+			}
+		}
+	}
+
+	/// Commune à toute une colonne, pour l'aligner sans l'écarter plus que ses heures ne le demandent.
+	private func width(of passages: [Passage]) -> Double {
+		let hasHours = passages.contains { !TimeLabel.label($0.departure, at: entry.date).hasSuffix("min") }
+		return hasHours ? hoursWidth : minutesWidth
+	}
+
+	@ViewBuilder private func row(_ destination: Board.Destination, on board: Board, widths: ArraySlice<Double>) -> some View {
+		let times = HStack(spacing: 6) {
+			ForEach(Array(zip(destination.passages, widths)), id: \.0.id) { passage, width in
+				TimeLabel(departure: passage.departure, date: entry.date, isRealtime: entry.isRealtime(passage, on: board))
+					.frame(width: width, alignment: .trailing)
+			}
+		}
+		if isSmall {
+			VStack(alignment: .leading, spacing: 1) {
+				Text(destination.name).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1)
+				times.font(.achemine(.footnote, bold: true)).frame(maxWidth: .infinity, alignment: .trailing)
+			}
+		} else {
+			HStack(spacing: 6) {
+				Text(destination.name).font(.achemine(.subheadline)).lineLimit(1)
+				Spacer(minLength: 0)
+				times.font(.achemine(.subheadline, bold: true))
+			}
+		}
+	}
+}

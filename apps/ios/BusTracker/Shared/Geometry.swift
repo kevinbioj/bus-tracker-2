@@ -63,6 +63,10 @@ nonisolated struct Bounds: Equatable, Sendable {
 	var sides: [String: Double] { ["swLat": south, "swLon": west, "neLat": north, "neLon": east] }
 }
 
+nonisolated extension Comparable {
+	func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
+}
+
 nonisolated extension MKMapPoint {
 	init(_ vector: SIMD2<Double>) { self.init(x: vector.x, y: vector.y) }
 

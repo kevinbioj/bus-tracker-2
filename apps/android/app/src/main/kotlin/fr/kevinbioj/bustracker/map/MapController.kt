@@ -76,7 +76,11 @@ class MapController(
 		camera = MapCamera(mapView, scope, start, { content.coveredHeight }, onUserMove)
 		mapView.getMapAsync { map ->
 			camera.attach(map)
-			map.addOnMapClickListener { select(map, it); true }
+			map.addOnMapClickListener {
+				if (!content.isReservedToJourney) select(map, it)
+				true
+			}
+			scope.launch { snapshotFlow { content.isReservedToJourney }.collectLatest(camera::reserve) }
 			scope.launch { snapshotFlow { content.appearance }.collectLatest { display(map, it) } }
 		}
 	}
@@ -97,10 +101,10 @@ class MapController(
 	private suspend fun display(map: MapLibreMap, appearance: MapAppearance) = coroutineScope {
 		val style = map.loadStyle(MapStyle.load(context, appearance))
 		val canvas = MapCanvas(style)
-		val paths = PathsLayer(content, canvas)
 		val calls = CallsLayer(content, canvas)
 		val stops = StopsLayer(content, canvas, camera)
 		val vehicles = VehiclesLayer(content, canvas, camera)
+		val paths = PathsLayer(content, canvas) { vehicles.glidingProgress }
 
 		// Les tracés passent sous les noms de rues.
 		paths.all.forEach { style.addLayerBelow(it, MapStyle.FIRST_LABEL_LAYER) }
@@ -112,13 +116,16 @@ class MapController(
 		).forEach(style::addLayer)
 		isDisplayed = true
 
-		launch { paths.run() }
 		launch { calls.run() }
 		launch { stops.run() }
+		// Avant les tracés, qui attendent de lui où couper celui de la course.
 		launch { vehicles.run() }
+		launch { paths.run() }
 		launch {
 			snapshotFlow { content.showsUser }.first { it }
 			showUser(map, style)
+			@SuppressLint("MissingPermission")
+			snapshotFlow { content.isReservedToJourney }.collect { map.locationComponent.isLocationComponentEnabled = !it }
 		}
 	}
 
@@ -142,7 +149,7 @@ class MapController(
 				LocationComponentActivationOptions.builder(context, style).locationComponentOptions(options)
 					.useDefaultLocationEngine(true).build(),
 			)
-			isLocationComponentEnabled = true
+			isLocationComponentEnabled = !content.isReservedToJourney
 			renderMode = RenderMode.COMPASS
 		}
 		camera.userShown()

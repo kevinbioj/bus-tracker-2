@@ -34,19 +34,8 @@ private struct DepartureRow: View {
 	let settings: Settings
 
 	private var isTracked: Bool { departure.trackedJourneyId != nil }
-	private var isSkipped: Bool { departure.callStatus == .skipped }
-	private var isDoubtful: Bool { !isSkipped && departure.potentiallyCanceled }
-	private var isRealtime: Bool { departure.expectedTime != nil || (isSkipped && departure.realtime) }
-
-	private var accent: Color {
-		if isSkipped { return .cancelled }
-		if isDoubtful { return .doubtful }
-		if departure.callStatus == .unscheduled { return .extraCall }
-		return isRealtime ? .onTime : .primary
-	}
 
 	var body: some View {
-		let time = departure.expectedTime ?? departure.aimedTime
 		HStack(spacing: 10) {
 			LineBadge(line: line, height: 30, maxWidth: 76)
 			VStack(alignment: .leading, spacing: 2) {
@@ -67,28 +56,21 @@ private struct DepartureRow: View {
 			VStack(alignment: .trailing, spacing: 1) {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
 					HStack(alignment: .top, spacing: 2) {
-						if isRealtime { RealtimeMark() }
-						Text(time.label(absolute: settings.absoluteTimes, now: timeline.date, imminent: "< 1 min"))
-							.font(.achemine(.subheadline, bold: true)).strikethrough(isSkipped)
+						if departure.isRealtime { RealtimeMark() }
+						Text(departure.time.label(absolute: settings.absoluteTimes, now: timeline.date, imminent: "< 1 min"))
+							.font(.achemine(.subheadline, bold: true)).strikethrough(departure.isSkipped)
 					}
 				}
-				if let note { Text(note).font(.achemine(.caption2, bold: true)) }
+				if let note = departure.note(onPlatform: onPlatform) { Text(note).font(.achemine(.caption2, bold: true)) }
 				else if let aimedTime { Text(aimedTime).font(.achemine(.caption2)).strikethrough().foregroundStyle(.secondary) }
 			}
-			.foregroundStyle(accent)
+			.foregroundStyle(departure.accent)
 			Image(systemName: Symbol.locate).font(.caption).foregroundStyle(.tertiary).opacity(isTracked ? 1 : 0)
 		}
 		.frame(minHeight: 44)
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
 		.accessibilityHint(isTracked ? "Localise le véhicule sur la carte" : "")
-	}
-
-	private var note: String? {
-		if isSkipped { return departure.canceled ? "Course supprimée" : "Arrêt non desservi" }
-		if isDoubtful { return "Potentiellement supprimée" }
-		if departure.temporary { return departure.relocated && !onPlatform ? "Arrêt déplacé" : "Arrêt provisoire" }
-		return nil
 	}
 
 	private var aimedTime: String? {
@@ -98,9 +80,8 @@ private struct DepartureRow: View {
 	}
 
 	private var subtitle: String? {
-		let distance = departure.distance.map { $0 >= 1000 ? String(format: "%.1f km", $0 / 1000) : "\(Int(($0 / 10).rounded() * 10)) m" }
 		let parts = [
-			departure.stopAreaName, distance, departure.journeyNumber,
+			departure.stopAreaName, departure.distanceLabel, departure.journeyNumber,
 			settings.showVehicleNumber ? departure.vehicleNumber.map { "n°\($0)" } : nil,
 			settings.showVoitureNumber ? departure.voitureNumber : nil,
 		].compactMap { $0 }

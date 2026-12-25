@@ -35,36 +35,6 @@ nonisolated struct BoardKey: Hashable, Encodable, Sendable {
 	let direction: BoardDirection
 }
 
-nonisolated struct Departure: Decodable, Equatable, Sendable {
-	let stopName: String
-	let platformName: String?
-	let lineId: Int?
-	let lineNetworkId: Int?
-	let destination: String?
-	let originName: String?
-	let missionCode: String?
-	let journeyNumber: String?
-	let wheelchairAccessible: Bool?
-	let aimedTime: Timestamp
-	let expectedTime: Timestamp?
-	let callStatus: CallStatus
-	@Defaulted var canceled: Bool
-	@Defaulted var potentiallyCanceled: Bool
-	@Defaulted var temporary: Bool
-	@Defaulted var relocated: Bool
-	@Lossy var onDemand: OnDemand?
-	@Defaulted var realtime: Bool
-	private let tracked: Bool
-	private let journeyId: String?
-	let vehicleNumber: String?
-	let voitureNumber: String?
-	// Départs à proximité seulement.
-	let stopAreaName: String?
-	let distance: Double?
-
-	var trackedJourneyId: String? { tracked ? journeyId : nil }
-}
-
 nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	struct Stop: Decodable, Equatable, Sendable, Located {
 		let ref: String
@@ -91,10 +61,6 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 		let values = Set((stopPoint.map { [$0] } ?? stop.stopPoints).map(value))
 		return values.count == 1 ? values.first ?? nil : nil
 	}
-}
-
-nonisolated struct NearbyDepartures: Decodable, Sendable {
-	let departures: [Departure]
 }
 
 extension AppModel {

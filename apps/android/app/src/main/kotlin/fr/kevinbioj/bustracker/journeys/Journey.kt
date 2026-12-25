@@ -66,6 +66,8 @@ data class Journey(
 	data class Position(
 		private val latitude: Double,
 		private val longitude: Double,
+		/** Cap, en degrés depuis le nord. */
+		val bearing: Double? = null,
 		val type: PositionSource = PositionSource.COMPUTED,
 		val distanceTraveled: Double? = null,
 		val recordedAt: Timestamp,

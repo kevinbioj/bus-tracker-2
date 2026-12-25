@@ -42,57 +42,49 @@ struct Chip: View {
 	}
 }
 
-struct PlatformBadge: View {
-	let code: String
-
-	var body: some View {
-		Text(code)
-			.font(.achemine(.caption, bold: true))
-			.padding(.horizontal, 5)
-			.frame(minWidth: 18, minHeight: 18)
-			.foregroundStyle(Color(.systemBackground))
-			// `.primary` prendrait la translucidité d'une feuille en verre, et la pastille s'y grise.
-			.background(Color(.label).opacity(0.85), in: .rect(cornerRadius: 4))
-			.accessibilityLabel("Quai \(code)")
-	}
-}
-
-struct RealtimeMark: View {
-	var body: some View {
-		Image(systemName: "dot.radiowaves.up.forward")
-			.font(.system(size: 9, weight: .bold))
-			// Les ondes partent de l'heure, à droite, comme sur la version web.
-			.scaleEffect(x: -1)
-			.accessibilityLabel("Temps réel")
-	}
-}
-
 extension View {
 	/// `navigationSubtitle` impose la police du système, au titre comme au sous-titre.
-	func navigationTitle(_ title: String, subtitle: String, platform: String? = nil) -> some View {
+	func navigationTitle(_ title: String, subtitle: String) -> some View {
 		navigationTitle(title).toolbar {
 			ToolbarItem(placement: .principal) {
-				NavigationHeading(
-					title: Text(title), subtitle: subtitle.isEmpty ? nil : Text(subtitle).foregroundStyle(.secondary), platform: platform)
+				NavigationHeading(title: Text(title), subtitle: subtitle.isEmpty ? nil : Text(subtitle).foregroundStyle(.secondary)) {}
 			}
 		}
 	}
 }
 
-struct NavigationHeading: View {
+struct NavigationHeading<Badge: View>: View {
 	let title: Text
-	let subtitle: Text?
-	var platform: String?
+	var subtitle: Text?
+	/// Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long.
+	var isAlone = false
+	/// Pastille accolée au titre, à sa droite.
+	@ViewBuilder let badge: Badge
 
 	var body: some View {
 		VStack(spacing: 0) {
 			HStack(spacing: 6) {
-				title.font(.achemine(.headline, bold: true))
-				if let platform { PlatformBadge(code: platform).fixedSize() }
+				if isAlone {
+					ViewThatFits(in: .horizontal) {
+						title.font(.achemine(.title2, bold: true))
+						title.font(.achemine(.title3, bold: true))
+						scalable.lineLimit(2).multilineTextAlignment(.center)
+					}
+				} else {
+					scalable
+				}
+				badge
 			}
 			if let subtitle { subtitle.font(.achemine(.caption)) }
 		}
 		.lineLimit(1)
+	}
+
+	private var scalable: some View {
+		// Une pastille dépliée ne doit pas couper le numéro d'un véhicule.
+		title.font(.achemine(.headline, bold: true)).minimumScaleFactor(0.7)
+			// La barre propose trop peu de hauteur, ce qui réduirait le titre même quand la largeur suffit.
+			.fixedSize(horizontal: false, vertical: true)
 	}
 }
 

@@ -46,17 +46,23 @@ export function createRedisRpc<Reply extends { requestId: string }>({
 		return subscribed;
 	};
 
-	return (channel: string, request: Record<string, unknown>): Promise<Reply | undefined> => {
+	return (
+		channel: string,
+		request: Record<string, unknown>,
+		requestTimeoutMs = timeoutMs,
+	): Promise<Reply | undefined> => {
 		if (!redis.connected) return Promise.resolve(undefined);
 
 		const requestId = randomUUID();
 		const reply = new Promise<Reply | undefined>((resolve) => {
 			pending.set(requestId, resolve);
-			setTimeout(() => settle(requestId, undefined), timeoutMs).unref();
+			setTimeout(() => settle(requestId, undefined), requestTimeoutMs).unref();
 		});
 
 		ensureSubscribed()
-			.then(() => redis.publish(channel, JSON.stringify({ ...request, requestId, expiresAt: Date.now() + timeoutMs })))
+			.then(() =>
+				redis.publish(channel, JSON.stringify({ ...request, requestId, expiresAt: Date.now() + requestTimeoutMs })),
+			)
 			.catch((error) => {
 				console.error(`✘ Failed to send a ${name} request:`, error);
 				settle(requestId, undefined);
