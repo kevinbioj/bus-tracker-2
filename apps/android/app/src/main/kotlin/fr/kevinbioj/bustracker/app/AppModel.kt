@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -63,6 +64,9 @@ class AppModel(context: Context) {
 
 	/** Filtre sur lequel la carte est déjà cadrée : un nouveau compte ne doit pas la déplacer. */
 	private var framedFilter: MapFilter? = null
+
+	/** Change pour recadrer la carte sur un filtre déjà posé. */
+	private var framingRequest by mutableIntStateOf(0)
 	val filteredLines: List<Line> get() = filter?.lineIds.orEmpty().mapNotNull(catalog::line).sortedWith(Line.order)
 
 	val content: MapContent = DisplayedContent(this)
@@ -93,7 +97,7 @@ class AppModel(context: Context) {
 		map.camera.onFollowedZoom = { zoom -> navigator.following = navigator.following?.copy(zoom = zoom) }
 		observe({ accompanied }) { it?.let(::accompany) }
 		observe({ live.neededNetworks(settings.showStopLines) }, catalog::ensureNetworks)
-		observe({ filter to settings.positionKinds }) { (filter, kinds) ->
+		observe({ Triple(filter, settings.positionKinds, framingRequest) }) { (filter, kinds) ->
 			filterCount = null
 			if (filter != null) count(filter, kinds) else framedFilter = null
 		}
@@ -163,9 +167,16 @@ class AppModel(context: Context) {
 		map.camera.center(coordinate, MapCamera.PLACE_ZOOM)
 	}
 
-	/** Revient à la carte, dégagée, et n'y montre que ce qui passe le filtre. */
+	/**
+	 * Revient à la carte, dégagée, et n'y montre que ce qui passe le filtre. Fermer la feuille met fin au suivi d'un
+	 * véhicule : la carte se recadre donc même si ce filtre était déjà posé.
+	 */
 	fun showOnMap(filter: MapFilter) {
 		navigator.closeSheet()
+		if (filter == this.filter) {
+			framedFilter = null
+			framingRequest++
+		}
 		filterBy(filter)
 	}
 

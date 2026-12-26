@@ -13,6 +13,11 @@ nonisolated struct MapFilter: Equatable, Sendable {
 		self.lineIds = lineIds.prefix(Self.maximumLines).sorted()
 	}
 
+	init?(_ line: Line) {
+		guard let networkId = line.networkId else { return nil }
+		self.init(networkId: networkId, lineIds: [line.id])
+	}
+
 	var selectsLines: Bool { !lineIds.isEmpty }
 	var selectedLineIds: [Int]? { selectsLines ? lineIds : nil }
 }

@@ -173,17 +173,21 @@ final class AppModel {
 	}
 
 	func setFilter(_ line: Line) {
-		if let networkId = line.networkId { setFilter(.init(networkId: networkId, lineIds: [line.id])) }
+		if let filter = MapFilter(line) { setFilter(filter) }
 	}
 
-	func showAlone(networkId: Int) {
-		closeSheet()
-		setFilter(.init(networkId: networkId))
-	}
+	func showAlone(networkId: Int) { showAlone(.init(networkId: networkId)) }
 
 	func showAlone(_ line: Line) {
+		if let filter = MapFilter(line) { showAlone(filter) }
+	}
+
+	/// Dégage la carte, ce qui met fin au suivi d'un véhicule, et la cadre même si ce filtre était déjà posé.
+	private func showAlone(_ filter: MapFilter) {
 		closeSheet()
-		setFilter(line)
+		guard self.filter == filter else { return setFilter(filter) }
+		showMap()
+		Task { await fit(filter) }
 	}
 
 	var filteredNetwork: Network? { catalog.network(filter?.networkId) }

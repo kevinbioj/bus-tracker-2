@@ -187,7 +187,7 @@ class MapCamera(
 		}
 	}
 
-	/** Cadre tous les points dans ce que les barres et la feuille laissent visible. */
+	/** Cadre tous les points dans ce que les barres et la feuille laissent visible. Nord en haut : l'emprise est calculée ainsi. */
 	fun fit(coordinates: List<Coordinate>) = run { map ->
 		val points = coordinates.map { it.world }
 		val (west, east) = points.minOf { it.x } to points.maxOf { it.x }
@@ -197,7 +197,7 @@ class MapCamera(
 			(width - 2 * SIDE_MARGIN) / max(east - west, 1e-9),
 			(height - TOP_MARGIN - bottom).coerceAtLeast(SIDE_MARGIN) / max(south - north, 1e-9),
 		)
-		map.move(WorldPoint((west + east) / 2, (north + south) / 2).coordinate, log2(scale / 512).coerceIn(2.0, CLOSEST_FIT), top = TOP_MARGIN, bottom = bottom)
+		map.move(WorldPoint((west + east) / 2, (north + south) / 2).coordinate, log2(scale / 512).coerceIn(2.0, CLOSEST_FIT), bearing = 0.0, top = TOP_MARGIN, bottom = bottom)
 	}
 
 	/** Va à une position dès qu'elle est connue. Y renonce si [isWanted] devient faux entre-temps. */

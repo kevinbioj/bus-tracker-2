@@ -101,8 +101,7 @@ struct JourneyView: View {
 				model.toggleFollow()
 			}
 			if let line {
-				ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.setFilter(line) }
-					.disabled(isFollowing)
+				ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.showAlone(line) }
 			}
 		}
 		.padding(.horizontal, 16)

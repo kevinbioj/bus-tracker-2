@@ -180,13 +180,13 @@ fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> U
 
 @Composable
 fun ActionButton(
-	title: String, symbol: ImageVector, modifier: Modifier = Modifier, isOn: Boolean = false, isEnabled: Boolean = true, onClick: () -> Unit,
+	title: String, symbol: ImageVector, modifier: Modifier = Modifier, isOn: Boolean = false, onClick: () -> Unit,
 ) {
 	val color = if (isOn) Color.White else palette.accent
 	Row(
-		modifier.height(40.dp).alpha(if (isEnabled) 1f else 0.5f).clip(CircleShape)
+		modifier.height(40.dp).clip(CircleShape)
 			.background(if (isOn) Branding else palette.accent.copy(alpha = 0.12f))
-			.tappable(isEnabled = isEnabled, ticks = true, onClick = onClick).padding(horizontal = 8.dp),
+			.tappable(ticks = true, onClick = onClick).padding(horizontal = 8.dp),
 		Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
 		Alignment.CenterVertically,
 	) {

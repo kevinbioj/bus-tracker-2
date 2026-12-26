@@ -126,6 +126,6 @@ private fun Actions(line: Line?) {
 			if (isFollowing) "Suivi" else "Suivre", if (isFollowing) Symbols.following else Symbols.scope,
 			Modifier.weight(1f), isFollowing, onClick = model::toggleFollow,
 		)
-		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f), isEnabled = !isFollowing) { model.filterBy(line) }
+		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f)) { model.showOnMap(line) }
 	}
 }

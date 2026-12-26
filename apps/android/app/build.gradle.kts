@@ -25,7 +25,7 @@ android {
 		// Le flou des surfaces vitrées (`RenderEffect`) date d'Android 12.
 		minSdk = 31
 		targetSdk = 37
-		versionCode = 5
+		versionCode = 6
 		versionName = "0.3"
 		// Téléphones et émulateurs actuels ; les autres architectures doubleraient la taille de l'app.
 		ndk.abiFilters += listOf("arm64-v8a", "x86_64")
