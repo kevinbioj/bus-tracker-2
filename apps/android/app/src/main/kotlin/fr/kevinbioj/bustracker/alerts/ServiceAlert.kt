@@ -36,7 +36,6 @@ data class ServiceAlert(
 	@Serializable
 	data class Image(val url: String, override val language: String? = null) : Localizable
 
-	/** Celle en cours, à défaut la première annoncée. */
 	fun period(now: Instant): Period? {
 		val periods = listOf(impactPeriods, communicationPeriods, activePeriods).firstOrNull { it.isNotEmpty() }.orEmpty()
 		return periods.firstOrNull { it.contains(now) } ?: periods.firstOrNull()
@@ -52,7 +51,6 @@ private object ProducerDate : Lossy<Timestamp>(Timestamp.serializer())
 
 private val insecureScheme = Regex("^http:", RegexOption.IGNORE_CASE)
 
-/** Le français, à défaut la valeur sans langue, à défaut la première venue. */
 private val <T : ServiceAlert.Localizable> List<T>.preferred: T?
 	get() = firstOrNull { it.language?.lowercase()?.startsWith("fr") == true } ?: firstOrNull { it.language == null } ?: firstOrNull()
 

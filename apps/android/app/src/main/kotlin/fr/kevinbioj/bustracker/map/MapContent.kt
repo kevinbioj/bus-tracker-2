@@ -14,7 +14,7 @@ import fr.kevinbioj.bustracker.support.LineColors
  * Ce que la carte doit montrer. Chaque propriété se lit dans un état observable : la couche qui s'en sert se
  * redessine quand elle change, sans qu'on ait à le lui demander.
  */
-interface MapContent {
+interface MapContent : StopsContent {
 	val appearance: MapAppearance
 	val showsUser: Boolean
 
@@ -34,6 +34,11 @@ interface MapContent {
 	val selectedPath: JourneyPath?
 	val showsVehicleNumbers: Boolean
 
+	val linePaths: List<DrawnLine>
+	val journey: DrawnJourney?
+}
+
+interface StopsContent {
 	val stops: Collection<StopMarker>
 	val selectedStop: SelectedStop?
 
@@ -42,8 +47,6 @@ interface MapContent {
 
 	/** Des lignes choisies méritent leurs libellés à tout zoom. */
 	val isLineFiltered: Boolean
-	val linePaths: List<DrawnLine>
-	val journey: DrawnJourney?
 }
 
 /** [isDark] : les textes posés sur le fond doivent être clairs. */

@@ -5,9 +5,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
-import fr.kevinbioj.bustracker.journeys.Call
-import fr.kevinbioj.bustracker.journeys.Journey
 import fr.kevinbioj.bustracker.journeys.JourneyPath
+import fr.kevinbioj.bustracker.journeys.JourneyState
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.stops.BoardDirection
 import fr.kevinbioj.bustracker.stops.BoardKey
@@ -51,25 +50,6 @@ class Mirror<T>(private val key: (T) -> String) {
 		items = HashMap(base).apply {
 			changes.remove.forEach(::remove)
 			changes.upsert.forEach { put(key(it), it) }
-		}
-	}
-}
-
-data class JourneyState(
-	val details: Remote<Journey> = Remote.Loading,
-	val path: JourneyPath? = null,
-	val alerts: List<ServiceAlert> = emptyList(),
-) {
-	/**
-	 * Vrai si, pour desservir cet arrêt, il a fallu quitter le terminus. Le rang de l'arrêt n'y suffit pas : il
-	 * commence à 0 ou à 1 selon les sources.
-	 */
-	fun isPastOrigin(call: Call): Boolean {
-		val coordinate = call.coordinate
-		return when {
-			call.stopOrder <= 0 -> false
-			path == null || coordinate == null -> call.stopOrder > 1
-			else -> path.metersFromOrigin(coordinate, call.distanceTraveled) > 60
 		}
 	}
 }

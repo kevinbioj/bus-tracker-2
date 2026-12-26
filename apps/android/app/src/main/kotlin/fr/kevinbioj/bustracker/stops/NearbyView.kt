@@ -28,7 +28,7 @@ fun NearbyView() {
 	// Une feuille qui redescend montre encore ce qu'elle contenait.
 	var state by remember { mutableStateOf(model.live.nearby) }
 	model.live.nearby?.let { state = it }
-	val now by rememberNow(5000)
+	val now by rememberNow()
 
 	ActiveEffect(model.navigator.coveredHeight) { model.nearby.recenter() }
 

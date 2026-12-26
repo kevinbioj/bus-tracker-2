@@ -36,9 +36,6 @@ abstract class MarkerImage {
 	}
 }
 
-/** Achemine gras. Les marqueurs se dessinent hors de tout contexte : `MapController`, qui en a un, la charge. */
-internal lateinit var markerTypeface: Typeface
-
 internal fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
 internal fun stroke(color: Int, width: Float) = fill(color).apply {
@@ -56,6 +53,7 @@ internal val shadowColor = translucent(Color.BLACK, 0.35f)
 data class TagImage(
 	private val text: String,
 	private val colors: LineColors,
+	private val font: Typeface,
 	private val alpha: Float = 0.8f,
 	private val size: Float = 11f,
 	private val margin: Float = 4f,
@@ -66,7 +64,7 @@ data class TagImage(
 	// À la demande : l'animation recrée des centaines d'étiquettes dont le dessin, lui, est déjà fait.
 	private val paint by lazy {
 		TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-			typeface = markerTypeface
+			typeface = font
 			textSize = size
 			color = colors.foreground
 		}

@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -13,9 +12,9 @@ import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.filter.MapFilter
 import fr.kevinbioj.bustracker.filter.markersEndpoint
+import fr.kevinbioj.bustracker.filter.pathBoundsEndpoint
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
-import fr.kevinbioj.bustracker.map.LocationService
 import fr.kevinbioj.bustracker.map.MapCamera
 import fr.kevinbioj.bustracker.map.MapContent
 import fr.kevinbioj.bustracker.map.MapController
@@ -25,13 +24,17 @@ import fr.kevinbioj.bustracker.settings.Announcements
 import fr.kevinbioj.bustracker.settings.Settings
 import fr.kevinbioj.bustracker.stops.NearbySearch
 import fr.kevinbioj.bustracker.support.API
+import fr.kevinbioj.bustracker.support.Bounds
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.LocationService
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.ImageStore
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -55,22 +58,26 @@ class AppModel(context: Context) {
 
 	/** Thème du téléphone, que seule l'interface connaît. */
 	var isSystemDark by mutableStateOf(false)
-	var filter by mutableStateOf<MapFilter?>(null)
-		private set
+
+	/** Filtre posé sur la carte, qui ne se cadre dessus qu'une fois : un nouveau compte ne doit pas la déplacer. */
+	private class Framing(val filter: MapFilter) {
+		var isDone = false
+	}
+
+	private var framing by mutableStateOf<Framing?>(null)
+	val filter: MapFilter? get() = framing?.filter
 
 	/** Véhicules en circulation sous le filtre, partout et non seulement à l'écran ; nul tant qu'on l'ignore. */
 	var filterCount by mutableStateOf<Int?>(null)
 		private set
 
-	/** Filtre sur lequel la carte est déjà cadrée : un nouveau compte ne doit pas la déplacer. */
-	private var framedFilter: MapFilter? = null
-
-	/** Change pour recadrer la carte sur un filtre déjà posé. */
-	private var framingRequest by mutableIntStateOf(0)
 	val filteredLines: List<Line> get() = filter?.lineIds.orEmpty().mapNotNull(catalog::line).sortedWith(Line.order)
 
+	/** Vaut pour ce qu'on demande au serveur comme pour ce que montre la carte. */
+	val showsStops: Boolean get() = settings.showStops && !navigator.isFollowing
+
 	val content: MapContent = DisplayedContent(this)
-	val map: MapController = MapController(context, scope, content, settings.viewport, ::mapTapped, ::mapMoved)
+	val map: MapController = MapController(context, scope, content, settings.viewport, ::mapTapped, ::mapMoved, ::followedZoomChanged)
 	val nearby = NearbySearch(scope, live, navigator, location, map.camera)
 	val realtime = RealtimeClient(
 		scope,
@@ -94,12 +101,11 @@ class AppModel(context: Context) {
 		observe({ map.camera.viewport?.viewpoint }) { viewpoint -> viewpoint?.let { settings.viewport = it } }
 		observe({ map.camera.viewport }) { nearby.mapSettled() }
 		observe({ Route.Nearby in navigator.sheet }) { isOpen -> if (isOpen) nearby.start() else nearby.stop() }
-		map.camera.onFollowedZoom = { zoom -> navigator.following = navigator.following?.copy(zoom = zoom) }
-		observe({ accompanied }) { it?.let(::accompany) }
+		observe({ navigator.accompanied }) { it?.let(::accompany) }
 		observe({ live.neededNetworks(settings.showStopLines) }, catalog::ensureNetworks)
-		observe({ Triple(filter, settings.positionKinds, framingRequest) }) { (filter, kinds) ->
+		observe({ framing to settings.positionKinds }) { (framing, kinds) ->
 			filterCount = null
-			if (filter != null) count(filter, kinds) else framedFilter = null
+			if (framing != null) count(framing, kinds)
 		}
 	}
 
@@ -114,7 +120,6 @@ class AppModel(context: Context) {
 
 	// MARK: Ouverture
 
-	/** L'app s'ouvre, par un lien ou d'elle-même : sans destination, elle se centre sur l'utilisateur. */
 	fun launched(link: Uri?) {
 		if (link != null) {
 			open(link)
@@ -151,7 +156,6 @@ class AppModel(context: Context) {
 		navigator.isPickingFilter = false
 	}
 
-	/** Depuis n'importe quel écran : revient à la carte, y ouvre l'élément et l'y centre. */
 	fun showOnMap(route: Route) {
 		showMap()
 		// Une feuille restée en grand cacherait ce qu'on vient montrer.
@@ -160,7 +164,6 @@ class AppModel(context: Context) {
 		aimAt(route)
 	}
 
-	/** Revient à la carte, dégagée, et y montre un lieu. */
 	fun showOnMap(coordinate: Coordinate) {
 		navigator.closeSheet()
 		showMap()
@@ -171,22 +174,21 @@ class AppModel(context: Context) {
 	 * Revient à la carte, dégagée, et n'y montre que ce qui passe le filtre. Fermer la feuille met fin au suivi d'un
 	 * véhicule : la carte se recadre donc même si ce filtre était déjà posé.
 	 */
-	fun showOnMap(filter: MapFilter) {
+	private fun showOnMap(filter: MapFilter) {
 		navigator.closeSheet()
-		if (filter == this.filter) {
-			framedFilter = null
-			framingRequest++
-		}
-		filterBy(filter)
+		if (filter != this.filter) return filterBy(filter)
+		showMap()
+		framing = Framing(filter)
 	}
 
 	fun showOnMap(line: Line) {
 		MapFilter.of(line)?.let(::showOnMap)
 	}
 
+	fun showNetworkOnMap(id: Int) = showOnMap(MapFilter(id))
+
 	fun openSheet(route: Route) = navigate(route) { navigator.openSheet(route) }
 
-	/** Empile dans la feuille, en gardant l'écran courant derrière soi. */
 	fun push(route: Route) {
 		navigate(route) { navigator.pushSheet(route) }
 		aimAt(route)
@@ -195,12 +197,12 @@ class AppModel(context: Context) {
 	/** Revient à l'écran précédent de la feuille, et la carte avec lui. Un véhicule suivi la ramène déjà à lui. */
 	fun popSheet() {
 		navigator.popSheet()
-		if (accompanied == null) navigator.sheet.lastOrNull()?.let(::aimAt)
+		if (navigator.accompanied == null) navigator.top?.let(::aimAt)
 	}
 
 	/** Revenir à un arrêt déjà affiché n'est pas une ouverture. */
 	private fun navigate(route: Route, change: () -> Unit) {
-		val isAlreadyShown = navigator.sheet.lastOrNull() == route
+		val isAlreadyShown = navigator.top == route
 		change()
 		if (route is Route.Stop && !isAlreadyShown) scope.launch { trackStop(route.ref) }
 	}
@@ -226,15 +228,10 @@ class AppModel(context: Context) {
 		}
 	}
 
-	/** Rien pendant qu'on consulte un arrêt empilé sur la fiche : la carte le montre, et revient au véhicule avec elle. */
-	private val accompanied: Navigator.Following?
-		get() = navigator.following?.takeIf { navigator.sheet.lastOrNull() == Route.Journey(it.journeyId) }
-
-	private fun accompany(following: Navigator.Following) = map.camera.follow(following.zoom, isWanted = { accompanied == following }) {
+	private fun accompany(following: Navigator.Following) = map.camera.follow(following.zoom, isWanted = { navigator.accompanied == following }) {
 		live.journeys[following.journeyId]?.details?.value?.position?.let { it.coordinate to it.bearing }
 	}
 
-	/** Répété, il oriente la carte. Les départs à proximité, eux, reviennent autour de l'utilisateur. */
 	fun locate() {
 		when {
 			nearby.isAroundMap -> nearby.start()
@@ -248,6 +245,10 @@ class AppModel(context: Context) {
 	}
 
 	private fun mapMoved() = nearby.mapMoved()
+
+	private fun followedZoomChanged(zoom: Double) {
+		navigator.following = navigator.following?.copy(zoom = zoom)
+	}
 
 	private fun mapTapped(target: MapController.Target?) {
 		when (target) {
@@ -267,7 +268,6 @@ class AppModel(context: Context) {
 
 	// MARK: Filtre
 
-	/** Change le filtre sans toucher à la feuille, sauf si elle détaillait l'ancien. */
 	fun filterBy(filter: MapFilter) = change(filter)
 
 	fun clearFilter() = change(null)
@@ -276,7 +276,7 @@ class AppModel(context: Context) {
 		showMap()
 		if (filter == this.filter) return
 		if (navigator.sheet.firstOrNull() == Route.LiveLines) navigator.closeSheet()
-		this.filter = filter
+		framing = filter?.let(::Framing)
 		if (filter != null) scope.launch { trackFilter(filter) }
 	}
 
@@ -284,19 +284,20 @@ class AppModel(context: Context) {
 		MapFilter.of(line)?.let(::filterBy)
 	}
 
-	private suspend fun count(filter: MapFilter, kinds: Set<PositionKind>) {
-		if (filter != framedFilter) {
-			framedFilter = null
-			catalog.loadNetwork(filter.networkId, force = true)
-		}
-		val markers = API.fetch(markersEndpoint(filter, kinds))?.items ?: return
+	private suspend fun count(framing: Framing, kinds: Set<PositionKind>): Unit = coroutineScope {
+		val filter = framing.filter
+		val pathBounds = if (framing.isDone) null else async { API.fetch(pathBoundsEndpoint(filter)) }
+		if (!framing.isDone) catalog.loadNetwork(filter.networkId, force = true)
+		val markers = API.fetch(markersEndpoint(filter, kinds))?.items ?: return@coroutineScope
 		filterCount = markers.size
-		if (filter != framedFilter && !navigator.isFollowing) frame(filter, markers)
-		framedFilter = filter
+		val area = pathBounds?.await()
+		if (!framing.isDone && !navigator.isFollowing) frame(filter, area, markers)
+		framing.isDone = true
 	}
 
-	private fun frame(filter: MapFilter, markers: List<VehicleMarker>) {
-		val coordinates = markers.filter { it.isLocated }.map { it.coordinate }
+	/** Cadre les tracés, et les véhicules qui s'en écartent. */
+	private fun frame(filter: MapFilter, pathBounds: Bounds?, markers: List<VehicleMarker>) {
+		val coordinates = pathBounds?.corners.orEmpty() + markers.filter { it.isLocated }.map { it.coordinate }
 		if (coordinates.isNotEmpty()) {
 			map.camera.fit(coordinates)
 		} else {

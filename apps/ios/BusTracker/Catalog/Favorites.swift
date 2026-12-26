@@ -1,35 +1,70 @@
 import SwiftUI
 
+enum Favorite {
+	case network(Int), line(Int)
+	case stop(String)
+}
+
+extension AppModel {
+	func isFavorite(_ favorite: Favorite) -> Bool {
+		switch favorite {
+		case .network(let id): settings.favoriteNetworks.contains(id)
+		case .line(let id): settings.favoriteLines.contains(id)
+		case .stop(let ref): settings.favoriteStops.contains(ref)
+		}
+	}
+
+	func toggle(_ favorite: Favorite) {
+		switch favorite {
+		case .network(let id): settings.favoriteNetworks.formSymmetricDifference([id])
+		case .line(let id): settings.favoriteLines.formSymmetricDifference([id])
+		case .stop(let ref): settings.favoriteStops.formSymmetricDifference([ref])
+		}
+	}
+}
+
+/// Absente de ce qui n'est pas en favori.
 struct FavoriteMark: View {
-	var body: some View { Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel("Favori") }
+	let favorite: Favorite
+	@Environment(AppModel.self) private var model
+
+	var body: some View {
+		if model.isFavorite(favorite) {
+			Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel("Favori")
+		}
+	}
 }
 
 struct FavoriteButton: View {
-	let isFavorite: Bool
-	let toggle: () -> Void
+	let favorite: Favorite
+	/// Symbole de ce qui est déjà en favori : l'action proposée ou, dans une barre d'outils, l'état.
+	var markedSymbol = "star.slash"
+	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		Button(isFavorite ? "Retirer des favoris" : "Mettre en favori", systemImage: isFavorite ? "star.slash" : "star", action: toggle)
+		let isFavorite = model.isFavorite(favorite)
+		Button(isFavorite ? "Retirer des favoris" : "Mettre en favori", systemImage: isFavorite ? markedSymbol : "star") {
+			model.toggle(favorite)
+		}
 	}
 }
 
 extension View {
-	func favoriteSwipe(_ isFavorite: Bool, toggle: @escaping () -> Void) -> some View {
-		swipeActions(edge: .leading) {
-			Button("Favori", systemImage: isFavorite ? "star.slash" : "star", action: toggle).tint(.yellow)
-		}
-	}
+	func favoriteSwipe(_ favorite: Favorite) -> some View { modifier(FavoriteSwipe(favorite: favorite)) }
 
-	func favoriteActions(_ isFavorite: Bool, toggle: @escaping () -> Void) -> some View {
-		favoriteSwipe(isFavorite, toggle: toggle).contextMenu { FavoriteButton(isFavorite: isFavorite, toggle: toggle) }
+	func favoriteActions(_ favorite: Favorite) -> some View {
+		favoriteSwipe(favorite).contextMenu { FavoriteButton(favorite: favorite) }
 	}
 }
 
-extension AppModel {
-	func isFavorite(_ network: Network) -> Bool { settings.favoriteNetworks.contains(network.id) }
-	func toggleFavorite(_ network: Network) { settings.favoriteNetworks.formSymmetricDifference([network.id]) }
-	func isFavorite(_ line: Line) -> Bool { settings.favoriteLines.contains(line.id) }
-	func toggleFavorite(_ line: Line) { settings.favoriteLines.formSymmetricDifference([line.id]) }
-	func isFavorite(stop ref: String) -> Bool { settings.favoriteStops.contains(ref) }
-	func toggleFavorite(stop ref: String) { settings.favoriteStops.formSymmetricDifference([ref]) }
+private struct FavoriteSwipe: ViewModifier {
+	let favorite: Favorite
+	@Environment(AppModel.self) private var model
+
+	func body(content: Content) -> some View {
+		let isFavorite = model.isFavorite(favorite)
+		content.swipeActions(edge: .leading) {
+			Button("Favori", systemImage: isFavorite ? "star.slash" : "star") { model.toggle(favorite) }.tint(.yellow)
+		}
+	}
 }

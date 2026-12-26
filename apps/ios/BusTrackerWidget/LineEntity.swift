@@ -33,7 +33,6 @@ nonisolated struct LineQuery: EntityQuery {
 	}
 }
 
-/// Ligne d'une station, telle que la proposent les réglages.
 nonisolated struct ServedLine: Sendable {
 	let line: Line
 	/// Rien si un seul réseau dessert la station.
@@ -42,7 +41,7 @@ nonisolated struct ServedLine: Sendable {
 
 	static func load(at ref: String) async -> [ServedLine] {
 		guard let stop = await API.fetch(.stops([ref]))?.items.first else { return [] }
-		let names = stop.networks.count > 1 ? await NetworkName.load() : [:]
+		let names = stop.networks.count > 1 ? await NetworkNames.shared.load() : [:]
 		let icons = await LinePictures.icons(for: stop.lines)
 		return stop.lines.map { .init(line: $0, network: $0.networkId.flatMap { names[$0] }, icon: icons[$0.id]) }
 	}

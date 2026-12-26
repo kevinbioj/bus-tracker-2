@@ -27,7 +27,7 @@ final class MapController: NSObject {
 	@ObservationIgnored private let mapView = MKMapView()
 	@ObservationIgnored let vehicles: VehicleLayer
 	@ObservationIgnored let stops: StopLayer
-	@ObservationIgnored let journeyPath: JourneyPathLayer
+	@ObservationIgnored private let journeyPath: JourneyPathLayer
 	@ObservationIgnored let linePaths: LinePathLayer
 	@ObservationIgnored let calls: CallLayer
 	@ObservationIgnored private let labels: LabelLayout
@@ -55,9 +55,7 @@ final class MapController: NSObject {
 	/// Couvre la carte en suivi, boussole comprise, et n'y reconnaît que le pincement. Le zoom de MapKit se ferait autour
 	/// des doigts, ou du milieu de l'écran : le véhicule s'écarterait.
 	@ObservationIgnored private let veil = UIView()
-	/// Vue au début du pincement en cours.
 	@ObservationIgnored private var pinched: Viewport?
-	/// Zoom choisi par l'utilisateur pour la suite du suivi.
 	@ObservationIgnored var onFollowedZoom: (Double) -> Void = { _ in }
 
 	var zoom: Double { mapView.zoom }
@@ -156,6 +154,8 @@ final class MapController: NSObject {
 	}
 
 	func stopFollowing() { followedZoom = nil }
+
+	func show(_ trace: JourneyTrace?) { journeyPath.show(trace, isGliding: vehicles.isGliding) }
 
 	private func vehicleGlided(_ frame: VehicleLayer.GlideFrame) {
 		journeyPath.advance(to: frame.progress)

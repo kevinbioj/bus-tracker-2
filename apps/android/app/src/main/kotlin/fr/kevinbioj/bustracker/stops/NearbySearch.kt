@@ -2,9 +2,9 @@ package fr.kevinbioj.bustracker.stops
 
 import fr.kevinbioj.bustracker.app.Navigator
 import fr.kevinbioj.bustracker.app.Route
-import fr.kevinbioj.bustracker.map.LocationService
 import fr.kevinbioj.bustracker.map.MapCamera
 import fr.kevinbioj.bustracker.realtime.LiveData
+import fr.kevinbioj.bustracker.support.LocationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -22,7 +22,7 @@ class NearbySearch(
 	/** L'utilisateur bouge la carte : le lieu de la recherche n'est plus celui qu'elle montre. */
 	private var isMapAhead = false
 
-	private val isOpen: Boolean get() = navigator.sheet.lastOrNull() == Route.Nearby
+	private val isOpen: Boolean get() = navigator.top == Route.Nearby
 
 	/** Les départs se cherchent là où pointe le repère, et non autour de l'utilisateur. */
 	val isAroundMap: Boolean get() = isOpen && live.nearby?.isAroundUser == false

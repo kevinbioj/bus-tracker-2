@@ -81,7 +81,7 @@ fun LineView(id: Int) {
 		if (assignments == null) return@Screen
 		if (assignments.vehicles.isEmpty()) message("Aucun véhicule n'a été observé sur cette ligne à cette date.")
 		plainRows(assignments.vehicles, { it.id }) { assignment ->
-			ListRow({ navigate(Route.Vehicle(assignment.id)) }, hasChevron = true, minHeight = 62.dp, horizontalPadding = 16.dp) {
+			ListRow({ navigate(Route.Vehicle(assignment.id)) }, hasChevron = true, minHeight = 62.dp) {
 				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.headline.digits)
 				Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
 					assignment.designation?.let { Text(it, style = Type.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis) }

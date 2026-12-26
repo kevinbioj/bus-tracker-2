@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Region(val id: Int, val name: String, val sortOrder: Int)
 
+data class RegionNetworks(val region: Region, val networks: List<Network>)
+
 @Serializable
 data class Operator(val id: Int, val name: String)
 
@@ -54,6 +56,10 @@ data class Network(
 	}
 }
 
+/** Explication propre à un réseau, écrite par un contributeur. */
+@Serializable
+data class NetworkNote(val id: Int, val title: String, val content: String? = null)
+
 val Network?.zoneOrDefault: ZoneId get() = this?.zone ?: ZoneId.systemDefault()
 
 object CatalogEndpoints {
@@ -64,4 +70,6 @@ object CatalogEndpoints {
 	fun network(id: Int) = Endpoint.of<Network>("networks", id, query = listOf("withDetails" to true))
 
 	fun line(id: Int) = Endpoint.of<Line>("lines", id)
+
+	fun notes(networkId: Int) = Endpoint.of<List<NetworkNote>>("networks", networkId, "notes")
 }

@@ -39,7 +39,7 @@ fun ColoredCard(
 			Modifier.padding(horizontal = 16.dp, vertical = if (isCompact) 2.dp else 3.dp).fillMaxWidth()
 				.clip(RoundedCornerShape(if (isCompact) 9.dp else 12.dp))
 				.background(line?.let { Color(it.colors.background) } ?: palette.fill)
-				.then(if (onClick != null) Modifier.tappable(onLongClick = onLongClick, onClick = onClick) else Modifier)
+				.tappable(onLongClick = onLongClick, onClick = onClick)
 				.defaultMinSize(minHeight = minHeight).padding(horizontal = 12.dp, vertical = 4.dp),
 			Arrangement.spacedBy(spacing),
 			Alignment.CenterVertically,

@@ -61,8 +61,8 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	/// Celui du quai demandé ou de la station elle-même, dont les quais ont chacun le leur.
 	var code: String? { stopPoint.map(\.code) ?? stop.code }
 
-	func shared<Value: Hashable>(_ value: (StopPoint) -> Value?) -> Value? {
-		let values = Set((stopPoint.map { [$0] } ?? stop.stopPoints).map(value))
+	var wheelchairBoarding: Bool? {
+		let values = Set((stopPoint.map { [$0] } ?? stop.stopPoints).map(\.wheelchairBoarding))
 		return values.count == 1 ? values.first ?? nil : nil
 	}
 }

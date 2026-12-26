@@ -38,14 +38,6 @@ nonisolated struct Departure: Decodable, Equatable, Sendable {
 	var trackedJourneyId: String? { tracked ? journeyId : nil }
 }
 
-/// Sens d'une course : le 0 puis le 1 du GTFS.
-nonisolated enum JourneyDirection: String, Codable, Sendable {
-	case outbound = "OUTBOUND"
-	case inbound = "INBOUND"
-
-	var rank: Int { self == .outbound ? 0 : 1 }
-}
-
 nonisolated struct NearbyDepartures: Decodable, Sendable {
 	let departures: [Departure]
 }
@@ -57,20 +49,16 @@ nonisolated extension Endpoint {
 	}
 }
 
-extension Departure {
+nonisolated extension Departure {
 	var isSkipped: Bool { callStatus == .skipped }
 	var isRealtime: Bool { expectedTime != nil || (isSkipped && realtime) }
-	/// Heure à annoncer : celle du temps réel, à défaut celle de la fiche horaire.
+	fileprivate var isDoubtful: Bool { !isSkipped && potentiallyCanceled }
+
 	var time: Timestamp { expectedTime ?? aimedTime }
+	func timeLabel(_ format: TimeFormat, now: Date) -> String { time.label(format, now: now, imminent: "< 1\(Timestamp.minuteUnit)") }
 
-	private var isDoubtful: Bool { !isSkipped && potentiallyCanceled }
-
-	var accent: Color {
-		if isSkipped { return .cancelled }
-		if isDoubtful { return .doubtful }
-		if callStatus == .unscheduled { return .extraCall }
-		return isRealtime ? .onTime : .primary
-	}
+	var headsign: String { destination ?? stopName }
+	var distanceLabel: String? { distance.map(\.distanceLabel) }
 
 	func note(onPlatform: Bool = false) -> String? {
 		if isSkipped { return canceled ? "Course supprimée" : "Arrêt non desservi" }
@@ -78,6 +66,13 @@ extension Departure {
 		if temporary { return relocated && !onPlatform ? "Arrêt déplacé" : "Arrêt provisoire" }
 		return nil
 	}
+}
 
-	var distanceLabel: String? { distance.map(\.distanceLabel) }
+extension Departure {
+	var accent: Color {
+		if isSkipped { return .cancelled }
+		if isDoubtful { return .doubtful }
+		if callStatus == .unscheduled { return .extraCall }
+		return isRealtime ? .onTime : .primary
+	}
 }

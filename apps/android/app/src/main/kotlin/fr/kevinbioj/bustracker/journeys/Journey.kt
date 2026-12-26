@@ -21,8 +21,8 @@ data class Call(
 	private val longitude: Double? = null,
 	val platformName: String? = null,
 	val distanceTraveled: Double? = null,
-	val callStatus: CallStatus = CallStatus.SCHEDULED,
-	val flags: List<String> = emptyList(),
+	private val callStatus: CallStatus = CallStatus.SCHEDULED,
+	private val flags: List<String> = emptyList(),
 ) {
 	class Time(val aimed: Timestamp, val expected: Timestamp?) {
 		val best: Timestamp get() = expected ?: aimed
@@ -40,11 +40,19 @@ data class Call(
 			return Time(aimedArrivalTime, expectedArrivalTime).takeIf { it.best.instant <= departure.best.instant }
 		}
 
-	/** La desserte théorique n'a pas de temps réel : le retard connu à un arrêt y vaut pour les suivants, comme dans le GTFS-RT. */
 	fun delayedBy(delay: Duration): Call = copy(expectedTime = aimedTime + delay)
 
 	val coordinate: Coordinate?
 		get() = if (latitude != null && longitude != null) Coordinate(latitude, longitude) else null
+
+	/** Une course ajoutée n'a que des passages supplémentaires : aucun ne mérite d'être signalé. */
+	fun statusIn(isAddedJourney: Boolean): CallStatus =
+		if (isAddedJourney && callStatus == CallStatus.UNSCHEDULED) CallStatus.SCHEDULED else callStatus
+
+	/** Même règle que `getCallOnDemand` dans `libraries/contracts`. */
+	val onDemand: OnDemand? get() = if ("PHONE_PICKUP" in flags) OnDemand.PHONE else if ("DRIVER_PICKUP" in flags) OnDemand.DRIVER else null
+	val isPickupOnly: Boolean get() = "NO_DROP_OFF" in flags && "NO_PICKUP" !in flags
+	val isDropOffOnly: Boolean get() = "NO_PICKUP" in flags && "NO_DROP_OFF" !in flags
 }
 
 /** Les providers ne disent pas mieux : `COMPUTED` couvre l'estimé comme le théorique, que [PositionKind] distingue. */
@@ -97,11 +105,9 @@ data class Journey(
 		get() = when {
 			position.type == PositionSource.GPS -> PositionKind.GPS
 			isAdded -> PositionKind.ESTIMATED
-			calls.any { it.callStatus != CallStatus.UNSCHEDULED && it.departure.expected != null } -> PositionKind.ESTIMATED
+			calls.any { it.statusIn(isAdded) != CallStatus.UNSCHEDULED && it.departure.expected != null } -> PositionKind.ESTIMATED
 			else -> PositionKind.SCHEDULED
 		}
 
-	/** Une course ajoutée n'a que des passages supplémentaires : aucun ne mérite d'être signalé. */
-	fun statusOf(call: Call): CallStatus =
-		if (isAdded && call.callStatus == CallStatus.UNSCHEDULED) CallStatus.SCHEDULED else call.callStatus
+	fun statusOf(call: Call): CallStatus = call.statusIn(isAdded)
 }

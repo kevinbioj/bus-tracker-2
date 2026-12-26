@@ -60,7 +60,6 @@ struct NavigationHeading<Badge: View>: View {
 	/// Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long.
 	var isAlone = false
 	var alignment = HorizontalAlignment.center
-	/// Pastille accolée au titre, à sa droite.
 	@ViewBuilder let badge: Badge
 
 	var body: some View {

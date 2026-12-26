@@ -40,6 +40,14 @@ nonisolated enum Palette {
 extension Color {
 	static let branding = Color(uiColor: .branding)
 	static let girouettePane = Color(uiColor: .girouettePane)
+	#if os(watchOS)
+	/// UIKit ne nomme pas sur la montre ces couleurs du système.
+	static let systemBackground = Color.black
+	static let label = Color.white
+	#else
+	static let systemBackground = Color(uiColor: .systemBackground)
+	static let label = Color(uiColor: .label)
+	#endif
 	static let onTime = adaptive(light: Palette.green, dark: "22C55E")
 	static let cancelled = adaptive(light: Palette.red, dark: Palette.brightRed)
 	static let extraCall = adaptive(light: "A16207", dark: "EAB308")

@@ -209,14 +209,13 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 			set("selected", isSelected)
 			set("opacity", if (input.dimsOthers && !isSelected) DIMMED_OPACITY else 1f)
 			set("stack", if (isSelected) Int.MAX_VALUE else marker.rank)
-			set("order", -marker.rank)
 			set("dot", DotImage(marker.colors, isSelected))
 			vehicle.bearing(now)?.let {
 				set("bearing", it)
 				set("arrow", ArrowImage(marker.colors, isSelected))
 			}
 			if (isSelected) set("glow", GlowImage(marker.colors))
-			if (text.isNotEmpty()) set("label", TagImage(text, marker.colors))
+			if (text.isNotEmpty()) label(TagImage(text, marker.colors, canvas.typeface), order = -marker.rank)
 		}
 	}
 

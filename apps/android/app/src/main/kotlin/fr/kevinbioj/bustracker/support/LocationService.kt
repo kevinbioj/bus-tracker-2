@@ -1,4 +1,4 @@
-package fr.kevinbioj.bustracker.map
+package fr.kevinbioj.bustracker.support
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -6,10 +6,16 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.CancellationSignal
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fr.kevinbioj.bustracker.support.Coordinate
+import androidx.core.location.LocationManagerCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -22,40 +28,42 @@ class LocationService(private val context: Context) {
 	var isAuthorized by mutableStateOf(checkPermission())
 		private set
 
-	private var requestPermission: ((Array<String>) -> Unit)? = null
+	private var permissionRequest: ActivityResultLauncher<Array<String>>? = null
 
-	/** Seule une activité peut afficher la demande du système : la dernière créée s'en charge. */
-	fun attach(request: (Array<String>) -> Unit) {
-		requestPermission = request
-	}
+	/** À appeler dès sa création : seule une activité peut afficher la demande du système, et la dernière créée s'en charge. */
+	fun attach(activity: ComponentActivity) {
+		val request = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+			refresh()
+			waiting?.complete(Unit)
+			waiting = null
+		}
+		permissionRequest = request
+		activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
+			/** L'accès a pu être accordé depuis les réglages du téléphone. */
+			override fun onStart(owner: LifecycleOwner) = refresh()
 
-	/** Sans effet si une autre activité a déjà pris le relais. */
-	fun detach(request: (Array<String>) -> Unit) {
-		if (requestPermission === request) requestPermission = null
+			override fun onDestroy(owner: LifecycleOwner) {
+				if (permissionRequest === request) permissionRequest = null
+			}
+		})
 	}
 
 	private fun checkPermission() = PERMISSIONS.any {
 		context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
 	}
 
-	fun refresh() {
+	private fun refresh() {
 		isAuthorized = checkPermission()
-	}
-
-	fun permissionAnswered() {
-		refresh()
-		waiting?.complete(Unit)
-		waiting = null
 	}
 
 	/** Demande l'accès s'il manque ; renvoie vrai s'il est accordé. Android ne redemande plus après deux refus. */
 	suspend fun authorize(): Boolean {
 		refresh()
-		val request = requestPermission
+		val request = permissionRequest
 		if (!isAuthorized && request != null) {
 			val answer = waiting ?: CompletableDeferred<Unit>().also {
 				waiting = it
-				request(PERMISSIONS)
+				request.launch(PERMISSIONS)
 			}
 			answer.await()
 		}
@@ -73,15 +81,18 @@ class LocationService(private val context: Context) {
 		return location?.let { Coordinate(it.latitude, it.longitude) }
 	}
 
-	@SuppressLint("MissingPermission")
+	// Avant Android 12, le système ne liste pas `FUSED_PROVIDER` : le suivant prend le relais.
+	@SuppressLint("MissingPermission", "InlinedApi")
 	private suspend fun current(): Location? {
 		val enabled = manager.getProviders(true)
 		val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
 			.firstOrNull { it in enabled } ?: return null
 		return withTimeoutOrNull(5_000) {
 			suspendCancellableCoroutine { continuation ->
+				val cancellation = CancellationSignal()
+				continuation.invokeOnCancellation { cancellation.cancel() }
 				runCatching {
-					manager.getCurrentLocation(provider, null, context.mainExecutor) { continuation.resume(it) }
+					LocationManagerCompat.getCurrentLocation(manager, provider, cancellation, context.mainExecutor) { continuation.resume(it) }
 				}.onFailure { continuation.resume(null) }
 			}
 		}

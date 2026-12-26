@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.map
 
+import android.graphics.Typeface
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import fr.kevinbioj.bustracker.support.Coordinate
@@ -24,7 +25,10 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /** Un style chargé, et ce qu'on y pose. Il disparaît avec lui : le suivant repart d'une feuille blanche. */
-class MapCanvas(private val style: Style) {
+class MapCanvas(
+	private val style: Style,
+	val typeface: Typeface,
+) {
 	private companion object {
 		const val MAXIMUM_IMAGES = 3000
 	}
@@ -50,6 +54,12 @@ class MapCanvas(private val style: Style) {
 		fun set(name: String, image: MarkerImage) {
 			images += image
 			properties.addProperty(name, image.name)
+		}
+
+		/** Pour une couche de [labels]. */
+		fun label(image: MarkerImage, order: Int) {
+			set("label", image)
+			set("order", order)
 		}
 
 		internal fun build(): Feature = Feature.fromGeometry(geometry, properties)

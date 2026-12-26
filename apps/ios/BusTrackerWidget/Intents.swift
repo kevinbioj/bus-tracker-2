@@ -1,6 +1,5 @@
 import AppIntents
 
-/// Réglages du widget « Prochains départs », que chacun fixe en le modifiant.
 struct DeparturesIntent: WidgetConfigurationIntent {
 	static let title: LocalizedStringResource = "Prochains départs"
 	static let description = IntentDescription("Les prochains départs d'un arrêt, dans l'ordre de passage.")
@@ -24,7 +23,6 @@ struct DeparturesIntent: WidgetConfigurationIntent {
 	}
 }
 
-/// Réglages du widget « Ligne à un arrêt ».
 struct LineDeparturesIntent: WidgetConfigurationIntent {
 	static let title: LocalizedStringResource = "Ligne à un arrêt"
 	static let description = IntentDescription("Les deux prochains passages d'une ligne à un arrêt, par destination.")

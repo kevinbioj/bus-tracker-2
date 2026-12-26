@@ -15,8 +15,8 @@ struct CallsView: View {
 				HStack(spacing: 6) {
 					LinePill(line: passage.line, height: 24, maxWidth: 76).accessibilityLabel(passage.line.label)
 					VStack(alignment: .leading, spacing: 1) {
-						if let code = departure.missionCode { Text(code).font(.caption2.monospaced().bold()).foregroundStyle(.secondary) }
-						Text(departure.destination ?? departure.stopName).font(.achemine(.subheadline, bold: true)).lineLimit(2)
+						if let code = departure.missionCode { MissionCode(code: code) }
+						Text(departure.headsign).font(.achemine(.subheadline, bold: true)).lineLimit(2)
 					}
 				}
 				switch itinerary.journey {
@@ -60,15 +60,13 @@ private struct CallRow: View {
 	let hasPrevious: Bool
 	let color: Color
 
-	private var isEmphasized: Bool { state.isBoarding || state.isLast }
-
 	var body: some View {
 		HStack(spacing: 8) {
-			CallTrack(state: state, isFirst: isFirst, hasPrevious: hasPrevious, isLarge: isEmphasized, color: color)
+			CallTrack(state: state, isFirst: isFirst, hasPrevious: hasPrevious, color: color)
 			VStack(alignment: .leading, spacing: 1) {
 				HStack(spacing: 5) {
 					Text(state.call.stopName)
-						.font(.achemine(.subheadline, bold: isEmphasized))
+						.font(.achemine(.subheadline, bold: state.isEmphasized))
 						.strikethrough(state.kind == .skipped)
 						.foregroundStyle(state.kind == .skipped ? .secondary : .primary)
 						.lineLimit(2)
@@ -78,12 +76,7 @@ private struct CallRow: View {
 					}
 				}
 				HStack(spacing: 5) {
-					HStack(alignment: .top, spacing: 2) {
-						if state.call.departure.expected != nil { RealtimeMark() }
-						Text(state.label(.auto)).font(.achemine(.footnote, bold: true))
-							.strikethrough(state.kind == .skipped && state.isAbsolute(.auto))
-					}
-					.foregroundStyle(state.accent)
+					CallTime(state: state, format: .auto).font(.achemine(.footnote, bold: true))
 					if let delay = state.delay { DelayMark(minutes: delay) }
 				}
 				if let status = state.status { Text(status).font(.achemine(.caption2)).foregroundStyle(.secondary) }

@@ -34,8 +34,7 @@ internal class CallsLayer(private val content: MapContent, private val canvas: M
 				calls.map { call ->
 					point(call.coordinate) {
 						set("icon", call.dot)
-						set("label", call.name)
-						set("order", call.order)
+						label(call.name, call.order)
 					}
 				},
 			)
@@ -51,7 +50,7 @@ internal class CallsLayer(private val content: MapContent, private val canvas: M
 				coordinate = call.coordinate ?: return@mapNotNull null,
 				order = call.stopOrder,
 				dot = CallImage(colors, status),
-				name = TagImage(call.stopName, colors, alpha = 1f, isMuted = status == CallStatus.SKIPPED),
+				name = TagImage(call.stopName, colors, canvas.typeface, alpha = 1f, isMuted = status == CallStatus.SKIPPED),
 			)
 		}
 	}

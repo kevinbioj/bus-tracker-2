@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -25,14 +24,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
-import fr.kevinbioj.bustracker.filter.MapFilter
-import fr.kevinbioj.bustracker.fleet.vehicleTitle
-import fr.kevinbioj.bustracker.realtime.JourneyState
+import fr.kevinbioj.bustracker.catalog.vehicleTitle
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Banner
@@ -43,7 +38,6 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.Unavailable
 import fr.kevinbioj.bustracker.ui.bold
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberNow
 import fr.kevinbioj.bustracker.ui.tappable
 
@@ -51,13 +45,12 @@ import fr.kevinbioj.bustracker.ui.tappable
 @Composable
 fun JourneyView(id: String) {
 	val model = LocalModel.current
-	val navigate = LocalNavigate.current
 	val state = model.live.journeys[id] ?: JourneyState()
 	val journey = state.details.value
 	val isMissing = state.details == Remote.Unavailable
 	val line = model.catalog.line(journey?.lineId)
 	var explainsPosition by remember { mutableStateOf(false) }
-	val now by rememberNow(5000)
+	val now by rememberNow()
 	val vehicle = journey?.vehicle
 	val mission = mission(journey?.missionCode)
 
@@ -77,7 +70,7 @@ fun JourneyView(id: String) {
 			val girouette = if (journey == null) Girouette() else journey.girouette ?: automaticGirouette(line, journey.headsign)
 			GirouetteView(girouette)
 		},
-		emblem = model.catalog.network(journey?.networkId)?.let { network -> { NetworkButton(network) { model.showOnMap(MapFilter(network.id)) } } },
+		emblem = model.catalog.network(journey?.networkId)?.let { network -> { NetworkButton(network) { model.showNetworkOnMap(network.id) } } },
 		overlay = when {
 			isMissing -> ({ Unavailable("Entrée introuvable", Symbols.busOutline, "Cette course n'est plus d'actualité.") })
 			journey == null -> ({ Loading() })
@@ -93,13 +86,10 @@ fun JourneyView(id: String) {
 		item(key = "actions") { Actions(line) }
 		val calls = journey.calls
 		itemsIndexed(calls, key = { _, call -> "call-${call.stopOrder}" }) { index, call ->
-			Box(Modifier.animateItem().tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp)) {
-				CallRow(
-					call, journey.statusOf(call), isFirst = index == 0, hasPrevious = index > 0 || state.isPastOrigin(call), isLast = index == calls.lastIndex,
-					isAdded = journey.isAdded, color = line?.let { Color(it.colors.background) } ?: palette.secondary,
-					format = model.settings.timeFormat, showsCode = model.settings.showStopCode, now = now,
-				)
-			}
+			CallRow(
+				CallState(call, journey.isAdded, isCurrent = index == 0, isLast = index == calls.lastIndex, now = now),
+				line, hasPrevious = index > 0 || state.isPastOrigin(call), model.settings.timeFormat, Modifier.animateItem(),
+			)
 		}
 	}
 	if (explainsPosition) ModalSheet({ explainsPosition = false }) { PositionHelpView() }

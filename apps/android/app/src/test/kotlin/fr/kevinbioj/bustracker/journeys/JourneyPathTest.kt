@@ -1,6 +1,5 @@
 package fr.kevinbioj.bustracker.journeys
 
-import fr.kevinbioj.bustracker.realtime.JourneyState
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Timestamp
 import org.junit.Assert.assertEquals

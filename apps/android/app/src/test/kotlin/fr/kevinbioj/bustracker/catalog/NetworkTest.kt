@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.catalog
 
-import kotlinx.serialization.json.Json
+import fr.kevinbioj.bustracker.support.json
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,8 +19,14 @@ class NetworkTest {
 	}
 
 	@Test
-	fun `réseau livré par l'API`() {
-		assertEquals("LiA", Json.decodeFromString<Network>("""{"id":3,"name":"LiA","hasVehiclesFeature":true}""").name)
+	fun `réseau livré par l'API, champs inconnus compris`() {
+		val network = json.decodeFromString<Network>(
+			"""{"id":3,"ref":"LIA","name":"LiA","hasVehiclesFeature":true,"activityLevel":"SECONDS","timezone":"Mars/Olympus",
+			"lines":[{"id":8,"number":"8","type":"HOVERCRAFT","updatedAt":null}]}""",
+		)
+		assertEquals(ActivityLevel.LINE, network.activityLevel)
+		assertEquals(ZoneId.systemDefault(), network.zone)
+		assertEquals(listOf(8), network.lines?.map { it.id })
 	}
 
 	@Test

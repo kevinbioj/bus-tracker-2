@@ -51,7 +51,7 @@ fun JourneyActivityView(id: Int) {
 		}
 		plainRows(journey.calls, { it.order }) { call ->
 			val isSkipped = call.callStatus == CallStatus.SKIPPED
-			ListRow(minHeight = 44.dp, horizontalPadding = 16.dp, spacing = 8.dp) {
+			ListRow(minHeight = 44.dp, spacing = 8.dp) {
 				Text(
 					call.stopName, Modifier.weight(1f), style = Type.subheadline,
 					textDecoration = TextDecoration.LineThrough.takeIf { isSkipped },

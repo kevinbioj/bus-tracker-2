@@ -3,7 +3,6 @@ package fr.kevinbioj.bustracker.filter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -16,6 +15,7 @@ import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
+import fr.kevinbioj.bustracker.catalog.LineLabel
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.fleet.FleetEndpoints
@@ -47,7 +47,6 @@ import fr.kevinbioj.bustracker.ui.semibold
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
-/** Ce qui circule sous le filtre actif : véhicules d'une ou plusieurs lignes, ou lignes d'un réseau. */
 @Composable
 fun LiveLinesView() {
 	val model = LocalModel.current
@@ -73,9 +72,8 @@ private fun RunningLines(filter: MapFilter) {
 	Screen("Lignes en service", network?.name, leading = { ChangeFilterButton() }) {
 		val running = network?.lines.orEmpty().filter { it.onlineMarkerCount > 0 }.sortedWith(Line.order)
 		plainRows(running, { it.id }) { line ->
-			ListRow(onClick = { model.filterBy(line) }, horizontalPadding = 16.dp) {
-				Box(Modifier.widthIn(min = 56.dp)) { LineBadge(line, 30.dp) }
-				Text(line.label, Modifier.weight(1f), style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+			ListRow(onClick = { model.filterBy(line) }) {
+				LineLabel(line)
 				Text("${line.onlineMarkerCount}", color = palette.secondary, style = Type.subheadline.digits)
 			}
 		}
@@ -113,7 +111,7 @@ private fun LiveVehicles(filter: MapFilter) {
 		plainRows(entries, { it.id }) { entry ->
 			val history = entry.vehicleId?.let { id -> SwipeAction("Historique", Symbols.history, Branding) { navigate(Route.Vehicle(id)) } }
 			SwipeRow(trailing = history) {
-				ListRow(onClick = { navigate(Route.Journey(entry.id)) }, horizontalPadding = 16.dp) {
+				ListRow(onClick = { navigate(Route.Journey(entry.id)) }) {
 					if (lines.size > 1) LineBadge(entry.line, 28.dp, 60.dp)
 					Column(Modifier.weight(1f)) {
 						Text(entry.title, style = Type.subheadline.semibold)

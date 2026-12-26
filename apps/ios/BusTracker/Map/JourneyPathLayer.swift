@@ -78,7 +78,6 @@ private final class PathOverlay: MKPolyline, DrawnOverlay {
 		self.progress = progress
 	}
 
-	/// Ruban jaune des portions abandonnées, sous les bandes de `StripesOverlay`.
 	static func cancelled(for trace: JourneyTrace) -> [PathOverlay] {
 		let strokes = [
 			Stroke(portion: .cancelled, color: .ink, width: StripesOverlay.width + 2, alpha: 0.3),

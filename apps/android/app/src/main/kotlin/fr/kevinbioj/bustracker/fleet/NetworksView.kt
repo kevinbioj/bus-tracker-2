@@ -7,6 +7,8 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Network
+import fr.kevinbioj.bustracker.catalog.networks
+import fr.kevinbioj.bustracker.catalog.regions
 import fr.kevinbioj.bustracker.ui.BarMenu
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.MenuItem
@@ -26,7 +28,7 @@ fun NetworksView() {
 	val scope = rememberCoroutineScope()
 	val settings = model.settings
 	val networks = model.displayedNetworks
-	val byRegion = model.catalog.byRegion(networks)
+	val (regions, others) = model.catalog.byRegion(networks)
 
 	Screen(
 		title = "Données",
@@ -48,13 +50,13 @@ fun NetworksView() {
 			else -> null
 		},
 	) {
-		networks("Réseaux favoris", networks.filter(settings::isFavorite))
+		networks("Réseaux favoris", networks.filter { it.id in settings.favoriteNetworks }) { BrowsedNetworkRow(it) }
 		regions(
-			byRegion,
+			regions,
 			if (settings.onlyNetworksWithHistory) "Seuls les réseaux avec historique des véhicules sont affichés."
 			else "Les réseaux sans historique des véhicules apparaissent en grisé.",
 		) { region -> navigate(Route.Region(region.id)) }
-		networks("Autres réseaux", byRegion[null].orEmpty())
+		networks("Autres réseaux", others) { BrowsedNetworkRow(it) }
 	}
 }
 
@@ -62,6 +64,6 @@ fun NetworksView() {
 fun RegionView(id: Int) {
 	val model = LocalModel.current
 	Screen(model.catalog.region(id)?.name.orEmpty(), isLarge = true, isGrouped = true) {
-		networks(null, model.displayedNetworks.filter { it.regionId == id })
+		networks(null, model.displayedNetworks.filter { it.regionId == id }) { BrowsedNetworkRow(it) }
 	}
 }

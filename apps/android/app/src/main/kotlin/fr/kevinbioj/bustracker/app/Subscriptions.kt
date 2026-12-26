@@ -11,7 +11,6 @@ import fr.kevinbioj.bustracker.support.Bounds
 /** Un peu plus large que l'écran, pour que tout soit déjà là quand la carte glisse. */
 private const val MARGIN = 0.1
 
-/** Ce que le serveur doit envoyer, déduit de l'état de l'app. */
 fun AppModel.subscriptions(): List<Subscription<*>> = listOf(
 	Subscription({
 		map.camera.viewport?.let { markersMessage(it.bounds, filter, settings.countries, settings.positionKinds, navigator.activeJourneyId) }
@@ -19,7 +18,6 @@ fun AppModel.subscriptions(): List<Subscription<*>> = listOf(
 	Subscription(
 		{
 			map.camera.viewport?.let {
-				val showsStops = settings.showStops && !navigator.isFollowing
 				stopsMessage(it.bounds, filter, if (showsStops) StopDetail.loaded(it.zoom, filter?.isByLine == true) else StopDetail.NONE)
 			}
 		},

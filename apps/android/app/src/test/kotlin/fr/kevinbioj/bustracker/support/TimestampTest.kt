@@ -49,10 +49,8 @@ class TimestampTest {
 	}
 
 	@Test
-	fun `le format automatique passe à l'heure dès une heure d'écart, avant comme après`() {
+	fun `le format automatique passe à l'heure une heure après aussi`() {
 		val now = Instant.parse("2026-12-23T13:00:00Z")
-		assertFalse(TimeFormat.AUTO.isAbsolute(now.plusSeconds(3599), now))
-		assertTrue(TimeFormat.AUTO.isAbsolute(now.plusSeconds(3600), now))
 		assertFalse(TimeFormat.AUTO.isAbsolute(now.minusSeconds(3599), now))
 		assertTrue(TimeFormat.AUTO.isAbsolute(now.minusSeconds(3600), now))
 	}

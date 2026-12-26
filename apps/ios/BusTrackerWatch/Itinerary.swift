@@ -11,23 +11,19 @@ nonisolated extension Departure {
 /// Desserte d'une course à partir de l'arrêt où l'on y monte.
 @Observable
 final class Itinerary {
-	private static let refreshInterval = 15.0
-	private static let maximumAge = 120.0
-
 	private(set) var journey = Remote<JourneyCalls>.loading
 	private(set) var boardingOrder: Int?
 	private var isTracked = false
-	/// Retard annoncé à l'arrêt, s'il a du temps réel.
-	private var delay: TimeInterval?
+	private var departure: Departure?
 	@ObservationIgnored private var loadedAt = Date.distantPast
 
 	/// Jusqu'à l'annulation de la tâche. Le départ est relu à chaque fois : une course théorique peut être prise en
 	/// charge entre-temps par un véhicule, et l'identifiant d'une course suivie changer avec lui.
 	func follow(_ departure: () -> Departure) async {
-		await poll(every: Self.refreshInterval) {
+		await poll(every: Freshness.refreshInterval) {
 			let departure = departure()
 			let isTracked = departure.trackedJourneyId != nil
-			delay = departure.delay
+			self.departure = departure
 			// L'horaire théorique, lui, ne change pas.
 			if !isTracked, !self.isTracked, journey.value != nil { return }
 			guard let endpoint = departure.callsEndpoint else { return }
@@ -38,7 +34,7 @@ final class Itinerary {
 				journey = .loaded(found)
 				self.isTracked = isTracked
 				loadedAt = .now
-			} else if loadedAt.timeIntervalSinceNow < -Self.maximumAge {
+			} else if loadedAt.timeIntervalSinceNow < -Freshness.maximumAge {
 				journey = .unavailable
 			}
 		}
@@ -47,16 +43,18 @@ final class Itinerary {
 	/// L'API retire d'une course suivie les arrêts à mesure qu'ils sont desservis ; d'une course théorique, seule l'heure
 	/// dit ceux qui le sont.
 	func calls(at date: Date) -> [Call] {
-		let calls = (journey.value?.calls ?? []).filter { $0.stopOrder >= boardingOrder ?? 0 }
-		if isTracked { return calls }
-		return calls.map { call in delay.map(call.delayed(by:)) ?? call }.filter { $0.departure.best.date > date.addingTimeInterval(-60) }
+		guard let journey = journey.value, let departure else { return [] }
+		let calls = isTracked
+			? journey.calls
+			: journey.announced(by: departure, boardingOrder: boardingOrder).filter { !$0.departure.best.hasPassed(at: date) }
+		return calls.filter { $0.stopOrder >= boardingOrder ?? 0 }
 	}
 
 	func hasLeftOrigin(at date: Date) -> Bool {
 		guard let first = journey.value?.calls.first else { return false }
-		guard isTracked else { return first.stopOrder != boardingOrder && first.departure.best.date <= date }
-		// Même règle que `Journey.hasLeftOrigin(along:)`, sans le tracé, que la montre ne télécharge pas : au rang 1, qui est
-		// le terminus de départ de certaines sources, c'est la distance qui tranche.
-		return first.stopOrder > 1 || (first.stopOrder == 1 && (first.distanceTraveled ?? 0) > 60)
+		// Celle du GTFS, faute du tracé que la montre ne télécharge pas : son unité varie d'un réseau à l'autre, elle ne départage
+		// donc que le rang 1.
+		if isTracked { return first.stopOrder > 1 || first.isBeyondOrigin(at: first.distanceTraveled) }
+		return first.stopOrder != boardingOrder && first.departure.best.date <= date
 	}
 }

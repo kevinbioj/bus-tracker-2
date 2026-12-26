@@ -5,9 +5,16 @@ import * as z from "zod";
 import { database } from "../core/database/database.js";
 import { linesTable, networksTable, operatorsTable } from "../core/database/schema.js";
 import { compareLines } from "../core/lines.js";
+import { findPathBounds } from "../core/services/line-details-service.js";
 import { journeysOfNetwork } from "../core/store/journey-store.js";
 import { orNotFound } from "../utils/http-errors.js";
-import { createParamValidator, createQueryValidator, idSchema } from "../utils/validator-helpers.js";
+import {
+	createParamValidator,
+	createQueryValidator,
+	idListSchema,
+	idSchema,
+	MAX_LINE_IDS,
+} from "../utils/validator-helpers.js";
 
 const getNetworkByIdQuerySchema = z.object({
 	withDetails: z
@@ -50,5 +57,15 @@ export const networkRoutes = new Hono()
 					};
 				}),
 			});
+		},
+	)
+	.get(
+		"/networks/:id/bounds",
+		createParamValidator(z.object({ id: idSchema })),
+		createQueryValidator(z.object({ lineId: idListSchema(MAX_LINE_IDS) })),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { lineId: lineIds } = c.req.valid("query");
+			return c.json(orNotFound(await findPathBounds(id, lineIds), `No path was found for network '${id}'.`));
 		},
 	);

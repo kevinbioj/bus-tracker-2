@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LineBadge: View {
 	let line: Line?
-	var height: CGFloat = 28
+	let height: CGFloat
 	var maxWidth: CGFloat = 88
 
 	var body: some View {
@@ -18,4 +18,20 @@ struct LineBadge: View {
 	}
 
 	private var pill: some View { LinePill(line: line, height: height, maxWidth: maxWidth) }
+}
+
+struct LineLabel: View {
+	let line: Line
+	var subtitle: String?
+
+	var body: some View {
+		HStack(spacing: 12) {
+			LineBadge(line: line, height: 30).frame(minWidth: 56, alignment: .leading)
+			VStack(alignment: .leading, spacing: 1) {
+				Text(line.label).font(.achemine(.subheadline, bold: true)).lineLimit(1)
+				if let subtitle { Text(subtitle).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1) }
+			}
+			Spacer(minLength: 0)
+		}
+	}
 }

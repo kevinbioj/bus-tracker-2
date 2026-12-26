@@ -78,7 +78,6 @@ private fun Content(model: AppModel, registry: SheetRegistry) {
 	val navigator = model.navigator
 	val backdrop = rememberBackdrop()
 	val focus = LocalFocusManager.current
-	// Un onglet se compose à sa première visite, puis garde son état.
 	val visited = remember { mutableStateSetOf(AppTab.MAP) }
 	var isMinimized by remember { mutableStateOf(false) }
 	LaunchedEffect(navigator.tab) {

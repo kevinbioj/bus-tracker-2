@@ -1,7 +1,6 @@
 package fr.kevinbioj.bustracker.app
 
 import android.net.Uri
-import fr.kevinbioj.bustracker.filter.MapFilter
 import fr.kevinbioj.bustracker.support.Viewpoint
 
 /** Adresses du site, que l'app sait ouvrir ; `?stop=` et `?nearby=1` lui sont propres. Liste dans le README. */
@@ -25,7 +24,7 @@ sealed interface SiteLink {
 				route = if (link.getQueryParameter("nearby") != null) Route.Nearby
 				else link.getQueryParameter("stop")?.let(Route::Stop) ?: link.getQueryParameter("marker-id")?.let(Route::Journey),
 				networkId = ids("network-id").firstOrNull(),
-				lineIds = ids("line-id").take(MapFilter.MAXIMUM_LINES),
+				lineIds = ids("line-id"),
 			)
 		}
 

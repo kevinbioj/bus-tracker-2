@@ -32,10 +32,15 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 		progress(at: position.coordinate, traveled: position.distanceTraveled)
 	}
 
-	fileprivate func isBeyondOrigin(_ call: Call) -> Bool? {
+	/// En mètres, depuis le début du tracé.
+	fileprivate func distance(to call: Call) -> Double? {
 		guard let coordinate = call.coordinate, let total = lengths.last else { return nil }
-		let progress = progress(at: coordinate, traveled: call.distanceTraveled)
-		return progress * total * MKMetersPerMapPointAtLatitude(coordinate.latitude) > 60
+		return progress(at: coordinate, traveled: call.distanceTraveled) * total * MKMetersPerMapPointAtLatitude(coordinate.latitude)
+	}
+
+	/// Longueur du tracé jusqu'à un point du segment qui mène à `index`.
+	func length(onSegmentTo index: Int, ratio: Double) -> Double {
+		lengths[index - 1] + ratio * (lengths[index] - lengths[index - 1])
 	}
 
 	private func progress(at coordinate: CLLocationCoordinate2D, traveled: Double?) -> Double {
@@ -45,7 +50,7 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 				guard let from = distances[index - 1], let to = distances[index] else { continue }
 				if to < traveled { continue }
 				let ratio = to == from ? 0 : min(1, max(0, (traveled - from) / (to - from)))
-				return (lengths[index - 1] + ratio * (lengths[index] - lengths[index - 1])) / total
+				return length(onSegmentTo: index, ratio: ratio) / total
 			}
 			return 1
 		}
@@ -56,7 +61,7 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 			let (a, b) = (points[index - 1], points[index])
 			let distance = point.distance(toSegment: a, b)
 			if distance < best.distance {
-				best = (distance, lengths[index - 1] + point.ratio(alongSegment: a, b) * (lengths[index] - lengths[index - 1]))
+				best = (distance, length(onSegmentTo: index, ratio: point.ratio(alongSegment: a, b)))
 			}
 		}
 		return best.length / total
@@ -64,10 +69,7 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 }
 
 nonisolated extension Journey {
-	/// Vrai si le prochain arrêt se trouve plus loin que le départ du tracé : pour le desservir, il a fallu
-	/// quitter le terminus. Son rang ne suffit pas, il commence à 0 ou à 1 selon les sources.
 	func hasLeftOrigin(along path: JourneyPath?) -> Bool {
-		guard let next = calls.first, next.stopOrder > 0 else { return false }
-		return path?.isBeyondOrigin(next) ?? (next.stopOrder > 1)
+		calls.first.map { $0.isBeyondOrigin(at: path?.distance(to: $0)) } ?? false
 	}
 }

@@ -1,6 +1,5 @@
 import AppIntents
 
-/// Une ligne dans une direction, à la station choisie.
 nonisolated struct DirectionEntity: AppEntity {
 	static let typeDisplayRepresentation: TypeDisplayRepresentation = "Ligne"
 	static let defaultQuery = DirectionQuery()

@@ -42,6 +42,7 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.ActivityLevel
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.catalog.vehicleTitle
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.map.mapPreview
 import fr.kevinbioj.bustracker.support.API

@@ -2,8 +2,10 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Pictogramme de la ligne, si l'app l'a déjà converti.
 struct LineMark: View {
+	/// Celle à laquelle `Board` prépare les pictogrammes.
+	static let maximumSize = CGSize(width: 64, height: 22)
+
 	let line: PicturedLine
 	let height: CGFloat
 	let maxWidth: CGFloat
@@ -66,21 +68,19 @@ struct TimeLabel: View {
 
 	private var label: String { Self.label(departure, at: date) }
 
-	static func label(_ departure: Departure, at date: Date) -> String {
-		departure.time.label(WidgetSettings.current.timeFormat, now: date, imminent: "< 1 min")
+	static func isInMinutes(_ departure: Departure, at date: Date) -> Bool { label(departure, at: date).hasSuffix(Timestamp.minuteUnit) }
+
+	private static func label(_ departure: Departure, at date: Date) -> String {
+		departure.timeLabel(WidgetSettings.current.timeFormat, now: date)
 	}
 
 	var body: some View {
-		HStack(alignment: .top, spacing: 2) {
-			if isRealtime { RealtimeMark() }
-			Text(label.replacing(" min", with: "")).strikethrough(departure.isSkipped).accessibilityLabel(label)
-		}
-		.foregroundStyle(isRealtime || !departure.isRealtime ? departure.accent : .primary)
-		.fixedSize()
+		TimeMark(text: label.replacing(Timestamp.minuteUnit, with: ""), spokenText: label, isRealtime: isRealtime, isStruck: departure.isSkipped)
+			.foregroundStyle(isRealtime || !departure.isRealtime ? departure.accent : .primary)
+			.fixedSize()
 	}
 }
 
-/// Ce que montre un widget sans tableau.
 struct Hint: View {
 	let entry: DeparturesEntry
 

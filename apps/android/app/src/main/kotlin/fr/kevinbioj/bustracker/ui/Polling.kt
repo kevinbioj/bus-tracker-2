@@ -12,12 +12,7 @@ import java.time.Instant
 import kotlinx.coroutines.delay
 
 @Composable
-fun rememberNow(period: Long): State<Instant> = produceState(Instant.now(), period) {
-	while (true) {
-		value = Instant.now()
-		delay(period)
-	}
-}
+fun rememberNow(seconds: Int = 5): State<Instant> = produceState(Instant.now(), seconds) { poll(seconds) { value = Instant.now() } }
 
 suspend fun poll(seconds: Int, action: suspend () -> Unit): Nothing {
 	while (true) {

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Ce qu'il faut dire d'un arrêt de la desserte à un instant donné.
 struct CallState {
 	let call: Call
 	let isAdded: Bool
@@ -11,6 +10,7 @@ struct CallState {
 	var isBoarding = false
 	let now: Date
 
+	var isEmphasized: Bool { isBoarding || isLast }
 	var kind: CallKind { call.kind(isAdded: isAdded) }
 
 	/// À quai, c'est le départ qui compte : être arrivé avant son heure de départ n'est pas une avance.
@@ -22,9 +22,9 @@ struct CallState {
 		return arrival < departure && arrival <= now && now <= departure
 	}
 
-	func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
+	fileprivate func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
 
-	func label(_ format: TimeFormat) -> String {
+	fileprivate func label(_ format: TimeFormat) -> String {
 		if kind == .skipped, !isAbsolute(format) { return "Supprimé" }
 		return time.best.label(format, now: now, imminent: "Imminent")
 	}
@@ -45,7 +45,7 @@ struct CallState {
 		return minutes == 0 ? nil : minutes
 	}
 
-	var accent: Color {
+	fileprivate var accent: Color {
 		switch kind {
 		case .skipped: .cancelled
 		case .extra: .extraCall
@@ -61,8 +61,19 @@ struct CallState {
 	}
 }
 
+struct CallTime: View {
+	let state: CallState
+	let format: TimeFormat
+
+	var body: some View {
+		TimeMark(
+			text: state.label(format), isRealtime: state.call.departure.expected != nil,
+			isStruck: state.kind == .skipped && state.isAbsolute(format))
+			.foregroundStyle(state.accent)
+	}
+}
+
 struct DelayMark: View {
-	/// Négatives en cas d'avance.
 	let minutes: Int
 
 	var body: some View {

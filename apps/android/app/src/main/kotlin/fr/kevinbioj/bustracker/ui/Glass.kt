@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.ui
 
+import android.os.Build
 import android.view.ViewTreeObserver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +38,10 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.pow
+
+/** Avant Android 12, le système ignore le flou : ce que le verre recouvre resterait net sous les textes. */
+private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /**
  * Compte les images dessinées par la fenêtre. Android garde en cache le rendu d'un calque flou sans voir que son
@@ -89,15 +94,17 @@ fun rememberBackdrop(): Backdrop {
 	return remember(layer, ticker) { Backdrop(layer, ticker) }
 }
 
-fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
+fun Modifier.backdropSource(backdrop: Backdrop): Modifier = if (!canBlur) this else this
 	.onGloballyPositioned { backdrop.coordinates = it }
 	.drawWithContent {
 		backdrop.layer.record { this@drawWithContent.drawContent() }
 		drawLayer(backdrop.layer)
 	}
 
+/** Sans flou possible, la teinte s'épaissit pour masquer ce qu'elle recouvre. */
 @Composable
 fun Modifier.blurred(backdrop: Backdrop, radius: Dp, tint: Color): Modifier {
+	if (!canBlur) return background(tint.copy(alpha = 1 - (1 - tint.alpha).pow(3)))
 	val layer = rememberGraphicsLayer()
 	val holder = remember { arrayOfNulls<LayoutCoordinates>(1) }
 	return this
@@ -114,7 +121,6 @@ fun Modifier.blurred(backdrop: Backdrop, radius: Dp, tint: Color): Modifier {
 		}
 }
 
-/** Surface vitrée. Sans [backdrop], elle se contente d'un voile. */
 @Composable
 fun Modifier.glass(
 	shape: Shape = CircleShape,
@@ -124,7 +130,11 @@ fun Modifier.glass(
 ): Modifier {
 	val shadowed = shadow(elevation, shape, clip = false, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
 		.clip(shape)
-	val surface = if (backdrop != null) shadowed.blurred(backdrop, blur, palette.glass) else shadowed.background(palette.solidGlass)
+	val surface = when {
+		backdrop == null -> shadowed.background(palette.solidGlass)
+		canBlur -> shadowed.blurred(backdrop, blur, palette.glass)
+		else -> shadowed.background(palette.solidGlass.copy(alpha = 1f))
+	}
 	return surface.border(0.5.dp, palette.glassEdge, shape)
 }
 
@@ -138,7 +148,6 @@ fun Modifier.blurFade(backdrop: Backdrop, tint: Color, solid: Float = 0.6f): Mod
 	}
 	.blurred(backdrop, 12.dp, tint)
 
-/** Estompe le haut d'un contenu qui défile sous une barre transparente. */
 fun Modifier.fadeTop(height: () -> Float): Modifier = this
 	.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 	.drawWithContent {

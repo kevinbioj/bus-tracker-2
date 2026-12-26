@@ -1,6 +1,21 @@
 import SwiftUI
 
-/// Ouvre les notes de ces réseaux ; absent s'ils n'en ont aucune. L'écran qui le montre les charge avec `loadingNotes`.
+nonisolated struct NetworkNote: Decodable, Sendable, Identifiable {
+	let id: Int
+	let title: String
+	let content: String?
+}
+
+nonisolated extension Endpoint {
+	static func notes(ofNetwork id: Int) -> Endpoint<[NetworkNote]> { .init("networks", "\(id)", "notes") }
+}
+
+extension Catalog {
+	/// Ceux de ces réseaux qui ont des notes, parmi celles déjà chargées.
+	func annotated(_ networkIds: [Int]) -> [Int] { networkIds.filter { notes[$0]?.isEmpty == false } }
+}
+
+/// L'écran qui le montre charge les notes avec `loadingNotes`.
 struct NotesButton<Content: View>: View {
 	let networkIds: [Int]
 	@ViewBuilder let label: Content
@@ -8,7 +23,7 @@ struct NotesButton<Content: View>: View {
 	@State private var isPresented = false
 
 	var body: some View {
-		if networkIds.contains(where: { model.catalog.notes[$0]?.isEmpty == false }) {
+		if !model.catalog.annotated(networkIds).isEmpty {
 			Button { isPresented = true } label: { label }
 				.buttonStyle(.plain)
 				.accessibilityLabel("Notes du réseau")
@@ -43,7 +58,7 @@ struct NotesView: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let annotated = networkIds.filter { model.catalog.notes[$0]?.isEmpty == false }
+		let annotated = model.catalog.annotated(networkIds)
 		HalfSheet(title: "Notes du réseau") {
 			List(annotated, id: \.self) { id in
 				// À un arrêt desservi par plusieurs réseaux, il faut dire duquel on parle.

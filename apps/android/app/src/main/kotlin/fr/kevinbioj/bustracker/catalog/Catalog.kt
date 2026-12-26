@@ -4,22 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fr.kevinbioj.bustracker.fleet.FleetEndpoints
-import fr.kevinbioj.bustracker.fleet.NetworkNote
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.SharedLoads
 import fr.kevinbioj.bustracker.support.naturalOrder
+import fr.kevinbioj.bustracker.support.retry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 
 /** Référentiel : réseaux, régions et lignes, gardés en mémoire et partagés par tous les écrans. */
 class Catalog(scope: CoroutineScope) {
 	private companion object {
 		const val FRESHNESS = 300_000L
-		const val RETRY_DELAY = 10_000L
+		const val RETRY_SECONDS = 10
 	}
 
 	var networks by mutableStateOf(emptyList<Network>())
@@ -36,12 +34,10 @@ class Catalog(scope: CoroutineScope) {
 	private val networkLoads = SharedLoads<Int, Unit>(scope)
 	private val lineLoads = SharedLoads<Int, Unit>(scope)
 
-	/** Au lancement : insiste jusqu'à tout obtenir, sans quoi un démarrage hors ligne laisserait les écrans vides. */
 	suspend fun ensureLoaded() {
-		while (true) {
+		retry(RETRY_SECONDS) {
 			load()
-			if (networks.isNotEmpty() && regions.isNotEmpty()) return
-			delay(RETRY_DELAY)
+			Unit.takeIf { networks.isNotEmpty() && regions.isNotEmpty() }
 		}
 	}
 
@@ -57,10 +53,10 @@ class Catalog(scope: CoroutineScope) {
 
 	fun region(id: Int?): Region? = regions.firstOrNull { it.id == id }
 
-	/** Réseaux de chaque région, dans l'ordre des régions ; sous une clé nulle, ceux dont la région est inconnue. */
-	fun byRegion(networks: List<Network>): Map<Region?, List<Network>> {
+	/** Régions de ces réseaux, dans leur ordre ; à part, les réseaux dont la région est inconnue. */
+	fun byRegion(networks: List<Network>): Pair<List<RegionNetworks>, List<Network>> {
 		val byRegion = networks.groupBy { region(it.regionId) }
-		return (regions + null).filter { it in byRegion }.associateWith(byRegion::getValue)
+		return regions.mapNotNull { region -> byRegion[region]?.let { RegionNetworks(region, it) } } to byRegion[null].orEmpty()
 	}
 
 	fun line(id: Int?): Line? = id?.let { lines[it] }
@@ -78,20 +74,16 @@ class Catalog(scope: CoroutineScope) {
 		}
 	}
 
-	/** Notes explicatives du réseau ; aucune tant que [loadNotes] ne les a pas obtenues. */
-	fun notes(networkId: Int?): List<NetworkNote> = networkId?.let { notes[it] }.orEmpty()
+	fun notes(networkId: Int): List<NetworkNote> = notes[networkId].orEmpty()
 
 	suspend fun loadNotes(networkId: Int) {
-		API.fetch(FleetEndpoints.notes(networkId))?.let { notes[networkId] = it }
+		API.fetch(CatalogEndpoints.notes(networkId))?.let { notes[networkId] = it }
 	}
 
-	/** Charge les réseaux jamais obtenus, en insistant tant qu'il en manque. */
 	suspend fun ensureNetworks(ids: Set<Int>) {
-		while (true) {
-			val missing = ids.filter { it !in loadedAt }
-			if (missing.isEmpty()) return
-			coroutineScope { missing.map { async { loadNetwork(it) } }.awaitAll() }
-			if (missing.any { it !in loadedAt }) delay(RETRY_DELAY)
+		retry(RETRY_SECONDS) {
+			coroutineScope { ids.filter { it !in loadedAt }.map { async { loadNetwork(it) } }.awaitAll() }
+			Unit.takeIf { ids.all { it in loadedAt } }
 		}
 	}
 

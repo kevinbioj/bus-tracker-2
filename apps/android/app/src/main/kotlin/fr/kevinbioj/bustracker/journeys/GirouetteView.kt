@@ -64,35 +64,37 @@ fun GirouetteView(girouette: Girouette) {
 	}
 }
 
-private class GirouetteRenderer(private val context: Context, private val girouette: Girouette) {
-	private class FontMetrics(val height: Float, val spacing: Float, val hasExtraSpacing: Boolean = false)
+internal class FontMetrics(val height: Float, val spacing: Float, val hasExtraSpacing: Boolean = false)
 
+/** Mesures des polices de `apps/client/src/fonts/girouette`, par nom de fichier. */
+internal val girouetteFonts = mapOf(
+	"0808B2E1" to FontMetrics(8f, 1f),
+	"1310C2E1" to FontMetrics(13f, 2f),
+	"1508C2E1" to FontMetrics(15f, 2f),
+	"1510N2E1" to FontMetrics(15f, 2f),
+	"1513B3E1" to FontMetrics(15f, 2f),
+	"0505SUPX" to FontMetrics(5f, 1f, true),
+	"1107SUPX" to FontMetrics(11f, 1f, true),
+	"1407SUPX" to FontMetrics(14f, 1f, true),
+	"1507SUPX" to FontMetrics(15f, 1f, true),
+	"1508SUPX" to FontMetrics(15f, 1f, true),
+	"1710SUPX" to FontMetrics(17f, 2f, true),
+	"14LUPLAN" to FontMetrics(14f, 1f),
+	"LUMIPLAN-2" to FontMetrics(8f, 1f),
+	"LUMIPLAN-A" to FontMetrics(16f, 1f),
+	"DUHAMEL-24-22-2" to FontMetrics(22f, 2f),
+	"METRO" to FontMetrics(16f, 0f),
+	"1510N2E1-TCAR" to FontMetrics(15f, 2f),
+	"1513B3E1-TCAR" to FontMetrics(15f, 2f),
+	"17SYMBOLS" to FontMetrics(17f, 2f),
+)
+
+private class GirouetteRenderer(private val context: Context, private val girouette: Girouette) {
 	private class PreparedLine(
 		val line: Girouette.TextLine, val font: String, val height: Float, val spacing: Float, val duration: Double,
 	)
 
 	private companion object {
-		val fonts = mapOf(
-			"0808B2E1" to FontMetrics(8f, 1f),
-			"1310C2E1" to FontMetrics(13f, 2f),
-			"1508C2E1" to FontMetrics(15f, 2f),
-			"1510N2E1" to FontMetrics(15f, 2f),
-			"1513B3E1" to FontMetrics(15f, 2f),
-			"0505SUPX" to FontMetrics(5f, 1f, true),
-			"1107SUPX" to FontMetrics(11f, 1f, true),
-			"1407SUPX" to FontMetrics(14f, 1f, true),
-			"1507SUPX" to FontMetrics(15f, 1f, true),
-			"1508SUPX" to FontMetrics(15f, 1f, true),
-			"1710SUPX" to FontMetrics(17f, 2f, true),
-			"14LUPLAN" to FontMetrics(14f, 1f),
-			"LUMIPLAN-2" to FontMetrics(8f, 1f),
-			"LUMIPLAN-A" to FontMetrics(16f, 1f),
-			"DUHAMEL-24-22-2" to FontMetrics(22f, 2f),
-			"METRO" to FontMetrics(16f, 0f),
-			"1510N2E1-TCAR" to FontMetrics(15f, 2f),
-			"1513B3E1-TCAR" to FontMetrics(15f, 2f),
-			"17SYMBOLS" to FontMetrics(17f, 2f),
-		)
 		val typefaces = HashMap<String, Typeface>()
 		val PANE = GirouettePane.toArgb()
 		const val SCROLL_SPEED = 50.0
@@ -150,8 +152,8 @@ private class GirouetteRenderer(private val context: Context, private val giroue
 				return@withClip
 			}
 
-			val name = routeNumber.font?.takeIf { it in fonts } ?: "1513B3E1"
-			val metrics = fonts.getValue(name)
+			val name = routeNumber.font?.takeIf { it in girouetteFonts } ?: "1513B3E1"
+			val metrics = girouetteFonts.getValue(name)
 			val extra = if (metrics.hasExtraSpacing && routeNumber.outlineColor != null) 2f else 0f
 			val height = metrics.height * unit
 			val top = (area.height() - height) / 2
@@ -204,8 +206,8 @@ private class GirouetteRenderer(private val context: Context, private val giroue
 	private fun prepare(page: Girouette.Page, width: Float, unit: Float): List<PreparedLine> {
 		if (page !is Girouette.Page.Lines) return emptyList()
 		return page.lines.map { line ->
-			val name = line.font?.takeIf { it in fonts } ?: if (page.lines.size == 1) "1513B3E1" else "0808B2E1"
-			val metrics = fonts.getValue(name)
+			val name = line.font?.takeIf { it in girouetteFonts } ?: if (page.lines.size == 1) "1513B3E1" else "0808B2E1"
+			val metrics = girouetteFonts.getValue(name)
 			val height = metrics.height * unit
 			val spacing = (line.spacing?.toFloat() ?: metrics.spacing) * unit
 			val duration = if (line.scroll) {

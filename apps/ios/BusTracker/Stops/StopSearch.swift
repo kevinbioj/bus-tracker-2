@@ -4,23 +4,22 @@ import SwiftUI
 extension AppModel {
 	/// En deçà, la carte montre trop de pays pour dire quels arrêts intéressent l'utilisateur.
 	private static let surroundingsMinimumZoom = 8.0
-	private static let minimumStopQueryLength = 2
-	/// Limite de l'API.
-	private static let maximumFavoriteStops = 100
 
-	/// Les arrêts des environs de la carte d'abord. Vide si rien ne correspond, ou si le serveur ne répond pas.
+	/// Lieu autour duquel chercher d'abord : l'utilisateur ou, si sa position est inconnue, ce que montre la carte.
+	var searchOrigin: CLLocationCoordinate2D? {
+		location.coordinate ?? (map.zoom >= Self.surroundingsMinimumZoom ? map.region.center : nil)
+	}
+
+	/// Les arrêts des environs d'abord. Vide si rien ne correspond, ou si le serveur ne répond pas.
 	func searchStops(_ query: String) async -> [StopResult] {
-		let query = query.trimmingCharacters(in: .whitespaces)
-		guard query.count >= Self.minimumStopQueryLength else { return [] }
-		let near = map.zoom >= Self.surroundingsMinimumZoom ? map.region.center : nil
-		return await API.fetch(.stops(named: query, countries: settings.countries, near: near))?.items ?? []
+		guard let name = StopName(query) else { return [] }
+		return await API.fetch(.stops(named: name, countries: settings.countries, near: searchOrigin))?.items ?? []
 	}
 
 	/// Rien si le serveur ne répond pas. Une station qui n'existe plus manque à l'appel.
 	func loadFavoriteStops() async -> [StopResult]? {
 		if settings.favoriteStops.isEmpty { return [] }
-		let refs = settings.favoriteStops.sorted().prefix(Self.maximumFavoriteStops)
-		return await API.fetch(.stops(refs))?.items.sorted { $0.name.isOrdered(before: $1.name) }
+		return await API.fetch(.stops(settings.favoriteStops))?.items.sorted { $0.name.isOrdered(before: $1.name) }
 	}
 }
 
@@ -29,12 +28,11 @@ struct StopResultRow: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let isFavorite = model.isFavorite(stop: stop.ref)
 		Button { model.showOnMap(.stop(stop.ref)) } label: {
 			VStack(alignment: .leading, spacing: 6) {
 				HStack(spacing: 12) {
 					Text(stop.name).font(.achemine(.body, bold: true)).frame(maxWidth: .infinity, alignment: .leading)
-					if isFavorite { FavoriteMark() }
+					FavoriteMark(favorite: .stop(stop.ref))
 				}
 				ForEach(stop.networks) { NetworkLines(network: model.catalog.network($0.id), lines: $0.lines) }
 			}
@@ -43,11 +41,10 @@ struct StopResultRow: View {
 			.accessibilityElement(children: .combine)
 		}
 		.tint(.primary)
-		.favoriteActions(isFavorite) { model.toggleFavorite(stop: stop.ref) }
+		.favoriteActions(.stop(stop.ref))
 	}
 }
 
-/// Logo du réseau, filet, puis toutes ses lignes, sur autant de rangs qu'il en faut.
 private struct NetworkLines: View {
 	private static let height: CGFloat = 22
 

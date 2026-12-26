@@ -23,7 +23,7 @@ enum SiteLink {
 		let position = components.fragment?.split(separator: ",").compactMap { Double($0) }
 		let route: Route? =
 			if query["nearby"] != nil { .nearby }
-			else if let ref = query["stop"] { .stop(ref) }
+			else if let ref = query[AppLink.stopParameter] { .stop(ref) }
 			else { query["marker-id"].map(Route.journey) }
 		let lineIds = (query["line-id"] ?? "").split(separator: ",").compactMap { Int($0) }
 		let filter: Filter? = lineIds.isEmpty ? query["network-id"].flatMap(Int.init).map(Filter.network) : .lines(lineIds)

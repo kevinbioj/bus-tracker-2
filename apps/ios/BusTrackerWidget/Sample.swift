@@ -14,7 +14,7 @@ extension Board {
 			(metro, "Technopôle", 11, true), (t2, "Tamarelle", 14, true), (t1, "CHU Charles Nicolle", 16, false),
 			(metro, "Georges Braque", 19, false), (f5, "Mairie", 22, false), (t3, "Durécu-Lavoisier", 24, false),
 			(metro, "Boulingrin", 26, false), (t1, "Mont aux Malades", 29, false), (t2, "Tamarelle", 32, false), (metro, "Technopôle", 34, false),
-		].enumerated().compactMap { index, passage -> Passage? in
+		].enumerated().map { index, passage in
 			let (line, destination, minutes, isRealtime) = passage
 			// Une demi-minute de marge : l'aperçu ne doit pas perdre une minute le temps d'apparaître.
 			let time = now.addingTimeInterval(Double(minutes) * 60 + 30).formatted("yyyy-MM-dd'T'HH:mm:ssxxx")
@@ -23,8 +23,7 @@ extension Board {
 			let departure = """
 				{"stopRef":"\(platform)","stopName":"","destination":"\(destination)","aimedTime":"\(time)",\(expected)"callStatus":"SCHEDULED","tracked":false}
 				"""
-			guard let line = decode(Line.self, line), let departure = decode(Departure.self, departure) else { return nil }
-			return .init(id: index, departure: departure, line: .init(line: line))
+			return Passage(id: index, departure: decode(departure), line: .init(line: decode(line)))
 		}
 		return .init(stopName: "Théâtre des Arts", passages: passages, loadedAt: now, end: now.addingTimeInterval(3600))
 	}
@@ -37,7 +36,7 @@ extension Board {
 			loadedAt: sample.loadedAt, end: sample.end)
 	}
 
-	private static func decode<Value: Decodable>(_ type: Value.Type, _ json: String) -> Value? {
-		try? JSONDecoder().decode(type, from: Data(json.utf8))
+	private static func decode<Value: Decodable>(_ json: String) -> Value {
+		try! JSONDecoder().decode(Value.self, from: Data(json.utf8))
 	}
 }

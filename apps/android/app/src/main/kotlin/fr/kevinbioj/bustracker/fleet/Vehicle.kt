@@ -1,6 +1,5 @@
 package fr.kevinbioj.bustracker.fleet
 
-import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Operator
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.journeys.CallStatus
@@ -121,13 +120,6 @@ data class LineAssignments(val activeDays: List<String>, val vehicles: List<Assi
 	}
 }
 
-@Serializable
-data class NetworkNote(val id: Int, val title: String, val content: String? = null)
-
-/** La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train. */
-fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
-	if (type == VehicleType.RAIL || line?.type == VehicleType.RAIL) "Train $number" else "Véhicule n°$number"
-
 object FleetEndpoints {
 	fun vehicle(id: Int) = Endpoint.of<Vehicle>("vehicles", id)
 
@@ -144,6 +136,4 @@ object FleetEndpoints {
 
 	fun lineAssignments(id: Int, date: String) =
 		Endpoint.of<LineAssignments>("lines", id, "vehicle-assignments", query = listOf("date" to date))
-
-	fun notes(networkId: Int) = Endpoint.of<List<NetworkNote>>("networks", networkId, "notes")
 }

@@ -51,7 +51,6 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 		return .init(latitude: latitude, longitude: longitude)
 	}
 
-	/// La desserte théorique n'a pas de temps réel : le retard connu à un arrêt y vaut pour les suivants, comme dans le GTFS-RT.
 	func delayed(by seconds: TimeInterval) -> Call {
 		var call = self
 		call.expectedTime = aimedTime.advanced(by: seconds)
@@ -63,6 +62,10 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 		call.callStatus = .skipped
 		return call
 	}
+
+	/// Vrai si, pour se rendre à cet arrêt, un véhicule a déjà quitté le terminus. Le rang seul ne le dit pas, il commence à 0
+	/// ou à 1 selon les sources : la distance depuis le départ, en mètres, tranche quand elle est connue.
+	func isBeyondOrigin(at distance: Double?) -> Bool { stopOrder > 0 && (distance.map { $0 > 60 } ?? (stopOrder > 1)) }
 
 	/// Une course ajoutée n'a que des arrêts hors horaire : aucun n'y est supplémentaire.
 	func kind(isAdded: Bool) -> CallKind {

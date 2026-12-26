@@ -21,11 +21,8 @@ extension Departure {
 /// là où l'iPhone reçoit ces départs en temps réel.
 @Observable
 final class NearbyModel {
-	private static let refreshInterval = 15.0
 	/// Déplacement, en mètres, au-delà duquel chercher sans attendre.
 	private static let significantMove = 100.0
-	/// Âge, en secondes, au-delà duquel des passages non rafraîchis ne valent plus d'être montrés.
-	private static let maximumAge = 120.0
 
 	private(set) var passages = Remote<[Passage]>.loading
 	private(set) var isPositionUnavailable = false
@@ -40,7 +37,7 @@ final class NearbyModel {
 	@ObservationIgnored private var lines: [Int: Line] = [:]
 
 	var isLocationDenied: Bool { location.status != .notDetermined && !location.isAuthorized }
-	private var isOutdated: Bool { loadedAt.timeIntervalSinceNow < -Self.maximumAge }
+	private var isOutdated: Bool { loadedAt.timeIntervalSinceNow < -Freshness.maximumAge }
 
 	/// Jusqu'à l'annulation de la tâche.
 	func follow() async {
@@ -51,7 +48,7 @@ final class NearbyModel {
 		}
 		guard await location.authorize() else { return }
 		async let positions: Void = followPosition()
-		await poll(every: Self.refreshInterval) { await search() }
+		await poll(every: Freshness.refreshInterval) { await search() }
 		await positions
 	}
 

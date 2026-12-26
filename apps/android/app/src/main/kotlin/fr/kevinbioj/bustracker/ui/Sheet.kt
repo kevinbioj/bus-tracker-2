@@ -56,7 +56,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Hauteurs d'arrêt, de la plus basse à la plus haute. */
 enum class Detent { COMPACT, MEDIUM, LARGE }
 
 private val Margin = 8.dp
@@ -95,7 +94,6 @@ private class SheetMotion(
 	val fullness: Float
 		get() = if (largest <= medium) 1f else ((height - medium) / (largest - medium)).coerceIn(0f, 1f)
 
-	/** Part de la hauteur de travail déjà atteinte. */
 	val presence: Float get() = (height / medium).coerceIn(0f, 1f)
 
 	/** Part du chemin faite entre l'arrêt [detent] et le suivant ; 1 si la feuille ne s'y arrête pas. */

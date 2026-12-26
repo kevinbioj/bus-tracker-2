@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Les prochains départs, toutes lignes confondues.
 struct StopDeparturesView: View {
 	let entry: DeparturesEntry
 	let isSmall: Bool
@@ -33,8 +32,7 @@ struct StopDeparturesView: View {
 		} else {
 			FittingRows(items: upcoming, rowHeight: isSmall ? stackedRowHeight : singleRowHeight) { passage in
 				PassageRow(
-					passage: passage, date: entry.date, isRealtime: entry.isRealtime(passage, on: board),
-					platformCode: passage.departure.platformName, isStacked: isSmall)
+					passage: passage, date: entry.date, isRealtime: entry.isRealtime(passage, on: board), isStacked: isSmall)
 			}
 		}
 	}
@@ -44,7 +42,6 @@ private struct PassageRow: View {
 	let passage: Passage
 	let date: Date
 	let isRealtime: Bool
-	let platformCode: String?
 	/// Destination sous la ligne : côte à côte, un petit widget n'aurait de place pour aucune des deux.
 	let isStacked: Bool
 
@@ -62,7 +59,7 @@ private struct PassageRow: View {
 				}
 			} else {
 				HStack(spacing: 8) {
-					pill(height: 22)
+					pill(height: LineMark.maximumSize.height)
 					destination.font(.achemine(.subheadline))
 					Spacer(minLength: 0)
 					platform
@@ -73,18 +70,18 @@ private struct PassageRow: View {
 		.accessibilityElement(children: .combine)
 	}
 
-	private func pill(height: CGFloat) -> some View { LineMark(line: passage.line, height: height, maxWidth: 64) }
+	private func pill(height: CGFloat) -> some View { LineMark(line: passage.line, height: height, maxWidth: LineMark.maximumSize.width) }
 
 	private var destination: some View {
 		HStack(spacing: 4) {
 			if let code = passage.departure.missionCode { Text(code).fontDesign(.monospaced).fontWeight(.bold).fixedSize() }
-			Text(passage.destination)
+			Text(passage.departure.headsign)
 		}
 		.lineLimit(1)
 	}
 
 	@ViewBuilder private var platform: some View {
-		if let platformCode { PlatformMark(code: platformCode) }
+		if let code = passage.departure.platformName { PlatformMark(code: code) }
 	}
 
 	private var time: some View {

@@ -25,6 +25,20 @@ export function boundsAround({ latitude, longitude }: Coordinates, radiusMeters:
 	};
 }
 
+/** Emprise de ces points (latitude, longitude) et de celle qu'on a déjà ; aucune sans l'un ni l'autre. */
+export function boundsOf(points: Iterable<readonly [number, number]>, initial?: Bounds): Bounds | undefined {
+	let bounds = initial;
+	for (const [latitude, longitude] of points) {
+		bounds = {
+			swLat: Math.min(bounds?.swLat ?? latitude, latitude),
+			swLon: Math.min(bounds?.swLon ?? longitude, longitude),
+			neLat: Math.max(bounds?.neLat ?? latitude, latitude),
+			neLon: Math.max(bounds?.neLon ?? longitude, longitude),
+		};
+	}
+	return bounds;
+}
+
 export function measureBounds({ swLat, swLon, neLat, neLon }: Bounds) {
 	const center = { latitude: (swLat + neLat) / 2, longitude: (swLon + neLon) / 2 };
 	return {

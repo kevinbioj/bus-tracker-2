@@ -45,14 +45,6 @@ private struct WidgetContent<Content: View>: View {
 	var body: some View {
 		content(family == .systemSmall)
 			.containerBackground(for: .widget) { Color(.systemBackground) }
-			.widgetURL(url)
-	}
-
-	private var url: URL? {
-		var components = URLComponents()
-		components.scheme = "bustracker"
-		components.host = ""
-		if let ref = entry.stopRef { components.queryItems = [.init(name: "stop", value: ref)] }
-		return components.url
+			.widgetURL(AppLink.stop(entry.stopRef))
 	}
 }

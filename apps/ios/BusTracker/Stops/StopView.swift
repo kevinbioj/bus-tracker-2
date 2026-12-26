@@ -41,11 +41,8 @@ struct StopView: View {
 			// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
 			if let station = known?.stop.ref {
 				ToolbarItem(placement: .topBarLeading) {
-					let isFavorite = model.isFavorite(stop: station)
-					Button(isFavorite ? "Retirer des favoris" : "Mettre en favori", systemImage: isFavorite ? "star.fill" : "star") {
-						model.toggleFavorite(stop: station)
-					}
-					.sensoryFeedback(.selection, trigger: isFavorite)
+					FavoriteButton(favorite: .stop(station), markedSymbol: "star.fill")
+						.sensoryFeedback(.selection, trigger: model.isFavorite(.stop(station)))
 				}
 			}
 		}
@@ -53,32 +50,31 @@ struct StopView: View {
 
 	private func message(_ text: String) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }
 
-	@ViewBuilder private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
+	private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
 		let alerts = model.live.stopAlerts[ref] ?? []
 		let accessible = model.settings.showWheelchair ? board : nil
 		let networkIds = board?.stop.networkIds ?? []
-		let hasNotes = networkIds.contains { model.catalog.notes[$0]?.isEmpty == false }
-		// Une ligne vide laisserait un trou sous le titre.
-		if hasNotes || !alerts.isEmpty || accessible != nil {
-			FlowLayout(spacing: 8) {
-				if let accessible { wheelchair(accessible.shared(\.wheelchairBoarding)) }
-				AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
-				NotesButton(networkIds: networkIds)
+		let hasNotes = !model.catalog.annotated(networkIds).isEmpty
+		return Group {
+			// Une ligne vide laisserait un trou sous le titre.
+			if hasNotes || !alerts.isEmpty || accessible != nil {
+				FlowLayout(spacing: 8) {
+					if let accessible { wheelchair(accessible.wheelchairBoarding) }
+					AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
+					NotesButton(networkIds: networkIds)
+				}
 			}
-			.listRowInsets(.init(top: 2, leading: 16, bottom: 6, trailing: 16))
-			.listRowBackground(Color.clear)
-			.listRowSeparator(.hidden)
-		}
-		if board?.stop.arrivals == true {
-			Picker("Sens", selection: .init(get: { direction }, set: { model.boardDirections[ref] = $0 })) {
-				Text("Départs").tag(BoardDirection.departures)
-				Text("Arrivées").tag(BoardDirection.arrivals)
+			if board?.stop.arrivals == true {
+				Picker("Sens", selection: .init(get: { direction }, set: { model.boardDirections[ref] = $0 })) {
+					Text("Départs").tag(BoardDirection.departures)
+					Text("Arrivées").tag(BoardDirection.arrivals)
+				}
+				.pickerStyle(.segmented)
 			}
-			.pickerStyle(.segmented)
-			.listRowInsets(.init(top: 2, leading: 16, bottom: 6, trailing: 16))
-			.listRowBackground(Color.clear)
-			.listRowSeparator(.hidden)
 		}
+		.listRowInsets(.init(top: 2, leading: 16, bottom: 6, trailing: 16))
+		.listRowBackground(Color.clear)
+		.listRowSeparator(.hidden)
 	}
 
 	private func wheelchair(_ isAccessible: Bool?) -> some View {

@@ -14,7 +14,7 @@ struct NetworksView: View {
 		let networks = model.browsedNetworks
 		let (regions, others) = model.catalog.byRegion(networks)
 		List {
-			let favorites = networks.filter(model.isFavorite)
+			let favorites = networks.filter { model.isFavorite(.network($0.id)) }
 			if !favorites.isEmpty {
 				Section(title: "Réseaux favoris") { ForEach(favorites) { NetworkRow(network: $0) } }
 			}

@@ -35,11 +35,8 @@ struct Passage: Identifiable {
 	let id: Int
 	let departure: Departure
 	let line: PicturedLine
-
-	var destination: String { departure.destination ?? departure.stopName }
 }
 
-/// Départs d'une station, dans l'ordre de passage.
 struct Board {
 	struct Destination: Identifiable {
 		let name: String
@@ -65,13 +62,12 @@ struct Board {
 
 	func upcoming(at date: Date) -> [Passage] { passages.filter { $0.departure.time.date >= date } }
 
-	/// Direction par direction, par ordre alphabétique dans chacune.
 	func destinations(at date: Date) -> [Destination] {
 		DirectionGroups.split(passages) { $0.departure }.flatMap { direction in
 			// Sur tous les passages, même partis : un terminus ne doit pas changer de nom d'une minute à l'autre.
-			let names = Terminus.names(of: direction.map(\.destination))
+			let names = Terminus.names(of: direction.map(\.departure.headsign))
 			let upcoming = Dictionary(grouping: direction.filter { $0.departure.time.date >= date }) {
-				names[$0.destination] ?? $0.destination
+				names[$0.departure.headsign] ?? $0.departure.headsign
 			}
 			return upcoming.sorted { $0.key.isOrdered(before: $1.key) }.map { name, passages in
 				Destination(name: name, passages: Array(passages.prefix(2)))
@@ -86,14 +82,13 @@ struct Board {
 	static func load(_ stop: String, line id: Int, among served: [Line]) async -> Board? {
 		guard var board = await load([.init(ref: stop, lines: [id])], among: served) else { return nil }
 		if let line = served.first(where: { $0.id == id }) {
-			board.line = .init(line: line, picture: await LinePictures.load([line], fitting: pictureBounds)[id])
+			board.line = .init(line: line, picture: await pictures(of: [line])[id])
 		} else {
 			board.line = board.passages.first?.line
 		}
 		return board
 	}
 
-	/// Tous les départs de la station, si aucune direction n'est choisie.
 	static func load(_ stop: String, directions: [LineDirection], among served: [Line]) async -> Board? {
 		let known = Set(served.map(\.id))
 		// Changer d'arrêt ne vide pas ce choix : celui d'une autre station ne compte plus.
@@ -129,7 +124,7 @@ struct Board {
 		var lines = Dictionary(served.map { ($0.id, $0) }) { first, _ in first }
 		let shown = Set(departures.compactMap(\.lineId))
 		lines.merge(await Line.load(shown.subtracting(lines.keys))) { known, _ in known }
-		let pictures = await LinePictures.load(shown.compactMap { lines[$0] }, fitting: pictureBounds)
+		let pictures = await pictures(of: shown.compactMap { lines[$0] })
 		let passages = departures.enumerated().compactMap { index, departure in
 			departure.lineId.flatMap { lines[$0] }.map { line in
 				Passage(id: index, departure: departure, line: .init(line: line, picture: pictures[line.id]))
@@ -141,6 +136,8 @@ struct Board {
 			stopName: first.stop.name, passages: passages, loadedAt: found.map(\.at.date).min() ?? first.at.date, end: end)
 	}
 
-	/// À la taille où elles s'affichent au plus : chaque minute de la chronologie en emporte une copie.
-	private static let pictureBounds = CGSize(width: 64, height: 22)
+	/// Pas plus grandes qu'elles ne s'affichent : chaque minute de la chronologie en emporte une copie.
+	private static func pictures(of lines: [Line]) async -> [Int: UIImage] {
+		await LinePictures.load(lines, fitting: LineMark.maximumSize)
+	}
 }

@@ -25,7 +25,6 @@ val LocalIsActive = compositionLocalOf { true }
 /** Retour à l'écran précédent ; nul à la racine. */
 val LocalBack = compositionLocalOf<(() -> Unit)?> { null }
 
-/** Tâche suspendue tant que l'écran est recouvert, relancée quand il revient. */
 @Composable
 fun ActiveEffect(vararg keys: Any?, block: suspend () -> Unit) {
 	val isActive = LocalIsActive.current

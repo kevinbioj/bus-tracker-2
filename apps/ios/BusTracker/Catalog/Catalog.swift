@@ -2,11 +2,12 @@ import Foundation
 
 @Observable
 final class Catalog {
+	private static let retryInterval = 5.0
+
 	private(set) var networks: [Network] = []
 	private(set) var regions: [Region] = []
 	private(set) var failed = false
 	private(set) var lines: [Int: Line] = [:]
-	/// Notes explicatives de chaque réseau consulté.
 	private(set) var notes: [Int: [NetworkNote]] = [:]
 
 	private var detailedNetworks: [Int: Network] = [:]
@@ -15,12 +16,11 @@ final class Catalog {
 	@ObservationIgnored private let networkLoads = SharedLoads<Int, Void>()
 	@ObservationIgnored private let lineLoads = SharedLoads<Int, Void>()
 
-	/// Au lancement : insiste jusqu'à tout obtenir, sans quoi un démarrage hors ligne laisserait les écrans vides.
+	/// Au lancement : un démarrage hors ligne laisserait sinon les écrans vides.
 	func ensureLoaded() async {
-		await load()
-		while networks.isEmpty || regions.isEmpty {
-			guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+		await retry(every: Self.retryInterval) {
 			await load()
+			return networks.isEmpty || regions.isEmpty ? nil : ()
 		}
 	}
 
@@ -71,13 +71,13 @@ final class Catalog {
 		if let loaded = await API.fetch(.notes(ofNetwork: id)) { notes[id] = loaded }
 	}
 
-	/// Réessaie jusqu'à y parvenir : sans leurs lignes, les départs de ces réseaux resteraient masqués.
+	/// Sans leurs lignes, les départs de ces réseaux resteraient masqués.
 	func ensureNetworks(_ ids: some Sequence<Int>) {
-		for id in Set(ids) where ensuredNetworks.insert(id).inserted {
+		for id in Set(ids) where loadedAt[id] == nil && ensuredNetworks.insert(id).inserted {
 			Task {
-				while loadedAt[id] == nil {
+				await retry(every: Self.retryInterval) {
 					await loadNetwork(id)
-					if loadedAt[id] == nil { try? await Task.sleep(for: .seconds(5)) }
+					return loadedAt[id]
 				}
 			}
 		}

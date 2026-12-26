@@ -14,65 +14,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.accent
-import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.stops.note
 import fr.kevinbioj.bustracker.support.API
-import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.TimeFormat
+import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Unavailable
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberNow
-import fr.kevinbioj.bustracker.ui.tappable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-
-@Serializable
-private data class ScheduledCalls(val calls: List<Call> = emptyList())
-
-private const val RETRY_DELAY = 10_000L
 
 /** Desserte d'une course sans véhicule, ouverte sur l'arrêt d'où l'on vient : les précédents se découvrent en remontant. */
 @Composable
 fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val model = LocalModel.current
-	val navigate = LocalNavigate.current
 	// Le tableau, toujours rafraîchi derrière cet écran, en sait plus que le passage touché, tant qu'il y figure.
 	val known = model.live.board(stopRef).value?.departures.orEmpty() + model.live.nearby?.departures?.value.orEmpty()
 	val departure = known.firstOrNull { it.isSameJourney(touched) } ?: touched
 	val line = model.catalog.line(departure.lineId)
-	val now by rememberNow(5000)
+	val now by rememberNow()
 	val state = rememberLazyListState()
 	var loaded by remember { mutableStateOf<Remote<List<Call>>>(Remote.Loading) }
 	LaunchedEffect(Unit) {
-		val endpoint = Endpoint.of<ScheduledCalls>(
-			"stops", stopRef, "journey-calls",
-			query = listOf("journeyRef" to touched.journeyRef.orEmpty(), "serviceDate" to touched.serviceDate.orEmpty()),
-		)
+		val endpoint = touched.scheduledCalls(stopRef)
+		if (endpoint == null) {
+			loaded = Remote.Unavailable
+			return@LaunchedEffect
+		}
 		// L'horaire théorique ne change pas : une réponse suffit.
-		while (loaded.value == null) {
+		retry(seconds = 10) {
 			loaded = Remote.of(API.fetch(endpoint)?.calls?.ifEmpty { null })
-			if (loaded.value == null) delay(RETRY_DELAY)
+			Unit.takeIf { loaded.value != null }
 		}
 	}
 	val scheduled = loaded.value.orEmpty()
 	val boardingOrder = departure.orderIn(scheduled)
+	val calls = scheduled.announcedBy(departure, boardingOrder)
 	LaunchedEffect(loaded) {
 		val index = scheduled.indexOfFirst { it.stopOrder == boardingOrder }
 		if (index <= 0) return@LaunchedEffect
@@ -86,9 +74,9 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val accent = departure.accent
 	val subtitle = note?.let { buildAnnotatedString { withStyle(SpanStyle(accent)) { append(it) } } } ?: departure.missionCode ?: departure.journeyNumber
 	Screen(
-		title = departure.destination ?: departure.stopName,
+		title = departure.headsign,
 		subtitle = subtitle,
-		isTitleAlone = subtitle == null,
+		isTitleProminent = true,
 		isTitleLeading = true,
 		emblem = { Box(Modifier.padding(vertical = 8.dp)) { LineBadge(line, 28.dp, 64.dp) } },
 		overlay = when (loaded) {
@@ -98,23 +86,15 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		},
 		state = state,
 	) {
-		itemsIndexed(scheduled, key = { _, call -> call.stopOrder }) { index, theoretical ->
-			val isBefore = theoretical.stopOrder < (boardingOrder ?: 0)
-			val isBoarding = theoretical.stopOrder == boardingOrder
-			// Le retard connu à l'arrêt y vaut pour les suivants, pas pour ceux d'avant.
-			val call = departure.delay.takeUnless { isBefore }?.let(theoretical::delayedBy) ?: theoretical
+		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
 			val isPast = call.departure.best.instant < now.minusSeconds(60)
-			Box(Modifier.alpha(if (isBefore) 0.5f else 1f).tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp)) {
-				CallRow(
-					call,
-					status = if (departure.canceled || departure.isSkipped && isBoarding) CallStatus.SKIPPED else call.callStatus,
-					isFirst = index == 0, hasPrevious = index > 0, isLast = index == scheduled.lastIndex,
-					isAdded = false, color = line?.let { Color(it.colors.background) } ?: palette.secondary,
-					// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-					format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat, showsCode = model.settings.showStopCode, now = now,
-					isBoarding = isBoarding,
-				)
-			}
+			CallRow(
+				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, now = now),
+				line, hasPrevious = index > 0,
+				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
+				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,
+				Modifier.alpha(if (call.stopOrder < (boardingOrder ?: 0)) 0.5f else 1f),
+			)
 		}
 	}
 }

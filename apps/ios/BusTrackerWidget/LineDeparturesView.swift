@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Une ligne à un arrêt : ses deux prochains passages vers chaque destination.
 struct LineDeparturesView: View {
 	let entry: DeparturesEntry
 	let isSmall: Bool
@@ -24,7 +23,10 @@ struct LineDeparturesView: View {
 
 	private func header(_ board: Board) -> some View {
 		HStack(spacing: isSmall ? 5 : 8) {
-			if let line = board.line { LineMark(line: line, height: isSmall ? 18 : 22, maxWidth: isSmall ? 44 : 64) }
+			if let line = board.line {
+				let size = isSmall ? CGSize(width: 44, height: 18) : LineMark.maximumSize
+				LineMark(line: line, height: size.height, maxWidth: size.width)
+			}
 			Text(board.stopName)
 				.font(.achemine(isSmall ? .footnote : .headline, bold: true))
 				.lineLimit(1)
@@ -54,7 +56,7 @@ struct LineDeparturesView: View {
 
 	/// Commune à toute une colonne, pour l'aligner sans l'écarter plus que ses heures ne le demandent.
 	private func width(of passages: [Passage]) -> Double {
-		let hasHours = passages.contains { !TimeLabel.label($0.departure, at: entry.date).hasSuffix("min") }
+		let hasHours = passages.contains { !TimeLabel.isInMinutes($0.departure, at: entry.date) }
 		return hasHours ? hoursWidth : minutesWidth
 	}
 

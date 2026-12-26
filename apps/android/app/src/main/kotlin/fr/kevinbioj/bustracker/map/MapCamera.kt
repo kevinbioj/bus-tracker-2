@@ -48,6 +48,8 @@ class MapCamera(
 	private val coveredHeight: () -> Double,
 	/** L'utilisateur prend la carte en main. */
 	private val onUserMove: () -> Unit,
+	/** L'utilisateur a choisi un autre zoom pour la suite du suivi. */
+	private val onFollowedZoom: (Double) -> Unit,
 ) {
 	enum class Target {
 		NOTHING, USER, USER_HEADING;
@@ -92,7 +94,7 @@ class MapCamera(
 	internal fun attach(map: MapLibreMap) {
 		map.addOnCameraMoveStartedListener { reason ->
 			// Le suivi de l'utilisateur gère lui-même les gestes : un zoom ne l'interrompt pas.
-			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && carrier == null) {
+			if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && follow == null) {
 				if (!target.isUser) interrupt()
 				onUserMove()
 			}
@@ -109,12 +111,12 @@ class MapCamera(
 			}
 
 			override fun onScale(detector: StandardScaleGestureDetector) {
-				if (carrier != null) followedZoom = map.cameraPosition.zoom
+				follow?.zoom = map.cameraPosition.zoom
 			}
 
 			override fun onScaleEnd(detector: StandardScaleGestureDetector) {
 				isScaling = false
-				if (carrier != null) onFollowedZoom(followedZoom)
+				follow?.let { onFollowedZoom(it.zoom) }
 			}
 		})
 		map.addOnCameraMoveListener { heading = map.cameraPosition.bearing }
@@ -211,28 +213,29 @@ class MapCamera(
 	 * La feuille, en changeant de taille, déplace le milieu de ce qui reste visible : la carte s'y recentre aussi.
 	 */
 	fun follow(zoom: Double, isWanted: () -> Boolean, position: () -> Pair<Coordinate, Double?>?) = run { map ->
+		val follow = Follow(map, zoom)
+		this.follow = follow
 		try {
-			followedZoom = zoom
-			carrier = { coordinate, bearing -> map.move(coordinate, followedZoom, bearing ?: map.cameraPosition.bearing, isAnimated = false) }
 			snapshotFlow { Triple(isWanted(), position(), coveredHeight()) }.takeWhile { it.first }.mapNotNull { it.second }
 				.collect { (coordinate, bearing) ->
 					// Une animation ramènerait au zoom d'avant celui que les doigts sont en train de régler.
-					if (!isCarried) map.move(coordinate, followedZoom, bearing ?: map.cameraPosition.bearing, isAnimated = !isScaling)
+					if (!follow.isCarried) follow.moveTo(coordinate, bearing, isAnimated = !isScaling)
 				}
 		} finally {
-			carrier = null
-			isCarried = false
+			this.follow = null
 		}
 	}
 
-	/** Déplace la carte avec le véhicule suivi. Nul hors d'un suivi. */
-	private var carrier: ((Coordinate, Double?) -> Unit)? = null
+	/** Suivi en cours. [zoom] : celui que les doigts règlent, ou ont réglé. */
+	private inner class Follow(private val map: MapLibreMap, var zoom: Double) {
+		var isCarried = false
 
-	private var followedZoom = 0.0
+		fun moveTo(coordinate: Coordinate, bearing: Double?, isAnimated: Boolean) =
+			map.move(coordinate, zoom, bearing ?: map.cameraPosition.bearing, isAnimated)
+	}
+
+	private var follow: Follow? = null
 	private var isScaling = false
-
-	/** Zoom choisi par l'utilisateur pour la suite du suivi. */
-	var onFollowedZoom: (Double) -> Unit = {}
 
 	/** En suivi, seul reste le zoom, autour du milieu de ce qui est visible : là où se tient le véhicule. */
 	internal suspend fun reserve(isReserved: Boolean) {
@@ -246,20 +249,18 @@ class MapCamera(
 	}
 
 	/** Un véhicule glisse, et emmène la carte image par image : rien d'autre ne doit l'animer. */
-	internal var isCarried = false
-		private set
+	internal val isCarried: Boolean get() = follow?.isCarried == true
 
 	internal fun carry(coordinate: Coordinate, bearing: Double?, isLast: Boolean) {
-		val carrier = carrier ?: return
-		isCarried = !isLast
-		carrier(coordinate, bearing)
+		val follow = follow ?: return
+		follow.isCarried = !isLast
+		follow.moveTo(coordinate, bearing, isAnimated = false)
 	}
 
 	private fun interrupt() = run { }
 
 	fun trackUser() = track(Target.USER)
 
-	/** Alterne entre suivre la position et suivre aussi le cap. */
 	fun cycleTracking() = track(if (target == Target.USER) Target.USER_HEADING else Target.USER)
 
 	private fun track(target: Target) = run(target) { map ->

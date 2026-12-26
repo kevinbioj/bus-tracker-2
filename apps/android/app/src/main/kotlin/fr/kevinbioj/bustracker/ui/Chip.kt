@@ -27,13 +27,21 @@ enum class Tone(val background: Color?) {
 
 	val fill: Color @Composable get() = background ?: palette.softFill
 	val content: Color @Composable get() = if (background == null) palette.label else Color.White
+
+	companion object {
+		/** Équipement présent, absent ou inconnu. */
+		fun of(isAvailable: Boolean?): Tone = when (isAvailable) {
+			true -> SKY
+			false -> RED
+			null -> NEUTRAL
+		}
+	}
 }
 
 @Composable
 fun Chip(text: String, symbol: ImageVector? = null, tone: Tone = Tone.NEUTRAL, onClick: (() -> Unit)? = null) {
-	val touch = if (onClick != null) Modifier.tappable(onClick = onClick) else Modifier
 	Row(
-		Modifier.clip(RoundedCornerShape(7.dp)).then(touch).height(26.dp).background(tone.fill).padding(horizontal = 8.dp),
+		Modifier.clip(RoundedCornerShape(7.dp)).tappable(onClick = onClick).height(26.dp).background(tone.fill).padding(horizontal = 8.dp),
 		Arrangement.spacedBy(4.dp),
 		Alignment.CenterVertically,
 	) {

@@ -8,6 +8,8 @@ import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.tan
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 private const val EARTH_CIRCUMFERENCE = 40_075_016.686
 private const val METERS_PER_DEGREE = EARTH_CIRCUMFERENCE / 360
@@ -51,9 +53,17 @@ data class WorldPoint(val x: Double, val y: Double) {
 	}
 }
 
-data class Bounds(val south: Double, val west: Double, val north: Double, val east: Double) {
+@Serializable
+data class Bounds(
+	@SerialName("swLat") val south: Double,
+	@SerialName("swLon") val west: Double,
+	@SerialName("neLat") val north: Double,
+	@SerialName("neLon") val east: Double,
+) {
 	/** Les quatre côtés, aux noms que leur donnent l'API et le temps réel. */
 	val sides: List<Pair<String, Double>> get() = listOf("swLat" to south, "swLon" to west, "neLat" to north, "neLon" to east)
+
+	val corners: List<Coordinate> get() = listOf(Coordinate(south, west), Coordinate(north, east))
 
 	/** Emprise agrandie d'une part de sa taille et d'une distance, sans sortir du globe. */
 	fun expanded(ratio: Double, meters: Double): Bounds {

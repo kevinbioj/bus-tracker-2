@@ -1,6 +1,8 @@
 package fr.kevinbioj.bustracker.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,8 +19,10 @@ class NavigatorTest {
 		val navigator = following()
 		navigator.pushSheet(Route.Stop("s"))
 		assertTrue(navigator.isFollowing)
+		// La carte, elle, montre l'arrêt.
+		assertNull(navigator.accompanied)
 		navigator.popSheet()
-		assertTrue(navigator.isFollowing)
+		assertEquals(navigator.following, navigator.accompanied)
 	}
 
 	@Test

@@ -35,8 +35,6 @@ nonisolated struct StopEntity: AppEntity {
 }
 
 nonisolated struct StopQuery: EntityStringQuery {
-	private static let minimumLength = 2
-
 	/// iOS ne retient que la référence, et la résout à chaque rafraîchissement : sans réseau, ou si la station manque un
 	/// moment à l'appel, l'omettre effacerait le choix de l'utilisateur.
 	func entities(for refs: [String]) async -> [StopEntity] {
@@ -45,11 +43,10 @@ nonisolated struct StopQuery: EntityStringQuery {
 	}
 
 	func entities(matching query: String) async -> [StopEntity] {
-		let query = query.trimmingCharacters(in: .whitespaces)
-		guard query.count >= Self.minimumLength else { return await suggestedEntities() }
+		guard let name = StopName(query) else { return await suggestedEntities() }
 		let position = await UserPosition.current()
 		let found = await API.fetch(
-			.stops(named: query, countries: WidgetSettings.current.countries, near: position?.coordinate))
+			.stops(named: name, countries: WidgetSettings.current.countries, near: position?.coordinate))
 		return await Self.describe(found?.items ?? [], from: position)
 	}
 
@@ -59,8 +56,8 @@ nonisolated struct StopQuery: EntityStringQuery {
 		if refs.isEmpty { return [] }
 		// Ensemble : iOS n'ouvre la liste qu'une fois remplie.
 		async let position = UserPosition.current()
-		async let names = NetworkName.load()
-		guard let found = await API.fetchOrRecall(.stops(refs.sorted().prefix(100))) else { return [] }
+		async let names = NetworkNames.shared.load()
+		guard let found = await API.fetchOrRecall(.stops(refs)) else { return [] }
 		_ = await names
 		return await Self.describe(found.items.sorted { $0.name.isOrdered(before: $1.name) }, from: position)
 	}
@@ -80,7 +77,7 @@ nonisolated struct StopQuery: EntityStringQuery {
 
 	private static func describe(_ stops: [StopResult]) async -> [StopEntity] {
 		if stops.isEmpty { return [] }
-		let names = await NetworkName.load()
+		let names = await NetworkNames.shared.load()
 		return stops.map { stop in
 			.init(
 				id: stop.ref, name: stop.name, networks: stop.networks.compactMap { names[$0.id] },
@@ -89,30 +86,18 @@ nonisolated struct StopQuery: EntityStringQuery {
 	}
 }
 
-/// `Network` entraîne les logos, donc WebKit, qu'une extension ne peut pas lancer.
-nonisolated struct NetworkName: Decodable, Sendable {
-	private let id: Int
-	private let name: String
+/// Demandés à chaque lettre tapée, alors qu'ils ne changent presque jamais.
+actor NetworkNames {
+	static let shared = NetworkNames()
+	private var loading: Task<[Int: String], Never>?
 
-	static func load() async -> [Int: String] { await Names.shared.load() }
-
-	/// Demandés à chaque lettre tapée, alors qu'ils ne changent presque jamais.
-	private actor Names {
-		static let shared = Names()
-		private var loading: Task<[Int: String], Never>?
-
-		func load() async -> [Int: String] {
-			let task = loading ?? Task {
-				Dictionary((await API.fetchOrRecall(.networkNames) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
-			}
-			loading = task
-			let names = await task.value
-			if names.isEmpty { loading = nil }
-			return names
+	func load() async -> [Int: String] {
+		let task = loading ?? Task {
+			Dictionary((await API.fetchOrRecall(.networks) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
 		}
+		loading = task
+		let names = await task.value
+		if names.isEmpty { loading = nil }
+		return names
 	}
-}
-
-private nonisolated extension Endpoint {
-	static var networkNames: Endpoint<[NetworkName]> { .init("networks") }
 }

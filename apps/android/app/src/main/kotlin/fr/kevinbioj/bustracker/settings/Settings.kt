@@ -6,8 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import fr.kevinbioj.bustracker.catalog.Line
-import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.TimeFormat
@@ -25,7 +23,6 @@ enum class PathDisplay { DISABLED, JOURNEYS, JOURNEYS_AND_LINES }
 class Settings(context: Context) {
 	private val preferences: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-	/** Préférence observable par Compose, enregistrée à chaque écriture. */
 	private inner class Stored<T>(
 		initial: T,
 		private val save: SharedPreferences.Editor.(T) -> Unit,
@@ -80,26 +77,6 @@ class Settings(context: Context) {
 	/** Références de stations. */
 	var favoriteStops by set("favorite-stops", emptySet()) { it }
 	var readAnnouncements by set("read-announcements", emptySet()) { it.toIntOrNull() }
-
-	fun isFavorite(network: Network) = network.id in favoriteNetworks
-
-	fun isFavorite(line: Line) = line.id in favoriteLines
-
-	fun toggleFavorite(network: Network) {
-		favoriteNetworks = favoriteNetworks.toggling(network.id)
-	}
-
-	fun toggleFavorite(line: Line) {
-		favoriteLines = favoriteLines.toggling(line.id)
-	}
-
-	fun isFavoriteStop(ref: String) = ref in favoriteStops
-
-	fun toggleFavoriteStop(ref: String) {
-		favoriteStops = favoriteStops.toggling(ref)
-	}
-
-	private fun <T> Set<T>.toggling(id: T) = if (id in this) this - id else this + id
 
 	/** Dernière vue de la carte ; au premier lancement, la France entière. */
 	var viewport: Viewpoint

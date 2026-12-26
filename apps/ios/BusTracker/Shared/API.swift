@@ -66,3 +66,13 @@ func poll(every seconds: Double, _ body: () async -> Void) async {
 		try? await Task.sleep(for: .seconds(seconds))
 	}
 }
+
+/// Rien si la tâche est annulée avant d'aboutir.
+@discardableResult
+func retry<Value>(every seconds: Double, _ attempt: () async -> Value?) async -> Value? {
+	while !Task.isCancelled {
+		if let value = await attempt() { return value }
+		try? await Task.sleep(for: .seconds(seconds))
+	}
+	return nil
+}

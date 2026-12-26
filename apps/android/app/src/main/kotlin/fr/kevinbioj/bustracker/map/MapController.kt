@@ -42,6 +42,7 @@ class MapController(
 	start: Viewpoint,
 	private val onTap: (Target?) -> Unit,
 	onUserMove: () -> Unit,
+	onFollowedZoom: (Double) -> Unit,
 ) : DefaultLifecycleObserver {
 	sealed interface Target {
 		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
@@ -58,10 +59,10 @@ class MapController(
 
 	val mapView: MapView
 	val camera: MapCamera
+	private val typeface = context.resources.getFont(R.font.achemine_bold)
 	private var isDisplayed by mutableStateOf(false)
 
 	init {
-		markerTypeface = context.resources.getFont(R.font.achemine_bold)
 		MapLibre.getInstance(context)
 		val options = MapLibreMapOptions.createFromAttributes(context)
 			// Une texture, et non une surface : la barre d'onglets et la feuille en montrent le flou.
@@ -73,7 +74,7 @@ class MapController(
 			.foregroundLoadColor(android.graphics.Color.TRANSPARENT)
 		mapView = MapView(context, options)
 		mapView.onCreate(null)
-		camera = MapCamera(mapView, scope, start, { content.coveredHeight }, onUserMove)
+		camera = MapCamera(mapView, scope, start, { content.coveredHeight }, onUserMove, onFollowedZoom)
 		mapView.getMapAsync { map ->
 			camera.attach(map)
 			map.addOnMapClickListener {
@@ -97,10 +98,9 @@ class MapController(
 		snapshotFlow { isDisplayed }.first { it }
 	}
 
-	/** Charge un style et l'anime jusqu'à ce qu'un autre le remplace. */
 	private suspend fun display(map: MapLibreMap, appearance: MapAppearance) = coroutineScope {
 		val style = map.loadStyle(MapStyle.load(context, appearance))
-		val canvas = MapCanvas(style)
+		val canvas = MapCanvas(style, typeface)
 		val calls = CallsLayer(content, canvas)
 		val stops = StopsLayer(content, canvas, camera)
 		val vehicles = VehiclesLayer(content, canvas, camera)
@@ -167,7 +167,7 @@ class MapController(
 		}.filter { it.second < TOUCH_RADIUS }.minByOrNull { it.second }
 
 		val vehicle = nearest(content.vehicles.values, 0f) { it.coordinate }
-		val stop = nearest(displayedStops(content, camera.viewport?.zoom), StopSignImage.plateCenter(1f)) { it.coordinate }
+		val stop = nearest(displayedStops(content, camera), StopSignImage.plateCenter(1f)) { it.coordinate }
 		val target = when {
 			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + VEHICLE_ADVANTAGE ->
 				Target.Vehicle(vehicle.first.id, vehicle.first.coordinate)

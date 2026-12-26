@@ -9,3 +9,17 @@ struct RealtimeMark: View {
 			.accessibilityLabel("Temps réel")
 	}
 }
+
+struct TimeMark: View {
+	let text: String
+	var spokenText: String?
+	let isRealtime: Bool
+	let isStruck: Bool
+
+	var body: some View {
+		HStack(alignment: .top, spacing: 2) {
+			if isRealtime { RealtimeMark() }
+			Text(text).strikethrough(isStruck).accessibilityLabel(spokenText ?? text)
+		}
+	}
+}

@@ -107,7 +107,6 @@ private fun MapCenterMark(modifier: Modifier) {
 	}
 }
 
-/** Au-dessus de la barre d'onglets, ou de la feuille repliée. */
 @Composable
 private fun controlsInset(): Dp {
 	val navigator = LocalModel.current.navigator
@@ -115,7 +114,6 @@ private fun controlsInset(): Dp {
 	return animateDpAsState(occupied + 14.dp, label = "controls").value
 }
 
-/** À portée du pouce, au-dessus de la barre d'onglets ou de la feuille repliée. */
 @Composable
 private fun Controls(backdrop: Backdrop, modifier: Modifier, openDisplayOptions: () -> Unit) {
 	val model = LocalModel.current
@@ -144,7 +142,7 @@ private fun MapButton(title: String, symbol: ImageVector, backdrop: Backdrop, ti
 	) { AnimatedContent(symbol, label = title) { Symbol(it, 24.dp) } }
 }
 
-/** N'apparaît que si la carte est tournée ; la toucher remet le nord en haut, sauf en suivi, où le véhicule décide. */
+/** En suivi, elle ne se touche pas : c'est le véhicule qui oriente la carte. */
 @Composable
 private fun Compass(backdrop: Backdrop, modifier: Modifier) {
 	val model = LocalModel.current

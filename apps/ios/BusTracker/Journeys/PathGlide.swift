@@ -1,6 +1,5 @@
 import MapKit
 
-/// Déplacement d'un véhicule d'un point à un autre le long de son tracé.
 nonisolated struct PathGlide {
 	fileprivate struct End {
 		/// Longueur du tracé jusqu'à ce point.
@@ -46,7 +45,6 @@ nonisolated extension JourneyPath {
 		return .init(path: self, start: start, end: end)
 	}
 
-	/// Le plus proche point de chaque passage du tracé à portée.
 	private func passages(near point: SIMD2<Double>, within reach: Double) -> [PathGlide.End] {
 		var passages: [PathGlide.End] = []
 		var best: PathGlide.End?
@@ -56,7 +54,7 @@ nonisolated extension JourneyPath {
 			let offset = point - (a + (b - a) * ratio)
 			if offset.length <= reach {
 				if offset.length < best?.offset.length ?? .infinity {
-					best = .init(length: lengths[index - 1] + ratio * (lengths[index] - lengths[index - 1]), offset: offset)
+					best = .init(length: length(onSegmentTo: index, ratio: ratio), offset: offset)
 				}
 			} else if let passage = best {
 				passages.append(passage)

@@ -19,7 +19,6 @@ import kotlinx.serialization.encoding.Encoder
 
 /** Façon d'écrire un passage ou un relevé : temps restant ou écoulé, ou heure. */
 enum class TimeFormat {
-	/** Relatif à moins d'une heure, dans un sens comme dans l'autre ; absolu au-delà. */
 	AUTO,
 	RELATIVE,
 	ABSOLUTE,
@@ -41,7 +40,6 @@ data class Timestamp(val instant: Instant, val localTime: String) {
 		return Timestamp(instant + duration, moved.toString().take(5))
 	}
 
-	/** Temps restant avant un passage, ou son heure, selon [format] ; [imminent] s'il est à moins d'une minute. */
 	fun label(format: TimeFormat, now: Instant, imminent: String): String {
 		if (format.isAbsolute(instant, now)) return localTime
 		val minutes = minutesBetween(now, instant)

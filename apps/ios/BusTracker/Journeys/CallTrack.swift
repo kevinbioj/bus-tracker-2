@@ -1,19 +1,10 @@
 import SwiftUI
 
-/// Tronçon de la ligne à hauteur d'un arrêt, qui s'efface vers le haut au premier affiché.
 struct CallTrack: View {
-	#if os(watchOS)
-	private static let background = Color.black
-	#else
-	private static let background = Color(.systemBackground)
-	#endif
-
 	let state: CallState
-	/// Premier arrêt affiché.
 	let isFirst: Bool
 	/// Un arrêt précède celui-ci, affiché ou déjà desservi.
 	let hasPrevious: Bool
-	let isLarge: Bool
 	let color: Color
 
 	var body: some View {
@@ -34,10 +25,11 @@ struct CallTrack: View {
 			if state.kind == .skipped {
 				Image(systemName: "xmark.circle.fill").foregroundStyle(.white, Color.cancelled).font(.system(size: 14))
 			} else {
+				let size: CGFloat = state.isEmphasized ? 14 : 11
 				Circle()
-					.fill(state.kind == .extra ? Color.extraCall : Self.background)
+					.fill(state.kind == .extra ? Color.extraCall : Color.systemBackground)
 					.stroke(color, lineWidth: 3)
-					.frame(width: isLarge ? 14 : 11, height: isLarge ? 14 : 11)
+					.frame(width: size, height: size)
 			}
 		}
 		.frame(width: 16)

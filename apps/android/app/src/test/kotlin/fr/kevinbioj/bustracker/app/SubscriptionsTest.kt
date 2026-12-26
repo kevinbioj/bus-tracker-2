@@ -40,7 +40,6 @@ class SubscriptionsTest {
 		val message = markersMessage(
 			bounds, MapFilter(1, listOf(8, 9)), setOf("FR"), setOf(PositionKind.ESTIMATED, PositionKind.GPS), selectedId = "j",
 		).encode(3)
-		// Le filtre remplace les pays : un réseau étranger choisi doit s'afficher.
 		assertMessage(
 			"""{"type":"subscribe-markers","seq":3,"networkIds":[1],"lineIds":[8,9],"positionTypes":["GPS","ESTIMATED"],"includeMarker":"j"}""",
 			message.withoutBounds(),

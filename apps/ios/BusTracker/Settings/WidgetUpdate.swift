@@ -14,7 +14,7 @@ extension AppModel {
 	/// découvriront en quittant l'app.
 	func convertWidgetImages() async {
 		var hrefs = SharedImages.wanted
-		if !settings.favoriteStops.isEmpty, let found = await API.fetch(.stops(settings.favoriteStops.sorted().prefix(100))) {
+		if !settings.favoriteStops.isEmpty, let found = await API.fetch(.stops(settings.favoriteStops)) {
 			hrefs.formUnion(found.items.flatMap(\.networks).flatMap(\.lines).compactMap(\.cartridgeHref))
 		}
 		for href in hrefs {

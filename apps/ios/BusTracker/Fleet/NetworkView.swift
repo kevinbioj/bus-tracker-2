@@ -17,7 +17,6 @@ struct NetworkView: View {
 
 	var body: some View {
 		let network = model.catalog.network(id)
-		let notes = model.catalog.notes[id] ?? []
 		let hasVehicles = network?.hasVehiclesFeature == true
 		let current = hasVehicles ? section ?? .vehicles : .lines
 		List {
@@ -54,7 +53,7 @@ struct NetworkView: View {
 		.navigationTitle(network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
-			if !notes.isEmpty { Button("Notes", systemImage: "info.circle") { showsNotes = true } }
+			if !model.catalog.annotated([id]).isEmpty { Button("Notes", systemImage: "info.circle") { showsNotes = true } }
 			Menu("Options", systemImage: "line.3.horizontal.decrease") {
 				if current == .vehicles { vehicleOptions(network) }
 				Toggle(current == .vehicles ? "Véhicules archivés" : "Lignes archivées", systemImage: "archivebox", isOn: $showsArchived)

@@ -15,7 +15,6 @@ import fr.kevinbioj.bustracker.stops.StopMarker
 import fr.kevinbioj.bustracker.stops.StopPoint
 import fr.kevinbioj.bustracker.support.LineColors
 
-/** Traduit l'état de l'app en ce que la carte doit montrer. */
 class DisplayedContent(private val model: AppModel) : MapContent {
 	private val settings get() = model.settings
 	private val live get() = model.live
@@ -45,7 +44,7 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 	override val selectedPath: JourneyPath? get() = live.journeys[navigator.activeJourneyId]?.path
 	override val showsVehicleNumbers: Boolean get() = settings.showVehicleNumber
 
-	override val stops: Collection<StopMarker> get() = if (settings.showStops && !isReservedToJourney) live.stops.items.values else emptyList()
+	override val stops: Collection<StopMarker> get() = if (model.showsStops) live.stops.items.values else emptyList()
 	override val selectedStop: SelectedStop? get() = navigator.activeStopRef?.let { SelectedStop(it, live.describedBy(it)) }
 
 	override fun lines(point: StopPoint): List<Line> =

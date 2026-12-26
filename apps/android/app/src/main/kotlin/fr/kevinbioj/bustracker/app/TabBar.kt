@@ -54,11 +54,9 @@ private val SideMargin = 21.dp
 private val MinimizedMargin = 28.dp
 private val Shadow = 12.dp
 
-/** Au-dessus de la barre de gestes ou des trois boutons du système. */
 @Composable
 private fun bottomMargin(): Dp = maxOf(SideMargin, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 2.dp)
 
-/** Place que prend la barre en bas de l'écran, surmontée ou non du filtre actif. */
 @Composable
 fun tabBarHeight(hasAccessory: Boolean): Dp = bottomMargin() + BarHeight + if (hasAccessory) Gap + AccessoryHeight else 0.dp
 
@@ -128,7 +126,6 @@ private fun Tabs(modifier: Modifier) {
 				val color = if (isSelected) palette.accent else palette.label
 				Column(
 					Modifier.size(width, height).tappable {
-						// Toucher l'onglet courant ramène à sa racine.
 						if (isSelected) navigator.open(tab) else navigator.tab = tab
 					}.semantics { selected = isSelected },
 					Arrangement.Center,

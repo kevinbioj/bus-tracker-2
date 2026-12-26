@@ -38,15 +38,14 @@ class JourneyPath(encoded: EncodedJourneyPaths) {
 	 * confond pas les passages d'un tracé qui repasse au même endroit.
 	 */
 	fun progress(coordinate: Coordinate, traveled: Double?): Double {
-		val total = lengths.lastOrNull() ?: return 0.0
-		if (total <= 0) return 0.0
+		if (length <= 0) return 0.0
 		if (traveled != null && distances.any { it != null }) {
 			for (index in 1..<coordinates.size) {
 				val from = distances[index - 1] ?: continue
 				val to = distances[index] ?: continue
 				if (to < traveled) continue
 				val share = if (to == from) 0.0 else ((traveled - from) / (to - from)).coerceIn(0.0, 1.0)
-				return lengthAt(index, share) / total
+				return lengthAt(index, share) / length
 			}
 			return 1.0
 		}
@@ -63,13 +62,12 @@ class JourneyPath(encoded: EncodedJourneyPaths) {
 				bestLength = lengthAt(index, share)
 			}
 		}
-		return bestLength / total
+		return bestLength / length
 	}
 
 	fun metersFromOrigin(coordinate: Coordinate, traveled: Double?): Double =
-		progress(coordinate, traveled) * (lengths.lastOrNull() ?: 0.0) * WorldPoint.metersPerUnit(coordinate.latitude)
+		progress(coordinate, traveled) * length * WorldPoint.metersPerUnit(coordinate.latitude)
 
-	/** Point du tracé atteint après cette longueur. */
 	internal fun pointAt(length: Double): WorldPoint {
 		val index = lengths.indexOfFirst { it >= length }
 		if (index < 0) return worldPoints.last()
@@ -80,10 +78,9 @@ class JourneyPath(encoded: EncodedJourneyPaths) {
 
 	/** Coupe le tracé en deux : ce qui est parcouru, ce qui reste. */
 	fun split(progress: Double): Pair<List<Coordinate>, List<Coordinate>> {
-		val total = lengths.lastOrNull() ?: return emptyList<Coordinate>() to emptyList()
-		val target = progress.coerceIn(0.0, 1.0) * total
+		val target = progress.coerceIn(0.0, 1.0) * length
 		if (target <= 0.0) return emptyList<Coordinate>() to coordinates
-		if (target >= total) return coordinates to emptyList()
+		if (target >= length) return coordinates to emptyList()
 		val index = lengths.indexOfFirst { it >= target }
 		val cut = pointAt(target).coordinate
 		return coordinates.subList(0, index) + cut to listOf(cut) + coordinates.subList(index, coordinates.size)

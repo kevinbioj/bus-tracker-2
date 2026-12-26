@@ -3,7 +3,6 @@ package fr.kevinbioj.bustracker.fleet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,9 +24,10 @@ import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
+import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.VehicleType
+import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
-import fr.kevinbioj.bustracker.filter.MapFilter
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.format
@@ -40,7 +40,6 @@ import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.MenuDivider
 import fr.kevinbioj.bustracker.ui.MenuItem
 import fr.kevinbioj.bustracker.ui.MenuTitle
-import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.Segmented
@@ -73,8 +72,6 @@ fun NetworkView(id: Int) {
 	val current = if (hasVehicles) section else Section.LINES
 	val polledVehicles = rememberPolled(id, hasVehicles) { if (hasVehicles) API.fetch(FleetEndpoints.vehiclesOfNetwork(id)) else null }
 	val vehicles = polledVehicles.value
-	val notes = model.catalog.notes(id)
-	var showsNotes by remember { mutableStateOf(false) }
 	var query by remember { mutableStateOf("") }
 	var sort by remember { mutableStateOf(Sort.NUMBER) }
 	var type by remember { mutableStateOf<VehicleType?>(null) }
@@ -83,12 +80,11 @@ fun NetworkView(id: Int) {
 
 	// Les véhicules en ligne par ligne, livrés avec le réseau, doivent être ceux de l'instant.
 	ActiveEffect(id) { model.catalog.loadNetwork(id, force = true) }
-	ActiveEffect(id) { model.catalog.loadNotes(id) }
 
 	Screen(
 		title = network?.name.orEmpty(),
 		trailing = {
-			if (notes.isNotEmpty()) BarButton("Notes", Symbols.info) { showsNotes = true }
+			NotesButton(rememberNotes(listOf(id))) { open -> BarButton("Notes", Symbols.info, open) }
 			BarMenu("Options", Symbols.filter) {
 				if (current == Section.VEHICLES) {
 					MenuItem("Trier par numéro", Symbols.number, sort == Sort.NUMBER) { sort = Sort.NUMBER }
@@ -102,7 +98,7 @@ fun NetworkView(id: Int) {
 					showsArchived = !showsArchived
 				}
 			}
-			BarButton("Voir sur la carte", Symbols.mapOutline) { model.showOnMap(MapFilter(id)) }
+			BarButton("Voir sur la carte", Symbols.mapOutline) { model.showNetworkOnMap(id) }
 		},
 		search = Search(query, if (current == Section.VEHICLES) "Numéro ou désignation" else "Rechercher une ligne") { query = it },
 		header = {
@@ -138,10 +134,8 @@ fun NetworkView(id: Int) {
 			items(displayed, { it.id }) { LineRow(it) }
 		}
 	}
-	if (showsNotes) ModalSheet({ showsNotes = false }) { NotesView(listOf(id)) }
 }
 
-/** Partie de menu qui restreint à l'une des [options], ou à aucune ; absente s'il n'y a pas à choisir. */
 @Composable
 private fun <T> Choices(title: String, none: String, options: List<Pair<T, String>>, selection: T?, onSelect: (T?) -> Unit) {
 	if (options.size < 2) return

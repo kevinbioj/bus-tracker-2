@@ -38,7 +38,8 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.fleet.NotesButton
+import fr.kevinbioj.bustracker.catalog.NotesButton
+import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.tick
@@ -65,7 +66,6 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 	val model = LocalModel.current
 	val view = LocalView.current
 	var expanded by remember { mutableStateOf<String?>(null) }
-	LaunchedEffect(journey.networkId) { model.catalog.loadNotes(journey.networkId) }
 	LaunchedEffect(expanded) {
 		if (expanded == null) return@LaunchedEffect
 		view.tick()
@@ -85,7 +85,7 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.footnote.bold)
 			}
 		}
-		NotesButton(listOf(journey.networkId)) { open ->
+		NotesButton(rememberNotes(listOf(journey.networkId))) { open ->
 			LampBox(Tone.BRANDING, "Notes du réseau", padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
 		}
 	}
@@ -124,18 +124,13 @@ private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolea
 		"HIGH" -> add(Lamp("occupancy", Symbols.crowd, "Forte affluence", Tone.RED))
 		"NO_PASSENGERS" -> add(Lamp("occupancy", Symbols.forbidden, "Ne prend pas de voyageur", Tone.RED))
 	}
-	fun tone(value: Boolean?) = when (value) {
-		true -> Tone.SKY
-		false -> Tone.RED
-		null -> Tone.NEUTRAL
-	}
 	if (showsWheelchair) {
 		val label = when (journey.wheelchairAccessible) {
 			true -> "Accessible PMR"
 			false -> "Non accessible PMR"
 			null -> "Accès PMR inconnu"
 		}
-		add(Lamp("wheelchair", Symbols.wheelchair, label, tone(journey.wheelchairAccessible)))
+		add(Lamp("wheelchair", Symbols.wheelchair, label, Tone.of(journey.wheelchairAccessible)))
 	}
 	if (showsBikes) {
 		val label = when (journey.bikesAllowed) {
@@ -143,13 +138,13 @@ private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolea
 			false -> "Vélos non acceptés"
 			null -> "Vélos : inconnu"
 		}
-		add(Lamp("bikes", Symbols.bike, label, tone(journey.bikesAllowed)))
+		add(Lamp("bikes", Symbols.bike, label, Tone.of(journey.bikesAllowed)))
 	}
 }
 
 @Composable
 private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolean, onClick: () -> Unit) {
-	val now by rememberNow(1000)
+	val now by rememberNow(seconds = 1)
 	val kind = journey.positionKind
 	val date = journey.position.recordedAt.instant
 	val isAbsolute = format.isAbsolute(date, now)

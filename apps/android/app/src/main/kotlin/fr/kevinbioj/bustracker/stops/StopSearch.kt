@@ -15,13 +15,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.catalog.Favorite
+import fr.kevinbioj.bustracker.catalog.FavoriteMark
+import fr.kevinbioj.bustracker.catalog.FavoriteRow
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
-import fr.kevinbioj.bustracker.map.MapCamera
-import fr.kevinbioj.bustracker.settings.FavoriteMark
-import fr.kevinbioj.bustracker.settings.FavoriteRow
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Endpoint
@@ -50,16 +50,12 @@ object StopSearch {
 	/** Limite de l'API. */
 	private const val MAXIMUM_REFS = 100
 
-	/** En deçà, la carte montre trop de pays pour dire quels arrêts intéressent l'utilisateur. */
-	private const val SURROUNDINGS_ZOOM = 8.0
-
 	@Serializable
 	private data class Response(val items: List<StopResult>)
 
-	/** Les arrêts des environs de la carte d'abord. Vide si rien ne correspond, ou si le serveur ne répond pas. */
-	suspend fun search(query: String, countries: Set<String>, viewport: MapCamera.Viewport?): List<StopResult> {
+	/** Les arrêts des environs de [near] d'abord. Vide si rien ne correspond, ou si le serveur ne répond pas. */
+	suspend fun search(query: String, countries: Set<String>, near: Coordinate?): List<StopResult> {
 		if (query.trim().length < MINIMUM_LENGTH) return emptyList()
-		val near = viewport?.takeIf { it.zoom >= SURROUNDINGS_ZOOM }?.viewpoint?.center
 		return API.fetch(endpoint(query.trim(), countries, near))?.items.orEmpty()
 	}
 
@@ -80,13 +76,13 @@ object StopSearch {
 @Composable
 fun StopResultRow(stop: StopResult) {
 	val model = LocalModel.current
-	val isFavorite = model.settings.isFavoriteStop(stop.ref)
-	FavoriteRow(isFavorite, { model.settings.toggleFavoriteStop(stop.ref) }) { openMenu ->
+	val favorite = Favorite.Stop(stop.ref)
+	FavoriteRow(favorite) { openMenu ->
 		ListRow({ model.showOnMap(Route.Stop(stop.ref)) }, openMenu) {
 			Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
 					Text(stop.name, Modifier.weight(1f), style = Type.body.semibold)
-					if (isFavorite) FavoriteMark()
+					FavoriteMark(favorite)
 				}
 				for (network in stop.networks) NetworkLines(model.catalog.network(network.id), network.lines)
 			}

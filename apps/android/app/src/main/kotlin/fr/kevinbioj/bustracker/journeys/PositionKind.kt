@@ -35,7 +35,6 @@ enum class PositionKind(val label: String, val title: String, val tone: Tone, va
 /** Natures à demander au serveur ; rien si toutes sont voulues. */
 fun Set<PositionKind>.restriction(): List<PositionKind>? = sorted().takeUnless { isEmpty() || size == PositionKind.entries.size }
 
-/** La même restriction, pour les routes de l'API. */
 fun Set<PositionKind>.query(): List<Pair<String, String>> = listOfNotNull(restriction()?.let { "positionTypes" to it.joinToString(",") })
 
 @Composable

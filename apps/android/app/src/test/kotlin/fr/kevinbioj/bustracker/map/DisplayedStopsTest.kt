@@ -2,8 +2,6 @@ package fr.kevinbioj.bustracker.map
 
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.VehicleType
-import fr.kevinbioj.bustracker.journeys.JourneyPath
-import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.stops.StopBoard
 import fr.kevinbioj.bustracker.stops.StopMarker
 import fr.kevinbioj.bustracker.stops.StopPoint
@@ -24,27 +22,16 @@ class DisplayedStopsTest {
 		override val stops: Collection<StopMarker> = listOf(station),
 		override val selectedStop: SelectedStop? = null,
 		override val isLineFiltered: Boolean = false,
-	) : MapContent {
-		override val appearance = MapAppearance.LIGHT
-		override val showsUser = false
-		override val coveredHeight = 0.0
-		override val isReservedToJourney = false
-		override val vehicles = emptyMap<String, VehicleMarker>()
-		override val vehiclesRequest = 0
-		override val selectedVehicleId: String? = null
-		override val selectedPath: JourneyPath? = null
-		override val showsVehicleNumbers = false
+	) : StopsContent {
 		override fun lines(point: StopPoint) = listOf(line)
-		override val linePaths = emptyList<DrawnLine>()
-		override val journey: DrawnJourney? = null
 	}
 
 	private fun board(pointRef: String?) =
 		StopBoard(StopBoard.Stop("station", "Mairie", 1.05, 1.0, VehicleType.BUS, listOf(1), arrivals = false, stopPoints = points), pointRef, emptyList())
 
-	private fun refs(content: MapContent, zoom: Double?) = displayedStops(content, zoom).map { it.ref }
+	private fun refs(content: StopsContent, zoom: Double?) = displayedStops(content, zoom).map { it.ref }
 
-	private fun selected(content: MapContent, zoom: Double) = displayedStops(content, zoom).filter { it.isSelected }.map { it.ref }
+	private fun selected(content: StopsContent, zoom: Double) = displayedStops(content, zoom).filter { it.isSelected }.map { it.ref }
 
 	@Test
 	fun `la station se détaille en quais à mesure qu'on s'approche`() {

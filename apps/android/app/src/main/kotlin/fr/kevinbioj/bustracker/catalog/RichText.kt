@@ -104,7 +104,6 @@ private fun picture(width: Dp, height: Dp, content: @Composable () -> Unit): Inl
 private fun linePicture(line: Line, height: Dp): InlineTextContent =
 	picture(lineBadgeWidth(line, height, maximumWidth), height) { LineBadge(line, height, maximumWidth) }
 
-/** Un réseau sans logo garde son nom. */
 @Composable
 private fun networkPicture(network: Network, height: Dp): InlineTextContent? {
 	val logo = network.logoHref(palette.isDark)?.let { rememberRemoteImage(it).value } ?: return null

@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -13,9 +14,6 @@ import androidx.core.graphics.PathParser
 import androidx.core.graphics.withTranslation
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.VehicleType
-import fr.kevinbioj.bustracker.stops.StopMarker
-import fr.kevinbioj.bustracker.stops.StopPoint
-import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Drawing
 import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.LineColors
@@ -34,11 +32,7 @@ import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconSize
 import org.maplibre.android.style.layers.SymbolLayer
 
-private const val STOPS_MIN_ZOOM = 14.0
 private const val LABELS_MIN_ZOOM = 15f
-
-/** Un cran plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom. */
-private const val POINTS_MIN_ZOOM = 15.5
 
 private const val MAXIMUM_BADGES = 5
 private const val BADGE_SIZE = 9.5f
@@ -49,71 +43,6 @@ private const val BADGE_MINIMUM_WIDTH = 17.5f
 private const val BADGE_MAXIMUM_WIDTH = 80f
 private const val SELECTED_SCALE = 1.3f
 private const val NAVY = 0xFF1E2A4A.toInt()
-
-/** Jusqu'où les arrêts se détaillent à ce zoom. Filtrée par ligne, la carte a la place de montrer les quais plus tôt. */
-enum class StopDetail {
-	NONE, STATIONS, POINTS;
-
-	companion object {
-		fun shown(zoom: Double, isLineFiltered: Boolean) = at(zoom, POINTS_MIN_ZOOM, isLineFiltered)
-
-		/** Les quais se chargent un peu avant le zoom qui les montre. */
-		fun loaded(zoom: Double, isLineFiltered: Boolean) = at(zoom, POINTS_MIN_ZOOM - 0.5, isLineFiltered)
-
-		private fun at(zoom: Double, pointsZoom: Double, isLineFiltered: Boolean) = when {
-			zoom < STOPS_MIN_ZOOM -> NONE
-			isLineFiltered || zoom >= pointsZoom -> POINTS
-			else -> STATIONS
-		}
-	}
-}
-
-internal data class DisplayedStop(
-	val ref: String,
-	val coordinate: Coordinate,
-	val name: String,
-	val mode: VehicleType,
-	val lines: List<Line>,
-	val isSelected: Boolean,
-)
-
-internal fun displayedStops(content: MapContent, settledZoom: Double?): List<DisplayedStop> {
-	val zoom = settledZoom ?: return emptyList()
-	val selectedRef = content.selectedStop?.ref
-	val board = content.selectedStop?.board
-	val selectedArea = board?.stop?.ref ?: selectedRef
-	val selectedPoint = board?.stopPoint?.ref
-
-	fun station(stop: StopMarker) =
-		DisplayedStop(stop.ref, stop.coordinate, stop.name, stop.mode, emptyList(), isSelected = stop.ref == selectedArea)
-
-	fun point(point: StopPoint, stop: StopMarker): DisplayedStop {
-		val name = point.name ?: stop.name
-		return DisplayedStop(
-			ref = point.ref,
-			coordinate = point.coordinate,
-			name = point.platformCode?.let { "$name ($it)" } ?: name,
-			mode = point.mode ?: stop.mode,
-			lines = if (zoom >= POINTS_MIN_ZOOM) content.lines(point) else emptyList(),
-			isSelected = point.ref == selectedPoint || point.ref == selectedRef || selectedPoint == null && stop.ref == selectedArea,
-		)
-	}
-
-	val detail = StopDetail.shown(zoom, content.isLineFiltered)
-	val stops = if (detail == StopDetail.NONE) emptyList() else content.stops.flatMap { stop ->
-		if (detail == StopDetail.STATIONS || stop.stopPoints.isEmpty()) listOf(station(stop)) else stop.stopPoints.map { point(it, stop) }
-	}
-	if (board == null || stops.any { it.isSelected }) return stops
-	// L'arrêt consulté reste repérable à tout zoom.
-	return stops + DisplayedStop(
-		ref = selectedPoint ?: board.stop.ref,
-		coordinate = board.coordinate,
-		name = board.name,
-		mode = board.stop.mode,
-		lines = emptyList(),
-		isSelected = true,
-	)
-}
 
 internal class StopsLayer(private val content: MapContent, private val canvas: MapCanvas, private val camera: MapCamera) {
 	private companion object {
@@ -142,19 +71,18 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 	}
 
 	suspend fun run() {
-		snapshotFlow { displayedStops(content, camera.viewport?.zoom) }.collect { stops ->
+		snapshotFlow { displayedStops(content, camera) }.collect { stops ->
 			canvas.show(SOURCE, stops.map(::feature))
 		}
 	}
 
 	private fun feature(stop: DisplayedStop): MapCanvas.FeatureBuilder {
-		val name = StopNameImage(stop.name, badges(stop.lines), content.appearance.isDark)
+		val name = StopNameImage(stop.name, badges(stop.lines), content.appearance.isDark, canvas.typeface)
 		val scale = if (stop.isSelected) SELECTED_SCALE else 1f
 		return point(stop.coordinate) {
 			set("selected", stop.isSelected)
-			set("order", 0)
 			set("icon", StopSignImage(stop.mode, stop.isSelected))
-			set("label", name)
+			label(name, order = 0)
 			// Le nom part du bord droit de la plaque et se centre face à elle.
 			set("offset", StopSignImage.rightEdge(scale), StopSignImage.plateCenter(scale) - name.nameHeight / 2)
 		}
@@ -168,14 +96,13 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 	}
 
 	private fun badge(text: String, colors: LineColors) =
-		TagImage(text, colors, alpha = 1f, size = BADGE_SIZE, margin = BADGE_MARGIN, minimumWidth = BADGE_MINIMUM_WIDTH)
+		TagImage(text, colors, canvas.typeface, alpha = 1f, size = BADGE_SIZE, margin = BADGE_MARGIN, minimumWidth = BADGE_MINIMUM_WIDTH)
 
 	private val badgePaint = TextPaint().apply {
-		typeface = markerTypeface
+		typeface = canvas.typeface
 		textSize = BADGE_SIZE
 	}
 
-	/** Le nom complet d'une ligne peut être très long : au-delà, il est coupé. */
 	private fun fitted(text: String): String = TextUtils.ellipsize(text, badgePaint, BADGE_MAXIMUM_WIDTH, TextUtils.TruncateAt.END).toString()
 }
 
@@ -235,7 +162,9 @@ internal data class StopSignImage(private val mode: VehicleType, private val isS
 }
 
 /** Nom de l'arrêt, détouré pour rester lisible, et lignes qui le desservent. */
-private data class StopNameImage(private val text: String, private val badges: List<TagImage>, private val isDark: Boolean) : MarkerImage() {
+private data class StopNameImage(
+	private val text: String, private val badges: List<TagImage>, private val isDark: Boolean, private val font: Typeface,
+) : MarkerImage() {
 	private companion object {
 		const val MARGIN = 3f
 		const val PADDING = 2f
@@ -244,7 +173,7 @@ private data class StopNameImage(private val text: String, private val badges: L
 	}
 
 	private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-		typeface = markerTypeface
+		typeface = font
 		textSize = 11.5f
 		strokeWidth = 3f
 		strokeJoin = Paint.Join.ROUND

@@ -1,6 +1,6 @@
 # Bus Tracker pour Android
 
-Pendant de l'[app iOS](../ios) : même apparence, mêmes écrans, même comportement. Prototype natif (Kotlin, Jetpack Compose, MapLibre), branché sur l'API et le WebSocket de production. Android 12 au minimum.
+Pendant de l'[app iOS](../ios) : même apparence, mêmes écrans, même comportement. Prototype natif (Kotlin, Jetpack Compose, MapLibre), branché sur l'API et le WebSocket de production. Android 10 au minimum.
 
 ```sh
 brew install openjdk@21                   # et le SDK Android, dans ~/Library/Android/sdk ou $ANDROID_HOME
@@ -21,9 +21,9 @@ Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `
 
 ## Organisation
 
-Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux et lignes), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
+Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux, lignes, notes de réseau et favoris), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
 
-- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), dates (`Timestamp`), couleurs, textes, géométrie.
+- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), position de l'utilisateur (`LocationService`), dates (`Timestamp`), couleurs, textes, géométrie.
 - `ui/` : ce que SwiftUI fournit sur iOS et qu'il a fallu refaire (surfaces vitrées, feuille à trois hauteurs, piles d'écrans, listes groupées). Ne connaît rien des transports.
 - `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
 - `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
@@ -35,6 +35,7 @@ Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et 
 
 - **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.
 - **Satellite et recherche de lieux** : services ouverts de l'IGN, sans clé. Les photos détaillées et les adresses s'arrêtent donc aux frontières françaises.
+- **Surfaces vitrées** : floues à partir d'Android 12, opaques sur Android 10 et 11, où le système ne sait pas flouter. `ui/Glass.kt` s'en charge seul.
 - **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes. `ui/Symbols.kt` en contient des sosies, tirés d'Ionicons et de Bootstrap Icons ou redessinés ; `support/Drawing.kt`, ceux que la carte utilise aussi.
 
 ## Police
@@ -44,3 +45,5 @@ Achemine, comme la version web : `res/font/achemine_*.ttf` sont les `.woff2` de 
 ## Contrats réécrits à la main
 
 Un changement dans `libraries/contracts` se répercute dans `realtime/` (`ServerMessage`, `ClientMessage`), dans le modèle du domaine concerné (`Journey.kt`, `VehicleMarker.kt`, `Stop.kt`…) et, pour les tracés, dans `journeys/JourneyPath.kt` et `journeys/PathCodec.kt`. Une valeur d'énumération inconnue retombe sur la valeur par défaut du champ : ces champs doivent donc en avoir une. La girouette (`girouette.tsx`) est réécrite dans `journeys/GirouetteView.kt` ; ses polices viennent de `apps/client/src/fonts/girouette`.
+
+Sont aussi réécrits, d'après le site : `line-paths-bundle.ts` dans `map/LineBundle.kt`, `stop-icon.ts` et `line-badges.ts` dans `map/StopsLayer.kt`, `vehicle-girouette.tsx` dans `journeys/Girouette.kt`, `embeds.ts` dans `catalog/RichText.kt`. D'après `libraries/contracts` : `getCallOnDemand` et `getVehicleJourneyPositionType` dans `journeys/Journey.kt`.

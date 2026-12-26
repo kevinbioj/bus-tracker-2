@@ -11,7 +11,7 @@ struct FilterPicker: View {
 
 	var body: some View {
 		let networks = model.displayedNetworks
-		let favorites = networks.filter(model.isFavorite)
+		let favorites = networks.filter { model.isFavorite(.network($0.id)) }
 		let favoriteLines = favoriteLines(in: networks)
 		NavigationStack(path: $path) {
 			List {
@@ -69,30 +69,20 @@ struct FilterPicker: View {
 	}
 
 	private func row(_ network: Network) -> some View {
-		let isFavorite = model.isFavorite(network)
-		return NavigationLink(value: Step.network(network.id)) {
-			NetworkLabel(network: network, isFavorite: isFavorite)
-		}
-		.favoriteActions(isFavorite) { model.toggleFavorite(network) }
+		NavigationLink(value: Step.network(network.id)) { NetworkLabel(network: network) }
+			.favoriteActions(.network(network.id))
 	}
 
 	private func row(_ line: Line) -> some View {
 		Button { model.setFilter(line) } label: {
 			HStack(spacing: 12) {
-				LineBadge(line: line, height: 30).frame(minWidth: 58, alignment: .leading)
-				VStack(alignment: .leading, spacing: 1) {
-					Text(line.label).font(.achemine(.subheadline, bold: true)).lineLimit(1)
-					if let network = model.catalog.network(line.networkId) {
-						Text(network.name).font(.achemine(.caption)).foregroundStyle(.secondary).lineLimit(1)
-					}
-				}
-				Spacer(minLength: 0)
-				FavoriteMark()
+				LineLabel(line: line, subtitle: model.catalog.network(line.networkId)?.name)
+				FavoriteMark(favorite: .line(line.id))
 			}
 			.contentShape(.rect)
 		}
 		.buttonStyle(.plain)
-		.favoriteActions(true) { model.toggleFavorite(line) }
+		.favoriteActions(.line(line.id))
 	}
 }
 
@@ -105,8 +95,8 @@ private struct LinePicker: View {
 	var body: some View {
 		let network = model.catalog.network(networkId)
 		let lines = (network?.lines ?? []).filter { $0.isActive && $0.matches(query) }.inNetworkOrder()
-		let favorites = query.isEmpty ? lines.filter(model.isFavorite) : []
-		let others = query.isEmpty ? lines.filter { !model.isFavorite($0) } : lines
+		let favorites = query.isEmpty ? lines.filter { model.isFavorite(.line($0.id)) } : []
+		let others = query.isEmpty ? lines.filter { !model.isFavorite(.line($0.id)) } : lines
 		let running = others.filter { $0.markerCount > 0 }
 		let idle = others.filter { $0.markerCount == 0 }
 		List {
@@ -139,24 +129,18 @@ private struct LinePicker: View {
 
 	private func row(_ line: Line) -> some View {
 		let isSelected = selection.contains(line.id)
-		let isFavorite = model.isFavorite(line)
 		return Button {
 			if isSelected { selection.remove(line.id) } else if selection.count < MapFilter.maximumLines { selection.insert(line.id) }
 		} label: {
 			HStack(spacing: 12) {
-				LineBadge(line: line, height: 30).frame(minWidth: 52, alignment: .leading)
-				VStack(alignment: .leading, spacing: 1) {
-					Text(line.label).font(.achemine(.subheadline, bold: true)).lineLimit(1)
-					if line.markerCount > 0 { Text(counted(line.markerCount, "véhicule", "véhicules")).font(.achemine(.caption)).foregroundStyle(.secondary) }
-				}
-				Spacer(minLength: 0)
-				if isFavorite { FavoriteMark() }
+				LineLabel(line: line, subtitle: line.markerCount > 0 ? counted(line.markerCount, "véhicule", "véhicules") : nil)
+				FavoriteMark(favorite: .line(line.id))
 				Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(isSelected ? Color.accentColor : .secondary)
 			}
 			.contentShape(.rect)
 		}
 		.buttonStyle(.plain)
 		.accessibilityAddTraits(isSelected ? .isSelected : [])
-		.favoriteActions(isFavorite) { model.toggleFavorite(line) }
+		.favoriteActions(.line(line.id))
 	}
 }

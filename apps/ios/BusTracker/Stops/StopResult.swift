@@ -23,13 +23,24 @@ nonisolated struct StopResults: Decodable, Sendable {
 	let items: [StopResult]
 }
 
+/// Saisie assez longue pour que l'API y cherche un nom d'arrêt.
+nonisolated struct StopName: Sendable {
+	fileprivate let text: String
+
+	init?(_ query: String) {
+		text = query.trimmingCharacters(in: .whitespaces)
+		if text.count < 2 { return nil }
+	}
+}
+
 nonisolated extension Endpoint {
+	/// L'API n'accepte que cent stations à la fois.
 	static func stops(_ refs: some Sequence<String>) -> Endpoint<StopResults> {
-		.init("stops", query: refs.map { URLQueryItem("ref", $0) })
+		.init("stops", query: refs.sorted().prefix(100).map { URLQueryItem("ref", $0) })
 	}
 
-	static func stops(named query: String, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<StopResults> {
-		var parameters = [URLQueryItem("query", query), .init("countryCodes", countries.sorted().joined(separator: ","))]
+	static func stops(named name: StopName, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<StopResults> {
+		var parameters = [URLQueryItem("query", name.text), .init("countryCodes", countries.sorted().joined(separator: ","))]
 		if let near { parameters += [.init("latitude", near.latitude), .init("longitude", near.longitude)] }
 		return .init("stops", "search", query: parameters)
 	}

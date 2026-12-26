@@ -27,7 +27,7 @@ private struct PassageList: View {
 	var body: some View {
 		TimelineView(.periodic(from: .now, by: 5)) { timeline in
 			// Écran en veille, la liste n'est plus rafraîchie : les passages révolus s'en retirent d'eux-mêmes.
-			let upcoming = passages.filter { $0.departure.time.date > timeline.date.addingTimeInterval(-60) }
+			let upcoming = passages.filter { !$0.departure.time.hasPassed(at: timeline.date) }
 			ScrollView {
 				VStack(spacing: 6) {
 					ForEach(upcoming) { passage in
@@ -68,20 +68,16 @@ private struct PassageCard: View {
 		VStack(alignment: .leading, spacing: 3) {
 			HStack(spacing: 6) {
 				LinePill(line: passage.line, height: 24, maxWidth: 76).accessibilityLabel(passage.line.label)
-				if let onDemand = departure.onDemand {
-					Image(systemName: onDemand.symbol).font(.caption2).foregroundStyle(.secondary).accessibilityLabel(onDemand.label)
-				}
+				if let onDemand = departure.onDemand { OnDemandMark(onDemand: onDemand) }
 				Spacer(minLength: 0)
-				HStack(alignment: .top, spacing: 2) {
-					if departure.isRealtime { RealtimeMark() }
-					Text(departure.time.label(.auto, now: now, imminent: "< 1 min")).font(.achemine(.headline, bold: true))
-				}
-				.fixedSize()
-				.foregroundStyle(departure.accent)
+				TimeMark(text: departure.timeLabel(.auto, now: now), isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
+					.font(.achemine(.headline, bold: true))
+					.fixedSize()
+					.foregroundStyle(departure.accent)
 			}
-			if let code = departure.missionCode { Text(code).font(.caption2.monospaced().bold()).foregroundStyle(.secondary) }
+			if let code = departure.missionCode { MissionCode(code: code) }
 			HStack(spacing: 4) {
-				Text(departure.destination ?? departure.stopName).font(.achemine(.subheadline, bold: true)).lineLimit(2)
+				Text(departure.headsign).font(.achemine(.subheadline, bold: true)).lineLimit(2)
 				if departure.callsEndpoint != nil {
 					Spacer(minLength: 0)
 					Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)

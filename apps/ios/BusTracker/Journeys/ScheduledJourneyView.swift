@@ -46,7 +46,7 @@ struct ScheduledJourneyView: View {
 					"Desserte indisponible", systemImage: "list.bullet", description: Text("Les arrêts de cette course ne sont pas connus."))
 			}
 		}
-		.navigationTitle(departure.destination ?? departure.stopName)
+		.navigationTitle(departure.headsign)
 		.toolbar {
 			// Aplatie en image : le verre de la barre délave les couleurs d'une vue, pas celles d'une image.
 			ToolbarItem(placement: .topBarLeading) { LineBadge(line: line, height: 28, maxWidth: 64).drawingGroup() }
@@ -54,18 +54,18 @@ struct ScheduledJourneyView: View {
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(departure)
 				NavigationHeading(
-					title: Text(departure.destination ?? departure.stopName), subtitle: subtitle, isAlone: subtitle == nil, alignment: .leading) {}
+					title: Text(departure.headsign), subtitle: subtitle, isAlone: subtitle == nil, alignment: .leading) {}
 					.frame(maxWidth: .infinity, alignment: .leading)
 			}
 		}
 		.task {
 			guard let endpoint = departure.scheduledCalls(from: journey.stopRef) else { return loaded = .unavailable }
 			// L'horaire théorique ne change pas : une réponse suffit.
-			while !Task.isCancelled, loaded.value == nil {
+			if loaded.value != nil { return }
+			await retry(every: 10) {
 				let found = await API.fetch(endpoint)
-				guard !Task.isCancelled else { return }
-				loaded.receive(found.flatMap { $0.calls.isEmpty ? nil : $0 })
-				if loaded.value == nil { try? await Task.sleep(for: .seconds(10)) }
+				if !Task.isCancelled { loaded.receive(found.flatMap { $0.calls.isEmpty ? nil : $0 }) }
+				return loaded.value
 			}
 		}
 	}
@@ -77,26 +77,22 @@ struct ScheduledJourneyView: View {
 
 	private func list(_ journey: JourneyCalls, _ departure: Departure, color: Color) -> some View {
 		let boardingOrder = departure.order(in: journey.calls)
-		let calls = journey.calls.map { announced($0, by: departure, boardingOrder: boardingOrder) }
+		let calls = journey.announced(by: departure, boardingOrder: boardingOrder)
 		return ScrollViewReader { reader in
 			ScrollView {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
 					// Tous composés d'emblée : la liste s'ouvre au milieu, dont la hauteur doit être connue.
 					VStack(spacing: 0) {
 						ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
-							let isPast = call.departure.best.date < timeline.date.addingTimeInterval(-60)
-							Button { model.push(.stop(call.stopRef)) } label: {
-								CallRow(
-									state: .init(
-										call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
-										isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
-									// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-									hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
-									showsCode: model.settings.showStopCode)
-							}
-							.buttonStyle(.plain)
-							.opacity(call.stopOrder < boardingOrder ?? 0 ? 0.5 : 1)
-							.id(call.stopOrder)
+							let isPast = call.departure.best.hasPassed(at: timeline.date)
+							CallRow(
+								state: .init(
+									call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
+									isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
+								// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
+								hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat)
+								.opacity(call.stopOrder < boardingOrder ?? 0 ? 0.5 : 1)
+								.id(call.stopOrder)
 						}
 					}
 				}
@@ -110,12 +106,5 @@ struct ScheduledJourneyView: View {
 			}
 			.onAppear { if !hasScrolled, let boardingOrder { reader.scrollTo(boardingOrder, anchor: .top) } }
 		}
-	}
-
-	/// Le retard connu à l'arrêt y vaut pour les suivants, pas pour ceux d'avant.
-	private func announced(_ call: Call, by departure: Departure, boardingOrder: Int?) -> Call {
-		if departure.canceled || (departure.isSkipped && call.stopOrder == boardingOrder) { return call.skipped }
-		guard let delay = departure.delay, call.stopOrder >= boardingOrder ?? 0 else { return call }
-		return call.delayed(by: delay)
 	}
 }

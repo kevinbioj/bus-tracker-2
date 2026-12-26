@@ -5,18 +5,29 @@ struct NetworkRow: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let isFavorite = model.isFavorite(network)
 		NavigationLink(value: Route.network(network.id)) {
-			NetworkLabel(network: network, isFavorite: isFavorite).opacity(network.hasVehiclesFeature ? 1 : 0.6)
+			NetworkLabel(network: network).opacity(network.hasVehiclesFeature ? 1 : 0.6)
 		}
-		.favoriteSwipe(isFavorite) { model.toggleFavorite(network) }
+		.favoriteSwipe(.network(network.id))
 		.mapActions("Voir tout le réseau") { model.showAlone(networkId: network.id) } others: {
-			FavoriteButton(isFavorite: isFavorite) { model.toggleFavorite(network) }
+			FavoriteButton(favorite: .network(network.id))
 		}
 	}
 }
 
 struct LineRow: View {
+	let line: Line
+	@Environment(AppModel.self) private var model
+
+	var body: some View {
+		LineCard(line: line)
+			.linked(to: .line(line.id))
+			.cardRow()
+			.mapActions("Voir sur la carte") { model.showAlone(line) } others: { EmptyView() }
+	}
+}
+
+struct LineCard: View {
 	let line: Line
 	@Environment(AppModel.self) private var model
 
@@ -30,9 +41,6 @@ struct LineRow: View {
 				}
 			}
 		}
-		.linked(to: .line(line.id))
-		.cardRow()
-		.mapActions("Voir sur la carte") { model.showAlone(line) } others: { EmptyView() }
 	}
 
 	private var status: String {

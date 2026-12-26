@@ -21,7 +21,6 @@ final class AppModel {
 
 	var tab = AppTab.map
 	var dataPath: [Route] = []
-	var searchPath: [Route] = []
 	var sheet = DetailSheet()
 	var tool: MapTool?
 
@@ -182,7 +181,6 @@ final class AppModel {
 		if let filter = MapFilter(line) { showAlone(filter) }
 	}
 
-	/// Dégage la carte, ce qui met fin au suivi d'un véhicule, et la cadre même si ce filtre était déjà posé.
 	private func showAlone(_ filter: MapFilter) {
 		closeSheet()
 		guard self.filter == filter else { return setFilter(filter) }
@@ -208,11 +206,13 @@ final class AppModel {
 	}
 
 	private func fit(_ filter: MapFilter) async {
-		guard let markers = await count(filter), !sheet.isFollowing else { return }
-		let coordinates = markers.filter(\.isLocated).map(\.coordinate)
+		async let pathBounds = API.fetch(.pathBounds(filter))
+		guard let markers = await count(filter) else { return }
+		let coordinates = (await pathBounds?.corners ?? []) + markers.filter(\.isLocated).map(\.coordinate)
+		guard self.filter == filter, !sheet.isFollowing else { return }
 		if !coordinates.isEmpty {
 			map.fit(coordinates)
-		} else if let viewport = catalog.network(filter.networkId)?.defaultViewport {
+		} else if let viewport = catalog.network(filter.networkId)?.embedMapCenter.flatMap(Viewport.init(longitudeLatitudeZoom:)) {
 			map.center(on: viewport)
 		}
 	}

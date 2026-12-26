@@ -63,12 +63,6 @@ nonisolated struct VehicleTimeline: Decodable, Sendable {
 }
 
 nonisolated struct JourneyActivity: Decodable, Sendable, Identifiable {
-	enum Direction: String, Decodable, Sendable {
-		case outbound = "OUTBOUND", inbound = "INBOUND"
-
-		var label: String { self == .outbound ? "Aller" : "Retour" }
-	}
-
 	struct Endpoint: Decodable, Sendable {
 		let name: String?
 		let aimedTime: Timestamp?
@@ -84,7 +78,7 @@ nonisolated struct JourneyActivity: Decodable, Sendable, Identifiable {
 
 	let id: Int
 	let lineId: Int
-	@Lossy var direction: Direction?
+	@Lossy var direction: JourneyDirection?
 	let voitureNumber: String?
 	let origin: Endpoint
 	let terminus: Endpoint
@@ -125,12 +119,6 @@ nonisolated struct LineAssignments: Decodable, Sendable {
 	}
 }
 
-nonisolated struct NetworkNote: Decodable, Sendable, Identifiable {
-	let id: Int
-	let title: String
-	let content: String?
-}
-
 nonisolated extension Endpoint {
 	static func vehicle(_ id: Int) -> Endpoint<Vehicle> { .init("vehicles", "\(id)") }
 
@@ -150,6 +138,4 @@ nonisolated extension Endpoint {
 	static func assignments(ofLine id: Int, date: String) -> Endpoint<LineAssignments> {
 		.init("lines", "\(id)", "vehicle-assignments", query: [.init("date", date)])
 	}
-
-	static func notes(ofNetwork id: Int) -> Endpoint<[NetworkNote]> { .init("networks", "\(id)", "notes") }
 }

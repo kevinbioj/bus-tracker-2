@@ -15,12 +15,15 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
-import fr.kevinbioj.bustracker.fleet.LineRow
-import fr.kevinbioj.bustracker.fleet.networks
+import fr.kevinbioj.bustracker.catalog.NetworkRow
+import fr.kevinbioj.bustracker.catalog.networks
+import fr.kevinbioj.bustracker.fleet.LineCard
 import fr.kevinbioj.bustracker.stops.StopResult
 import fr.kevinbioj.bustracker.stops.StopResultRow
 import fr.kevinbioj.bustracker.stops.StopSearch
+import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.matches
+import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.support.searchWords
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.ListRow
@@ -40,6 +43,9 @@ import kotlinx.coroutines.launch
 /** Un mot courant (« bus ») désigne trop de réseaux pour en charger toutes les lignes. */
 private const val MAXIMUM_NAMED_NETWORKS = 15
 
+/** En deçà, la carte montre trop de pays pour dire ce qui intéresse l'utilisateur. */
+private const val SURROUNDINGS_ZOOM = 8.0
+
 /** Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord. */
 private fun List<Network>.namedIn(query: String): List<Pair<Int, String>> =
 	mapNotNull { network -> network.requestIn(query)?.let { network.id to it } }
@@ -58,6 +64,12 @@ private fun Catalog.linesMatching(requests: List<Pair<Int, String>>): List<Line>
 }
 
 @Composable
+private fun FoundNetworkRow(network: Network) {
+	val model = LocalModel.current
+	NetworkRow(network) { model.showNetworkOnMap(network.id) }
+}
+
+@Composable
 fun SearchView() {
 	val model = LocalModel.current
 	var query by remember { mutableStateOf("") }
@@ -66,29 +78,26 @@ fun SearchView() {
 	val favoriteRefs = model.settings.favoriteStops
 	var favoriteStops by remember { mutableStateOf(emptyList<StopResult>()) }
 	ActiveEffect(favoriteRefs) {
-		// Insiste : hors ligne, les favoris resteraient masqués.
-		while (true) {
-			val loaded = StopSearch.describe(favoriteRefs)
-			if (loaded != null) {
-				favoriteStops = loaded
-				break
-			}
-			delay(5_000)
-		}
+		favoriteStops = retry(seconds = 5) { StopSearch.describe(favoriteRefs) }
 	}
-	val favorites = model.settings.favoriteNetworks
-	val searched = (favorites + listOfNotNull(model.filter?.networkId)).sorted()
+	val searched = (model.settings.favoriteNetworks + listOfNotNull(model.filter?.networkId)).sorted()
 	ActiveEffect(searched) { model.catalog.ensureNetworks(searched.toSet()) }
-	LaunchedEffect(query) {
+	var userPosition by remember { mutableStateOf<Coordinate?>(null) }
+	// Le relevé peut prendre quelques secondes : la recherche ne l'attend pas, et reprend quand il arrive.
+	ActiveEffect(model.location.isAuthorized) { userPosition = model.location.coordinate() }
+	LaunchedEffect(query, userPosition) {
 		// Une requête par mot saisi suffit, pas une par lettre.
 		delay(250)
 		launch { model.catalog.ensureNetworks(model.networksInCountries.namedIn(query).map { (id, _) -> id }.toSet()) }
-		launch { stops = StopSearch.search(query, model.settings.countries, model.map.camera.viewport) }
-		places = PlaceSearch.search(query)
+		// Si la position de l'utilisateur est inconnue, ce que montre la carte.
+		val near = userPosition ?: model.map.camera.viewport?.takeIf { it.zoom >= SURROUNDINGS_ZOOM }?.viewpoint?.center
+		launch { stops = StopSearch.search(query, model.settings.countries, near) }
+		places = PlaceSearch.search(query, near)
 	}
 
 	val networks = model.networksInCountries
-	val hasSuggestions = favoriteRefs.isNotEmpty() || networks.any(model.settings::isFavorite)
+	val favoriteNetworks = networks.filter { it.id in model.settings.favoriteNetworks }
+	val hasSuggestions = favoriteRefs.isNotEmpty() || favoriteNetworks.isNotEmpty()
 	Screen(
 		title = "Recherche",
 		isLarge = true,
@@ -102,14 +111,13 @@ fun SearchView() {
 	) {
 		if (query.isEmpty()) {
 			section("Arrêts favoris", items = favoriteStops.filter { it.ref in favoriteRefs }, key = { it.ref }) { StopResultRow(it) }
-			networks("Réseaux favoris", networks.filter(model.settings::isFavorite))
+			networks("Réseaux favoris", favoriteNetworks) { FoundNetworkRow(it) }
 			return@Screen
 		}
-		networks("Réseaux", networks.filter { it.matches(query) }.take(8))
-		// Celles des réseaux nommés, puis des réseaux favoris.
+		networks("Réseaux", networks.filter { it.matches(query) }.take(8)) { FoundNetworkRow(it) }
 		val lines = model.catalog.linesMatching(networks.namedIn(query) + searched.map { it to query }).take(12)
 		if (lines.isNotEmpty()) item { SectionHeader("Lignes") }
-		items(lines, { "line-${it.id}" }) { LineRow(it) }
+		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }) }
 		section("Arrêts", items = stops, key = { it.ref }) { StopResultRow(it) }
 		section("Lieux", items = places, key = null, separatorInset = SymbolInset) { place ->
 			ListRow(onClick = { model.showOnMap(place.coordinate) }) {

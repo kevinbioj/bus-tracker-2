@@ -15,9 +15,7 @@ struct RootView: View {
 			Tab("Réglages", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView() }
 				.badge(model.unreadAnnouncementCount)
 			Tab(value: AppTab.search, role: .search) {
-				NavigationStack(path: $model.searchPath) {
-					SearchView().navigationDestination(for: Route.self) { RouteView(route: $0) }
-				}
+				NavigationStack { SearchView() }
 			}
 		}
 		.tabBarMinimizeBehavior(.onScrollDown)

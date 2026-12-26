@@ -29,9 +29,7 @@ final class VehicleLayer {
 
 	private static let glideDuration = 1.5
 
-	/// Tracé de la course sélectionnée, le long duquel glisse son véhicule.
 	var path: JourneyPath?
-	/// État du véhicule sélectionné à une image de son glissement.
 	struct GlideFrame {
 		let coordinate: CLLocationCoordinate2D
 		let heading: Double?
@@ -181,7 +179,6 @@ private final class VehicleAnnotation: NSObject, DrawnAnnotation {
 	fileprivate(set) var appearance: VehicleLayer.Appearance
 	@objc dynamic var coordinate: CLLocationCoordinate2D
 
-	/// Cap intermédiaire pendant un glissement.
 	fileprivate var glidingBearing: Double?
 	fileprivate var shownBearing: Double? { glidingBearing ?? marker.position.bearing }
 

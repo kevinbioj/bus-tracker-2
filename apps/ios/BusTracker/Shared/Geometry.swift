@@ -60,7 +60,22 @@ nonisolated struct Bounds: Equatable, Sendable {
 	}
 
 	/// Noms des quatre côtés dans l'API REST comme dans le protocole temps réel.
-	var sides: [String: Double] { ["swLat": south, "swLon": west, "neLat": north, "neLon": east] }
+	var sides: [String: Double] {
+		[
+			CodingKeys.south.rawValue: south, CodingKeys.west.rawValue: west,
+			CodingKeys.north.rawValue: north, CodingKeys.east.rawValue: east,
+		]
+	}
+
+	var corners: [CLLocationCoordinate2D] {
+		[.init(latitude: south, longitude: west), .init(latitude: north, longitude: east)]
+	}
+}
+
+nonisolated extension Bounds: Decodable {
+	fileprivate enum CodingKeys: String, CodingKey {
+		case south = "swLat", west = "swLon", north = "neLat", east = "neLon"
+	}
 }
 
 nonisolated extension Comparable {

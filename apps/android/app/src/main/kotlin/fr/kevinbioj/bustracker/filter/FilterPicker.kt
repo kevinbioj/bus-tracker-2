@@ -1,12 +1,8 @@
 package fr.kevinbioj.bustracker.filter
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -17,17 +13,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.catalog.Favorite
+import fr.kevinbioj.bustracker.catalog.FavoriteMark
+import fr.kevinbioj.bustracker.catalog.FavoriteRow
 import fr.kevinbioj.bustracker.catalog.Line
-import fr.kevinbioj.bustracker.catalog.LineBadge
+import fr.kevinbioj.bustracker.catalog.LineLabel
+import fr.kevinbioj.bustracker.catalog.LineLabelBadgeWidth
 import fr.kevinbioj.bustracker.catalog.Network
-import fr.kevinbioj.bustracker.catalog.NetworkLabel
-import fr.kevinbioj.bustracker.catalog.NetworkLogoWidth
-import fr.kevinbioj.bustracker.fleet.regions
-import fr.kevinbioj.bustracker.settings.FavoriteMark
-import fr.kevinbioj.bustracker.settings.FavoriteRow
+import fr.kevinbioj.bustracker.catalog.NetworkRow
+import fr.kevinbioj.bustracker.catalog.networks
+import fr.kevinbioj.bustracker.catalog.regions
 import fr.kevinbioj.bustracker.support.counted
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.ui.ListRow
@@ -39,11 +36,9 @@ import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.StackHost
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
-import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.insetAfter
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.section
-import fr.kevinbioj.bustracker.ui.semibold
 
 private sealed interface FilterStep {
 	data object Root : FilterStep
@@ -70,8 +65,6 @@ fun FilterPicker() {
 	}
 }
 
-private val BadgeWidth = 52.dp
-
 @Composable
 private fun NetworkPicker(open: (FilterStep) -> Unit) {
 	val model = LocalModel.current
@@ -84,15 +77,15 @@ private fun NetworkPicker(open: (FilterStep) -> Unit) {
 		search = Search(query, "Rechercher un réseau ou une ville") { query = it },
 	) {
 		if (query.isEmpty()) {
-			val byRegion = model.catalog.byRegion(networks)
+			val (regions, others) = model.catalog.byRegion(networks)
 			val byNetwork = favorites.mapNotNull(model.catalog::line).filter { it.isActive }.groupBy { it.networkId }
 			val lines = networks.flatMap { byNetwork[it.id].orEmpty().sortedWith(Line.order) }
-			section("Lignes favorites", items = lines, key = { it.id }, separatorInset = insetAfter(BadgeWidth)) { FavoriteLineRow(it) }
-			networks("Réseaux favoris", networks.filter(model.settings::isFavorite), open)
-			regions(byRegion) { region -> open(FilterStep.Region(region.id)) }
-			networks("Autres réseaux", byRegion[null].orEmpty(), open)
+			section("Lignes favorites", items = lines, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth)) { FavoriteLineRow(it) }
+			pickableNetworks("Réseaux favoris", networks.filter { it.id in model.settings.favoriteNetworks }, open)
+			regions(regions) { region -> open(FilterStep.Region(region.id)) }
+			pickableNetworks("Autres réseaux", others, open)
 		} else {
-			networks("Résultats", networks.filter { it.matches(query) }, open)
+			pickableNetworks("Résultats", networks.filter { it.matches(query) }, open)
 		}
 	}
 }
@@ -101,35 +94,21 @@ private fun NetworkPicker(open: (FilterStep) -> Unit) {
 private fun RegionPicker(id: Int, open: (FilterStep) -> Unit) {
 	val model = LocalModel.current
 	Screen(model.catalog.region(id)?.name.orEmpty()) {
-		networks(null, model.networksInCountries.filter { it.regionId == id }, open)
+		pickableNetworks(null, model.networksInCountries.filter { it.regionId == id }, open)
 	}
 }
 
-private fun LazyListScope.networks(title: String?, networks: List<Network>, open: (FilterStep) -> Unit) =
-	section(title, items = networks, key = { it.id }, separatorInset = insetAfter(NetworkLogoWidth)) { network ->
-		val settings = LocalModel.current.settings
-		val isFavorite = settings.isFavorite(network)
-		FavoriteRow(isFavorite, { settings.toggleFavorite(network) }) { openMenu ->
-			ListRow({ open(FilterStep.Network(network.id)) }, openMenu, hasChevron = true, minHeight = 60.dp) {
-				NetworkLabel(network)
-				if (isFavorite) FavoriteMark()
-			}
-		}
-	}
+private fun LazyListScope.pickableNetworks(title: String?, networks: List<Network>, open: (FilterStep) -> Unit) =
+	networks(title, networks) { NetworkRow(it, hasChevron = true) { open(FilterStep.Network(it.id)) } }
 
 @Composable
 private fun FavoriteLineRow(line: Line) {
 	val model = LocalModel.current
-	FavoriteRow(true, { model.settings.toggleFavorite(line) }) { openMenu ->
+	val favorite = Favorite.Line(line.id)
+	FavoriteRow(favorite) { openMenu ->
 		ListRow({ model.filterBy(line) }, openMenu, minHeight = 60.dp) {
-			Box(Modifier.widthIn(min = BadgeWidth)) { LineBadge(line, 30.dp) }
-			Column(Modifier.weight(1f)) {
-				Text(line.label, style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-				model.catalog.network(line.networkId)?.let {
-					Text(it.name, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
-				}
-			}
-			FavoriteMark()
+			LineLabel(line, model.catalog.network(line.networkId)?.name)
+			FavoriteMark(favorite)
 		}
 	}
 }
@@ -147,7 +126,7 @@ private fun LinePicker(networkId: Int) {
 	val lines = remember(network, query) {
 		network?.lines.orEmpty().filter { it.isActive && it.number.matches(query) }.sortedWith(Line.order)
 	}
-	val (favorites, others) = lines.partition { query.isEmpty() && model.settings.isFavorite(it) }
+	val (favorites, others) = lines.partition { query.isEmpty() && it.id in model.settings.favoriteLines }
 	val (running, idle) = others.partition { it.onlineMarkerCount > 0 }
 	Screen(
 		title = network?.name.orEmpty(),
@@ -159,16 +138,16 @@ private fun LinePicker(networkId: Int) {
 				else -> "Voir les ${selection.size} lignes"
 			}
 			PrimaryButton(title, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp).fillMaxWidth()) {
-				model.filterBy(MapFilter(networkId, selection.sorted()))
+				model.filterBy(MapFilter(networkId, selection))
 			}
 		},
 	) {
 		if (network?.lines == null) item { Loading() }
 		val row = @Composable { line: Line ->
 			val isSelected = line.id in selection
-			val isFavorite = model.settings.isFavorite(line)
+			val favorite = Favorite.Line(line.id)
 			val count = line.onlineMarkerCount
-			FavoriteRow(isFavorite, { model.settings.toggleFavorite(line) }) { openMenu ->
+			FavoriteRow(favorite) { openMenu ->
 				ListRow(
 					onClick = {
 						if (isSelected) selection -= line.id else if (selection.size < MapFilter.MAXIMUM_LINES) selection += line.id
@@ -177,18 +156,17 @@ private fun LinePicker(networkId: Int) {
 					minHeight = 63.dp,
 					ticks = true,
 				) {
-					Box(Modifier.widthIn(min = BadgeWidth).semantics { selected = isSelected }) { LineBadge(line, 30.dp) }
-					Column(Modifier.weight(1f)) {
-						Text(line.label, style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-						if (count > 0) Text(counted(count, "véhicule", "véhicules"), color = palette.secondary, style = Type.caption)
-					}
-					if (isFavorite) FavoriteMark()
-					Symbol(if (isSelected) Symbols.checked else Symbols.unchecked, 24.dp, if (isSelected) palette.accent else palette.secondary)
+					LineLabel(line, counted(count, "véhicule", "véhicules").takeIf { count > 0 })
+					FavoriteMark(favorite)
+					Symbol(
+						if (isSelected) Symbols.checked else Symbols.unchecked, 24.dp, if (isSelected) palette.accent else palette.secondary,
+						Modifier.semantics { selected = isSelected },
+					)
 				}
 			}
 		}
-		section("Lignes favorites", items = favorites, key = { it.id }, separatorInset = insetAfter(BadgeWidth), row = row)
-		section("Lignes en service", items = running, key = { it.id }, separatorInset = insetAfter(BadgeWidth), row = row)
-		section("Aucun véhicule ne circule sur ces lignes", items = idle, key = { it.id }, separatorInset = insetAfter(BadgeWidth), row = row)
+		section("Lignes favorites", items = favorites, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
+		section("Lignes en service", items = running, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
+		section("Aucun véhicule ne circule sur ces lignes", items = idle, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
 	}
 }

@@ -41,11 +41,13 @@ data class Line(
 	val label: String get() = if (girouetteNumber != null) number else "Ligne $number"
 
 	companion object {
-		/** Ordre voulu par le réseau, puis ordre naturel des numéros. */
 		val order: Comparator<Line> = compareBy<Line> { it.sortOrder ?: Int.MAX_VALUE }.thenBy(naturalOrder) { it.number }
 
-		/** Les dernières archivées d'abord ; celles d'un même jour, dans l'ordre du réseau. */
 		fun archiveOrder(zone: ZoneId): Comparator<Line> =
 			compareByDescending<Line> { it.archivedAt?.instant?.atZone(zone)?.toLocalDate() ?: LocalDate.MIN }.then(order)
 	}
 }
+
+/** La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train. */
+fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
+	if (type == VehicleType.RAIL || line?.type == VehicleType.RAIL) "Train $number" else "Véhicule n°$number"

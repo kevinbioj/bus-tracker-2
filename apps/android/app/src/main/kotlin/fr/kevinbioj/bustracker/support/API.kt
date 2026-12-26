@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -23,6 +24,14 @@ class Endpoint<T : Any>(val url: HttpUrl, val response: KSerializer<T>) {
 	companion object {
 		inline fun <reified T : Any> of(vararg path: Any, query: List<Pair<String, Any>> = emptyList()): Endpoint<T> =
 			Endpoint(API.url(path.asList(), query), serializer())
+	}
+}
+
+/** Réessaie à intervalle régulier jusqu'à une réponse : un démarrage hors ligne laisserait sinon l'écran vide. */
+suspend fun <T : Any> retry(seconds: Int, attempt: suspend () -> T?): T {
+	while (true) {
+		attempt()?.let { return it }
+		delay(seconds * 1000L)
 	}
 }
 

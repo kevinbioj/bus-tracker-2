@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// De gauche à droite, en passant au rang suivant quand la largeur manque.
 struct FlowLayout: Layout {
 	let spacing: CGFloat
 

@@ -19,7 +19,7 @@ extension AppModel {
 		keep(\.vehicleStyle) { $0.map.vehicles.style = $1 }
 		keep(\.stopMarks) { $0.map.stops.show($1) }
 		keep(\.activeJourney?.path) { $0.map.vehicles.path = $1 }
-		keep(\.journeyTrace) { $0.map.journeyPath.show($1, isGliding: $0.map.vehicles.isGliding) }
+		keep(\.journeyTrace) { $0.map.show($1) }
 		keep(\.callMarks) { $0.map.calls.show($1) }
 		keep(\.lineTraces) { $0.map.linePaths.show($1) }
 		keep(\.awaitedViewport) { model, viewport in

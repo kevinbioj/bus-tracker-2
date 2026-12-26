@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,9 +23,9 @@ import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
-import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.journeys.PlatformBadge
-import fr.kevinbioj.bustracker.journeys.RealtimeMark
+import fr.kevinbioj.bustracker.journeys.TimeMark
+import fr.kevinbioj.bustracker.journeys.scheduledCalls
 import fr.kevinbioj.bustracker.ui.PlainSeparator
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -50,40 +49,23 @@ fun LazyListScope.departures(
 	val rows = departures.mapNotNull { departure -> catalog.line(departure.lineId)?.let { departure to it } }
 	itemsIndexed(rows) { index, (departure, line) ->
 		val navigate = LocalNavigate.current
-		val trackedId = departure.trackedJourneyId
-		val link = when {
-			trackedId != null -> Modifier.tappable("Localise le véhicule sur la carte") { navigate(Route.Journey(trackedId)) }
-			departure.hasCalls -> Modifier.tappable("Affiche la desserte") {
-				navigate(Route.ScheduledJourney(stopRef ?: departure.stopAreaRef ?: departure.stopRef, departure))
-			}
-			else -> Modifier
-		}
-		Column(link) {
+		val route = departure.route(stopRef ?: departure.stopAreaRef ?: departure.stopRef)
+		val description = if (route is Route.Journey) "Localise le véhicule sur la carte" else "Affiche la desserte"
+		Column(Modifier.tappable(description, onClick = route?.let { { navigate(it) } })) {
 			PlainSeparator(54.dp)
-			DepartureRow(departure, line, now, isArrivals, onPlatform)
+			DepartureRow(departure, line, route, now, isArrivals, onPlatform)
 			if (index == rows.lastIndex) PlainSeparator(54.dp)
 		}
 	}
 }
 
-private val Departure.hasCalls: Boolean get() = journeyRef != null && serviceDate != null
-val Departure.isSkipped: Boolean get() = callStatus == CallStatus.SKIPPED
-private val Departure.isDoubtful: Boolean get() = !isSkipped && potentiallyCanceled
-private val Departure.isRealtime: Boolean get() = expectedTime != null || isSkipped && realtime
-val Departure.accent: Color @Composable get() = if (isDoubtful) palette.doubtful else callStatus.color(isRealtime)
-
-/** [onPlatform] : le lecteur regarde déjà le quai concerné. */
-fun Departure.note(onPlatform: Boolean = false): String? = when {
-	isSkipped -> if (canceled) "Course supprimée" else "Arrêt non desservi"
-	isDoubtful -> "Potentiellement supprimée"
-	temporary -> if (relocated && !onPlatform) "Arrêt déplacé" else "Arrêt provisoire"
-	else -> null
-}
+/** Course annoncée au tableau de [stopRef] : sur la carte si on la suit, à défaut sa desserte ; nulle si l'API ne la désigne pas. */
+private fun Departure.route(stopRef: String): Route? =
+	trackedJourneyId?.let(Route::Journey) ?: scheduledCalls(stopRef)?.let { Route.ScheduledJourney(stopRef, this) }
 
 @Composable
-private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
+private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
 	val settings = LocalModel.current.settings
-	val isSkipped = departure.isSkipped
 	val accent = departure.accent
 	val note = departure.note(onPlatform)
 	val aimedTime = departure.aimedTime.localTime.takeIf { departure.expectedTime != null && it != departure.expectedTime.localTime }
@@ -107,11 +89,10 @@ private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArriv
 			}
 			Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
-					departure.originName?.takeIf { isArrivals } ?: departure.destination ?: departure.stopName,
+					departure.originName?.takeIf { isArrivals } ?: departure.headsign,
 					Modifier.weight(1f, fill = false), style = Type.subheadline, maxLines = 2, overflow = TextOverflow.Ellipsis,
 				)
-				if (departure.onDemand == "PHONE") Symbol(Symbols.phone, 13.dp, palette.secondary)
-				if (departure.onDemand == "DRIVER") Symbol(Symbols.hand, 13.dp, palette.secondary)
+				departure.onDemand?.let { Symbol(it.symbol, 13.dp, palette.secondary, description = it.label) }
 				departure.wheelchairAccessible?.takeIf { settings.showWheelchair }?.let {
 					Symbol(Symbols.wheelchair, 14.dp, if (it) palette.blue else palette.cancelled)
 				}
@@ -122,23 +103,19 @@ private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArriv
 		}
 		departure.platformName?.let { PlatformBadge(it) }
 		Column(horizontalAlignment = Alignment.End) {
-			Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-				if (departure.isRealtime) RealtimeMark(accent)
-				Text(
-					departure.time.label(settings.timeFormat, now, imminent = "< 1 min"),
-					color = accent, style = Type.subheadline.bold.digits, textDecoration = TextDecoration.LineThrough.takeIf { isSkipped },
-				)
-			}
+			TimeMark(
+				departure.time.label(settings.timeFormat, now, imminent = "< 1 min"), accent, Type.subheadline,
+				isRealtime = departure.isRealtime, isStruck = departure.isSkipped,
+			)
 			if (note != null) {
 				Text(note, color = accent, style = Type.caption2.semibold)
 			} else if (aimedTime != null) {
 				Text(aimedTime, color = accent.copy(alpha = 0.55f), style = Type.caption2.digits, textDecoration = TextDecoration.LineThrough)
 			}
 		}
-		val isTracked = departure.trackedJourneyId != null
 		Symbol(
-			if (isTracked) Symbols.locate else Symbols.next, 14.dp, palette.tertiary,
-			Modifier.alpha(if (isTracked || departure.hasCalls) 1f else 0f),
+			if (route is Route.Journey) Symbols.locate else Symbols.next, 14.dp, palette.tertiary,
+			Modifier.alpha(if (route != null) 1f else 0f),
 		)
 	}
 }

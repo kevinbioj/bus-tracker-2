@@ -60,6 +60,6 @@ class JourneyTest {
 		assertNull(decode(""","girouette":{"pages":42}""").girouette)
 		val journey = decode(""","vehicle":{"id":null,"number":"12","type":"HOVERCRAFT"}""" + call("TELEPORTED"))
 		assertEquals("12", journey.vehicle?.number)
-		assertEquals(CallStatus.SCHEDULED, journey.calls.single().callStatus)
+		assertEquals(CallStatus.SCHEDULED, journey.statusOf(journey.calls.single()))
 	}
 }

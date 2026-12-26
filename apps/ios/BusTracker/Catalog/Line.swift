@@ -55,11 +55,10 @@ nonisolated extension Endpoint {
 	static func line(_ id: Int) -> Endpoint<Line> { .init("lines", "\(id)") }
 }
 
-/// Numéro de la ligne sur sa couleur, faute de pictogramme.
 struct LinePill: View {
 	let line: Line?
-	var height: CGFloat = 28
-	var maxWidth: CGFloat = 88
+	let height: CGFloat
+	let maxWidth: CGFloat
 
 	var body: some View {
 		let colors = line?.colors ?? .init()

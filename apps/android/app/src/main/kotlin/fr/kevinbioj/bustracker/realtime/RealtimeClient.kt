@@ -34,7 +34,6 @@ import okhttp3.WebSocketListener
  */
 class Subscription<T : ClientMessage>(
 	val message: () -> T?,
-	/** Reçoit le numéro sous lequel le message part. */
 	val onSent: (seq: Int, message: T) -> Unit = { _, _ -> },
 )
 

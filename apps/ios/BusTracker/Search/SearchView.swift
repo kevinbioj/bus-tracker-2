@@ -15,6 +15,11 @@ struct SearchView: View {
 		Array(model.settings.favoriteNetworks.union([model.filter?.networkId].compactMap { $0 })).sorted()
 	}
 
+	/// Les environs de l'utilisateur ou, à défaut, ce que montre la carte.
+	private var searchedRegion: MKCoordinateRegion {
+		model.location.coordinate.map { .init(center: $0, latitudinalMeters: 60_000, longitudinalMeters: 60_000) } ?? model.map.region
+	}
+
 	/// Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord.
 	private var namedNetworks: [(id: Int, request: String)] {
 		let named = model.displayedNetworks.compactMap { network in
@@ -37,17 +42,17 @@ struct SearchView: View {
 
 	var body: some View {
 		let networks = model.displayedNetworks
-		let suggested = networks.filter(model.isFavorite)
+		let suggested = networks.filter { model.isFavorite(.network($0.id)) }
 		List {
 			if query.isEmpty {
-				let stops = favoriteStops.filter { model.isFavorite(stop: $0.ref) }
+				let stops = favoriteStops.filter { model.isFavorite(.stop($0.ref)) }
 				if !stops.isEmpty { Section(title: "Arrêts favoris") { ForEach(stops) { StopResultRow(stop: $0) } } }
-				if !suggested.isEmpty { Section(title: "Réseaux favoris") { ForEach(suggested) { NetworkRow(network: $0) } } }
+				if !suggested.isEmpty { Section(title: "Réseaux favoris") { ForEach(suggested, content: row) } }
 			} else {
 				let matching = networks.filter { $0.matches(query) }
-				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8)) { NetworkRow(network: $0) } } }
+				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8), content: row) } }
 				let lines = matchingLines
-				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12)) { LineRow(line: $0) } } }
+				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12), content: row) } }
 				if !stops.isEmpty { Section(title: "Arrêts") { ForEach(stops) { StopResultRow(stop: $0) } } }
 				if !places.results.isEmpty {
 					Section(title: "Lieux") {
@@ -75,7 +80,7 @@ struct SearchView: View {
 		}
 		.searchable(text: $query, prompt: "Réseau, ligne, arrêt ou lieu")
 		.navigationTitle("Recherche")
-		.onChange(of: query) { places.search(query, near: model.map.region) }
+		.onChange(of: query) { places.search(query, near: searchedRegion) }
 		.task(id: query) {
 			// Une requête par mot saisi suffit, pas une par lettre.
 			guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
@@ -84,16 +89,22 @@ struct SearchView: View {
 			if !Task.isCancelled { stops = found }
 		}
 		.task(id: model.settings.favoriteStops) {
-			// Insiste : hors ligne, les favoris resteraient masqués.
-			while !Task.isCancelled {
-				if let loaded = await model.loadFavoriteStops() {
-					favoriteStops = loaded
-					return
-				}
-				try? await Task.sleep(for: .seconds(5))
-			}
+			// Hors ligne, les favoris resteraient masqués.
+			if let loaded = await retry(every: 5, model.loadFavoriteStops) { favoriteStops = loaded }
 		}
 		.task { model.catalog.ensureNetworks(searchedNetworks) }
+	}
+
+	private func row(_ network: Network) -> some View {
+		Button { model.showAlone(networkId: network.id) } label: { NetworkLabel(network: network).contentShape(.rect) }
+			.tint(.primary)
+			.favoriteActions(.network(network.id))
+	}
+
+	private func row(_ line: Line) -> some View {
+		Button { model.showAlone(line) } label: { LineCard(line: line) }
+			.buttonStyle(.plain)
+			.cardRow()
 	}
 
 	private func show(_ completion: MKLocalSearchCompletion) async {
@@ -125,6 +136,4 @@ private final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
 	nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
 		MainActor.assumeIsolated { results = Array(completer.results.prefix(6)) }
 	}
-
-	nonisolated func completer(_: MKLocalSearchCompleter, didFailWithError _: any Error) {}
 }

@@ -10,7 +10,6 @@ extension MKMapView {
 	}
 }
 
-/// Qui passe devant qui, marqueurs comme libellés.
 enum MarkerRank {
 	case selectedVehicle, vehicle(Float), selectedStop, call, callName(order: Int), stop
 

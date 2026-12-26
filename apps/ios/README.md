@@ -13,7 +13,7 @@ Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajo
 
 - `App/` : `AppModel` porte la navigation et le filtre. `MapContent.swift` en déduit ce que le serveur doit envoyer et ce que la carte doit montrer : modifier l'état suffit, rien n'est à rafraîchir à la main.
 - `Realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
-- `Catalog/` : référentiel des réseaux et des lignes, et favoris.
+- `Catalog/` : référentiel des réseaux et des lignes, notes de réseau et favoris.
 - `Map/` : `MapController` tient la carte hors de SwiftUI et confie les véhicules, les arrêts, la desserte, le tracé de la course et ceux des lignes à une couche chacun. Chaque couche déclare les dessins de ses marqueurs ; `MarkerImage` les garde en cache.
 - `Shared/` : ce que plusieurs domaines partagent, sans dépendre d'aucun.
 
@@ -35,7 +35,7 @@ Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajo
 - « Prochains départs » : ceux d'une station, dans l'ordre de passage. On peut n'en garder que certaines lignes, chacune dans une direction.
 - « Ligne à un arrêt » : les deux prochains passages d'une ligne vers chacune de ses destinations. Celles d'une même direction se suivent.
 
-Tout se choisit en modifiant le widget. Le toucher ouvre la station dans l'app (`?stop=`).
+Tout se choisit en modifiant le widget. Le toucher ouvre la station dans l'app (`?stop=`, `Shared/AppLink.swift`).
 
 - Une direction réunit les départs d'une ligne de même sens (`direction`, tiré du GTFS), le 0 avant le 1, puis les destinations par ordre alphabétique. Là où ce sens manque ou vaut partout 0, le quai le remplace (`DirectionGroups.swift`). Les directions proposées sont relevées sur les départs des deux prochaines heures. Une ligne qui n'en a pas est proposée pour toutes ses directions. Les destinations qui ne diffèrent que par la lettre d'un quai n'en font qu'une (« Boulingrin A » et « Boulingrin B », `Terminus.swift`).
 - Les arrêts proposés, favoris ou trouvés par leur nom, vont du plus proche au plus lointain, avec leur distance (`NSWidgetWantsLocation`). iOS demande une autorisation propre aux widgets, en plus de celle de l'app. Sans elle, les favoris suivent l'ordre alphabétique et la recherche celui de l'API. Leurs lignes figurent en texte : iOS n'accepte qu'une image par élément, et coupe leur description à deux rangées.

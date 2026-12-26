@@ -22,10 +22,10 @@ android {
 
 	defaultConfig {
 		applicationId = "fr.kevinbioj.bustracker"
-		// Le flou des surfaces vitrées (`RenderEffect`) date d'Android 12.
-		minSdk = 31
+		// Sous Android 12, les surfaces vitrées sont opaques : le flou (`RenderEffect`) n'y existe pas.
+		minSdk = 29
 		targetSdk = 37
-		versionCode = 7
+		versionCode = 8
 		versionName = "0.3"
 		// Téléphones et émulateurs actuels ; les autres architectures doubleraient la taille de l'app.
 		ndk.abiFilters += listOf("arm64-v8a", "x86_64")

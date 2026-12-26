@@ -26,9 +26,7 @@ private struct RunningLinesList: View {
 		List((model.filteredNetwork?.lines ?? []).filter { $0.markerCount > 0 }.inNetworkOrder()) { line in
 			Button { model.showAlone(line) } label: {
 				HStack(spacing: 12) {
-					LineBadge(line: line, height: 30).frame(minWidth: 56, alignment: .leading)
-					Text(line.label).font(.achemine(.subheadline, bold: true))
-					Spacer()
+					LineLabel(line: line)
 					Text("\(line.markerCount)").font(.achemine(.subheadline)).foregroundStyle(.secondary)
 				}
 				.contentShape(.rect)
@@ -118,7 +116,7 @@ private struct LiveVehiclesList: View {
 
 	private func vehicles(on line: Line, _ timeZone: TimeZone) async -> [Entry] {
 		let vehicles = (await API.fetch(.onlineVehicles(ofLine: line.id))) ?? []
-		return vehicles.filter(\.isOnline).sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
+		return vehicles.sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
 			vehicle.activity.markerId.map { markerId in
 				let since = "depuis \(vehicle.activity.since.time(in: timeZone))"
 				return .init(
