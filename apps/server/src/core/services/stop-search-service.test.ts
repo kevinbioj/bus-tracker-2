@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StopArea } from "./stop-area-service.js";
 
+vi.mock("../database/database.js", () => ({ database: {} }));
 vi.mock("../redis.js", () => ({ redis: { connected: false } }));
 vi.mock("./stop-area-service.js", () => ({ onStopAreasInvalidated: vi.fn() }));
 
@@ -31,12 +32,21 @@ const stopArea = (
 	networkIds: [networkId],
 });
 
-const index = buildStopSearchIndex([
-	stopArea("ASTUCE:StopArea:1", "Gare - Rue Verte", 1, ["ASTUCE:Line:T1"]),
-	stopArea("ASTUCE:StopArea:2", "Théâtre des Arts", 1, ["ASTUCE:Line:T1", "ASTUCE:Line:F1"]),
-	stopArea("ASTUCE:StopArea:3", "Gare", 1),
-	stopArea("TCL:StopArea:1", "Gare Part-Dieu", 2, [], lyon),
-]);
+const networks = [
+	{ id: 1, name: "Réseau Astuce" },
+	{ id: 2, name: "TCL" },
+	{ id: 3, name: "Rémi en Loiret" },
+];
+
+const index = buildStopSearchIndex(
+	[
+		stopArea("ASTUCE:StopArea:1", "Gare - Rue Verte", 1, ["ASTUCE:Line:T1"]),
+		stopArea("ASTUCE:StopArea:2", "Théâtre des Arts", 1, ["ASTUCE:Line:T1", "ASTUCE:Line:F1"]),
+		stopArea("ASTUCE:StopArea:3", "Gare", 1),
+		stopArea("TCL:StopArea:1", "Gare Part-Dieu", 2, [], lyon),
+	],
+	networks,
+);
 
 describe("buildStopSearchIndex", () => {
 	it("indexes stop areas by line", () => {
@@ -49,7 +59,7 @@ describe("buildStopSearchIndex", () => {
 
 describe("searchIndexedStopAreas", () => {
 	const search = (query: string, networkIds?: number[]) =>
-		searchIndexedStopAreas(index.stopAreas, { query, networkIds, limit: 10 }).map((stopArea) => stopArea.name);
+		searchIndexedStopAreas(index, { query, networkIds, limit: 10 }).map((stopArea) => stopArea.name);
 
 	it("ranks exact matches, then prefixes (shortest names first), then substrings", () => {
 		expect(search("gare")).toEqual(["Gare", "Gare Part-Dieu", "Gare - Rue Verte"]);
@@ -71,18 +81,46 @@ describe("searchIndexedStopAreas", () => {
 
 	it("ranks surrounding stop areas first, whatever their score", () => {
 		const searchNear = (near: typeof rouen) =>
-			searchIndexedStopAreas(index.stopAreas, { query: "gare", near, limit: 10 }).map((stopArea) => stopArea.name);
+			searchIndexedStopAreas(index, { query: "gare", near, limit: 10 }).map((stopArea) => stopArea.name);
 		expect(searchNear(lyon)).toEqual(["Gare Part-Dieu", "Gare", "Gare - Rue Verte"]);
 		expect(searchNear(rouen)).toEqual(["Gare", "Gare - Rue Verte", "Gare Part-Dieu"]);
 	});
 
 	it("ranks equally relevant stop areas by distance", () => {
-		const { stopAreas } = buildStopSearchIndex([
-			stopArea("ASTUCE:StopArea:1", "Mairie", 1, [], { latitude: 49.5, longitude: 1.09 }),
-			stopArea("ASTUCE:StopArea:2", "Mairie", 1, [], { latitude: 49.45, longitude: 1.09 }),
-		]);
-		const matches = searchIndexedStopAreas(stopAreas, { query: "mairie", near: rouen, limit: 10 });
+		const mairies = buildStopSearchIndex(
+			[
+				stopArea("ASTUCE:StopArea:1", "Mairie", 1, [], { latitude: 49.5, longitude: 1.09 }),
+				stopArea("ASTUCE:StopArea:2", "Mairie", 1, [], { latitude: 49.45, longitude: 1.09 }),
+			],
+			networks,
+		);
+		const matches = searchIndexedStopAreas(mairies, { query: "mairie", near: rouen, limit: 10 });
 		expect(matches.map((stopArea) => stopArea.ref)).toEqual(["ASTUCE:StopArea:2", "ASTUCE:StopArea:1"]);
+	});
+
+	it("finds the stop areas of a network named in the query, wherever its name stands", () => {
+		expect(search("TCL gare")).toEqual(["Gare Part-Dieu"]);
+		expect(search("gare astuce")).toEqual(["Gare", "Gare - Rue Verte"]);
+		expect(search("réseau astuce theatre")).toEqual(["Théâtre des Arts"]);
+		expect(search("tcl théâtre")).toEqual([]);
+	});
+
+	it("does not list a whole network when only its name is given", () => {
+		expect(search("astuce")).toEqual([]);
+	});
+
+	it("ranks names containing the whole query before those of a named network", () => {
+		const homonyms = buildStopSearchIndex(
+			[stopArea("TCL:StopArea:1", "Gare", 2), stopArea("ASTUCE:StopArea:1", "Dépôt TCL Gare", 1)],
+			networks,
+		);
+		const matches = searchIndexedStopAreas(homonyms, { query: "tcl gare", limit: 10 });
+		expect(matches.map((stopArea) => stopArea.name)).toEqual(["Dépôt TCL Gare", "Gare"]);
+	});
+
+	it("does not take a short word for a network name", () => {
+		const { stopAreas, networkWords } = buildStopSearchIndex([stopArea("REMI:StopArea:1", "Gare", 3)], networks);
+		expect(searchIndexedStopAreas({ stopAreas, networkWords }, { query: "gare en", limit: 10 })).toEqual([]);
 	});
 
 	it("returns nothing for an empty query", () => {

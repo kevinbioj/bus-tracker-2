@@ -2,6 +2,8 @@ import type { StopAreaMode } from "@bus-tracker/contracts";
 import { type Coordinates, distanceMeters } from "../../utils/geo.js";
 import { normalizeSearchText } from "../../utils/search-text.js";
 import { createStringPool } from "../../utils/string-pool.js";
+import { database } from "../database/database.js";
+import { networksTable } from "../database/schema.js";
 import { redis } from "../redis.js";
 import { onStopAreasInvalidated, readAllStopAreas, type StopArea } from "./stop-area-service.js";
 
@@ -10,6 +12,9 @@ const MIN_REBUILD_INTERVAL_MS = 60_000;
 
 /** Les noms d'arrêts se répètent d'une ville à l'autre : ceux des environs passent devant tous les autres. */
 const SURROUNDINGS_RADIUS_M = 30_000;
+
+/** Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau. */
+const MIN_NETWORK_WORD_LENGTH = 3;
 
 type IndexedStopArea = {
 	ref: string;
@@ -27,6 +32,7 @@ type IndexedStopArea = {
 type StopSearchIndex = {
 	stopAreas: IndexedStopArea[];
 	byLineRef: Map<string, IndexedStopArea[]>;
+	networkWords: Map<number, Set<string>>;
 	builtAtMs: number;
 };
 
@@ -48,7 +54,7 @@ onStopAreasInvalidated(() => {
 	stale = true;
 });
 
-export function buildStopSearchIndex(published: StopArea[]) {
+export function buildStopSearchIndex(published: StopArea[], networks: { id: number; name: string }[]) {
 	const strings = createStringPool();
 	const stopAreas: IndexedStopArea[] = [];
 	const byLineRef = new Map<string, IndexedStopArea[]>();
@@ -75,12 +81,16 @@ export function buildStopSearchIndex(published: StopArea[]) {
 		}
 	}
 
-	return { stopAreas, byLineRef, builtAtMs: Date.now() } satisfies StopSearchIndex;
+	const networkWords = new Map(networks.map(({ id, name }) => [id, new Set(normalizeSearchText(name).split(" "))]));
+	return { stopAreas, byLineRef, networkWords, builtAtMs: Date.now() } satisfies StopSearchIndex;
 }
 
 function rebuild() {
-	building ??= readAllStopAreas()
-		.then(buildStopSearchIndex)
+	building ??= Promise.all([
+		readAllStopAreas(),
+		database.select({ id: networksTable.id, name: networksTable.name }).from(networksTable),
+	])
+		.then(([stopAreas, networks]) => buildStopSearchIndex(stopAreas, networks))
 		.then((built) => {
 			index = built;
 			stale = false;
@@ -113,20 +123,43 @@ function scoreOf(searchName: string, query: string, queryWords: string[]) {
 	return queryWords.every((word) => nameWords.some((nameWord) => nameWord.startsWith(word))) ? 0.5 : 0;
 }
 
+/** Pour chaque réseau que la recherche nomme, ce qu'elle y cherche : « gare » pour « LiA gare ». */
+function findNamedNetworks(networkWords: StopSearchIndex["networkWords"], queryWords: string[]) {
+	const remainders = new Map<number, string[]>();
+	for (const [networkId, words] of networkWords) {
+		if (!queryWords.some((word) => word.length >= MIN_NETWORK_WORD_LENGTH && words.has(word))) continue;
+		const remainder = queryWords.filter((word) => !words.has(word));
+		if (remainder.length > 0) remainders.set(networkId, remainder);
+	}
+	return remainders;
+}
+
 export function searchIndexedStopAreas(
-	stopAreas: IndexedStopArea[],
+	{ stopAreas, networkWords }: Pick<StopSearchIndex, "stopAreas" | "networkWords">,
 	{ query, networkIds, near, limit }: StopSearchOptions,
 ): StopSearchMatch[] {
 	const normalizedQuery = normalizeSearchText(query);
 	if (normalizedQuery === "") return [];
 	const queryWords = normalizedQuery.split(" ");
+	const namedNetworks = findNamedNetworks(networkWords, queryWords);
+
+	// Entre les noms qui contiennent la recherche telle quelle (1 et plus) et ceux qui n'en ont que les mots épars (0,5).
+	const scoreWithinNetworks = ({ searchName, networkIds }: IndexedStopArea) => {
+		const scores = networkIds.map((networkId) => {
+			const remainder = namedNetworks.get(networkId);
+			return remainder !== undefined ? scoreOf(searchName, remainder.join(" "), remainder) : 0;
+		});
+		const best = Math.max(0, ...scores);
+		return best > 0 ? 0.5 + best / 10 : 0;
+	};
 
 	const matches: StopSearchMatch[] = [];
 	for (const stopArea of stopAreas) {
 		if (networkIds !== undefined && !stopArea.networkIds.some((networkId) => networkIds.includes(networkId))) {
 			continue;
 		}
-		const score = scoreOf(stopArea.searchName, normalizedQuery, queryWords);
+		const nameScore = scoreOf(stopArea.searchName, normalizedQuery, queryWords);
+		const score = namedNetworks.size > 0 ? Math.max(nameScore, scoreWithinNetworks(stopArea)) : nameScore;
 		if (score > 0) matches.push({ ...stopArea, score });
 	}
 
@@ -152,7 +185,7 @@ export function searchIndexedStopAreas(
 
 export async function searchStopAreas(options: StopSearchOptions) {
 	const current = await getStopSearchIndex();
-	return current !== undefined ? searchIndexedStopAreas(current.stopAreas, options) : undefined;
+	return current !== undefined ? searchIndexedStopAreas(current, options) : undefined;
 }
 
 export async function findStopAreasOfLine(lineRefs: string[]) {

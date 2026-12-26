@@ -12,7 +12,13 @@ export const searchStopsTool = defineTool({
 		"Find stops (stop areas) by name, e.g. 'Gare Rive Droite' or 'Hôtel de Ville'. Names repeat across cities, so pass networkId whenever the network is known. Returns the stopRef needed by get_stop and get_stop_departures.",
 	icon: "stop",
 	input: z.object({
-		name: z.string().min(2).max(100).describe("Stop name or part of it; accents and case are ignored."),
+		name: z
+			.string()
+			.min(2)
+			.max(100)
+			.describe(
+				"Stop name or part of it, optionally with the network name ('TCL Bellecour'); accents and case are ignored.",
+			),
 		networkId: idSchema.optional().describe("Only keep stops served by this network (from search_networks)."),
 		limit: z.number().int().min(1).max(30).default(10),
 	}),
