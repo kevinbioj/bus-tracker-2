@@ -28,7 +28,7 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	private let longitude: Double?
 	let platformName: String?
 	let distanceTraveled: Double?
-	let callStatus: CallStatus
+	private(set) var callStatus: CallStatus
 	@Defaulted private var flags: [CallFlag]
 
 	var departure: Time { .init(aimed: aimedTime, expected: expectedTime) }
@@ -55,6 +55,12 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	func delayed(by seconds: TimeInterval) -> Call {
 		var call = self
 		call.expectedTime = aimedTime.advanced(by: seconds)
+		return call
+	}
+
+	var skipped: Call {
+		var call = self
+		call.callStatus = .skipped
 		return call
 	}
 

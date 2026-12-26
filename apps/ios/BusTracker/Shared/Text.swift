@@ -16,6 +16,13 @@ nonisolated extension String {
 		}
 	}
 
+	/// Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation.
+	var searchWords: [String] {
+		folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+			.split { !$0.isLetter && !$0.isNumber }
+			.map(String.init)
+	}
+
 	var plainText: String {
 		var text = replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
 			.replacing(/(?i)<li[^>]*>/, with: "• ")

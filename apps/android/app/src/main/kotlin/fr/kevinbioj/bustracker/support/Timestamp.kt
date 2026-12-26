@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.support
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.YearMonth
 import java.time.ZoneId
@@ -16,12 +17,33 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
+/** Façon d'écrire un passage ou un relevé : temps restant ou écoulé, ou heure. */
+enum class TimeFormat {
+	/** Relatif à moins d'une heure, dans un sens comme dans l'autre ; absolu au-delà. */
+	AUTO,
+	RELATIVE,
+	ABSOLUTE,
+	;
+
+	fun isAbsolute(date: Instant, now: Instant): Boolean = when (this) {
+		AUTO -> Duration.between(now, date).abs() >= Duration.ofHours(1)
+		RELATIVE -> false
+		ABSOLUTE -> true
+	}
+}
+
 /** Date de l'API. [localTime] est l'heure de l'arrêt, telle qu'écrite : la convertir donnerait celle du visiteur. */
 @Serializable(with = Timestamp.Serializer::class)
 data class Timestamp(val instant: Instant, val localTime: String) {
-	/** Temps restant avant un passage, ou son heure si [isAbsolute] ; [imminent] s'il est à moins d'une minute. */
-	fun label(isAbsolute: Boolean, now: Instant, imminent: String): String {
-		if (isAbsolute) return localTime
+	/** L'heure écrite avance d'autant ; ses secondes, qu'elle ne dit pas, sont celles de l'instant. */
+	operator fun plus(duration: Duration): Timestamp {
+		val moved = LocalTime.parse(localTime).withSecond((instant.epochSecond % 60).toInt()).plus(duration)
+		return Timestamp(instant + duration, moved.toString().take(5))
+	}
+
+	/** Temps restant avant un passage, ou son heure, selon [format] ; [imminent] s'il est à moins d'une minute. */
+	fun label(format: TimeFormat, now: Instant, imminent: String): String {
+		if (format.isAbsolute(instant, now)) return localTime
 		val minutes = minutesBetween(now, instant)
 		return when {
 			minutes < 1 -> imminent

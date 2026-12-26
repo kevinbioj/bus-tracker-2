@@ -2,6 +2,9 @@ import MapKit
 import SwiftUI
 
 struct SearchView: View {
+	/// Un mot courant (« bus ») désigne trop de réseaux pour en charger toutes les lignes.
+	private static let maximumNamedNetworks = 15
+
 	@Environment(AppModel.self) private var model
 	@State private var query = ""
 	@State private var places = PlaceSearch()
@@ -10,6 +13,26 @@ struct SearchView: View {
 
 	private var searchedNetworks: [Int] {
 		Array(model.settings.favoriteNetworks.union([model.filter?.networkId].compactMap { $0 })).sorted()
+	}
+
+	/// Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord.
+	private var namedNetworks: [(id: Int, request: String)] {
+		let named = model.displayedNetworks.compactMap { network in
+			network.request(in: query).map { (id: network.id, request: $0) }
+		}
+		return Array(named.sorted { $0.request.count < $1.request.count }.prefix(Self.maximumNamedNetworks))
+	}
+
+	/// Celles des réseaux nommés, puis des réseaux favoris ; avant tout, celles dont c'est le numéro exact.
+	private var matchingLines: [Line] {
+		let requests = namedNetworks + searchedNetworks.map { (id: $0, request: query) }
+		let matches = requests.flatMap { id, request in
+			let words = request.searchWords
+			return (model.catalog.network(id)?.lines ?? [])
+				.filter { $0.isActive && $0.matches(request) }
+				.map { (line: $0, isExact: $0.number.searchWords == words) }
+		}
+		return (matches.filter(\.isExact) + matches.filter { !$0.isExact }).map(\.line).uniqued(by: \.id)
 	}
 
 	var body: some View {
@@ -23,9 +46,7 @@ struct SearchView: View {
 			} else {
 				let matching = networks.filter { $0.matches(query) }
 				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8)) { NetworkRow(network: $0) } } }
-				let lines = searchedNetworks.flatMap { id in
-					(model.catalog.network(id)?.lines ?? []).filter { $0.isActive && $0.matches(query) }
-				}
+				let lines = matchingLines
 				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12)) { LineRow(line: $0) } } }
 				if !stops.isEmpty { Section(title: "Arrêts") { ForEach(stops) { StopResultRow(stop: $0) } } }
 				if !places.results.isEmpty {
@@ -49,7 +70,7 @@ struct SearchView: View {
 			if query.isEmpty, suggested.isEmpty, model.settings.favoriteStops.isEmpty {
 				ContentUnavailableView(
 					"Rechercher", systemImage: "magnifyingglass",
-					description: Text("Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris."))
+					description: Text("Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 »."))
 			}
 		}
 		.searchable(text: $query, prompt: "Réseau, ligne, arrêt ou lieu")
@@ -58,6 +79,7 @@ struct SearchView: View {
 		.task(id: query) {
 			// Une requête par mot saisi suffit, pas une par lettre.
 			guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
+			model.catalog.ensureNetworks(namedNetworks.map(\.id))
 			let found = await model.searchStops(query)
 			if !Task.isCancelled { stops = found }
 		}

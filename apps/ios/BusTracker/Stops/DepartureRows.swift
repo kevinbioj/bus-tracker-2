@@ -2,6 +2,8 @@ import SwiftUI
 
 struct DepartureRows: View {
 	let departures: [Departure]
+	/// Station ou quai du tableau ; sans lui, chaque départ vient de sa propre station.
+	var stopRef: String?
 	var isArrivals = false
 	var onPlatform = false
 	@Environment(AppModel.self) private var model
@@ -10,14 +12,21 @@ struct DepartureRows: View {
 		// Sans sa ligne, un passage n'aurait qu'un « ? » pour pictogramme.
 		let rows = departures.enumerated().filter { model.catalog.line($0.element.lineId) != nil }
 		ForEach(Array(rows), id: \.offset) { _, departure in
-			if let journeyId = departure.trackedJourneyId {
-				Button { model.push(.journey(journeyId)) } label: { row(departure) }.buttonStyle(.plain)
+			if let route = route(to: departure) {
+				Button { model.push(route) } label: { row(departure) }.buttonStyle(.plain)
 			} else {
 				row(departure)
 			}
 		}
 		.listRowInsets(.init(top: 4, leading: 16, bottom: 4, trailing: 16))
 		.listRowBackground(Color.clear)
+	}
+
+	/// Le véhicule qui assure la course, à défaut sa desserte.
+	private func route(to departure: Departure) -> Route? {
+		if let journeyId = departure.trackedJourneyId { return .journey(journeyId) }
+		guard departure.journeyRef != nil, departure.serviceDate != nil else { return nil }
+		return .scheduledJourney(.init(stopRef: stopRef ?? departure.stopAreaRef ?? departure.stopRef, departure: departure))
 	}
 
 	private func row(_ departure: Departure) -> some View {
@@ -57,7 +66,7 @@ private struct DepartureRow: View {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
 					HStack(alignment: .top, spacing: 2) {
 						if departure.isRealtime { RealtimeMark() }
-						Text(departure.time.label(absolute: settings.absoluteTimes, now: timeline.date, imminent: "< 1 min"))
+						Text(departure.time.label(settings.timeFormat, now: timeline.date, imminent: "< 1 min"))
 							.font(.achemine(.subheadline, bold: true)).strikethrough(departure.isSkipped)
 					}
 				}
@@ -65,12 +74,14 @@ private struct DepartureRow: View {
 				else if let aimedTime { Text(aimedTime).font(.achemine(.caption2)).strikethrough().foregroundStyle(.secondary) }
 			}
 			.foregroundStyle(departure.accent)
-			Image(systemName: Symbol.locate).font(.caption).foregroundStyle(.tertiary).opacity(isTracked ? 1 : 0)
+			Image(systemName: isTracked ? Symbol.locate : "chevron.right").font(.caption).foregroundStyle(.tertiary)
+				.frame(width: 16)
+				.opacity(isTracked || departure.journeyRef != nil ? 1 : 0)
 		}
 		.frame(minHeight: 44)
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
-		.accessibilityHint(isTracked ? "Localise le véhicule sur la carte" : "")
+		.accessibilityHint(isTracked ? "Localise le véhicule sur la carte" : departure.journeyRef != nil ? "Affiche la desserte" : "")
 	}
 
 	private var aimedTime: String? {

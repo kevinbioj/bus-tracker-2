@@ -8,7 +8,6 @@ struct NetworkView: View {
 	@Environment(AppModel.self) private var model
 	@State private var section: Content?
 	@State private var vehicles: [Vehicle]?
-	@State private var notes: [NetworkNote] = []
 	@State private var showsNotes = false
 	@State private var query = ""
 	@State private var sort = Sort.number
@@ -18,6 +17,7 @@ struct NetworkView: View {
 
 	var body: some View {
 		let network = model.catalog.network(id)
+		let notes = model.catalog.notes[id] ?? []
 		let hasVehicles = network?.hasVehiclesFeature == true
 		let current = hasVehicles ? section ?? .vehicles : .lines
 		List {
@@ -61,7 +61,8 @@ struct NetworkView: View {
 			}
 			Button("Voir sur la carte", systemImage: "map") { model.showAlone(networkId: id) }
 		}
-		.sheet(isPresented: $showsNotes) { NotesView(notes: notes) }
+		.loadingNotes(of: [id])
+		.sheet(isPresented: $showsNotes) { NotesView(networkIds: [id]) }
 		.refreshable {
 			await model.catalog.loadNetwork(id, force: true)
 			await loadVehicles()
@@ -69,7 +70,6 @@ struct NetworkView: View {
 		.task { await model.catalog.loadNetwork(id, force: true) }
 		.task {
 			await model.catalog.loadNetwork(id)
-			notes = (await API.fetch(.notes(ofNetwork: id))) ?? []
 			await poll(every: Fleet.refreshInterval) { await loadVehicles() }
 		}
 	}
@@ -174,20 +174,5 @@ private struct VehicleRow: View {
 		if vehicle.isOnline { return "En circulation depuis \(since.time(in: timeZone))" }
 		let isOld = since.date.timeIntervalSinceNow < -365 * 86_400
 		return "Hors-ligne depuis le \(since.date.formatted(isOld ? Date.dayPattern : "dd/MM 'à' HH:mm", in: timeZone))"
-	}
-}
-
-private struct NotesView: View {
-	let notes: [NetworkNote]
-
-	var body: some View {
-		HalfSheet(title: "Notes du réseau") {
-			List(notes) { note in
-				VStack(alignment: .leading, spacing: 6) {
-					Text(note.title).font(.achemine(.headline, bold: true))
-					if let content = note.content { RichText(html: content) }
-				}
-			}
-		}
 	}
 }

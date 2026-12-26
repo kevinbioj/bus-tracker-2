@@ -78,7 +78,7 @@ class LiveDataTest {
 	// MARK: Tableaux
 
 	private fun departures(networkId: Int) =
-		"""[{"stopName":"n","lineNetworkId":$networkId,"aimedTime":"2026-12-23T14:00:00Z","callStatus":"SCHEDULED","tracked":false}]"""
+		"""[{"stopRef":"s","stopName":"n","lineNetworkId":$networkId,"aimedTime":"2026-12-23T14:00:00Z","callStatus":"SCHEDULED","tracked":false}]"""
 
 	private fun board(networkId: Int) =
 		"""{"stop":{"ref":"s","name":"n","latitude":1,"longitude":2,"mode":"BUS","networkId":1,"networkIds":[1],"arrivals":true,"stopPoints":[]},

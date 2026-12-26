@@ -106,6 +106,7 @@ pub struct Stop {
 pub struct Station {
     pub id: Arc<str>,
     pub name: Arc<str>,
+    pub code: Option<Box<str>>,
     pub platforms: Vec<u32>,
 }
 
@@ -113,6 +114,7 @@ pub struct Station {
 pub struct StopArea {
     pub id: Arc<str>,
     pub name: Arc<str>,
+    pub code: Option<Box<str>>,
     pub latitude: f64,
     pub longitude: f64,
     pub stops: Vec<u32>,

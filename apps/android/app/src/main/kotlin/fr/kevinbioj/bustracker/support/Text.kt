@@ -24,6 +24,11 @@ fun String.matches(query: String): Boolean {
 	return query.split(" ").filter { it.isNotEmpty() }.all { it.folded() in text }
 }
 
+private val wordSeparators = Regex("[^\\p{L}\\p{N}]+")
+
+/** Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation. */
+fun String.searchWords(): List<String> = folded().split(wordSeparators).filter { it.isNotEmpty() }
+
 fun String.capitalizedFirst(): String = replaceFirstChar { it.titlecase(Locale.FRANCE) }
 
 private val htmlBreaks = Regex("<(br|/p|/li|/h\\d|/div)[^>]*>", RegexOption.IGNORE_CASE)

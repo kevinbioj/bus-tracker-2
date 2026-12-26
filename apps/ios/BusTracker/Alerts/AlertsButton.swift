@@ -47,35 +47,57 @@ private struct AlertImage: View {
 private struct AlertsView: View {
 	let title: String
 	let alerts: [ServiceAlert]
-	@State private var expanded: Set<String> = []
+	@State private var expanded: Set<String>
+
+	init(title: String, alerts: [ServiceAlert]) {
+		self.title = title
+		self.alerts = alerts
+		_expanded = State(initialValue: alerts.count == 1 ? [alerts[0].id] : [])
+	}
 
 	var body: some View {
 		HalfSheet(title: title) {
 			List(alerts) { alert in
-				DisclosureGroup(isExpanded: $expanded.contains(alert.id)) {
-					Group {
-						if let description = alert.description.localized, description != alert.header.localized {
-							Text(description.plainText).font(.achemine(.callout))
-						}
-						if let href = alert.imageHref { AlertImage(href: href, label: alert.imageAlternativeText.localized) }
-						if let href = alert.url.localized, let url = URL(string: href), url.scheme?.hasPrefix("http") == true {
-							Link("En savoir plus", destination: url)
-						}
-					}
+				let isExpanded = expanded.contains(alert.id)
+				// Un `DisclosureGroup` décalerait vers la droite ce qu'il déplie.
+				Button { withAnimation { $expanded.contains(alert.id).wrappedValue.toggle() } } label: { heading(alert, isExpanded: isExpanded) }
+					.buttonStyle(.plain)
+					.accessibilityValue(isExpanded ? "Développé" : "Réduit")
+				if isExpanded {
 					// Un filet ne sépare que deux alertes, pas les éléments d'une même alerte.
-					.listRowSeparator(.hidden, edges: .top)
-				} label: {
-					VStack(alignment: .leading, spacing: 5) {
-						HStack {
-							Chip(text: effect(alert).label, tone: effect(alert).tone)
-							if let period = alert.period.flatMap(label) { Text(period).font(.achemine(.caption)).foregroundStyle(.secondary) }
-						}
-						Text(alert.header.localized ?? effect(alert).label).font(.achemine(.subheadline, bold: true)).foregroundStyle(Color.primary)
-					}
+					details(alert).listRowSeparator(.hidden, edges: .top)
 				}
 			}
 		}
-		.onAppear { if alerts.count == 1 { expanded = [alerts[0].id] } }
+	}
+
+	private func heading(_ alert: ServiceAlert, isExpanded: Bool) -> some View {
+		HStack(spacing: 12) {
+			VStack(alignment: .leading, spacing: 5) {
+				HStack {
+					Chip(text: effect(alert).label, tone: effect(alert).tone)
+					if let period = alert.period.flatMap(label) { Text(period).font(.achemine(.caption)).foregroundStyle(.secondary) }
+				}
+				Text(alert.header.localized ?? effect(alert).label).font(.achemine(.subheadline, bold: true)).foregroundStyle(Color.primary)
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+			Image(systemName: "chevron.right")
+				.font(.footnote.weight(.semibold))
+				.foregroundStyle(Color.accentColor)
+				.rotationEffect(.degrees(isExpanded ? 90 : 0))
+				.accessibilityHidden(true)
+		}
+		.contentShape(.rect)
+	}
+
+	@ViewBuilder private func details(_ alert: ServiceAlert) -> some View {
+		if let description = alert.description.localized, description != alert.header.localized {
+			Text(description.plainText).font(.achemine(.callout))
+		}
+		if let href = alert.imageHref { AlertImage(href: href, label: alert.imageAlternativeText.localized) }
+		if let href = alert.url.localized, let url = URL(string: href), url.scheme?.hasPrefix("http") == true {
+			Link("En savoir plus", destination: url)
+		}
 	}
 
 	private func effect(_ alert: ServiceAlert) -> (label: String, tone: Chip.Tone) {

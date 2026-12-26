@@ -12,12 +12,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.catalog.Catalog
+import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.fleet.LineRow
 import fr.kevinbioj.bustracker.fleet.networks
 import fr.kevinbioj.bustracker.stops.StopResult
 import fr.kevinbioj.bustracker.stops.StopResultRow
 import fr.kevinbioj.bustracker.stops.StopSearch
 import fr.kevinbioj.bustracker.support.matches
+import fr.kevinbioj.bustracker.support.searchWords
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.RowSymbol
@@ -32,6 +36,26 @@ import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.section
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Un mot courant (« bus ») désigne trop de réseaux pour en charger toutes les lignes. */
+private const val MAXIMUM_NAMED_NETWORKS = 15
+
+/** Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord. */
+private fun List<Network>.namedIn(query: String): List<Pair<Int, String>> =
+	mapNotNull { network -> network.requestIn(query)?.let { network.id to it } }
+		.sortedBy { (_, request) -> request.length }
+		.take(MAXIMUM_NAMED_NETWORKS)
+
+/** Lignes répondant à ce qui est demandé à chaque réseau ; avant tout, celles dont c'est le numéro exact. */
+private fun Catalog.linesMatching(requests: List<Pair<Int, String>>): List<Line> {
+	val (exact, others) = requests.flatMap { (id, request) ->
+		val words = request.searchWords()
+		network(id)?.lines.orEmpty()
+			.filter { it.isActive && it.number.matches(request) }
+			.map { it to (it.number.searchWords() == words) }
+	}.partition { (_, isExact) -> isExact }
+	return (exact + others).map { (line, _) -> line }.distinctBy { it.id }
+}
 
 @Composable
 fun SearchView() {
@@ -58,6 +82,7 @@ fun SearchView() {
 	LaunchedEffect(query) {
 		// Une requête par mot saisi suffit, pas une par lettre.
 		delay(250)
+		launch { model.catalog.ensureNetworks(model.networksInCountries.namedIn(query).map { (id, _) -> id }.toSet()) }
 		launch { stops = StopSearch.search(query, model.settings.countries, model.map.camera.viewport) }
 		places = PlaceSearch.search(query)
 	}
@@ -70,7 +95,7 @@ fun SearchView() {
 		isGrouped = query.isNotEmpty() || hasSuggestions,
 		search = Search(query, "Réseau, ligne, arrêt ou lieu") { query = it },
 		overlay = if (query.isEmpty() && !hasSuggestions) {
-			{ Unavailable("Rechercher", Symbols.search, "Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris.") }
+			{ Unavailable("Rechercher", Symbols.search, "Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 ».") }
 		} else {
 			null
 		},
@@ -81,9 +106,8 @@ fun SearchView() {
 			return@Screen
 		}
 		networks("Réseaux", networks.filter { it.matches(query) }.take(8))
-		val lines = searched.flatMap { id ->
-			model.catalog.network(id)?.lines.orEmpty().filter { it.isActive && it.number.matches(query) }
-		}.take(12)
+		// Celles des réseaux nommés, puis des réseaux favoris.
+		val lines = model.catalog.linesMatching(networks.namedIn(query) + searched.map { it to query }).take(12)
 		if (lines.isNotEmpty()) item { SectionHeader("Lignes") }
 		items(lines, { "line-${it.id}" }) { LineRow(it) }
 		section("Arrêts", items = stops, key = { it.ref }) { StopResultRow(it) }

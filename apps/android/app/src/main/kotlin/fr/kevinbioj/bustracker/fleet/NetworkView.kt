@@ -25,7 +25,6 @@ import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
-import fr.kevinbioj.bustracker.catalog.RichText
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.filter.MapFilter
@@ -74,7 +73,7 @@ fun NetworkView(id: Int) {
 	val current = if (hasVehicles) section else Section.LINES
 	val polledVehicles = rememberPolled(id, hasVehicles) { if (hasVehicles) API.fetch(FleetEndpoints.vehiclesOfNetwork(id)) else null }
 	val vehicles = polledVehicles.value
-	var notes by remember { mutableStateOf(emptyList<NetworkNote>()) }
+	val notes = model.catalog.notes(id)
 	var showsNotes by remember { mutableStateOf(false) }
 	var query by remember { mutableStateOf("") }
 	var sort by remember { mutableStateOf(Sort.NUMBER) }
@@ -84,7 +83,7 @@ fun NetworkView(id: Int) {
 
 	// Les véhicules en ligne par ligne, livrés avec le réseau, doivent être ceux de l'instant.
 	ActiveEffect(id) { model.catalog.loadNetwork(id, force = true) }
-	ActiveEffect(id) { API.fetch(FleetEndpoints.notes(id))?.let { notes = it } }
+	ActiveEffect(id) { model.catalog.loadNotes(id) }
 
 	Screen(
 		title = network?.name.orEmpty(),
@@ -139,7 +138,7 @@ fun NetworkView(id: Int) {
 			items(displayed, { it.id }) { LineRow(it) }
 		}
 	}
-	if (showsNotes) ModalSheet({ showsNotes = false }) { NotesView(notes) }
+	if (showsNotes) ModalSheet({ showsNotes = false }) { NotesView(listOf(id)) }
 }
 
 /** Partie de menu qui restreint à l'une des [options], ou à aucune ; absente s'il n'y a pas à choisir. */
@@ -166,18 +165,6 @@ private fun NetworkHeader(network: Network?, vehicles: List<Vehicle>?, picker: @
 		if (vehicles != null) {
 			val active = vehicles.filterNot { it.isArchived }
 			Text("${active.count { it.isOnline }}/${active.size} véhicules en circulation", color = palette.secondary, style = Type.footnote)
-		}
-	}
-}
-
-@Composable
-private fun NotesView(notes: List<NetworkNote>) {
-	Screen("Notes du réseau") {
-		section(items = notes, key = { it.id }) { note ->
-			Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(6.dp)) {
-				Text(note.title, style = Type.headline)
-				note.content?.let { content -> RichText(content, Type.callout) }
-			}
 		}
 	}
 }

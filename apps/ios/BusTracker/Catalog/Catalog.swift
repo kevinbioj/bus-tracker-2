@@ -6,6 +6,8 @@ final class Catalog {
 	private(set) var regions: [Region] = []
 	private(set) var failed = false
 	private(set) var lines: [Int: Line] = [:]
+	/// Notes explicatives de chaque réseau consulté.
+	private(set) var notes: [Int: [NetworkNote]] = [:]
 
 	private var detailedNetworks: [Int: Network] = [:]
 	@ObservationIgnored private var loadedAt: [Int: Date] = [:]
@@ -63,6 +65,10 @@ final class Catalog {
 		loadedAt[id] = .now
 		detailedNetworks[id] = network
 		self.lines.merge(lines.map { ($0.id, $0) }) { $1 }
+	}
+
+	func loadNotes(ofNetwork id: Int) async {
+		if let loaded = await API.fetch(.notes(ofNetwork: id)) { notes[id] = loaded }
 	}
 
 	/// Réessaie jusqu'à y parvenir : sans leurs lignes, les départs de ces réseaux resteraient masqués.

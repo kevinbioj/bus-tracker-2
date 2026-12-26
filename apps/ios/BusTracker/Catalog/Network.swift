@@ -35,6 +35,17 @@ nonisolated struct Network: Decodable, Identifiable, Equatable, Sendable {
 	func logoHref(in colorScheme: ColorScheme) -> String? { colorScheme == .dark ? darkModeLogoHref ?? logoHref : logoHref }
 
 	func matches(_ query: String) -> Bool { "\(name) \(authority ?? "")".matches(query) }
+
+	/// Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau.
+	private static let minimumNameWordLength = 3
+
+	/// Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 ». Rien si elle ne le nomme pas, ou ne dit rien d'autre.
+	func request(in query: String) -> String? {
+		let words = query.searchWords, nameWords = Set(name.searchWords)
+		guard words.contains(where: { $0.count >= Self.minimumNameWordLength && nameWords.contains($0) }) else { return nil }
+		let others = words.filter { !nameWords.contains($0) }
+		return others.isEmpty ? nil : others.joined(separator: " ")
+	}
 }
 
 nonisolated struct Operator: Decodable, Identifiable, Equatable, Sendable {

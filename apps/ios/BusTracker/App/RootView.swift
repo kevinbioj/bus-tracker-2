@@ -46,6 +46,7 @@ struct RouteView: View {
 		case .line(let id): LineView(id: id)
 		case .vehicle(let id): VehicleView(id: id)
 		case .journeyActivity(let id): JourneyActivityView(id: id)
+		case .scheduledJourney(let journey): ScheduledJourneyView(journey: journey)
 		}
 	}
 }

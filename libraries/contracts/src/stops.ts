@@ -87,6 +87,11 @@ export const stopAreaManifestSchema = type({
 	ref: "string",
 	name: "string",
 	/**
+	 * Code de la station destiné aux voyageurs (`stop_code`). Absent si elle n'en a pas, même quand ses
+	 * quais ont le leur.
+	 */
+	"code?": "string",
+	/**
 	 * Barycentre des quais regroupés : la position déclarée d'une station porte parfois sur son
 	 * bâtiment plutôt que sur ses quais.
 	 */

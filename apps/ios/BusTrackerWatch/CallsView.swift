@@ -80,7 +80,8 @@ private struct CallRow: View {
 				HStack(spacing: 5) {
 					HStack(alignment: .top, spacing: 2) {
 						if state.call.departure.expected != nil { RealtimeMark() }
-						Text(state.label(absolute: false)).font(.achemine(.footnote, bold: true))
+						Text(state.label(.auto)).font(.achemine(.footnote, bold: true))
+							.strikethrough(state.kind == .skipped && state.isAbsolute(.auto))
 					}
 					.foregroundStyle(state.accent)
 					if let delay = state.delay { DelayMark(minutes: delay) }

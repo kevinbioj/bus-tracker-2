@@ -70,14 +70,8 @@ struct SettingsView: View {
 				}
 				MapSettingsSections()
 				Section(title: "Horaires et fiches") {
-					Picker("Format des horaires", selection: $settings.absoluteTimes) {
-						Text("Heure relative").tag(false)
-						Text("Heure absolue").tag(true)
-					}
-					Picker("Heure de relevé", selection: $settings.absoluteRecordedTime) {
-						Text("Heure relative").tag(false)
-						Text("Heure absolue").tag(true)
-					}
+					TimeFormatPicker(title: "Format des horaires", selection: $settings.timeFormat)
+					TimeFormatPicker(title: "Heure de relevé", selection: $settings.recordedTimeFormat)
 					Toggle("Numéro de voiture", isOn: $settings.showVoitureNumber)
 					Toggle("Code arrêt", isOn: $settings.showStopCode)
 				}
@@ -87,6 +81,19 @@ struct SettingsView: View {
 				}
 			}
 			.navigationTitle("Réglages")
+		}
+	}
+}
+
+private struct TimeFormatPicker: View {
+	let title: String
+	@Binding var selection: TimeFormat
+
+	var body: some View {
+		Picker(title, selection: $selection) {
+			Text("Auto").tag(TimeFormat.auto)
+			Text("Heure relative").tag(TimeFormat.relative)
+			Text("Heure absolue").tag(TimeFormat.absolute)
 		}
 	}
 }

@@ -276,6 +276,7 @@ function toStopDeparturesPayload(
 		stop: {
 			ref: stopArea.ref,
 			name: stopArea.name,
+			code: stopArea.code,
 			latitude: stopArea.latitude,
 			longitude: stopArea.longitude,
 			mode: stopArea.mode,

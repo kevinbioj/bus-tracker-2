@@ -14,7 +14,7 @@ struct CallsList: View {
 						CallRow(
 							state: .init(
 								call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == journey.calls.count - 1, now: timeline.date),
-							hasPrevious: index > 0 || hasLeftOrigin, color: color, absolute: model.settings.absoluteTimes,
+							hasPrevious: index > 0 || hasLeftOrigin, color: color, format: model.settings.timeFormat,
 							showsCode: model.settings.showStopCode)
 					}
 					.buttonStyle(.plain)
@@ -25,13 +25,15 @@ struct CallsList: View {
 	}
 }
 
-private struct CallRow: View {
+struct CallRow: View {
 	let state: CallState
 	/// Un arrêt précède celui-ci, affiché ou déjà desservi.
 	let hasPrevious: Bool
 	let color: Color
-	let absolute: Bool
+	let format: TimeFormat
 	let showsCode: Bool
+
+	private var isEmphasized: Bool { state.isBoarding || state.isLast }
 
 	private var details: String? {
 		let parts = [showsCode ? state.call.stopCode : nil, state.status].compactMap(\.self)
@@ -40,11 +42,11 @@ private struct CallRow: View {
 
 	var body: some View {
 		HStack(spacing: 12) {
-			CallTrack(state: state, isFirst: state.isCurrent, hasPrevious: hasPrevious, isLarge: state.isLast, color: color)
+			CallTrack(state: state, isFirst: state.isCurrent, hasPrevious: hasPrevious, isLarge: isEmphasized, color: color)
 			VStack(alignment: .leading, spacing: 1) {
 				HStack(spacing: 5) {
 					Text(state.call.stopName)
-						.font(.achemine(.callout, bold: state.isLast))
+						.font(.achemine(.callout, bold: isEmphasized))
 						.strikethrough(state.kind == .skipped)
 						.foregroundStyle(state.kind == .skipped ? .secondary : .primary)
 						.lineLimit(2)
@@ -58,7 +60,8 @@ private struct CallRow: View {
 			VStack(alignment: .trailing, spacing: 0) {
 				HStack(alignment: .top, spacing: 2) {
 					if state.call.departure.expected != nil { RealtimeMark() }
-					Text(state.label(absolute: absolute)).font(.achemine(.callout, bold: true)).strikethrough(state.kind == .skipped && absolute)
+					Text(state.label(format)).font(.achemine(.callout, bold: true))
+						.strikethrough(state.kind == .skipped && state.isAbsolute(format))
 				}
 				.foregroundStyle(state.accent)
 				if let delay = state.delay { DelayMark(minutes: delay) }

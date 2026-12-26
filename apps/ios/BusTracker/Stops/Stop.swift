@@ -39,6 +39,7 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	struct Stop: Decodable, Equatable, Sendable, Located {
 		let ref: String
 		let name: String
+		let code: String?
 		let latitude: Double
 		let longitude: Double
 		let mode: VehicleType
@@ -57,10 +58,8 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	var name: String { stopPoint?.name ?? stop.name }
 	var coordinate: CLLocationCoordinate2D { stopPoint?.coordinate ?? stop.coordinate }
 
-	/// Ceux de tous les quais décrits : à une station, chacun a souvent le sien.
-	var codes: [String] {
-		Set((stopPoint.map { [$0] } ?? stop.stopPoints).compactMap(\.code)).sorted { $0.isOrdered(before: $1) }
-	}
+	/// Celui du quai demandé ou de la station elle-même, dont les quais ont chacun le leur.
+	var code: String? { stopPoint.map(\.code) ?? stop.code }
 
 	func shared<Value: Hashable>(_ value: (StopPoint) -> Value?) -> Value? {
 		let values = Set((stopPoint.map { [$0] } ?? stop.stopPoints).map(value))

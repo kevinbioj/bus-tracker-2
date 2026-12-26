@@ -22,7 +22,8 @@ enum class Tone(val background: Color?) {
 	ORANGE(Color(Hue.ORANGE)),
 	RED(Color(Hue.RED)),
 	SKY(Color(0xFF0369A1)),
-	AMBER(Color(0xFFD97706));
+	AMBER(Color(0xFFD97706)),
+	BRANDING(Branding);
 
 	val fill: Color @Composable get() = background ?: palette.softFill
 	val content: Color @Composable get() = if (background == null) palette.label else Color.White

@@ -76,6 +76,8 @@ fun Screen(
 	titleBadge: (@Composable () -> Unit)? = null,
 	/** Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long. */
 	isTitleAlone: Boolean = false,
+	/** Titre et sous-titre à gauche, à la suite de l'image, plutôt que centrés. */
+	isTitleLeading: Boolean = false,
 	isLarge: Boolean = false,
 	/** Fond gris, pour des blocs arrondis ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
@@ -91,11 +93,11 @@ fun Screen(
 	/** Message centré, à la place d'un contenu vide. */
 	overlay: (@Composable () -> Unit)? = null,
 	onRefresh: (suspend () -> Unit)? = null,
+	state: LazyListState = rememberLazyListState(),
 	content: LazyListScope.() -> Unit,
 ) {
 	val density = LocalDensity.current
 	val isInSheet = LocalInSheet.current
-	val state = rememberLazyListState()
 	val backdrop = rememberBackdrop()
 	val background = if (isGrouped) palette.grouped else palette.background
 
@@ -150,7 +152,7 @@ fun Screen(
 				Box(Modifier.matchParentSize().then(veil))
 				Column {
 					Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
-						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, isTitleAlone, subtitle, titleBadge, banner, leading, emblem, trailing)
+						TopBar(title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }, isTitleAlone, isTitleLeading, subtitle, titleBadge, banner, leading, emblem, trailing)
 					}
 					// Au-dessus d'un en-tête fixe, la recherche se replie à mesure que la liste défile.
 					if (foldedSearch != null) FoldingSearch(foldedSearch, state)
@@ -209,6 +211,7 @@ private val CharSequence.annotated: AnnotatedString get() = this as? AnnotatedSt
 private fun TopBar(
 	title: CharSequence?,
 	isTitleAlone: Boolean,
+	isTitleLeading: Boolean,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
 	banner: Banner?,
@@ -219,12 +222,12 @@ private fun TopBar(
 	if (banner == null) {
 		// Sous la barre d'état dans un onglet, sous la poignée dans une feuille.
 		val top = if (LocalInSheet.current) 14.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		Bar(title, isTitleAlone, subtitle, titleBadge, leading, emblem, trailing, Modifier.padding(top = top))
+		Bar(title, isTitleAlone, isTitleLeading, subtitle, titleBadge, leading, emblem, trailing, Modifier.padding(top = top))
 	} else {
 		DarkTheme {
 			Column(Modifier.background(banner.color)) {
 				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner.content() }
-				Bar(title, isTitleAlone, subtitle, titleBadge, leading, emblem, trailing, Modifier)
+				Bar(title, isTitleAlone, isTitleLeading, subtitle, titleBadge, leading, emblem, trailing, Modifier)
 			}
 		}
 	}
@@ -234,6 +237,7 @@ private fun TopBar(
 private fun Bar(
 	title: CharSequence?,
 	isTitleAlone: Boolean,
+	isTitleLeading: Boolean,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
 	leading: (@Composable () -> Unit)?,
@@ -251,10 +255,10 @@ private fun Bar(
 				}
 			},
 			{
-				Column(horizontalAlignment = Alignment.CenterHorizontally) {
+				Column(horizontalAlignment = if (isTitleLeading) Alignment.Start else Alignment.CenterHorizontally) {
 					if (title == null) return@Column
 					Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-						if (isTitleAlone) LoneTitle(title.annotated, Modifier.weight(1f, fill = false))
+						if (isTitleAlone) LoneTitle(title.annotated, if (isTitleLeading) TextAlign.Start else TextAlign.Center, Modifier.weight(1f, fill = false))
 						else Text(
 							title.annotated, Modifier.weight(1f, fill = false), style = Type.headline,
 							maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
@@ -288,7 +292,7 @@ private fun Bar(
 			left.place(0, y(left.height))
 			right.place(constraints.maxWidth - right.width, y(right.height))
 			// Centré sur l'écran, sauf si les boutons l'en empêchent.
-			val centered = (constraints.maxWidth - middle.width) / 2
+			val centered = if (isTitleLeading) 0 else (constraints.maxWidth - middle.width) / 2
 			val latest = constraints.maxWidth - right.width - gap - middle.width
 			middle.place(centered.coerceAtMost(latest).coerceAtLeast(left.width + gap), y(middle.height))
 		}
@@ -298,7 +302,7 @@ private fun Bar(
 private val HeadlineAutoSize = TextAutoSize.StepBased(Type.headline.fontSize * 0.7f, Type.headline.fontSize, 0.5.sp)
 
 @Composable
-private fun LoneTitle(title: AnnotatedString, modifier: Modifier) {
+private fun LoneTitle(title: AnnotatedString, textAlign: TextAlign, modifier: Modifier) {
 	val measurer = rememberTextMeasurer()
 	BoxWithConstraints(modifier) {
 		val style = listOf(Type.title2, Type.title3.bold).firstOrNull {
@@ -307,7 +311,7 @@ private fun LoneTitle(title: AnnotatedString, modifier: Modifier) {
 		if (style != null) Text(title, style = style, maxLines = 1)
 		else Text(
 			title, style = Type.headline.copy(lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis,
-			textAlign = TextAlign.Center, autoSize = HeadlineAutoSize,
+			textAlign = textAlign, autoSize = HeadlineAutoSize,
 		)
 	}
 }

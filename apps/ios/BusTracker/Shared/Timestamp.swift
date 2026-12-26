@@ -1,5 +1,20 @@
 import Foundation
 
+/// Façon d'écrire un passage ou un relevé : temps restant ou écoulé, ou heure.
+nonisolated enum TimeFormat: String, Codable, Sendable {
+	/// Relatif à moins d'une heure, dans un sens comme dans l'autre ; absolu au-delà.
+	case auto
+	case relative, absolute
+
+	func isAbsolute(_ date: Date, at now: Date) -> Bool {
+		switch self {
+		case .auto: abs(date.timeIntervalSince(now)) >= 3600
+		case .relative: false
+		case .absolute: true
+		}
+	}
+}
+
 nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 	let date: Date
 	/// Heure locale de l'arrêt, telle qu'écrite : la convertir donnerait celle du visiteur.
@@ -41,8 +56,8 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 
 	func time(in timeZone: TimeZone) -> String { date.formatted("HH:mm", in: timeZone) }
 
-	func label(absolute: Bool, now: Date, imminent: String) -> String {
-		if absolute { return localTime }
+	func label(_ format: TimeFormat, now: Date, imminent: String) -> String {
+		if format.isAbsolute(date, at: now) { return localTime }
 		let minutes = Int(date.timeIntervalSince(now) / 60)
 		if minutes < 1 { return imminent }
 		return minutes < 60 ? "\(minutes) min" : "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"

@@ -67,7 +67,7 @@ struct TimeLabel: View {
 	private var label: String { Self.label(departure, at: date) }
 
 	static func label(_ departure: Departure, at date: Date) -> String {
-		departure.time.label(absolute: WidgetSettings.current.absoluteTimes, now: date, imminent: "< 1 min")
+		departure.time.label(WidgetSettings.current.timeFormat, now: date, imminent: "< 1 min")
 	}
 
 	var body: some View {

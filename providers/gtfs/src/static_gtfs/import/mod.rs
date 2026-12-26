@@ -217,6 +217,7 @@ pub fn import_gtfs(archive_path: &Path, options: &ImportOptions, service_window:
         .map(|record| Station {
             id: record.id,
             name: record.name,
+            code: record.code,
             platforms: record.platform_ids.iter().filter_map(|id| stop_by_id.get(id.as_ref()).copied()).collect(),
         })
         .collect();
@@ -319,6 +320,7 @@ fn import_shapes(archive: &mut ZipArchive<File>, options: &ImportOptions) -> Res
 struct StationRecord {
     id: Arc<str>,
     name: Arc<str>,
+    code: Option<Box<str>>,
     platform_ids: Vec<Arc<str>>,
 }
 
@@ -342,6 +344,7 @@ fn import_stops(
         }
         let location_type = row.get("location_type");
         let wheelchair = parse_availability(row.get("wheelchair_boarding").as_deref());
+        let code = row.non_empty("stop_code").map(|code| code.into_owned().into_boxed_str());
         if location_type.as_deref() == Some("1") {
             if let Some(wheelchair) = wheelchair {
                 station_wheelchair.insert(raw_id.to_string(), wheelchair);
@@ -349,7 +352,12 @@ fn import_stops(
             let id: Arc<str> = Arc::from(raw_id.as_ref());
             stations.insert(
                 id.clone(),
-                StationRecord { id, name: text.intern(&row.required("stop_name")), platform_ids: Vec::new() },
+                StationRecord {
+                    id,
+                    name: text.intern(&row.required("stop_name")),
+                    code: code.clone(),
+                    platform_ids: Vec::new(),
+                },
             );
         }
         let is_platform = matches!(location_type.as_deref(), None | Some("") | Some("0"));
@@ -368,7 +376,7 @@ fn import_stops(
             time_zone: zone.clone(),
             parent_station_id: parent.as_deref().map(|parent| text.intern(parent)),
             wheelchair_boarding: wheelchair,
-            code: row.non_empty("stop_code").map(|code| code.into_owned().into_boxed_str()),
+            code,
         };
         if let Some(parent) = &parent {
             if zone.is_none() || wheelchair.is_none() {

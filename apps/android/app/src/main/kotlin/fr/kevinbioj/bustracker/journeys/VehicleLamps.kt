@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.fleet.NotesButton
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.ui.Symbol
@@ -63,6 +65,7 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 	val model = LocalModel.current
 	val view = LocalView.current
 	var expanded by remember { mutableStateOf<String?>(null) }
+	LaunchedEffect(journey.networkId) { model.catalog.loadNotes(journey.networkId) }
 	LaunchedEffect(expanded) {
 		if (expanded == null) return@LaunchedEffect
 		view.tick()
@@ -71,7 +74,7 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 	}
 
 	Row(Modifier.fillMaxWidth().height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-		PositionLamp(journey, model.settings.absoluteRecordedTime, isCompact = expanded != null, explainPosition)
+		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact = expanded != null, explainPosition)
 		for (lamp in lamps(journey, model.settings.showWheelchair, model.settings.showBikes)) {
 			key(lamp.id) { LampView(lamp, expanded == lamp.id) { expanded = if (expanded == lamp.id) null else lamp.id } }
 		}
@@ -81,6 +84,9 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 				Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
 				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.footnote.bold)
 			}
+		}
+		NotesButton(listOf(journey.networkId)) { open ->
+			LampBox(Tone.BRANDING, "Notes du réseau", padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
 		}
 	}
 }
@@ -142,10 +148,11 @@ private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolea
 }
 
 @Composable
-private fun PositionLamp(journey: Journey, isAbsolute: Boolean, isCompact: Boolean, onClick: () -> Unit) {
+private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolean, onClick: () -> Unit) {
 	val now by rememberNow(1000)
 	val kind = journey.positionKind
 	val date = journey.position.recordedAt.instant
+	val isAbsolute = format.isAbsolute(date, now)
 	val seconds = Duration.between(date, now).seconds.coerceAtLeast(0)
 	val age = when {
 		isAbsolute -> date.format("HH:mm:ss")

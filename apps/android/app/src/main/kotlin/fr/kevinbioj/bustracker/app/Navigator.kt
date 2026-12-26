@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.SheetState
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -14,7 +15,7 @@ import fr.kevinbioj.bustracker.ui.Symbols
 /** Écrans empilables, aussi bien dans un onglet que dans la feuille posée sur la carte. */
 sealed interface Route {
 	/** Se voit aussi sur la carte, à côté de sa fiche. */
-	val isOnMap: Boolean get() = this is Journey || this is Stop
+	val isOnMap: Boolean get() = this is Journey || this is Stop || this is ScheduledJourney
 
 	data object Map : Route
 	data object Data : Route
@@ -29,6 +30,8 @@ sealed interface Route {
 	data class Line(val id: Int) : Route
 	data class Vehicle(val id: Int) : Route
 	data class JourneyActivity(val id: Int) : Route
+	/** Course que personne ne suit, annoncée par [departure] à la station ou au quai [stopRef]. */
+	data class ScheduledJourney(val stopRef: String, val departure: Departure) : Route
 	data object Announcements : Route
 	data object About : Route
 	data object Countries : Route

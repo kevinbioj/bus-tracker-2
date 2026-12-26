@@ -10,6 +10,7 @@ enum Route: Hashable {
 	case line(Int)
 	case vehicle(Int)
 	case journeyActivity(Int)
+	case scheduledJourney(ScheduledJourney)
 
 	var journeyId: String? { if case .journey(let id) = self { id } else { nil } }
 	var stopRef: String? { if case .stop(let ref) = self { ref } else { nil } }
@@ -17,7 +18,7 @@ enum Route: Hashable {
 	/// Élément qui a sa place sur la carte, et qu'on veut donc voir à côté de sa fiche.
 	var isOnMap: Bool {
 		switch self {
-		case .journey, .stop, .nearby, .liveLines: true
+		case .journey, .stop, .nearby, .liveLines, .scheduledJourney: true
 		case .region, .network, .line, .vehicle, .journeyActivity: false
 		}
 	}

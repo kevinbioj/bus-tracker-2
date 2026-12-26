@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.journeys
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Timestamp
+import java.time.Duration
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -38,6 +39,9 @@ data class Call(
 			if (aimedArrivalTime == null || (expectedArrivalTime == null) != (expectedTime == null)) return null
 			return Time(aimedArrivalTime, expectedArrivalTime).takeIf { it.best.instant <= departure.best.instant }
 		}
+
+	/** La desserte théorique n'a pas de temps réel : le retard connu à un arrêt y vaut pour les suivants, comme dans le GTFS-RT. */
+	fun delayedBy(delay: Duration): Call = copy(expectedTime = aimedTime + delay)
 
 	val coordinate: Coordinate?
 		get() = if (latitude != null && longitude != null) Coordinate(latitude, longitude) else null

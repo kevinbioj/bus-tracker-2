@@ -41,6 +41,7 @@ import fr.kevinbioj.bustracker.fleet.NetworksView
 import fr.kevinbioj.bustracker.fleet.RegionView
 import fr.kevinbioj.bustracker.fleet.VehicleView
 import fr.kevinbioj.bustracker.journeys.JourneyView
+import fr.kevinbioj.bustracker.journeys.ScheduledJourneyView
 import fr.kevinbioj.bustracker.search.SearchView
 import fr.kevinbioj.bustracker.settings.AboutView
 import fr.kevinbioj.bustracker.settings.AnnouncementsView
@@ -156,6 +157,7 @@ private fun RouteView(route: Route) {
 		is Route.Line -> LineView(route.id)
 		is Route.Vehicle -> VehicleView(route.id)
 		is Route.JourneyActivity -> JourneyActivityView(route.id)
+		is Route.ScheduledJourney -> ScheduledJourneyView(route.stopRef, route.departure)
 		Route.Announcements -> AnnouncementsView()
 		Route.About -> AboutView()
 		Route.Countries -> CountriesView()

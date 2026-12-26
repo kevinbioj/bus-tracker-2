@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.minutesBetween
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -48,15 +49,18 @@ fun CallRow(
 	isLast: Boolean,
 	isAdded: Boolean,
 	color: Color,
-	isAbsolute: Boolean,
+	format: TimeFormat,
 	showsCode: Boolean,
 	now: Instant,
+	/** Arrêt où l'on monte : seule l'heure de départ y compte. */
+	isBoarding: Boolean = false,
 ) {
 	val isSkipped = status == CallStatus.SKIPPED
 	val isDwelling = isFirst && !isSkipped && isDwelling(call, now)
 	// À quai, c'est le départ qui compte : être arrivé avant son heure de départ n'est pas une avance.
-	val time = call.arrival.takeUnless { isDwelling } ?: call.departure
-	val label = if (isSkipped && !isAbsolute) "Supprimé" else time.best.label(isAbsolute, now, imminent = "Imminent")
+	val time = call.arrival.takeUnless { isDwelling || isBoarding } ?: call.departure
+	val isAbsolute = format.isAbsolute(time.best.instant, now)
+	val label = if (isSkipped && !isAbsolute) "Supprimé" else time.best.label(format, now, imminent = "Imminent")
 	val note = when {
 		isDwelling -> "À quai"
 		isSkipped -> "Arrêt non desservi"
@@ -97,7 +101,7 @@ fun CallRow(
 				}
 			} else {
 				Box(
-					Modifier.size(if (isLast) 17.dp else 14.dp)
+					Modifier.size(if (isLast || isBoarding) 17.dp else 14.dp)
 						.background(if (status == CallStatus.UNSCHEDULED) palette.extraCall else palette.background, CircleShape)
 						.border(3.dp, color, CircleShape),
 				)
@@ -107,7 +111,7 @@ fun CallRow(
 			Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
 					call.stopName, Modifier.weight(1f, fill = false), if (isSkipped) palette.secondary else palette.label,
-					style = if (isLast) Type.callout.bold else Type.callout, maxLines = 2, overflow = TextOverflow.Ellipsis,
+					style = if (isLast || isBoarding) Type.callout.bold else Type.callout, maxLines = 2, overflow = TextOverflow.Ellipsis,
 					textDecoration = TextDecoration.LineThrough.takeIf { isSkipped },
 				)
 				call.platformName?.let { PlatformBadge(it) }

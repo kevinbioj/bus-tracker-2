@@ -4,6 +4,13 @@ enum PathDisplay: String { case disabled, journeys, journeysAndLines }
 
 extension PathDisplay: Storable {}
 
+extension TimeFormat: Storable {
+	/// Ce réglage était un booléen, faux par défaut : seul un choix de l'heure absolue est à reprendre.
+	fileprivate static func initial(formerKey: String) -> TimeFormat {
+		UserDefaults.standard.bool(forKey: formerKey) ? .absolute : .auto
+	}
+}
+
 /// Préférences, avec les mêmes valeurs par défaut que la version web.
 final class Settings: Observable {
 	@Stored("map-theme") var mapTheme = MapTheme.auto
@@ -16,8 +23,8 @@ final class Settings: Observable {
 	@Stored("show-stops") var showStops = true
 	@Stored("show-stop-lines") var showStopLines = true
 	@Stored("show-stop-code") var showStopCode = false
-	@Stored("absolute-times") var absoluteTimes = false
-	@Stored("absolute-recorded-time") var absoluteRecordedTime = false
+	@Stored("time-format") var timeFormat = TimeFormat.initial(formerKey: "absolute-times")
+	@Stored("recorded-time-format") var recordedTimeFormat = TimeFormat.initial(formerKey: "absolute-recorded-time")
 	@Stored("show-voiture-number") var showVoitureNumber = false
 	@Stored("show-wheelchair") var showWheelchair = false
 	@Stored("show-bikes") var showBikes = false

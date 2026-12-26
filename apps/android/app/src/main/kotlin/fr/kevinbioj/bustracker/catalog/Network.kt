@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.catalog
 import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Viewpoint
 import fr.kevinbioj.bustracker.support.matches
+import fr.kevinbioj.bustracker.support.searchWords
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
@@ -14,6 +15,9 @@ data class Operator(val id: Int, val name: String)
 
 /** Précision de l'historique d'un réseau. */
 enum class ActivityLevel { LINE, JOURNEY, JOURNEY_CALLS }
+
+/** Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau. */
+private const val MINIMUM_NAME_WORD_LENGTH = 3
 
 @Serializable
 data class Network(
@@ -40,6 +44,14 @@ data class Network(
 	fun logoHref(isDark: Boolean): String? = if (isDark) darkModeLogoHref ?: logoHref else logoHref
 
 	fun matches(query: String): Boolean = "$name ${authority.orEmpty()}".matches(query)
+
+	/** Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 ». Nul si elle ne le nomme pas, ou ne dit rien d'autre. */
+	fun requestIn(query: String): String? {
+		val words = query.searchWords()
+		val nameWords = name.searchWords().toSet()
+		if (words.none { it.length >= MINIMUM_NAME_WORD_LENGTH && it in nameWords }) return null
+		return words.filter { it !in nameWords }.joinToString(" ").ifEmpty { null }
+	}
 }
 
 val Network?.zoneOrDefault: ZoneId get() = this?.zone ?: ZoneId.systemDefault()

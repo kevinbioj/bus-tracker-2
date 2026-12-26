@@ -53,13 +53,14 @@ pub fn group_stop_areas(stops: &[Stop], served: &[u32], stations: &[Station]) ->
 
     let mut stop_areas: IndexMap<Arc<str>, StopArea> = IndexMap::new();
     let mut area_of_stop: Vec<Option<Arc<str>>> = vec![None; stops.len()];
-    let mut register = |id: Arc<str>, name: Arc<str>, members: Vec<u32>, positioned_by: &[u32]| {
-        let (latitude, longitude) = centroid(stops, positioned_by);
-        for &member in &members {
-            area_of_stop[member as usize] = Some(id.clone());
-        }
-        stop_areas.insert(id.clone(), StopArea { id, name, latitude, longitude, stops: members });
-    };
+    let mut register =
+        |id: Arc<str>, name: Arc<str>, code: Option<Box<str>>, members: Vec<u32>, positioned_by: &[u32]| {
+            let (latitude, longitude) = centroid(stops, positioned_by);
+            for &member in &members {
+                area_of_stop[member as usize] = Some(id.clone());
+            }
+            stop_areas.insert(id.clone(), StopArea { id, name, code, latitude, longitude, stops: members });
+        };
 
     for (station_id, served_members) in by_station {
         let station = station_by_id[&*station_id];
@@ -72,7 +73,7 @@ pub fn group_stop_areas(stops: &[Stop], served: &[u32], stations: &[Station]) ->
             all.sort_by(|&a, &b| locale_compare(&stops[a as usize].id, &stops[b as usize].id));
             all
         };
-        register(station_id, station.name.clone(), members, &served_members);
+        register(station_id, station.name.clone(), station.code.clone(), members, &served_members);
     }
 
     for (_, members) in orphans_by_name {
@@ -89,8 +90,10 @@ pub fn group_stop_areas(stops: &[Stop], served: &[u32], stations: &[Station]) ->
         }
         for cluster in clusters {
             let first = &stops[cluster[0] as usize];
+            // Des arrêts rapprochés par leur nom n'ont pas de station, donc pas de code commun.
+            let code = first.code.clone().filter(|_| cluster.len() == 1);
             let positioned_by = cluster.clone();
-            register(first.id.clone(), first.name.clone(), cluster, &positioned_by);
+            register(first.id.clone(), first.name.clone(), code, cluster, &positioned_by);
         }
     }
 

@@ -41,7 +41,13 @@ pub fn zip_of(files: &[(&str, String)]) -> PathBuf {
     path
 }
 
-fn base_files(trips: &str, stop_times: &str, shapes: &str, timezone: &str, stops: &str) -> Vec<(&'static str, String)> {
+pub fn base_files(
+    trips: &str,
+    stop_times: &str,
+    shapes: &str,
+    timezone: &str,
+    stops: &str,
+) -> Vec<(&'static str, String)> {
     vec![
         ("agency.txt", format!("agency_id,agency_name,agency_url,agency_timezone\nagency,Agency,https://example.com,{timezone}\n")),
         ("routes.txt", "route_id,agency_id,route_short_name,route_type\nline:1,agency,1,3\n".to_owned()),
@@ -58,7 +64,7 @@ fn base_files(trips: &str, stop_times: &str, shapes: &str, timezone: &str, stops
 }
 
 const STOPS: &str = "stop_id,stop_name,stop_lat,stop_lon,platform_code\nA,A,0,0,1\nB,B,0,0.01,2\nC,C,0,0.02,3\nX,Replacement,0.01,0.01,4\n";
-const SHAPES: &str = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\nshape:original,0,0,1,0\nshape:original,0,0.01,2,1000\nshape:original,0,0.02,3,2000\n";
+pub const SHAPES: &str = "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\nshape:original,0,0,1,0\nshape:original,0,0.01,2,1000\nshape:original,0,0.02,3,2000\n";
 
 pub fn import(files: Vec<(&'static str, String)>, options: &ImportOptions) -> crate::static_gtfs::StaticGtfs {
     let path = zip_of(&files);

@@ -22,9 +22,11 @@ struct CallState {
 		return arrival < departure && arrival <= now && now <= departure
 	}
 
-	func label(absolute: Bool) -> String {
-		if kind == .skipped, !absolute { return "Supprimé" }
-		return time.best.label(absolute: absolute, now: now, imminent: "Imminent")
+	func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
+
+	func label(_ format: TimeFormat) -> String {
+		if kind == .skipped, !isAbsolute(format) { return "Supprimé" }
+		return time.best.label(format, now: now, imminent: "Imminent")
 	}
 
 	var status: String? {

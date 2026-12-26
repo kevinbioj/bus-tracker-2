@@ -6,6 +6,7 @@ struct FilterAccessory: View {
 	var body: some View {
 		let network = model.filteredNetwork
 		let lines = model.filteredLines
+		let networkIds = [network?.id].compactMap { $0 }
 		HStack(spacing: 10) {
 			Button { model.showOnMap(.liveLines) } label: {
 				HStack(spacing: 10) {
@@ -30,11 +31,19 @@ struct FilterAccessory: View {
 				.contentShape(.rect)
 			}
 			.buttonStyle(.plain)
+			NotesButton(networkIds: networkIds) {
+				Image(systemName: "info.circle")
+					.font(.achemine(.title3))
+					.foregroundStyle(Color.accentColor)
+					.frame(width: 36, height: 40)
+					.contentShape(.rect)
+			}
 			Button("Retirer le filtre", systemImage: "xmark.circle.fill") { model.setFilter(nil) }
 				.labelStyle(.iconOnly)
 				.font(.achemine(.title3))
 				.foregroundStyle(.secondary)
 		}
 		.padding(.horizontal, 14)
+		.loadingNotes(of: networkIds)
 	}
 }

@@ -10,6 +10,7 @@ import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.Coordinate
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.Viewpoint
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -45,6 +46,10 @@ class Settings(context: Context) {
 		return Stored(enumValues<T>().firstOrNull { it.name == saved } ?: fallback) { putString(key, it.name) }
 	}
 
+	/** Ce réglage était un booléen, faux par défaut : seul un choix de l'heure absolue est à reprendre. */
+	private fun timeFormat(key: String, formerKey: String) =
+		choice(key, if (preferences.getBoolean(formerKey, false)) TimeFormat.ABSOLUTE else TimeFormat.AUTO)
+
 	private fun <T> set(key: String, fallback: Set<T>, parse: (String) -> T?) =
 		Stored(preferences.getStringSet(key, null)?.mapNotNull(parse)?.toSet() ?: fallback) { value ->
 			putStringSet(key, value.map { it.toString() }.toSet())
@@ -62,8 +67,8 @@ class Settings(context: Context) {
 	var showStops by flag("show-stops", true)
 	var showStopLines by flag("show-stop-lines", true)
 	var showStopCode by flag("show-stop-code", false)
-	var absoluteTimes by flag("absolute-times", false)
-	var absoluteRecordedTime by flag("absolute-recorded-time", false)
+	var timeFormat by timeFormat("time-format", formerKey = "absolute-times")
+	var recordedTimeFormat by timeFormat("recorded-time-format", formerKey = "absolute-recorded-time")
 	var showVoitureNumber by flag("show-voiture-number", false)
 	var showWheelchair by flag("show-wheelchair", false)
 	var showBikes by flag("show-bikes", false)

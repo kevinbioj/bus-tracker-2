@@ -5,7 +5,7 @@ extension AppModel {
 	/// fois par heure.
 	func updateWidgets() {
 		WidgetSettings(
-			absoluteTimes: settings.absoluteTimes, countries: settings.countries, favoriteStops: settings.favoriteStops
+			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStops
 		).save()
 		WidgetCenter.shared.reloadAllTimelines()
 	}

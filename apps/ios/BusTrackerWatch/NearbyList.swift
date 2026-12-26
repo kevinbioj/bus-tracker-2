@@ -74,7 +74,7 @@ private struct PassageCard: View {
 				Spacer(minLength: 0)
 				HStack(alignment: .top, spacing: 2) {
 					if departure.isRealtime { RealtimeMark() }
-					Text(departure.time.label(absolute: false, now: now, imminent: "< 1 min")).font(.achemine(.headline, bold: true))
+					Text(departure.time.label(.auto, now: now, imminent: "< 1 min")).font(.achemine(.headline, bold: true))
 				}
 				.fixedSize()
 				.foregroundStyle(departure.accent)

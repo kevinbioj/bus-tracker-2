@@ -7,7 +7,7 @@ enum Symbol {
 
 struct Chip: View {
 	enum Tone {
-		case neutral, green, orange, red, sky, amber
+		case neutral, green, orange, red, sky, amber, branding
 
 		var background: Color {
 			switch self {
@@ -17,6 +17,7 @@ struct Chip: View {
 			case .red: Color(hex: Palette.red)
 			case .sky: Color(hex: "0369A1")
 			case .amber: Color(hex: "D97706")
+			case .branding: .branding
 			}
 		}
 
@@ -58,17 +59,18 @@ struct NavigationHeading<Badge: View>: View {
 	var subtitle: Text?
 	/// Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long.
 	var isAlone = false
+	var alignment = HorizontalAlignment.center
 	/// Pastille accolée au titre, à sa droite.
 	@ViewBuilder let badge: Badge
 
 	var body: some View {
-		VStack(spacing: 0) {
+		VStack(alignment: alignment, spacing: 0) {
 			HStack(spacing: 6) {
 				if isAlone {
 					ViewThatFits(in: .horizontal) {
 						title.font(.achemine(.title2, bold: true))
 						title.font(.achemine(.title3, bold: true))
-						scalable.lineLimit(2).multilineTextAlignment(.center)
+						scalable.lineLimit(2).multilineTextAlignment(alignment == .leading ? .leading : .center)
 					}
 				} else {
 					scalable
@@ -113,6 +115,10 @@ struct HalfSheet<Content: View>: View {
 	var body: some View {
 		NavigationStack {
 			content
+				// La feuille hérite sinon du style de la liste qui l'ouvre.
+				.listStyle(.insetGrouped)
+				// Sous un titre déjà détaché, la marge d'une liste groupée laisserait un trou.
+				.contentMargins(.top, 8, for: .scrollContent)
 				.navigationTitle(title)
 				.navigationBarTitleDisplayMode(.inline)
 				.dismissButton()

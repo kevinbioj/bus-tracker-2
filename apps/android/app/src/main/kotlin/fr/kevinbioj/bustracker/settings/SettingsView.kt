@@ -28,6 +28,7 @@ import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.ui.LinkRow
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.PickerRow
@@ -98,7 +99,7 @@ fun SettingsView() {
 	val model = LocalModel.current
 	val settings = model.settings
 	val navigate = LocalNavigate.current
-	val formats = listOf(false to "Heure relative", true to "Heure absolue")
+	val formats = listOf(TimeFormat.AUTO to "Auto", TimeFormat.RELATIVE to "Heure relative", TimeFormat.ABSOLUTE to "Heure absolue")
 	Screen("Réglages", isLarge = true, isGrouped = true) {
 		section(
 			separatorInset = SymbolInset,
@@ -118,8 +119,8 @@ fun SettingsView() {
 		section(
 			"Horaires et fiches",
 			rows = arrayOf(
-				{ PickerRow("Format des horaires", formats, settings.absoluteTimes) { settings.absoluteTimes = it } },
-				{ PickerRow("Heure de relevé", formats, settings.absoluteRecordedTime) { settings.absoluteRecordedTime = it } },
+				{ PickerRow("Format des horaires", formats, settings.timeFormat) { settings.timeFormat = it } },
+				{ PickerRow("Heure de relevé", formats, settings.recordedTimeFormat) { settings.recordedTimeFormat = it } },
 				{ ToggleRow("Numéro de voiture", settings.showVoitureNumber) { settings.showVoitureNumber = it } },
 				{ ToggleRow("Code arrêt", settings.showStopCode) { settings.showStopCode = it } },
 			),

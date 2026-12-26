@@ -97,7 +97,7 @@ fun JourneyView(id: String) {
 				CallRow(
 					call, journey.statusOf(call), isFirst = index == 0, hasPrevious = index > 0 || state.isPastOrigin(call), isLast = index == calls.lastIndex,
 					isAdded = journey.isAdded, color = line?.let { Color(it.colors.background) } ?: palette.secondary,
-					isAbsolute = model.settings.absoluteTimes, showsCode = model.settings.showStopCode, now = now,
+					format = model.settings.timeFormat, showsCode = model.settings.showStopCode, now = now,
 				)
 			}
 		}

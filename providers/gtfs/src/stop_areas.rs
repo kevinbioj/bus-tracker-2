@@ -58,6 +58,8 @@ struct StopAreaManifest {
     #[serde(rename = "ref")]
     reference: String,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<String>,
     latitude: f64,
     longitude: f64,
     network_ref: String,
@@ -118,6 +120,7 @@ pub fn collect_realtime_stop_areas(
                     StopArea {
                         id: station.id.clone(),
                         name: station.name.clone(),
+                        code: station.code.clone(),
                         latitude: station.latitude,
                         longitude: station.longitude,
                         stops,
@@ -133,6 +136,7 @@ pub fn collect_realtime_stop_areas(
                 StopArea {
                     id: stop.id.clone(),
                     name: stop.name.clone(),
+                    code: stop.code.clone(),
                     latitude: stop.latitude,
                     longitude: stop.longitude,
                     stops: vec![call.stop],
@@ -426,6 +430,7 @@ fn build_manifests(
         manifests.push(StopAreaManifest {
             reference: stop_area_ref(&network_ref, &area.id),
             name: area.name.to_string(),
+            code: area.code.as_deref().map(str::to_owned),
             latitude: area.latitude,
             longitude: area.longitude,
             stop_points: build_stop_points(

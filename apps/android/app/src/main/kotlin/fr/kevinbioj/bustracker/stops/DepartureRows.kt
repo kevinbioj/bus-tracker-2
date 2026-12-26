@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,13 +43,22 @@ import kotlin.math.roundToInt
 /** [onPlatform] : ce sont ceux d'un seul quai, et non de toute la station. */
 fun LazyListScope.departures(
 	departures: List<Departure>, catalog: Catalog, now: Instant, isArrivals: Boolean = false, onPlatform: Boolean = false,
+	/** Station ou quai du tableau ; sans lui, chaque départ vient de sa propre station. */
+	stopRef: String? = null,
 ) {
 	// Sans sa ligne, un passage n'aurait qu'un « ? » pour pictogramme.
 	val rows = departures.mapNotNull { departure -> catalog.line(departure.lineId)?.let { departure to it } }
 	itemsIndexed(rows) { index, (departure, line) ->
 		val navigate = LocalNavigate.current
-		val link = departure.trackedJourneyId?.let { id -> Modifier.tappable("Localise le véhicule sur la carte") { navigate(Route.Journey(id)) } }
-		Column(link ?: Modifier) {
+		val trackedId = departure.trackedJourneyId
+		val link = when {
+			trackedId != null -> Modifier.tappable("Localise le véhicule sur la carte") { navigate(Route.Journey(trackedId)) }
+			departure.hasCalls -> Modifier.tappable("Affiche la desserte") {
+				navigate(Route.ScheduledJourney(stopRef ?: departure.stopAreaRef ?: departure.stopRef, departure))
+			}
+			else -> Modifier
+		}
+		Column(link) {
 			PlainSeparator(54.dp)
 			DepartureRow(departure, line, now, isArrivals, onPlatform)
 			if (index == rows.lastIndex) PlainSeparator(54.dp)
@@ -56,19 +66,26 @@ fun LazyListScope.departures(
 	}
 }
 
+private val Departure.hasCalls: Boolean get() = journeyRef != null && serviceDate != null
+val Departure.isSkipped: Boolean get() = callStatus == CallStatus.SKIPPED
+private val Departure.isDoubtful: Boolean get() = !isSkipped && potentiallyCanceled
+private val Departure.isRealtime: Boolean get() = expectedTime != null || isSkipped && realtime
+val Departure.accent: Color @Composable get() = if (isDoubtful) palette.doubtful else callStatus.color(isRealtime)
+
+/** [onPlatform] : le lecteur regarde déjà le quai concerné. */
+fun Departure.note(onPlatform: Boolean = false): String? = when {
+	isSkipped -> if (canceled) "Course supprimée" else "Arrêt non desservi"
+	isDoubtful -> "Potentiellement supprimée"
+	temporary -> if (relocated && !onPlatform) "Arrêt déplacé" else "Arrêt provisoire"
+	else -> null
+}
+
 @Composable
 private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
 	val settings = LocalModel.current.settings
-	val isSkipped = departure.callStatus == CallStatus.SKIPPED
-	val isDoubtful = !isSkipped && departure.potentiallyCanceled
-	val isRealtime = departure.expectedTime != null || isSkipped && departure.realtime
-	val accent = if (isDoubtful) palette.doubtful else departure.callStatus.color(isRealtime)
-	val note = when {
-		isSkipped -> if (departure.canceled) "Course supprimée" else "Arrêt non desservi"
-		isDoubtful -> "Potentiellement supprimée"
-		departure.temporary -> if (departure.relocated && !onPlatform) "Arrêt déplacé" else "Arrêt provisoire"
-		else -> null
-	}
+	val isSkipped = departure.isSkipped
+	val accent = departure.accent
+	val note = departure.note(onPlatform)
 	val aimedTime = departure.aimedTime.localTime.takeIf { departure.expectedTime != null && it != departure.expectedTime.localTime }
 	val subtitle = listOfNotNull(
 		departure.stopAreaName,
@@ -106,10 +123,9 @@ private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArriv
 		departure.platformName?.let { PlatformBadge(it) }
 		Column(horizontalAlignment = Alignment.End) {
 			Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-				if (isRealtime) RealtimeMark(accent)
-				val time = departure.expectedTime ?: departure.aimedTime
+				if (departure.isRealtime) RealtimeMark(accent)
 				Text(
-					time.label(settings.absoluteTimes, now, imminent = "< 1 min"),
+					departure.time.label(settings.timeFormat, now, imminent = "< 1 min"),
 					color = accent, style = Type.subheadline.bold.digits, textDecoration = TextDecoration.LineThrough.takeIf { isSkipped },
 				)
 			}
@@ -119,7 +135,11 @@ private fun DepartureRow(departure: Departure, line: Line, now: Instant, isArriv
 				Text(aimedTime, color = accent.copy(alpha = 0.55f), style = Type.caption2.digits, textDecoration = TextDecoration.LineThrough)
 			}
 		}
-		Symbol(Symbols.locate, 14.dp, palette.tertiary, Modifier.alpha(if (departure.trackedJourneyId != null) 1f else 0f))
+		val isTracked = departure.trackedJourneyId != null
+		Symbol(
+			if (isTracked) Symbols.locate else Symbols.next, 14.dp, palette.tertiary,
+			Modifier.alpha(if (isTracked || departure.hasCalls) 1f else 0f),
+		)
 	}
 }
 

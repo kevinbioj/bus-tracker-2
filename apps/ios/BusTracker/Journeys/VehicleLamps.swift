@@ -16,7 +16,7 @@ struct VehicleLamps: View {
 
 	var body: some View {
 		HStack(spacing: 6) {
-			PositionLamp(journey: journey, absolute: model.settings.absoluteRecordedTime, isCompact: expanded != nil, action: explainPosition)
+			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: expanded != nil, action: explainPosition)
 			ForEach(lamps) { lamp in
 				Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { view(lamp) }
 					.buttonStyle(.plain)
@@ -29,8 +29,12 @@ struct VehicleLamps: View {
 				}
 				.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
 			}
+			NotesButton(networkIds: [journey.networkId]) {
+				Image(systemName: "info").font(.system(size: 13, weight: .bold)).lamp(.branding, isStretched: false)
+			}
 		}
 		.frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
+		.loadingNotes(of: [journey.networkId])
 		.animation(.snappy(duration: 0.28), value: expanded)
 		.sensoryFeedback(.selection, trigger: expanded)
 		.task(id: expanded) {
@@ -79,14 +83,15 @@ struct VehicleLamps: View {
 
 private struct PositionLamp: View {
 	let journey: Journey
-	let absolute: Bool
+	let format: TimeFormat
 	let isCompact: Bool
 	let action: () -> Void
 
 	var body: some View {
 		let kind = journey.positionKind
 		TimelineView(.periodic(from: .now, by: 1)) { timeline in
-			let age = age(at: timeline.date)
+			let isAbsolute = format.isAbsolute(journey.position.recordedAt.date, at: timeline.date)
+			let age = age(at: timeline.date, isAbsolute: isAbsolute)
 			Button(action: action) {
 				HStack(spacing: 5) {
 					Image(systemName: PositionKind.symbol)
@@ -102,13 +107,13 @@ private struct PositionLamp: View {
 				.lamp(kind.tone, isStretched: !isCompact)
 			}
 			.buttonStyle(.plain)
-			.accessibilityLabel("Position \(kind.label), relevée \(absolute ? "à" : "il y a") \(age)")
+			.accessibilityLabel("Position \(kind.label), relevée \(isAbsolute ? "à" : "il y a") \(age)")
 		}
 	}
 
-	private func age(at now: Date) -> String {
+	private func age(at now: Date, isAbsolute: Bool) -> String {
 		let date = journey.position.recordedAt.date
-		if absolute { return date.formatted("HH:mm:ss") }
+		if isAbsolute { return date.formatted("HH:mm:ss") }
 		let seconds = max(0, Int(now.timeIntervalSince(date)))
 		return seconds < 60 ? "\(seconds) s" : seconds < 3600 ? "\(seconds / 60) min" : "\(seconds / 3600) h"
 	}

@@ -4,7 +4,7 @@ import Foundation
 nonisolated struct WidgetSettings: Codable {
 	private static let key = "widget-settings"
 
-	var absoluteTimes = false
+	var timeFormat = TimeFormat.auto
 	var countries: Set<String> = ["FR"]
 	var favoriteStops: Set<String> = []
 

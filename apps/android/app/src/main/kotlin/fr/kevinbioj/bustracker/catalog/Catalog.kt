@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import fr.kevinbioj.bustracker.fleet.FleetEndpoints
+import fr.kevinbioj.bustracker.fleet.NetworkNote
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.SharedLoads
 import fr.kevinbioj.bustracker.support.naturalOrder
@@ -29,6 +31,7 @@ class Catalog(scope: CoroutineScope) {
 
 	private val detailedNetworks = mutableStateMapOf<Int, Network>()
 	private val lines = mutableStateMapOf<Int, Line>()
+	private val notes = mutableStateMapOf<Int, List<NetworkNote>>()
 	private val loadedAt = HashMap<Int, Long>()
 	private val networkLoads = SharedLoads<Int, Unit>(scope)
 	private val lineLoads = SharedLoads<Int, Unit>(scope)
@@ -73,6 +76,13 @@ class Catalog(scope: CoroutineScope) {
 			detailedNetworks[id] = network
 			lines.putAll(network.lines.orEmpty().associateBy { it.id })
 		}
+	}
+
+	/** Notes explicatives du réseau ; aucune tant que [loadNotes] ne les a pas obtenues. */
+	fun notes(networkId: Int?): List<NetworkNote> = networkId?.let { notes[it] }.orEmpty()
+
+	suspend fun loadNotes(networkId: Int) {
+		API.fetch(FleetEndpoints.notes(networkId))?.let { notes[networkId] = it }
 	}
 
 	/** Charge les réseaux jamais obtenus, en insistant tant qu'il en manque. */
