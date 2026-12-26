@@ -8,20 +8,15 @@ struct DeparturesIntent: WidgetConfigurationIntent {
 	@Parameter(title: "Arrêt")
 	var stop: StopEntity?
 
-	/// Un paramètre à part : la liste d'iOS ne sait pas déplier une station pour montrer ses quais.
-	@Parameter(title: "Quai")
-	var platform: PlatformEntity?
-
 	/// Toutes, si aucune n'est choisie.
 	@Parameter(title: "Lignes")
-	var lines: [LineEntity]?
+	var directions: [DirectionEntity]?
 
 	static var parameterSummary: some ParameterSummary {
 		When(\.$stop, .hasAnyValue) {
 			Summary {
 				\.$stop
-				\.$platform
-				\.$lines
+				\.$directions
 			}
 		} otherwise: {
 			Summary { \.$stop }

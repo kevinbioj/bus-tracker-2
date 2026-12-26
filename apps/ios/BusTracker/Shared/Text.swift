@@ -36,6 +36,14 @@ nonisolated func counted(_ count: Int, _ singular: String, _ plural: String) -> 
 	"\(count) \(count < 2 ? singular : plural)"
 }
 
+nonisolated extension Double {
+	/// Distance en mètres : « 350 m », « 1,2 km ».
+	var distanceLabel: String {
+		let rounded = Int((self / 10).rounded() * 10)
+		return rounded < 1000 ? "\(rounded) m" : String(format: "%.1f km", locale: .current, self / 1000)
+	}
+}
+
 nonisolated extension Sequence {
 	func uniqued(by key: KeyPath<Element, some Hashable>) -> [Element] {
 		var seen: Set<AnyHashable> = []

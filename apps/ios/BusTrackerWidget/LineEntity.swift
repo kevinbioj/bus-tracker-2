@@ -16,9 +16,7 @@ nonisolated struct LineEntity: AppEntity {
 }
 
 nonisolated struct LineQuery: EntityQuery {
-	@IntentParameterDependency<DeparturesIntent>(\.$stop) var stopIntent
-	@IntentParameterDependency<DeparturesIntent>(\.$stop, \.$platform) var platformIntent
-	@IntentParameterDependency<LineDeparturesIntent>(\.$stop) var lineIntent
+	@IntentParameterDependency<LineDeparturesIntent>(\.$stop) var intent
 
 	/// Comme pour l'arrêt : une ligne qu'on ne sait pas décrire reste choisie.
 	func entities(for ids: [Int]) async -> [LineEntity] {
@@ -28,23 +26,27 @@ nonisolated struct LineQuery: EntityQuery {
 	}
 
 	func suggestedEntities() async -> [LineEntity] {
-		guard let ref = (stopIntent?.stop ?? lineIntent?.stop)?.id, let stop = await API.fetch(.stops([ref]))?.items.first
-		else { return [] }
-		let names = stop.networks.count > 1 ? await NetworkName.load() : [:]
-		let served = await lines(at: platformIntent?.platform, of: ref)
-		let networks = stop.networks.map { network in
-			(id: network.id, lines: network.lines.filter { served?.contains($0.id) ?? true })
-		}
-		let icons = await LinePictures.icons(for: networks.flatMap(\.lines))
-		return networks.flatMap { network in
-			network.lines.map { .init(id: $0.id, label: $0.label, network: names[network.id], icon: icons[$0.id]) }
+		guard let stop = intent?.stop.id else { return [] }
+		return await ServedLine.load(at: stop).map {
+			.init(id: $0.line.id, label: $0.line.label, network: $0.network, icon: $0.icon)
 		}
 	}
+}
 
-	/// Rien si aucun quai de cette station n'est choisi.
-	private func lines(at platform: PlatformEntity?, of stop: String) async -> Set<Int>? {
-		guard let platform, platform.stopRef == stop else { return nil }
-		return await Platform.load(at: stop).first { $0.ref == platform.ref }.map { Set($0.services.map(\.line.id)) }
+/// Ligne d'une station, telle que la proposent les réglages.
+nonisolated struct ServedLine: Sendable {
+	let line: Line
+	/// Rien si un seul réseau dessert la station.
+	let network: String?
+	let icon: Data?
+
+	static func load(at ref: String) async -> [ServedLine] {
+		guard let stop = await API.fetch(.stops([ref]))?.items.first else { return [] }
+		let names = stop.networks.count > 1 ? await NetworkName.load() : [:]
+		let icons = await LinePictures.icons(for: stop.networks.flatMap(\.lines))
+		return stop.networks.flatMap { network in
+			network.lines.map { .init(line: $0, network: names[network.id], icon: icons[$0.id]) }
+		}
 	}
 }
 

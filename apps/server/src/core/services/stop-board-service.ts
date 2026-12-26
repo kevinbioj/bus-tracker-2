@@ -160,6 +160,7 @@ function mergeTrackedJourneys(
 				known.platformName = call.platformName ?? known.platformName;
 				// Calculée avec le véhicule effectivement affecté, elle est la plus juste des deux.
 				known.destination = journey.destination ?? known.destination;
+				known.direction = journey.direction ?? known.direction;
 				// Code mission et accessibilité peuvent dépendre du véhicule affecté : ceux de la course
 				// suivie priment, ceux du processeur à défaut.
 				known.missionCode = journey.missionCode ?? known.missionCode;
@@ -178,6 +179,7 @@ function mergeTrackedJourneys(
 				platformName: call.platformName,
 				lineId: journey.lineId,
 				lineNetworkId: journey.lineId !== undefined ? journey.networkId : undefined,
+				direction: journey.direction,
 				destination: journey.destination,
 				missionCode: journey.missionCode,
 				wheelchairAccessible: journey.wheelchairAccessible,

@@ -21,7 +21,6 @@ struct StopDeparturesView: View {
 	private func header(_ board: Board) -> some View {
 		HStack(spacing: 6) {
 			Text(board.stopName).font(.achemine(isSmall ? .footnote : .headline, bold: true)).lineLimit(1).widgetAccentable()
-			if let code = board.platformCode { PlatformMark(code: code) }
 			Spacer(minLength: 0)
 			RefreshButton(loadedAt: isSmall ? nil : board.loadedAt)
 		}
@@ -35,8 +34,7 @@ struct StopDeparturesView: View {
 			FittingRows(items: upcoming, rowHeight: isSmall ? stackedRowHeight : singleRowHeight) { passage in
 				PassageRow(
 					passage: passage, date: entry.date, isRealtime: entry.isRealtime(passage, on: board),
-					// Le quai choisi figure déjà dans l'en-tête.
-					platformCode: board.platformCode == nil ? passage.departure.platformName : nil, isStacked: isSmall)
+					platformCode: passage.departure.platformName, isStacked: isSmall)
 			}
 		}
 	}

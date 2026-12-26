@@ -7,6 +7,8 @@ nonisolated struct Departure: Decodable, Equatable, Sendable {
 	let platformName: String?
 	let lineId: Int?
 	let lineNetworkId: Int?
+	/// Absent si le provider ne l'annonce pas encore.
+	@Lossy var direction: JourneyDirection?
 	let destination: String?
 	let originName: String?
 	let missionCode: String?
@@ -34,6 +36,14 @@ nonisolated struct Departure: Decodable, Equatable, Sendable {
 	let distance: Double?
 
 	var trackedJourneyId: String? { tracked ? journeyId : nil }
+}
+
+/// Sens d'une course : le 0 puis le 1 du GTFS.
+nonisolated enum JourneyDirection: String, Codable, Sendable {
+	case outbound = "OUTBOUND"
+	case inbound = "INBOUND"
+
+	var rank: Int { self == .outbound ? 0 : 1 }
 }
 
 nonisolated struct NearbyDepartures: Decodable, Sendable {
@@ -69,7 +79,5 @@ extension Departure {
 		return nil
 	}
 
-	var distanceLabel: String? {
-		distance.map { $0 >= 1000 ? String(format: "%.1f km", $0 / 1000) : "\(Int(($0 / 10).rounded() * 10)) m" }
-	}
+	var distanceLabel: String? { distance.map(\.distanceLabel) }
 }

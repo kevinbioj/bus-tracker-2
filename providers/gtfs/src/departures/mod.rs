@@ -9,6 +9,7 @@ use crate::config::{JourneyView, PassedCallDetection};
 use crate::journeys::JourneyKey;
 use crate::journeys::compute::wheelchair_accessible;
 use crate::journeys::journey::{Call, CallStatus, Journey, compute_calls_for_date};
+use crate::journeys::published::direction_of;
 use crate::source::{Source, SourceState, network_resolver};
 use crate::static_gtfs::StaticGtfs;
 use crate::static_gtfs::stop_time_store::{NO_DROP_OFF, NO_PICKUP, call_on_demand};
@@ -30,6 +31,8 @@ pub struct StopDeparture {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub platform_name: Option<String>,
     pub line_ref: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub destination: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -399,6 +402,7 @@ pub fn compute_stop_departures(
                     stop_name: st.stop(served_stop).name.to_string(),
                     platform_name: platform.map(|platform| platform.to_string()),
                     line_ref: source.line_ref_of(&network_ref, &st.route_of(trip).id),
+                    direction: direction_of(Some(trip.direction as u32)),
                     destination: None,
                     origin_name: None,
                     mission_code: None,
@@ -525,6 +529,7 @@ pub fn compute_stop_departures(
                         .or_else(|| stop.platform_code.clone())
                         .map(|platform| platform.to_string()),
                     line_ref: source.line_ref_of(network_ref, &st.route_of(trip).id),
+                    direction: direction_of(Some(trip.direction as u32)),
                     destination: None,
                     origin_name: None,
                     mission_code: None,

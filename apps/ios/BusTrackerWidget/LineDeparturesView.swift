@@ -4,7 +4,8 @@ import SwiftUI
 struct LineDeparturesView: View {
 	let entry: DeparturesEntry
 	let isSmall: Bool
-	@ScaledMetric(relativeTo: .subheadline) private var singleRowHeight = 22.0
+	/// Celle du texte seul, sans pictogramme : quatre destinations tiennent ainsi dans un widget moyen.
+	@ScaledMetric(relativeTo: .subheadline) private var singleRowHeight = 19.0
 	@ScaledMetric(relativeTo: .footnote) private var stackedRowHeight = 32.0
 	@ScaledMetric(relativeTo: .subheadline) private var minutesWidth = 30.0
 	/// « 1h19 » ou « 20:34 ».
@@ -12,7 +13,7 @@ struct LineDeparturesView: View {
 
 	var body: some View {
 		if case .board(let board) = entry.content {
-			VStack(alignment: .leading, spacing: isSmall ? 6 : 10) {
+			VStack(alignment: .leading, spacing: 6) {
 				header(board)
 				destinations(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 			}

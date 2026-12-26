@@ -21,7 +21,7 @@ private struct StopDeparturesWidget: Widget {
 			WidgetContent(entry: entry) { StopDeparturesView(entry: entry, isSmall: $0) }
 		}
 		.configurationDisplayName("Prochains départs")
-		.description("Les prochains départs d'un arrêt ou d'un seul de ses quais, toutes lignes confondues ou celles de votre choix.")
+		.description("Les prochains départs d'un arrêt, toutes lignes confondues ou dans les directions de votre choix.")
 		.supportedFamilies(Self.families)
 	}
 }

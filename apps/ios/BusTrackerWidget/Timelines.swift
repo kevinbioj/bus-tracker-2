@@ -11,7 +11,7 @@ struct DeparturesEntry: TimelineEntry {
 	private static let maximumDuration = 60.0 * 60
 
 	let date: Date
-	/// Station ou quai qu'ouvre le widget.
+	/// Station qu'ouvre le widget.
 	var stopRef: String?
 	let content: Content
 
@@ -60,10 +60,9 @@ struct StopDeparturesProvider: AppIntentTimelineProvider {
 
 	func timeline(for intent: DeparturesIntent, in _: Context) async -> Timeline<DeparturesEntry> {
 		guard let stop = intent.stop?.id else { return DeparturesEntry.unconfigured("Maintenez le widget appuyé pour choisir un arrêt.") }
-		// Changer d'arrêt ne vide pas le choix du quai : celui d'une autre station ne compte plus.
-		let platform = intent.platform.flatMap { $0.stopRef == stop ? $0.ref : nil }
-		let board = await Board.load(stop, platform: platform, lines: intent.lines?.map(\.id) ?? [], among: Board.lines(servedAt: stop))
-		return DeparturesEntry.timeline(of: board, at: platform ?? stop)
+		let served = await Board.lines(servedAt: stop)
+		let board = await Board.load(stop, directions: intent.directions?.map(\.direction) ?? [], among: served)
+		return DeparturesEntry.timeline(of: board, at: stop)
 	}
 }
 

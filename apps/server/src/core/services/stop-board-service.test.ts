@@ -104,6 +104,18 @@ describe("buildStopDepartures", () => {
 		});
 	});
 
+	it("donne le sens du passage, que le provider l'annonce ou non", async () => {
+		const [scheduled] = await departuresWith(
+			providerDeparture({ journeyRef: "NET:ServiceJourney:T2", direction: "INBOUND" }),
+			{ ...trackedJourney("GPS"), calls: [] },
+		);
+		expect(scheduled).toMatchObject({ tracked: false, direction: "INBOUND" });
+
+		for (const listener of invalidationListeners) listener(undefined);
+		const [tracked] = await departuresWith(providerDeparture(), { ...trackedJourney("GPS"), direction: "OUTBOUND" });
+		expect(tracked).toMatchObject({ tracked: true, direction: "OUTBOUND" });
+	});
+
 	it.each(["GPS", "COMPUTED"] as const)("annonce supprimée la course que suit encore un véhicule %s", async (type) => {
 		const departures = await departuresWith(
 			providerDeparture({ callStatus: "SKIPPED", canceled: true }),

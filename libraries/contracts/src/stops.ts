@@ -159,6 +159,8 @@ export const stopDepartureSchema = type({
 	stopName: "string",
 	"platformName?": "string",
 	lineRef: "string",
+	/** Sens de la course, comme celui publié avec le véhicule. Absent : inconnu, ou provider antérieur à ce champ. */
+	"direction?": "'OUTBOUND'|'INBOUND'",
 	"destination?": "string",
 	/** Provenance de la course : son terminus de départ. Rempli pour les arrivées. */
 	"originName?": "string",

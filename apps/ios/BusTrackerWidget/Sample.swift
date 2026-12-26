@@ -26,7 +26,7 @@ extension Board {
 			guard let line = decode(Line.self, line), let departure = decode(Departure.self, departure) else { return nil }
 			return .init(id: index, departure: departure, line: .init(line: line))
 		}
-		return .init(stopName: "Théâtre des Arts", passages: passages, loadedAt: now)
+		return .init(stopName: "Théâtre des Arts", passages: passages, loadedAt: now, end: now.addingTimeInterval(3600))
 	}
 
 	static var lineSample: Board {
@@ -34,7 +34,7 @@ extension Board {
 		let line = sample.passages.first?.line
 		return .init(
 			stopName: sample.stopName, line: line, passages: sample.passages.filter { $0.line.line.id == line?.line.id },
-			loadedAt: sample.loadedAt)
+			loadedAt: sample.loadedAt, end: sample.end)
 	}
 
 	private static func decode<Value: Decodable>(_ type: Value.Type, _ json: String) -> Value? {

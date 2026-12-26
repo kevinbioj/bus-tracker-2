@@ -32,12 +32,13 @@ Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajo
 
 `BusTrackerWidget/` est l'extension WidgetKit, pour l'écran d'accueil seulement :
 
-- « Prochains départs » : ceux d'une station, ou d'un seul de ses quais, dans l'ordre de passage. On peut n'en garder que certaines lignes.
-- « Ligne à un arrêt » : les deux prochains passages d'une ligne vers chacune de ses destinations. Celles d'une même direction se suivent : l'API ne donne pas le sens des départs, il est déduit du quai.
+- « Prochains départs » : ceux d'une station, dans l'ordre de passage. On peut n'en garder que certaines lignes, chacune dans une direction.
+- « Ligne à un arrêt » : les deux prochains passages d'une ligne vers chacune de ses destinations. Celles d'une même direction se suivent.
 
-Tout se choisit en modifiant le widget. Le toucher ouvre la station ou le quai dans l'app (`?stop=`).
+Tout se choisit en modifiant le widget. Le toucher ouvre la station dans l'app (`?stop=`).
 
-- La liste d'iOS ne sait pas déplier une station : le quai est un réglage à part, proposé une fois la station choisie. Chaque quai y est décrit par ses lignes (`/stops/markers`) et leurs directions, tirées de ses départs des deux prochaines heures : une ligne qui n'en a pas figure sans direction.
+- Une direction réunit les départs d'une ligne de même sens (`direction`, tiré du GTFS), le 0 avant le 1, puis les destinations par ordre alphabétique. Là où ce sens manque ou vaut partout 0, le quai le remplace (`DirectionGroups.swift`). Les directions proposées sont relevées sur les départs des deux prochaines heures. Une ligne qui n'en a pas est proposée pour toutes ses directions. Les destinations qui ne diffèrent que par la lettre d'un quai n'en font qu'une (« Boulingrin A » et « Boulingrin B », `Terminus.swift`).
+- Les arrêts proposés, favoris ou trouvés par leur nom, vont du plus proche au plus lointain, avec leur distance (`NSWidgetWantsLocation`). iOS demande une autorisation propre aux widgets, en plus de celle de l'app. Sans elle, les favoris suivent l'ordre alphabétique et la recherche celui de l'API. Leurs lignes figurent en texte : iOS n'accepte qu'une image par élément, et coupe leur description à deux rangées.
 - Une extension ne reste pas en vie : le widget reçoit d'avance une vue par minute, pour une heure. Il demande de nouveaux départs toutes les 15 minutes, quand iOS le veut bien, ou tout de suite par son bouton et quand on quitte l'app. L'heure du relevé figure à côté du bouton, sauf en petit.
 - Sans réseau, il garde les derniers départs reçus (`API.fetchOrRecall`). Passé 15 minutes, plus aucune heure n'y est dite en temps réel.
 - iOS arrête une extension de widget au-delà d'une trentaine de Mo : attention à ce que chaque vue compose, il y en a soixante.
