@@ -14,7 +14,8 @@ struct CallsList: View {
 						CallRow(
 							state: .init(
 								call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == journey.calls.count - 1, now: timeline.date),
-							hasPrevious: index > 0 || hasLeftOrigin, color: color, absolute: model.settings.absoluteTimes)
+							hasPrevious: index > 0 || hasLeftOrigin, color: color, absolute: model.settings.absoluteTimes,
+							showsCode: model.settings.showStopCode)
 					}
 					.buttonStyle(.plain)
 				}
@@ -30,6 +31,12 @@ private struct CallRow: View {
 	let hasPrevious: Bool
 	let color: Color
 	let absolute: Bool
+	let showsCode: Bool
+
+	private var details: String? {
+		let parts = [showsCode ? state.call.stopCode : nil, state.status].compactMap(\.self)
+		return parts.isEmpty ? nil : parts.joined(separator: " • ")
+	}
 
 	var body: some View {
 		HStack(spacing: 12) {
@@ -44,7 +51,7 @@ private struct CallRow: View {
 					if let platform = state.call.platformName { PlatformBadge(code: platform) }
 					if let flag = state.flag { Image(systemName: flag.symbol).font(.caption).foregroundStyle(.secondary).accessibilityLabel(flag.label) }
 				}
-				if let status = state.status { Text(status).font(.achemine(.caption)).foregroundStyle(.secondary) }
+				if let details { Text(details).font(.achemine(.caption)).foregroundStyle(.secondary) }
 			}
 			.padding(.vertical, 7)
 			Spacer(minLength: 4)

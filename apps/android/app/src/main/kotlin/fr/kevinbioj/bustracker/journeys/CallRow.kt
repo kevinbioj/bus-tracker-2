@@ -49,6 +49,7 @@ fun CallRow(
 	isAdded: Boolean,
 	color: Color,
 	isAbsolute: Boolean,
+	showsCode: Boolean,
 	now: Instant,
 ) {
 	val isSkipped = status == CallStatus.SKIPPED
@@ -62,6 +63,7 @@ fun CallRow(
 		status == CallStatus.UNSCHEDULED -> "Desserte supplémentaire"
 		else -> null
 	}
+	val details = listOfNotNull(call.stopCode.takeIf { showsCode }, note).joinToString(" • ")
 	val accent = status.color(isRealtime = isAdded || time.expected != null)
 	// Le chemin déjà fait sort du fondu et s'étire jusqu'au prochain arrêt.
 	val travelled by animateFloatAsState(if (hasPrevious) 1f else 0f, tween(800), label = "travelled")
@@ -111,7 +113,7 @@ fun CallRow(
 				call.platformName?.let { PlatformBadge(it) }
 				flag(call, isLast)?.let { (symbol, description) -> Symbol(symbol, 15.dp, palette.secondary, description = description) }
 			}
-			if (note != null) Text(note, color = palette.secondary, style = Type.caption)
+			if (details.isNotEmpty()) Text(details, color = palette.secondary, style = Type.caption)
 		}
 		Column(horizontalAlignment = Alignment.End) {
 			Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

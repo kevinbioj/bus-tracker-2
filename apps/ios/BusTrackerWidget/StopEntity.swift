@@ -11,7 +11,7 @@ nonisolated struct StopEntity: AppEntity {
 	let name: String
 	/// Les homonymes sont nombreux d'un réseau à l'autre. Le principal d'abord.
 	var networks: [String] = []
-	/// Numéros des lignes, dans l'ordre de chaque réseau.
+	/// Numéros des lignes, tous réseaux mêlés.
 	var lines: [String] = []
 	/// En mètres, depuis l'utilisateur. Seulement parmi les arrêts proposés, et si sa position est connue.
 	var distance: Double?
@@ -56,9 +56,13 @@ nonisolated struct StopQuery: EntityStringQuery {
 	/// Les favoris de l'app, par ordre alphabétique si la position est inconnue.
 	func suggestedEntities() async -> [StopEntity] {
 		let refs = WidgetSettings.current.favoriteStops
-		guard !refs.isEmpty, let found = await API.fetch(.stops(refs.sorted().prefix(100))) else { return [] }
-		let stops = found.items.sorted { $0.name.isOrdered(before: $1.name) }
-		return await Self.describe(stops, from: UserPosition.current())
+		if refs.isEmpty { return [] }
+		// Ensemble : iOS n'ouvre la liste qu'une fois remplie.
+		async let position = UserPosition.current()
+		async let names = NetworkName.load()
+		guard let found = await API.fetchOrRecall(.stops(refs.sorted().prefix(100))) else { return [] }
+		_ = await names
+		return await Self.describe(found.items.sorted { $0.name.isOrdered(before: $1.name) }, from: position)
 	}
 
 	/// Du plus proche au plus lointain. L'API, elle, fait passer la ressemblance du nom avant la distance.
@@ -80,7 +84,7 @@ nonisolated struct StopQuery: EntityStringQuery {
 		return stops.map { stop in
 			.init(
 				id: stop.ref, name: stop.name, networks: stop.networks.compactMap { names[$0.id] },
-				lines: stop.networks.flatMap(\.lines).map(\.shortNumber).uniqued(by: \.self))
+				lines: stop.lines.map(\.shortNumber).uniqued(by: \.self))
 		}
 	}
 }
@@ -90,8 +94,22 @@ nonisolated struct NetworkName: Decodable, Sendable {
 	private let id: Int
 	private let name: String
 
-	static func load() async -> [Int: String] {
-		Dictionary((await API.fetch(.networkNames) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
+	static func load() async -> [Int: String] { await Names.shared.load() }
+
+	/// Demandés à chaque lettre tapée, alors qu'ils ne changent presque jamais.
+	private actor Names {
+		static let shared = Names()
+		private var loading: Task<[Int: String], Never>?
+
+		func load() async -> [Int: String] {
+			let task = loading ?? Task {
+				Dictionary((await API.fetchOrRecall(.networkNames) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
+			}
+			loading = task
+			let names = await task.value
+			if names.isEmpty { loading = nil }
+			return names
+		}
 	}
 }
 

@@ -119,6 +119,17 @@ final class AppModel {
 		if !isAlreadyShown, case .stop(let ref) = route { trackStop(ref) }
 	}
 
+	/// Écrans empilés, que SwiftUI raccourcit de lui-même au retour : la carte revient alors, elle aussi, à ce que montre la feuille.
+	var sheetPath: [Route] {
+		get { sheet.path }
+		set {
+			let isReturning = newValue.count < sheet.path.count
+			sheet.path = newValue
+			// Un véhicule suivi ramène déjà la carte à lui.
+			if isReturning, sheet.top != sheet.following.map({ .journey($0.journeyId) }) { sheet.awaitingCenter = sheet.top }
+		}
+	}
+
 	func closeSheet() { sheet = .init() }
 
 	func showOnMap(_ route: Route) {

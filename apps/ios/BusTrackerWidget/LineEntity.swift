@@ -43,10 +43,8 @@ nonisolated struct ServedLine: Sendable {
 	static func load(at ref: String) async -> [ServedLine] {
 		guard let stop = await API.fetch(.stops([ref]))?.items.first else { return [] }
 		let names = stop.networks.count > 1 ? await NetworkName.load() : [:]
-		let icons = await LinePictures.icons(for: stop.networks.flatMap(\.lines))
-		return stop.networks.flatMap { network in
-			network.lines.map { .init(line: $0, network: names[network.id], icon: icons[$0.id]) }
-		}
+		let icons = await LinePictures.icons(for: stop.lines)
+		return stop.lines.map { .init(line: $0, network: $0.networkId.flatMap { names[$0] }, icon: icons[$0.id]) }
 	}
 }
 

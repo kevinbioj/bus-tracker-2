@@ -133,7 +133,7 @@ private fun Content(model: AppModel, registry: SheetRegistry) {
 		) { routes ->
 			CompositionLocalProvider(LocalNavigate provides model::push) {
 				// Remplacer la racine ouvre une autre fiche, sans rien garder de la précédente.
-				key(routes.first()) { StackHost(routes, onBack = navigator::popSheet) { RouteView(it) } }
+				key(routes.first()) { StackHost(routes, onBack = model::popSheet) { RouteView(it) } }
 			}
 		}
 		SheetHost(registry, backdrop)

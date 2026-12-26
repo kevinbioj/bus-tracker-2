@@ -80,7 +80,7 @@ struct Board {
 	}
 
 	static func lines(servedAt stop: String) async -> [Line] {
-		await API.fetchOrRecall(.stops([stop]))?.items.first?.networks.flatMap(\.lines) ?? []
+		await API.fetchOrRecall(.stops([stop]))?.items.first?.lines ?? []
 	}
 
 	static func load(_ stop: String, line id: Int, among served: [Line]) async -> Board? {

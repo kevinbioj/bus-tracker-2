@@ -255,6 +255,7 @@ extension MapController: MKMapViewDelegate {
 	func mapViewDidChangeVisibleRegion(_: MKMapView) {
 		vehicles.cameraMoved()
 		linePaths.cameraMoved()
+		journeyPath.cameraMoved()
 		labels.layoutWhileMoving()
 	}
 

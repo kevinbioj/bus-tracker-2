@@ -25,7 +25,12 @@ struct StopView: View {
 		.navigationTitle(known?.name ?? "")
 		.toolbar {
 			ToolbarItem(placement: .principal) {
-				NavigationHeading(title: Text(known?.name ?? ""), isAlone: true) {
+				let codes = model.settings.showStopCode ? known?.codes ?? [] : []
+				NavigationHeading(
+					title: Text(known?.name ?? ""),
+					subtitle: codes.isEmpty ? nil : Text(codes.joined(separator: " · ")).foregroundStyle(.secondary),
+					isAlone: codes.isEmpty
+				) {
 					if let platform = known?.stopPoint?.platformCode { PlatformBadge(code: platform).fixedSize() }
 				}
 			}
@@ -45,13 +50,11 @@ struct StopView: View {
 	private func message(_ text: String) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }
 
 	@ViewBuilder private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
-		let code = model.settings.showStopCode ? board?.shared(\.code) : nil
 		let alerts = model.live.stopAlerts[ref] ?? []
 		let accessible = model.settings.showWheelchair ? board : nil
 		// Une ligne vide laisserait un trou sous le titre.
-		if code != nil || !alerts.isEmpty || accessible != nil {
+		if !alerts.isEmpty || accessible != nil {
 			HStack {
-				if let code { Text(code).font(.caption.monospaced()) }
 				if let accessible { wheelchair(accessible.shared(\.wheelchairBoarding)) }
 				AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
 			}

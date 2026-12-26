@@ -181,6 +181,12 @@ class AppModel(context: Context) {
 		aimAt(route)
 	}
 
+	/** Revient à l'écran précédent de la feuille, et la carte avec lui. Un véhicule suivi la ramène déjà à lui. */
+	fun popSheet() {
+		navigator.popSheet()
+		if (accompanied == null) navigator.sheet.lastOrNull()?.let(::aimAt)
+	}
+
 	/** Revenir à un arrêt déjà affiché n'est pas une ouverture. */
 	private fun navigate(route: Route, change: () -> Unit) {
 		val isAlreadyShown = navigator.sheet.lastOrNull() == route

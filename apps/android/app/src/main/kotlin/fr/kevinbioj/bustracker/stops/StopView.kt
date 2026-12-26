@@ -4,12 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.app.LocalModel
@@ -22,7 +20,6 @@ import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Segmented
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
-import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.message
 import fr.kevinbioj.bustracker.ui.rememberNow
 
@@ -33,11 +30,13 @@ fun StopView(ref: String) {
 	val isArrivals = key.direction == BoardDirection.ARRIVALS
 	val board = model.live.board(ref)
 	val known = model.live.describedBy(ref)
+	val codes = known?.codes.orEmpty().takeIf { model.settings.showStopCode }.orEmpty()
 	val now by rememberNow(5000)
 
 	Screen(
 		title = known?.name.orEmpty(),
-		isTitleAlone = true,
+		subtitle = codes.joinToString(" · "),
+		isTitleAlone = codes.isEmpty(),
 		// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
 		leading = known?.stop?.ref?.let { station -> { FavoriteStopButton(station) } },
 		titleBadge = known?.stopPoint?.platformCode?.let { { PlatformBadge(it) } },
@@ -67,13 +66,11 @@ private fun FavoriteStopButton(ref: String) {
 @Composable
 private fun StopHeader(key: BoardKey, board: StopBoard?) {
 	val model = LocalModel.current
-	val code = board?.takeIf { model.settings.showStopCode }?.shared { it.code }
 	val alerts = model.live.stopAlerts[key.ref].orEmpty()
 	val showsWheelchair = model.settings.showWheelchair && board != null
 	Column(Modifier.padding(horizontal = 16.dp)) {
-		if (code != null || alerts.isNotEmpty() || showsWheelchair) {
+		if (alerts.isNotEmpty() || showsWheelchair) {
 			Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-				if (code != null) Text(code, style = Type.caption.copy(fontFamily = FontFamily.Monospace))
 				if (showsWheelchair) WheelchairChip(board.shared { it.wheelchairBoarding })
 				AlertsButton("Perturbations à l'arrêt", alerts)
 			}

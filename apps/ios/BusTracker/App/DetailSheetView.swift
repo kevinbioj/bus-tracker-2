@@ -8,7 +8,7 @@ struct DetailSheetView: View {
 		let girouette = model.girouette(for: model.sheet.top)
 		VStack(spacing: 0) {
 			if let girouette { JourneyGirouette(content: girouette).zIndex(1).transition(.opacity) }
-			NavigationStack(path: $model.sheet.path) {
+			NavigationStack(path: $model.sheetPath) {
 				Group {
 					if let root = model.sheet.root { screen(root).id(root) }
 				}

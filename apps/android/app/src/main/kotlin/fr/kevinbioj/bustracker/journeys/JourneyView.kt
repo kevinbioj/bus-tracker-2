@@ -64,7 +64,7 @@ fun JourneyView(id: String) {
 	Screen(
 		// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
 		title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else mission,
-		titleBadge = journey?.voitureNumber?.let { { VoitureChip(it) } },
+		titleBadge = journey?.voitureNumber?.takeIf { model.settings.showVoitureNumber }?.let { { VoitureChip(it) } },
 		subtitle = vehicle?.let {
 			buildAnnotatedString {
 				append(it.designation.orEmpty())
@@ -97,7 +97,7 @@ fun JourneyView(id: String) {
 				CallRow(
 					call, journey.statusOf(call), isFirst = index == 0, hasPrevious = index > 0 || state.isPastOrigin(call), isLast = index == calls.lastIndex,
 					isAdded = journey.isAdded, color = line?.let { Color(it.colors.background) } ?: palette.secondary,
-					isAbsolute = model.settings.absoluteTimes, now = now,
+					isAbsolute = model.settings.absoluteTimes, showsCode = model.settings.showStopCode, now = now,
 				)
 			}
 		}

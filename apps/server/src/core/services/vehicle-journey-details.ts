@@ -3,6 +3,14 @@ import { database } from "../database/database.js";
 import { vehiclesTable } from "../database/schema.js";
 import { type DisposeableVehicleJourney, directionIdOf } from "../journey.js";
 import { findGirouette } from "./girouette-service.js";
+import { findStopCodes } from "./stop-area-service.js";
+
+/** Les providers ne joignent pas le code des arrêts aux dessertes. Sans Redis, la fiche s'en passe. */
+async function withStopCodes(calls: DisposeableVehicleJourney["calls"]) {
+	if (calls === undefined) return undefined;
+	const codes = await findStopCodes(calls.map((call) => call.stopRef)).catch(() => new Map<string, string>());
+	return calls.map((call) => ({ ...call, stopCode: codes.get(call.stopRef) }));
+}
 
 export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
 	const vehicle = journey.vehicle?.id
@@ -32,6 +40,7 @@ export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
 
 	return {
 		...exposedJourney,
+		calls: await withStopCodes(journey.calls),
 		vehicle: journey.vehicle
 			? {
 					...journey.vehicle,

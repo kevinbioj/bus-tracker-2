@@ -21,6 +21,8 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	private let expectedArrivalTime: Timestamp?
 	let stopRef: String
 	let stopName: String
+	/// Code destiné aux voyageurs, si le réseau en publie.
+	let stopCode: String?
 	let stopOrder: Int
 	private let latitude: Double?
 	private let longitude: Double?

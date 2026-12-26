@@ -57,6 +57,11 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	var name: String { stopPoint?.name ?? stop.name }
 	var coordinate: CLLocationCoordinate2D { stopPoint?.coordinate ?? stop.coordinate }
 
+	/// Ceux de tous les quais décrits : à une station, chacun a souvent le sien.
+	var codes: [String] {
+		Set((stopPoint.map { [$0] } ?? stop.stopPoints).compactMap(\.code)).sorted { $0.isOrdered(before: $1) }
+	}
+
 	func shared<Value: Hashable>(_ value: (StopPoint) -> Value?) -> Value? {
 		let values = Set((stopPoint.map { [$0] } ?? stop.stopPoints).map(value))
 		return values.count == 1 ? values.first ?? nil : nil

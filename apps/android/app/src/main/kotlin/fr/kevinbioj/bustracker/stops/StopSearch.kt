@@ -37,7 +37,7 @@ import kotlinx.serialization.Serializable
 data class StopResult(
 	val ref: String,
 	val name: String,
-	/** Le réseau principal d'abord. */
+	/** Dans l'ordre d'affichage. */
 	val networks: List<ServingNetwork>,
 ) {
 	@Serializable

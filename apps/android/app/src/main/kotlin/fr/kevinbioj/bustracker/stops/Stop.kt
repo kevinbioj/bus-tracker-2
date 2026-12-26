@@ -4,6 +4,7 @@ import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Timestamp
+import fr.kevinbioj.bustracker.support.naturalOrder
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -100,6 +101,9 @@ data class StopBoard(val stop: Stop, private val stopPointRef: String? = null, v
 	val stopPoint: StopPoint? get() = stop.stopPoints.firstOrNull { it.ref == stopPointRef }
 	val name: String get() = stopPoint?.name ?: stop.name
 	val coordinate: Coordinate get() = stopPoint?.coordinate ?: stop.coordinate
+
+	/** Ceux de tous les quais décrits : à une station, chacun a souvent le sien. */
+	val codes: List<String> get() = (stopPoint?.let(::listOf) ?: stop.stopPoints).mapNotNull { it.code }.distinct().sortedWith(naturalOrder)
 
 	/** Ce que tous les quais décrits ont en commun ; nul s'ils diffèrent. */
 	fun <T> shared(value: (StopPoint) -> T?): T? = (stopPoint?.let(::listOf) ?: stop.stopPoints).map(value).distinct().singleOrNull()

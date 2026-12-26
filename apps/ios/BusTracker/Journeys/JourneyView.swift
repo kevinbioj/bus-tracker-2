@@ -30,7 +30,7 @@ struct JourneyView: View {
 					title: Text(title(state.details.value)),
 					subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
 				) {
-					if let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+					if model.settings.showVoitureNumber, let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
 				}
 				.foregroundStyle(color)
 			}

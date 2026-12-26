@@ -150,6 +150,29 @@ export async function findStopAreaOfStopPoint(stopPointRef: string): Promise<Sto
 }
 
 /**
+ * Codes destinés aux voyageurs des quais désignés, par référence. Un quai n'est décrit que sous le réseau principal
+ * de sa station : il est retrouvé par son identifiant. Ceux qui n'ont pas de code manquent à l'appel.
+ */
+export async function findStopCodes(stopRefs: string[]): Promise<Map<string, string>> {
+	const codes = new Map<string, string>();
+	const refs = [...new Set(stopRefs)];
+	if (refs.length === 0) return codes;
+	assertRedisConnected("Stops");
+
+	const stopAreaRefs = await redis.mget(...refs.map(stopPointAreaKey));
+	const manifests = await readStopAreas([...new Set(stopAreaRefs.filter((ref) => typeof ref === "string"))]);
+	const manifestsByRef = new Map(manifests.map((manifest) => [manifest.ref, manifest]));
+
+	refs.forEach((ref, index) => {
+		const stopId = localIdOf(ref, "StopPoint");
+		const stopPoints = manifestsByRef.get(stopAreaRefs[index] ?? "")?.stopPoints ?? [];
+		const code = stopPoints.find((stopPoint) => localIdOf(stopPoint.ref, "StopPoint") === stopId)?.code;
+		if (stopId !== undefined && code !== undefined) codes.set(ref, code);
+	});
+	return codes;
+}
+
+/**
  * Références des quais désignés. Un quai n'est publié que sous le réseau principal de sa station, alors
  * que chaque course désigne ses dessertes sous le sien : il est retrouvé sous tous les réseaux de la
  * station.

@@ -22,7 +22,8 @@ nonisolated enum LinePictures {
 
 	/// Pour les listes d'iOS, qui ne prennent que des images : à défaut de pictogramme, le numéro sur sa couleur.
 	static func icons(for lines: [Line]) async -> [Int: Data] {
-		let pictures = await load(lines, fitting: .init(width: 60, height: 28))
+		// Pas plus grand qu'elles ne les affichent : l'écran de réglage d'iOS s'arrête s'il manque de mémoire.
+		let pictures = await load(lines, fitting: .init(width: 30, height: 30))
 		return await MainActor.run {
 			lines.reduce(into: [:]) { icons, line in
 				icons[line.id] = (pictures[line.id] ?? pill(line)).map(squared)
@@ -41,7 +42,7 @@ nonisolated enum LinePictures {
 	}
 
 	@MainActor private static func pill(_ line: Line) -> UIImage? {
-		let renderer = ImageRenderer(content: LinePill(line: line, height: 28, maxWidth: 60))
+		let renderer = ImageRenderer(content: LinePill(line: line, height: 14, maxWidth: 30))
 		renderer.scale = 3
 		return renderer.uiImage
 	}

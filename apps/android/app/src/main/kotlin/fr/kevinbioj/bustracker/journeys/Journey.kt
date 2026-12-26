@@ -13,6 +13,8 @@ data class Call(
 	private val expectedArrivalTime: Timestamp? = null,
 	val stopRef: String,
 	val stopName: String,
+	/** Code destiné aux voyageurs, si le réseau en publie. */
+	val stopCode: String? = null,
 	val stopOrder: Int,
 	private val latitude: Double? = null,
 	private val longitude: Double? = null,
