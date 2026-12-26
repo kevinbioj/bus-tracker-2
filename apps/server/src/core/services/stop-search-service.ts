@@ -13,6 +13,7 @@ const SURROUNDINGS_RADIUS_M = 30_000;
 
 type IndexedStopArea = {
 	ref: string;
+	providerId: string;
 	name: string;
 	searchName: string;
 	latitude: number;
@@ -52,9 +53,10 @@ export function buildStopSearchIndex(published: StopArea[]) {
 	const stopAreas: IndexedStopArea[] = [];
 	const byLineRef = new Map<string, IndexedStopArea[]>();
 
-	for (const { ref, name, latitude, longitude, mode, networkId, networkIds, lineRefs } of published) {
+	for (const { ref, providerId, name, latitude, longitude, mode, networkId, networkIds, lineRefs } of published) {
 		const stopArea: IndexedStopArea = {
 			ref,
+			providerId: strings.intern(providerId),
 			name: strings.intern(name),
 			searchName: strings.intern(normalizeSearchText(name)),
 			latitude,

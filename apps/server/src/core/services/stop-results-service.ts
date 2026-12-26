@@ -14,6 +14,12 @@ export const MIN_STOP_QUERY_LENGTH = 2;
 
 const RESULTS_LIMIT = 12;
 
+/**
+ * Providers dont tous les réseaux ordonnent leurs lignes sur une même échelle, celle de
+ * `scripts/idf-line-sort-order.sql`. Ailleurs, l'ordre d'un réseau ne se compare pas à celui d'un autre.
+ */
+const SHARED_LINE_ORDER_PROVIDERS = new Set(["idf"]);
+
 /** Ce qu'il faut pour dessiner le pictogramme d'une ligne, sans avoir à charger son réseau. */
 const lineColumns = {
 	id: linesTable.id,
@@ -35,16 +41,25 @@ export type StopResult = {
 	latitude: number;
 	longitude: number;
 	mode: StopAreaMode;
-	/** Réseaux qui desservent la station, le principal d'abord, chacun avec ses lignes en service. */
+	/**
+	 * Réseaux qui desservent la station, chacun avec ses lignes en service : le principal d'abord, ou dans
+	 * l'ordre de leur première ligne s'ils partagent la même échelle.
+	 */
 	networks: { id: number; lines: StopLine[] }[];
 };
 
 /** Un réseau sans ligne connue n'apprend rien ; le principal reste, faute d'autre, pour situer la station. */
-export function groupLinesByNetwork(networkId: number, networkIds: number[], lines: StopLine[]) {
+export function groupLinesByNetwork(
+	{ providerId, networkId, networkIds }: Pick<StopArea, "providerId" | "networkId" | "networkIds">,
+	lines: StopLine[],
+) {
 	const networks = [...new Set([networkId, ...networkIds])]
 		.map((id) => ({ id, lines: lines.filter((line) => line.networkId === id).toSorted(compareLines) }))
 		.filter((network) => network.lines.length > 0);
-	return networks.length > 0 ? networks : [{ id: networkId, lines: [] }];
+	if (networks.length === 0) return [{ id: networkId, lines: [] }];
+	return SHARED_LINE_ORDER_PROVIDERS.has(providerId)
+		? networks.toSorted((a, b) => compareLines(a.lines[0]!, b.lines[0]!))
+		: networks;
 }
 
 const networksOfCountriesCache = useCache<number[]>(60_000, 64);
@@ -82,7 +97,7 @@ export async function searchStops({
 
 type DescribedStopArea = Pick<
 	StopArea,
-	"ref" | "name" | "latitude" | "longitude" | "mode" | "networkId" | "networkIds" | "lineRefs"
+	"ref" | "providerId" | "name" | "latitude" | "longitude" | "mode" | "networkId" | "networkIds" | "lineRefs"
 >;
 
 async function withLines(stopAreas: DescribedStopArea[]): Promise<StopResult[]> {
@@ -96,10 +111,11 @@ async function withLines(stopAreas: DescribedStopArea[]): Promise<StopResult[]> 
 					.where(and(inArray(linesTable.id, lineIds), activeLineCondition()))
 			: [];
 
-	return stopAreas.map(({ ref, name, latitude, longitude, mode, networkId, networkIds, lineRefs }) => {
+	return stopAreas.map((stopArea) => {
+		const { ref, name, latitude, longitude, mode, lineRefs } = stopArea;
 		// Plusieurs références peuvent désigner la même ligne.
 		const servedIds = new Set(lineRefs.map((lineRef) => resolved.get(lineRef)?.id));
 		const served = lines.filter((line) => servedIds.has(line.id));
-		return { ref, name, latitude, longitude, mode, networks: groupLinesByNetwork(networkId, networkIds, served) };
+		return { ref, name, latitude, longitude, mode, networks: groupLinesByNetwork(stopArea, served) };
 	});
 }
