@@ -22,6 +22,8 @@ class DisplayedStopsTest {
 		override val stops: Collection<StopMarker> = listOf(station),
 		override val selectedStop: SelectedStop? = null,
 		override val isLineFiltered: Boolean = false,
+		override val tracedLineIds: Set<Int> = emptySet(),
+		override val servedStopIds: Set<String> = emptySet(),
 	) : StopsContent {
 		override fun lines(point: StopPoint) = listOf(line)
 	}
@@ -83,5 +85,30 @@ class DisplayedStopsTest {
 		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.9, isLineFiltered = false))
 		assertEquals(StopDetail.POINTS, StopDetail.loaded(15.0, isLineFiltered = false))
 		assertEquals(StopDetail.STATIONS, StopDetail.shown(15.4, isLineFiltered = false))
+	}
+
+	@Test
+	fun `le quai que montre le tracé d'une course n'a pas de plaque, celui d'en face la garde`() {
+		assertEquals(listOf("quai1"), refs(Content(servedStopIds = setOf("quai2")), 17.0))
+		assertTrue(refs(Content(servedStopIds = setOf("quai2")), 15.0).isEmpty())
+		// Consulté, il se distingue sur le tracé lui-même.
+		val content = Content(servedStopIds = setOf("quai2"), selectedStop = SelectedStop("quai2", board("quai2")))
+		assertTrue(selected(content, 17.0).isEmpty())
+	}
+
+	@Test
+	fun `une station posée sur le tracé d'une ligne n'a pas de plaque`() {
+		val traced = station.copy(stopPoints = points.map { it.copy(lines = listOf(StopPoint.LineRef(4, 1))) })
+		val content = Content(stops = listOf(traced), isLineFiltered = true, tracedLineIds = setOf(4), selectedStop = SelectedStop("station", board(null)))
+		assertTrue(refs(content, 17.0).isEmpty())
+		assertTrue(refs(content, 11.0).isEmpty())
+	}
+
+	@Test
+	fun `les stations d'une ligne tracée se chargent de loin`() {
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(9.0, isLineFiltered = true, tracesLines = true))
+		assertEquals(StopDetail.NONE, StopDetail.loaded(8.9, isLineFiltered = true, tracesLines = true))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.0, isLineFiltered = false, tracesJourney = true))
+		assertEquals(StopDetail.NONE, StopDetail.loaded(13.0, isLineFiltered = false, tracesJourney = true))
 	}
 }

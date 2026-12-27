@@ -18,10 +18,15 @@ data class EncodedJourneyPaths(val path: Path, val cancelled: EncodedLinePath? =
 
 /** Tracé d'une course, avec de quoi situer le véhicule dessus. */
 class JourneyPath(encoded: EncodedJourneyPaths) {
+	private companion object {
+		const val SNAPPING_METERS = 60.0
+	}
+
 	val coordinates: List<Coordinate> = PathCodec.points(encoded.path.points, 1e6)
 	val cancelled: List<List<Coordinate>> = encoded.cancelled?.coordinates.orEmpty()
 	private val distances = encoded.path.distances?.let { PathCodec.distances(it, coordinates.size) }.orEmpty()
 	internal val worldPoints = coordinates.map { it.world }
+	private val cancelledWorldPoints by lazy { cancelled.map { segment -> segment.map { it.world } } }
 
 	/** Longueur cumulée, dans l'unité du plan. */
 	private val lengths = DoubleArray(worldPoints.size).also { lengths ->
@@ -74,6 +79,25 @@ class JourneyPath(encoded: EncodedJourneyPaths) {
 		if (index == 0) return worldPoints.first()
 		val span = lengths[index] - lengths[index - 1]
 		return worldPoints[index - 1].towards(worldPoints[index], if (span == 0.0) 0.0 else (length - lengths[index - 1]) / span)
+	}
+
+	/** Un arrêt est au bord de la voie : son point sur le tracé, portions abandonnées comprises, à moins qu'il n'en soit loin. */
+	fun snapped(coordinate: Coordinate): Coordinate {
+		val point = coordinate.world
+		var bestDistance = SNAPPING_METERS / WorldPoint.metersPerUnit(coordinate.latitude)
+		var best: WorldPoint? = null
+		for (points in listOf(worldPoints) + cancelledWorldPoints) {
+			for (index in 1..<points.size) {
+				val (start, end) = points[index - 1] to points[index]
+				val candidate = start.towards(end, point.shareAlong(start, end))
+				val distance = point.distanceTo(candidate)
+				if (distance <= bestDistance) {
+					bestDistance = distance
+					best = candidate
+				}
+			}
+		}
+		return best?.coordinate ?: coordinate
 	}
 
 	/** Coupe le tracé en deux : ce qui est parcouru, ce qui reste. */

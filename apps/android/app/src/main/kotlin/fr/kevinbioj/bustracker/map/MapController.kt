@@ -47,6 +47,9 @@ class MapController(
 	sealed interface Target {
 		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
 		data class Stop(val ref: String, val coordinate: Coordinate) : Target
+
+		/** Arrêt de la course affichée. */
+		data class Call(val stopRef: String, val coordinate: Coordinate) : Target
 	}
 
 	private companion object {
@@ -61,6 +64,8 @@ class MapController(
 	val camera: MapCamera
 	private val typeface = context.resources.getFont(R.font.achemine_bold)
 	private var isDisplayed by mutableStateOf(false)
+	private var calls: PathStopsLayer? = null
+	private var lineStops: PathStopsLayer? = null
 
 	init {
 		MapLibre.getInstance(context)
@@ -101,7 +106,8 @@ class MapController(
 	private suspend fun display(map: MapLibreMap, appearance: MapAppearance) = coroutineScope {
 		val style = map.loadStyle(MapStyle.load(context, appearance))
 		val canvas = MapCanvas(style, typeface)
-		val calls = CallsLayer(content, canvas)
+		val calls = PathStopsLayer("bt-calls", canvas).also { calls = it }
+		val lineStops = PathStopsLayer("bt-line-stops", canvas).also { lineStops = it }
 		val stops = StopsLayer(content, canvas, camera)
 		val vehicles = VehiclesLayer(content, canvas, camera)
 		val paths = PathsLayer(content, canvas) { vehicles.glidingProgress }
@@ -110,13 +116,14 @@ class MapController(
 		paths.all.forEach { style.addLayerBelow(it, MapStyle.FIRST_LABEL_LAYER) }
 		// Du dessous vers le dessus. Les libellés, eux, se départagent dans l'ordre inverse : le dernier passe le premier.
 		listOf(
-			stops.names, stops.signs, calls.dots, stops.selectedSign,
+			stops.names, stops.signs, lineStops.dots, lineStops.names, calls.dots, stops.selectedSign,
 			vehicles.dots, vehicles.glows, vehicles.arrows, vehicles.markers,
-			vehicles.names, calls.names, stops.selectedName, vehicles.selectedName,
+			vehicles.names, calls.names, calls.selectedName, lineStops.selectedName, stops.selectedName, vehicles.selectedName,
 		).forEach(style::addLayer)
 		isDisplayed = true
 
-		launch { calls.run() }
+		launch { calls.runCalls(content) }
+		launch { lineStops.runLines(content, camera) { paths.bundle } }
 		launch { stops.run() }
 		// Avant les tracés, qui attendent de lui où couper celui de la course.
 		launch { vehicles.run() }
@@ -167,12 +174,16 @@ class MapController(
 		}.filter { it.second < TOUCH_RADIUS }.minByOrNull { it.second }
 
 		val vehicle = nearest(content.vehicles.values, 0f) { it.coordinate }
-		val stop = nearest(displayedStops(content, camera), StopSignImage.plateCenter(1f)) { it.coordinate }
+		val stop = listOfNotNull(
+			nearest(displayedStops(content, camera), StopSignImage.plateCenter(1f)) { it.coordinate }
+				?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
+			nearest(lineStops?.shown.orEmpty(), 0f) { it.coordinate }?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
+			nearest(calls?.shown.orEmpty(), 0f) { it.coordinate }?.let { (stop, distance) -> Target.Call(stop.ref, stop.coordinate) to distance },
+		).minByOrNull { it.second }
 		val target = when {
 			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + VEHICLE_ADVANTAGE ->
 				Target.Vehicle(vehicle.first.id, vehicle.first.coordinate)
-			stop != null -> Target.Stop(stop.first.ref, stop.first.coordinate)
-			else -> null
+			else -> stop?.first
 		}
 		if (target != null) mapView.tick()
 		onTap(target)

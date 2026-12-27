@@ -15,6 +15,10 @@ nonisolated struct StopPoint: Decodable, Equatable, Sendable, Located {
 	let mode: VehicleType?
 	let wheelchairBoarding: Bool?
 	@Defaulted var lines: [LineRef]
+
+	/// Une station n'est publiée que sous son réseau principal, alors que chaque course désigne ses arrêts sous le sien : seul
+	/// l'identifiant les rapproche.
+	static func localId(of ref: String) -> Substring { ref.firstRange(of: ":StopPoint:").map { ref[$0.upperBound...] } ?? ref[...] }
 }
 
 nonisolated struct StopMarker: Decodable, Equatable, Sendable, Identifiable, Located {

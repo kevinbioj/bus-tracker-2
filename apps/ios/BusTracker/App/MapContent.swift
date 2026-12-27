@@ -6,6 +6,8 @@ extension AppModel {
 	private static let stopPointsMinimumZoom = 15.5
 	private static let stopPointsLoadingZoom = 15.0
 	private static let maximumBadges = 5
+	/// Plus loin, le serveur ne regarderait qu'une partie des stations de l'écran, et leurs points se toucheraient.
+	private static let lineStopsMinimumZoom = 9.0
 
 	func keepMapInSync() {
 		keep(\.subscriptions) { model, subscriptions in
@@ -22,6 +24,7 @@ extension AppModel {
 		keep(\.journeyTrace) { $0.map.show($1) }
 		keep(\.callMarks) { $0.map.calls.show($1) }
 		keep(\.lineTraces) { $0.map.linePaths.show($1) }
+		keep(\.lineStops) { $0.map.linePaths.show($1) }
 		keep(\.awaitedViewport) { model, viewport in
 			guard let viewport else { return }
 			model.map.center(on: .init(center: viewport.center, zoom: max(model.map.zoom, viewport.zoom)))
@@ -66,12 +69,17 @@ extension AppModel {
 		subscriptions.markers = .init(
 			bounds: area.bounds.widened(by: margin), networkIds: networkIds, lineIds: lineIds,
 			positionTypes: settings.positionKinds, countryCodes: filter == nil ? settings.countries : nil, includeMarker: sheet.journeyId)
-		if !sheet.isFollowing, showsStops(at: area.zoom) {
-			let withStopPoints = showsStopPoints(at: area.zoom, from: Self.stopPointsLoadingZoom)
+		// Une station se cherche par son barycentre : il peut sortir de l'écran quand ses quais y sont encore.
+		let wideBounds = area.bounds.widened(by: margin, meters: 500)
+		if sheet.isFollowing { return subscriptions }
+		if showsStops(at: area.zoom) {
+			// Les quais disent quelles stations la course affichée dessert.
+			let withStopPoints = showsStopPoints(at: area.zoom, from: Self.stopPointsLoadingZoom) || tracedJourney != nil
 			subscriptions.stops = .init(
-				// Une station se cherche par son barycentre : il peut sortir de l'écran quand ses quais y sont encore.
-				bounds: area.bounds.widened(by: margin, meters: withStopPoints ? 500 : 0),
+				bounds: withStopPoints ? wideBounds : area.bounds.widened(by: margin),
 				networkIds: networkIds, lineIds: lineIds, withStopPoints: withStopPoints)
+		} else if area.zoom >= Self.lineStopsMinimumZoom, settings.showStops, !tracedLines.isEmpty {
+			subscriptions.stops = .init(bounds: wideBounds, networkIds: networkIds, lineIds: lineIds, withStopPoints: true)
 		}
 		return subscriptions
 	}
@@ -110,12 +118,17 @@ extension AppModel {
 			let showsBadges = settings.showStopLines && zoom >= Self.stopPointsMinimumZoom
 			let selectedArea = board?.stop.ref ?? sheet.stopRef
 			let selectedPoint = board?.stopPoint?.ref
+			let calls = servedStopIds
+			let lineIds = Set(tracedLines.map(\.id))
 			for stop in live.stops.items.values {
-				if !showsPoints || stop.stopPoints.isEmpty {
+				// Un point sur le tracé montre déjà la station d'une ligne, ou le quai d'une course.
+				if stop.stopPoints.contains(where: { $0.lines.contains { lineIds.contains($0.id) } }) { continue }
+				let platforms = stop.stopPoints.filter { !calls.contains(StopPoint.localId(of: $0.ref)) }
+				if stop.stopPoints.isEmpty || (!showsPoints && platforms.count == stop.stopPoints.count) {
 					marks.append(.init(
 						ref: stop.ref, coordinate: stop.coordinate, name: stop.name, mode: stop.mode, isSelected: selectedArea == stop.ref))
 				}
-				for point in stop.stopPoints where showsPoints {
+				for point in platforms where showsPoints {
 					let name = point.name ?? stop.name
 					marks.append(.init(
 						ref: point.ref, coordinate: point.coordinate, name: point.platformCode.map { "\(name) (\($0))" } ?? name,
@@ -125,7 +138,7 @@ extension AppModel {
 			}
 		}
 		// L'arrêt consulté reste repérable à tout zoom.
-		if let board, !marks.contains(where: \.isSelected) {
+		if let board, !marks.contains(where: \.isSelected), !isOnPath(board) {
 			marks.append(.init(
 				ref: board.stopPoint?.ref ?? board.stop.ref, coordinate: board.coordinate, name: board.name, mode: board.stop.mode,
 				isSelected: true))
@@ -152,18 +165,54 @@ extension AppModel {
 		return .init(path: path, colors: colors, progress: path.progress(of: journey.position))
 	}
 
-	private var callMarks: [CallMark] {
-		guard settings.showJourneyStops, let (journey, colors) = tracedJourney else { return [] }
-		return journey.calls.compactMap { call in
+	private var shownCalls: [Call] { settings.showJourneyStops ? tracedJourney?.journey.calls.filter { $0.coordinate != nil } ?? [] : [] }
+	private var servedStopIds: Set<Substring> { Set(shownCalls.map { StopPoint.localId(of: $0.stopRef) }) }
+
+	/// Vrai si l'arrêt consulté est l'un des points du tracé, qui le désigne alors lui-même.
+	private func isOnPath(_ board: StopBoard) -> Bool {
+		if let consulted = sheet.stopRef, servedStopIds.contains(StopPoint.localId(of: consulted)) { return true }
+		return lineStops.contains { $0.ref == board.stop.ref }
+	}
+
+	private var callMarks: [PathStopMark] {
+		guard let (journey, colors) = tracedJourney else { return [] }
+		let path = activeJourney?.path
+		let labelMinimumZoom = catalog.line(journey.lineId).stopLabelMinimumZoom
+		let consulted = sheet.stopRef.map(StopPoint.localId)
+		return shownCalls.compactMap { call in
 			call.coordinate.map {
-				.init(order: call.stopOrder, name: call.stopName, coordinate: $0, colors: colors, kind: call.kind(isAdded: journey.isAdded))
+				.init(
+					id: "\(call.stopOrder)", ref: call.stopRef, name: call.stopName, coordinate: path?.snapped($0) ?? $0, colors: colors,
+					kind: call.kind(isAdded: journey.isAdded), order: call.stopOrder, labelMinimumZoom: labelMinimumZoom,
+					isSelected: consulted == StopPoint.localId(of: call.stopRef))
 			}
 		}
 	}
 
-	private var lineTraces: [LineTrace] {
+	/// Lignes filtrées dont le tracé est connu et affiché.
+	private var tracedLines: [Line] {
 		guard settings.pathDisplay == .journeysAndLines, !sheet.isFollowing, activeJourney?.path == nil else { return [] }
-		return filteredLines.compactMap { line in live.linePaths[line.id].map { .init(colors: line.colors, segments: $0) } }
+		return filteredLines.filter { live.linePaths[$0.id]?.isEmpty == false }
+	}
+
+	private var lineTraces: [LineTrace] {
+		tracedLines.map { .init(lineId: $0.id, colors: $0.colors, segments: live.linePaths[$0.id] ?? []) }
+	}
+
+	private var lineStops: [LineStop] {
+		guard settings.showStops, map.visibleArea?.zoom ?? 0 >= Self.lineStopsMinimumZoom else { return [] }
+		let lines = tracedLines
+		if lines.isEmpty { return [] }
+		let consulted = activeBoard?.stop.ref ?? sheet.stopRef
+		return live.stops.items.values.sorted { $0.ref < $1.ref }.flatMap { stop in
+			lines.compactMap { line in
+				let platforms = stop.stopPoints.filter { $0.lines.contains { $0.id == line.id } }
+				if platforms.isEmpty { return nil }
+				return .init(
+					lineId: line.id, ref: stop.ref, name: stop.name, colors: line.colors, platforms: platforms.map(\.coordinate),
+					labelMinimumZoom: Line?(line).stopLabelMinimumZoom, isSelected: stop.ref == consulted)
+			}
+		}
 	}
 
 	// MARK: Caméra
@@ -194,4 +243,9 @@ extension AppModel {
 		else { return nil }
 		return .init(position: position, zoom: following.zoom, isSheetCompact: sheet.isCompact)
 	}
+}
+
+extension Line? {
+	/// Zoom à partir duquel les arrêts de la ligne se nomment : plus tôt pour un train, dont les gares sont espacées.
+	fileprivate var stopLabelMinimumZoom: Double { self?.type == .rail ? 11 : 14 }
 }

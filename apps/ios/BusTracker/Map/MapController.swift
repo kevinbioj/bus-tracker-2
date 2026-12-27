@@ -5,7 +5,9 @@ import SwiftUI
 final class MapController: NSObject {
 	enum Target {
 		case vehicle(VehicleMarker)
-		case stop(StopMark)
+		case stop(ref: String, CLLocationCoordinate2D)
+		/// Arrêt de la course affichée.
+		case call(stopRef: String, CLLocationCoordinate2D)
 	}
 
 	nonisolated struct VisibleArea: Equatable, Sendable {
@@ -29,7 +31,8 @@ final class MapController: NSObject {
 	@ObservationIgnored let stops: StopLayer
 	@ObservationIgnored private let journeyPath: JourneyPathLayer
 	@ObservationIgnored let linePaths: LinePathLayer
-	@ObservationIgnored let calls: CallLayer
+	@ObservationIgnored let calls: PathStopLayer
+	@ObservationIgnored private let lineStops: PathStopLayer
 	@ObservationIgnored private let labels: LabelLayout
 
 	private(set) var visibleArea: VisibleArea?
@@ -71,8 +74,9 @@ final class MapController: NSObject {
 		vehicles = VehicleLayer(mapView: mapView, labels: labels)
 		stops = StopLayer(mapView: mapView, labels: labels)
 		journeyPath = JourneyPathLayer(mapView: mapView)
-		linePaths = LinePathLayer(mapView: mapView)
-		calls = CallLayer(mapView: mapView, labels: labels)
+		calls = PathStopLayer(mapView: mapView, labels: labels, style: .journey)
+		lineStops = PathStopLayer(mapView: mapView, labels: labels, style: .lines)
+		linePaths = LinePathLayer(mapView: mapView, stopLayer: lineStops)
 		super.init()
 		mapView.delegate = self
 		vehicles.onGlide = { [unowned self] in vehicleGlided($0) }
@@ -222,10 +226,15 @@ final class MapController: NSObject {
 
 	private func target(at point: CGPoint) -> Target? {
 		let vehicle = vehicles.nearest(to: point).flatMap { $0.distance < Self.reach ? $0 : nil }
-		let stop = stops.nearest(to: point).flatMap { $0.distance < Self.reach ? $0 : nil }
+		let nearby = [
+			stops.nearest(to: point).map { (target: Target.stop(ref: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
+			lineStops.nearest(to: point).map { (target: Target.stop(ref: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
+			calls.nearest(to: point).map { (target: Target.call(stopRef: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
+		]
+		let stop = nearby.compactMap(\.self).filter { $0.distance < Self.reach }.min { $0.distance < $1.distance }
 		// À distance comparable, le véhicule l'emporte : il est dessiné par-dessus.
 		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + 6 { return .vehicle(vehicle.marker) }
-		return stop.map { .stop($0.mark) }
+		return stop?.target
 	}
 }
 
@@ -256,6 +265,8 @@ extension MapController: MKMapViewDelegate {
 		vehicles.cameraMoved()
 		linePaths.cameraMoved()
 		journeyPath.cameraMoved()
+		calls.cameraMoved()
+		lineStops.cameraMoved()
 		labels.layoutWhileMoving()
 	}
 

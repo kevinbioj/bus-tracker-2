@@ -1,5 +1,8 @@
 package fr.kevinbioj.bustracker.map
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.support.Coordinate
@@ -30,12 +33,16 @@ internal class PathsLayer(
 	/** Prime sur la position publiée : le véhicule qui glisse n'y est pas encore. */
 	private val glidingProgress: () -> Double?,
 ) {
-	private companion object {
-		const val LINES = "bt-lines"
-		const val JOURNEY = "bt-path"
+	companion object {
+		private const val LINES = "bt-lines"
+		private const val JOURNEY = "bt-path"
 		const val LINE_WIDTH = 4f
-		const val CANCELLED_COLOR = 0xFFFACC15.toInt()
+		private const val CANCELLED_COLOR = 0xFFFACC15.toInt()
 	}
+
+	/** Lignes filtrées telles que dessinées : leurs stations s'y posent. */
+	var bundle by mutableStateOf<List<BundledLine>>(emptyList())
+		private set
 
 	private enum class Role { LINE_CASING, LINE, CANCELLED_CASING, CANCELLED, CANCELLED_HATCH, PAST_CASING, PAST, FUTURE_CASING, FUTURE }
 
@@ -67,7 +74,9 @@ internal class PathsLayer(
 	suspend fun run() = coroutineScope {
 		launch {
 			snapshotFlow { content.linePaths }.collectLatest { lines ->
-				canvas.show(LINES, withContext(Dispatchers.Default) { features(lines) })
+				val bundled = withContext(Dispatchers.Default) { lines.zip(LineBundle.paths(lines.map { it.segments }), ::BundledLine) }
+				canvas.show(LINES, withContext(Dispatchers.Default) { features(bundled) })
+				bundle = bundled
 			}
 		}
 		snapshotFlow(::progress).collect { canvas.show(JOURNEY, it?.let(::features).orEmpty()) }
@@ -79,10 +88,11 @@ internal class PathsLayer(
 		return Progress(path, glidingProgress() ?: path.progress(journey.position.coordinate, journey.position.distanceTraveled), colors)
 	}
 
-	private fun features(lines: List<DrawnLine>): List<MapCanvas.FeatureBuilder> =
-		lines.zip(LineBundle.paths(lines.map { it.segments })).flatMap { (line, paths) ->
-			paths.flatMap { path ->
-				segment(path.coordinates, Role.LINE_CASING to line.colors.foreground, Role.LINE to line.colors.background)
+	private fun features(lines: List<BundledLine>): List<MapCanvas.FeatureBuilder> =
+		lines.flatMap { bundled ->
+			val colors = bundled.line.colors
+			bundled.paths.flatMap { path ->
+				segment(path.coordinates, Role.LINE_CASING to colors.foreground, Role.LINE to colors.background)
 					.onEach { it.set("offset", path.rank * LINE_WIDTH) }
 			}
 		}

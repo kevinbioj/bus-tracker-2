@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.app
 
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.map.DrawnJourney
@@ -13,6 +14,7 @@ import fr.kevinbioj.bustracker.settings.MapTheme
 import fr.kevinbioj.bustracker.settings.PathDisplay
 import fr.kevinbioj.bustracker.stops.StopMarker
 import fr.kevinbioj.bustracker.stops.StopPoint
+import fr.kevinbioj.bustracker.stops.stopIdOf
 import fr.kevinbioj.bustracker.support.LineColors
 
 class DisplayedContent(private val model: AppModel) : MapContent {
@@ -56,8 +58,13 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || isReservedToJourney ||
 				live.journeys[navigator.activeJourneyId]?.path != null
 			if (hidesLines) return emptyList()
-			return model.filteredLines.mapNotNull { line -> live.linePaths[line.id]?.let { DrawnLine(line.colors, it) } }
+			return model.filteredLines.mapNotNull { line ->
+				live.linePaths[line.id]?.takeIf { it.isNotEmpty() }?.let { DrawnLine(line.id, line.type == VehicleType.RAIL, line.colors, it) }
+			}
 		}
+	override val tracedLineIds: Set<Int> get() = if (settings.showStops) linePaths.mapTo(HashSet()) { it.id } else emptySet()
+	override val servedStopIds: Set<String>
+		get() = journey?.takeIf { it.showsCalls }?.journey?.calls.orEmpty().filter { it.coordinate != null }.mapTo(HashSet()) { stopIdOf(it.stopRef) }
 	override val journey: DrawnJourney?
 		get() {
 			if (settings.pathDisplay == PathDisplay.DISABLED) return null
@@ -66,6 +73,6 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 			val line = model.catalog.line(details.lineId)
 			// Attendre les couleurs évite un tracé noir, puis de la bonne couleur.
 			if (line == null && details.lineId != null) return null
-			return DrawnJourney(details, state.path, line?.colors ?: LineColors(), settings.showJourneyStops)
+			return DrawnJourney(details, state.path, line?.colors ?: LineColors(), line?.type == VehicleType.RAIL, settings.showJourneyStops)
 		}
 }

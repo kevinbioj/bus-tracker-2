@@ -101,6 +101,12 @@ class Navigator {
 		sheet = sheet + route
 	}
 
+	/** Arrêt de la course affichée : par-dessus sa fiche, à la place de celui qu'on y consultait. */
+	fun consult(stop: Route.Stop) {
+		sheetState.detent = Detent.MEDIUM
+		sheet = sheet.take(sheet.indexOfLast { it is Route.Journey } + 1) + stop
+	}
+
 	fun popSheet() {
 		sheet = sheet.dropLast(1)
 	}

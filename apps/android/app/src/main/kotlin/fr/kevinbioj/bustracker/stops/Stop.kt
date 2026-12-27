@@ -23,6 +23,12 @@ data class StopPoint(
 	val coordinate: Coordinate get() = Coordinate(latitude, longitude)
 }
 
+/**
+ * Identifiant d'un quai. Une station n'est publiée que sous son réseau principal, alors que chaque course désigne ses
+ * arrêts sous le sien : lui seul les rapproche.
+ */
+fun stopIdOf(ref: String): String = ref.substringAfter(":StopPoint:")
+
 @Serializable
 data class StopMarker(
 	val ref: String,

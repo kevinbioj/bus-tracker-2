@@ -261,6 +261,11 @@ class AppModel(context: Context) {
 				openSheet(Route.Stop(target.ref))
 				map.camera.reveal(target.coordinate)
 			}
+			is MapController.Target.Call -> {
+				val route = Route.Stop(target.stopRef)
+				navigate(route) { navigator.consult(route) }
+				map.camera.reveal(target.coordinate)
+			}
 			// Toucher la carte rend de la place sans perdre la sélection.
 			null -> navigator.sheetState.detent = Detent.COMPACT
 		}

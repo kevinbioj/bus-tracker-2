@@ -23,6 +23,9 @@ data class LineColors(private val fill: String? = null, private val text: String
 	val foreground: Int get() = parseHex(text) ?: Hue.WHITE
 }
 
+fun isDark(color: Int): Boolean =
+	0.299 * (color shr 16 and 0xFF) + 0.587 * (color shr 8 and 0xFF) + 0.114 * (color and 0xFF) < 128
+
 fun parseHex(hex: String?): Int? {
 	var digits = hex?.removePrefix("#") ?: return null
 	if (digits.length == 3) digits = digits.map { "$it$it" }.joinToString("")

@@ -44,6 +44,13 @@ struct DetailSheet {
 		awaitingCenter = route
 	}
 
+	/// Arrêt de la course affichée : par-dessus sa fiche, à la place de celui qu'on y consultait.
+	mutating func consult(_ stop: Route) {
+		path.removeSubrange((path.lastIndex { $0.journeyId != nil } ?? -1) + 1..<path.count)
+		path.append(stop)
+		detent = .medium
+	}
+
 	func covered(of mapHeight: CGFloat) -> CGFloat {
 		if root == nil { return 0 }
 		return isCompact ? Self.compactHeight : mapHeight / 2

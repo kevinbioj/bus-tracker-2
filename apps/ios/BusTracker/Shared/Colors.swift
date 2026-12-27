@@ -7,6 +7,12 @@ nonisolated extension UIColor {
 	static let stopSign = UIColor(hex: "1E2A4A")!
 	static let girouettePane = UIColor(hex: "1D1D1B")!
 
+	var isDark: Bool {
+		var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+		getRed(&red, green: &green, blue: &blue, alpha: nil)
+		return 0.299 * red + 0.587 * green + 0.114 * blue < 0.5
+	}
+
 	convenience init?(hex: String?) {
 		guard var hex else { return nil }
 		if hex.hasPrefix("#") { hex.removeFirst() }

@@ -11,7 +11,7 @@ extension MKMapView {
 }
 
 enum MarkerRank {
-	case selectedVehicle, vehicle(Float), selectedStop, call, callName(order: Int), stop
+	case selectedVehicle, vehicle(Float), selectedStop, call, callName(order: Int), lineStopName(order: Int), stop
 
 	fileprivate var zPriority: MKAnnotationViewZPriority {
 		switch self {
@@ -20,6 +20,7 @@ enum MarkerRank {
 		case .selectedVehicle: .init(900)
 		case .vehicle(let rank): .init(600 + rank)
 		case .selectedStop: .init(590)
+		case .lineStopName: .init(510)
 		case .call: .init(500)
 		case .stop: .init(200)
 		}
@@ -31,6 +32,7 @@ enum MarkerRank {
 		case .selectedStop: 1900
 		case .callName(let order): 1500 - Float(order)
 		case .vehicle(let rank): 1000 + rank
+		case .lineStopName(let order): 100 - Float(order)
 		case .call, .stop: 100
 		}
 	}

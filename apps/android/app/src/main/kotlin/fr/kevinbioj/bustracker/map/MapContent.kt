@@ -47,6 +47,12 @@ interface StopsContent {
 
 	/** Des lignes choisies méritent leurs libellés à tout zoom. */
 	val isLineFiltered: Boolean
+
+	/** Lignes dont le tracé porte les stations : leurs plaques feraient double emploi. */
+	val tracedLineIds: Set<Int> get() = emptySet()
+
+	/** Quais déjà montrés sur le tracé de la course ; voir `stopIdOf`. */
+	val servedStopIds: Set<String> get() = emptySet()
 }
 
 /** [isDark] : les textes posés sur le fond doivent être clairs. */
@@ -55,6 +61,8 @@ enum class MapAppearance(val isDark: Boolean) { LIGHT(false), DARK(true), SATELL
 /** Station ou quai consulté ; [board], qui le décrit, est nul tant qu'il n'est pas chargé. */
 data class SelectedStop(val ref: String, val board: StopBoard?)
 
-data class DrawnLine(val colors: LineColors, val segments: List<List<Coordinate>>)
+data class DrawnLine(val id: Int, val isRail: Boolean, val colors: LineColors, val segments: List<List<Coordinate>>)
 
-data class DrawnJourney(val journey: Journey, val path: JourneyPath?, val colors: LineColors, val showsCalls: Boolean)
+data class DrawnJourney(
+	val journey: Journey, val path: JourneyPath?, val colors: LineColors, val isRail: Boolean, val showsCalls: Boolean,
+)

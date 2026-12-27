@@ -148,9 +148,13 @@ final class AppModel {
 			guard sheet.journeyId != vehicle.id || sheet.stopRef != nil else { return }
 			openSheet(.journey(vehicle.id))
 			map.reveal(vehicle.coordinate)
-		case .stop(let stop):
-			openSheet(.stop(stop.ref))
-			map.reveal(stop.coordinate)
+		case .stop(let ref, let coordinate):
+			openSheet(.stop(ref))
+			map.reveal(coordinate)
+		case .call(let stopRef, let coordinate):
+			let route = Route.stop(stopRef)
+			navigate(to: route) { $0.consult(route) }
+			map.reveal(coordinate)
 		case nil: sheet.detent = DetailSheet.compact
 		}
 	}
