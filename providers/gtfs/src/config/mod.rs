@@ -16,6 +16,7 @@ mod corse;
 mod cvl;
 mod feeds;
 mod ge;
+mod germany;
 mod hdf;
 mod idf;
 mod lemans;
@@ -266,6 +267,7 @@ pub struct Configuration {
 const CONFIGURATIONS: &[(&str, fn() -> Configuration)] = &[
     ("bordeaux", bordeaux::configuration),
     ("caen", caen::configuration),
+    ("germany", germany::configuration),
     ("lemans", lemans::configuration),
     ("lille", lille::configuration),
     ("lyon", lyon::configuration),
