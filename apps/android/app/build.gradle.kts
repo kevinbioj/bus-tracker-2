@@ -25,7 +25,7 @@ android {
 		// Sous Android 12, les surfaces vitrées sont opaques : le flou (`RenderEffect`) n'y existe pas.
 		minSdk = 29
 		targetSdk = 37
-		versionCode = 8
+		versionCode = 9
 		versionName = "0.3"
 		// Téléphones et émulateurs actuels ; les autres architectures doubleraient la taille de l'app.
 		ndk.abiFilters += listOf("arm64-v8a", "x86_64")
