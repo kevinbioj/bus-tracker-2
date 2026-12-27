@@ -36,7 +36,12 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 	let lineId: Int?
 	let networkId: Int
 	private let destination: String?
+	/// Seulement les arrêts à venir.
 	@Defaulted var calls: [Call]
+	/// Arrêts déjà desservis dont le serveur sait plus que l'horaire théorique, à la dernière heure qui en était annoncée.
+	@Defaulted private var passedCalls: [Call]
+	private let journeyRef: String?
+	private let serviceDate: String?
 	let position: Position
 	@Lossy var occupancy: Occupancy?
 	let pathRef: String?
@@ -49,6 +54,19 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 	@Lossy private var girouette: Girouette?
 
 	var headsign: String { destination ?? calls.last?.stopName ?? "Destination inconnue" }
+
+	/// Rien pour une course ajoutée, que l'horaire théorique ignore.
+	var date: JourneyDate? { isAdded ? nil : .init(journeyRef, on: serviceDate) }
+
+	/// Tous les arrêts déjà desservis : l'horaire théorique entier, `scheduled`, complète ce qu'en sait le serveur. Rien tant
+	/// qu'il manque, pour ne pas montrer une desserte à trous ; une course ajoutée n'en a pas.
+	func pastCalls(scheduled: [Call]) -> [Call] {
+		guard let next = calls.first?.stopOrder, isAdded || !scheduled.isEmpty else { return [] }
+		let known = Set(passedCalls.map(\.stopOrder))
+		return (passedCalls + scheduled.filter { !known.contains($0.stopOrder) })
+			.filter { $0.stopOrder < next }
+			.sorted { $0.stopOrder < $1.stopOrder }
+	}
 
 	/// Même règle que `getVehicleJourneyPositionType` dans `libraries/contracts`.
 	var positionKind: PositionKind {

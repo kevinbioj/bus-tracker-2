@@ -606,6 +606,9 @@ pub fn compute_stop_departures(
 #[serde(rename_all = "camelCase")]
 pub struct JourneyCallsReplyCall {
     pub aimed_time: String,
+    /// Seulement si elle est passée : la réponse est gardée, et l'heure d'un passage à venir y serait vite périmée.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected_time: Option<String>,
     pub stop_ref: String,
     pub stop_name: String,
     pub stop_order: u32,
@@ -616,6 +619,7 @@ pub fn compute_journey_calls(
     sources: &[Arc<Source>],
     journey_ref: &str,
     service_date: &str,
+    now: i64,
 ) -> anyhow::Result<Option<Vec<JourneyCallsReplyCall>>> {
     const INFIX: &str = ":ServiceJourney:";
     let (Some(infix_index), Some(trip_ref)) = (journey_ref.find(INFIX), local_id_of(journey_ref, "ServiceJourney"))
@@ -661,12 +665,13 @@ pub fn compute_journey_calls(
                 .map(|(index, call)| {
                     let is_last = index == count - 1;
                     let stop = st.stop(call.stop);
+                    let aimed = if is_last { call.aimed_arrival } else { call.aimed_departure };
+                    let expected = if is_last { call.expected_arrival } else { call.expected_departure };
                     JourneyCallsReplyCall {
-                        aimed_time: format_call_time(
-                            if is_last { call.aimed_arrival } else { call.aimed_departure },
-                            stop.time_zone.as_deref(),
-                            &zone,
-                        ),
+                        aimed_time: format_call_time(aimed, stop.time_zone.as_deref(), &zone),
+                        expected_time: expected
+                            .filter(|&time| time <= now)
+                            .map(|time| format_call_time(time, stop.time_zone.as_deref(), &zone)),
                         stop_ref: source.stop_ref_of(network_ref, &st.stop(call.assigned_stop.unwrap_or(call.stop)).id),
                         stop_name: stop.name.to_string(),
                         stop_order: call.sequence,

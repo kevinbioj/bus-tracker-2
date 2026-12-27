@@ -16,6 +16,7 @@ export type JourneyCallsRequest = typeof journeyCallsRequestSchema.infer;
 
 export const journeyCallsReplyCallSchema = type({
 	aimedTime: "string.date.iso",
+	"expectedTime?": "string.date.iso",
 	stopRef: "string",
 	stopName: "string",
 	stopOrder: "number>=0",

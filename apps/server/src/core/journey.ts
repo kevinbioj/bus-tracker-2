@@ -25,6 +25,7 @@ export type DisposeableVehicleJourney = Pick<
 	lineId?: number;
 	networkId: number;
 	vehicle?: { id?: number; number: string };
+	passedCalls?: VehicleJourneyCall[];
 };
 
 type Direction = NonNullable<VehicleJourney["direction"]>;

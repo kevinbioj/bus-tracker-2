@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -60,12 +59,12 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	}
 	val scheduled = loaded.value.orEmpty()
 	val boardingOrder = departure.orderIn(scheduled)
+	val boardingIndex = scheduled.indexOfFirst { it.stopOrder == boardingOrder }
 	val calls = scheduled.announcedBy(departure, boardingOrder)
 	LaunchedEffect(loaded) {
-		val index = scheduled.indexOfFirst { it.stopOrder == boardingOrder }
-		if (index <= 0) return@LaunchedEffect
+		if (boardingIndex <= 0) return@LaunchedEffect
 		// La feuille change encore de hauteur en s'ouvrant : l'arrêt reste en tête tant qu'on n'a pas fait défiler la liste.
-		val alignment = launch { snapshotFlow { state.layoutInfo.viewportSize.height }.collect { state.scrollToItem(index) } }
+		val alignment = launch { snapshotFlow { state.layoutInfo.viewportSize.height }.collect { state.scrollToItem(boardingIndex) } }
 		state.interactionSource.interactions.first { it is DragInteraction.Start }
 		alignment.cancel()
 	}
@@ -87,11 +86,11 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
 			val isPast = call.departure.best.instant < now.minusSeconds(60)
 			CallRow(
-				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, now = now),
-				line, hasPrevious = index > 0,
+				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, isPast = isPast, now = now),
+				line, isFirst = index == 0, hasPrevious = index > 0,
 				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,
-				Modifier.alpha(if (call.stopOrder < (boardingOrder ?: 0)) 0.5f else 1f),
+				CallFade(index, next = boardingIndex),
 			)
 		}
 	}

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DisposeableVehicleJourney } from "../journey.js";
 import {
@@ -119,6 +119,82 @@ describe("journeyOfVehicle", () => {
 
 		expect(journeyOfVehicle(12)?.id).toBe("new-key");
 		expect(journeyOfVehicle(13)).toBeUndefined();
+	});
+});
+
+describe("passedCalls", () => {
+	const at = (time: string) => `2026-12-11T${time}:00+01:00`;
+	const call = (stopOrder: number, expected?: string, callStatus = "SCHEDULED") => ({
+		stopRef: `N:StopPoint:${stopOrder}`,
+		stopName: `Arrêt ${stopOrder}`,
+		stopOrder,
+		aimedTime: at(`12:0${stopOrder}`),
+		expectedTime: expected && at(expected),
+		callStatus,
+	});
+
+	function publish(now: string, calls: ReturnType<typeof call>[] | undefined, extra: object = {}) {
+		vi.setSystemTime(at(now));
+		const journey = makeJourney("bus", 48.85, 2.35, { recordedAt: at(now) });
+		storeJourneys([
+			{ ...journey, journeyRef: "N:ServiceJourney:1", serviceDate: "2026-12-11", calls, ...extra } as never,
+		]);
+		return getJourney("bus")?.passedCalls?.map(({ stopOrder, expectedTime }) => [
+			stopOrder,
+			expectedTime?.slice(11, 16),
+		]);
+	}
+
+	beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
+	afterEach(() => void vi.useRealTimers());
+
+	it("garde la dernière heure annoncée de chaque arrêt desservi", () => {
+		expect(publish("12:00", [call(1, "12:02"), call(2, "12:04"), call(3, "12:05")])).toBeUndefined();
+		expect(publish("12:03", [call(2, "12:05"), call(3, "12:06")])).toEqual([[1, "12:02"]]);
+		expect(publish("12:07", [call(3, "12:08")])).toEqual([
+			[1, "12:02"],
+			[2, "12:05"],
+		]);
+	});
+
+	it("ramène au dernier relevé l'heure d'un arrêt quitté en avance", () => {
+		publish("12:00", [call(1, "12:05"), call(2, "12:07")]);
+		expect(publish("12:03", [call(2, "12:06")])).toEqual([[1, "12:03"]]);
+
+		publish("12:00", [call(1, "12:05"), call(2, "12:07")]);
+		const position = {
+			latitude: 48.85,
+			longitude: 2.35,
+			type: "GPS",
+			atStop: false,
+			recordedAt: "2026-12-11T11:03:20.5Z",
+		};
+		expect(publish("12:04", [call(2, "12:06")], { position })).toEqual([[1, "12:03"]]);
+	});
+
+	it("rend à la desserte les arrêts qu'un véhicule n'avait finalement pas passés", () => {
+		publish("12:00", [call(1, "12:01"), call(2, "12:02"), call(3, "12:03")]);
+		publish("12:04", [call(3, "12:05")]);
+		expect(publish("12:05", [call(2, "12:06"), call(3, "12:07")])).toEqual([[1, "12:01"]]);
+	});
+
+	it("laisse à l'horaire théorique ce qu'il suffit à dire, sauf pour une course ajoutée qu'il ignore", () => {
+		const calls = [call(1), call(2, undefined, "SKIPPED"), call(3)];
+		publish("12:00", calls);
+		expect(publish("12:03", [call(3)])).toEqual([[2, undefined]]);
+
+		publish("12:00", calls, { journeyRef: "N:ServiceJourney:2" });
+		expect(publish("12:03", [call(3)], { journeyRef: "N:ServiceJourney:2", isAdded: true })).toEqual([
+			[1, undefined],
+			[2, undefined],
+		]);
+	});
+
+	it("repart de zéro à la course suivante, mais survit à une publication sans desserte", () => {
+		publish("12:00", [call(1, "12:01"), call(2, "12:02")]);
+		publish("12:02", [call(2, "12:03")]);
+		expect(publish("12:02", undefined)).toEqual([[1, "12:01"]]);
+		expect(publish("12:04", [call(2, "12:05")], { journeyRef: "N:ServiceJourney:3" })).toBeUndefined();
 	});
 });
 

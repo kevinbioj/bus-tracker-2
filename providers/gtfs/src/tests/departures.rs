@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use super::support::*;
-use crate::departures::{DepartureQuery, compute_stop_departures};
+use crate::departures::{DepartureQuery, compute_journey_calls, compute_stop_departures};
+use crate::realtime::rt::TripUpdate;
 
 #[test]
 fn tells_the_direction_of_each_departure() {
@@ -16,4 +19,41 @@ fn tells_the_direction_of_each_departure() {
     let directions: Vec<_> =
         departures.iter().map(|departure| (departure.destination.as_deref(), departure.direction)).collect();
     assert_eq!(directions, [(Some("Terminus C"), Some("OUTBOUND")), (Some("Terminus A"), Some("INBOUND"))]);
+}
+
+#[test]
+fn tells_the_realtime_of_passed_calls_only() {
+    let source = Arc::new(realtime_source(|_| {}));
+    let trip_update = TripUpdate {
+        timestamp: Some(secs("08:15:00") as u64),
+        trip: descriptor("original"),
+        stop_time_update: vec![delay_update("A", 1, 60), delay_update("B", 2, 120), delay_update("C", 3, 180)],
+        ..Default::default()
+    };
+    // Suivie pour la première fois : ses arrêts déjà passés ne l'ont été dans aucune publication.
+    cycle_at(&source, "08:15:00", Realtime { trip_updates: vec![trip_update], ..Default::default() });
+    let expected_at = |time: &str| -> Vec<Option<String>> {
+        compute_journey_calls(&[source.clone()], "network:ServiceJourney:original", "2026-05-18", at(time))
+            .unwrap()
+            .unwrap()
+            .into_iter()
+            .map(|call| call.expected_time)
+            .collect()
+    };
+    let (a, b, c) = ("2026-05-18T08:01:00+00:00", "2026-05-18T08:12:00+00:00", "2026-05-18T08:23:00+00:00");
+
+    assert_eq!(expected_at("08:15:00"), [Some(a.to_owned()), Some(b.to_owned()), None]);
+    assert_eq!(expected_at("08:23:00"), [Some(a.to_owned()), Some(b.to_owned()), Some(c.to_owned())]);
+}
+
+#[test]
+fn leaves_calls_without_realtime_to_the_schedule() {
+    let source = Arc::new(realtime_source(|_| {}));
+    cycle_at(&source, "08:15:00", Realtime { trip_updates: vec![delayed_trip_update(120)], ..Default::default() });
+
+    let calls = compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18", at("08:15:00"));
+    let json = serde_json::to_value(calls.unwrap().unwrap()).unwrap();
+    assert!(json[0].get("expectedTime").is_none(), "{json}");
+    assert_eq!(json[0]["aimedTime"], "2026-05-18T08:00:00+00:00");
+    assert_eq!(json[1]["expectedTime"], "2026-05-18T08:12:00+00:00");
 }

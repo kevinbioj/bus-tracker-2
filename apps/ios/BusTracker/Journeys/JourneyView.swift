@@ -23,26 +23,33 @@ struct JourneyView: View {
 		.navigationTitle(String(title(state.details.value).characters))
 		.girouetteToolbar(hasGirouette)
 		.toolbar {
+			// D'un seul tenant et toujours de la même taille : en pleine transition, la barre attend sinon la fin pour montrer
+			// ce que la course, une fois chargée, y ajoute.
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(state.details.value)
 				let color = hasGirouette ? Color.white : .primary
-				NavigationHeading(
-					title: Text(title(state.details.value)),
-					subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
-				) {
-					if model.settings.showVoitureNumber, let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+				let isRoot = model.sheet.path.isEmpty
+				BarLayout(offset: isRoot ? Self.barButtonWidth / 2 : 0) {
+					ZStack {
+						if let network = model.catalog.network(state.details.value?.networkId) {
+							// La barre noire de la girouette appelle le logo pour fond sombre, même en apparence claire.
+							networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
+						}
+					}
+					NavigationHeading(
+						title: Text(title(state.details.value)),
+						subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
+					) {
+						if model.settings.showVoitureNumber, let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+					}
+					.foregroundStyle(color)
 				}
-				.foregroundStyle(color)
-			}
-			if let network = model.catalog.network(state.details.value?.networkId) {
-				ToolbarItem(placement: .topBarLeading) {
-					// La barre noire de la girouette appelle le logo pour fond sombre, même en apparence claire.
-					networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
-				}
-				.sharedBackgroundVisibility(.hidden)
 			}
 		}
 	}
+
+	/// Place d'un bouton de la barre, marge comprise.
+	private static let barButtonWidth: CGFloat = 56
 
 	private func networkButton(_ network: Network) -> some View {
 		Button { model.showAlone(networkId: network.id) } label: {
@@ -77,19 +84,23 @@ struct JourneyView: View {
 
 	private func content(_ journey: Journey, _ state: LiveData.JourneyState) -> some View {
 		let line = model.catalog.line(journey.lineId)
-		return ScrollView {
+		// L'en-tête est hors de la vue défilante, et pas seulement par-dessus : le tirer redimensionne la feuille.
+		return VStack(spacing: 0) {
 			VStack(alignment: .leading, spacing: 12) {
 				VehicleLamps(journey: journey, alerts: state.alerts) { explainsPosition = true }.padding(.horizontal, 16)
 				actions(journey, line: line)
-				if !journey.calls.isEmpty {
-					CallsList(
-						journey: journey, hasLeftOrigin: journey.hasLeftOrigin(along: state.path),
-						color: line.map { Color($0.colors.background) } ?? .secondary)
-						.padding(.horizontal, 16)
-				}
 			}
-			.padding(.top, 12)
-			.padding(.bottom, 8)
+			.padding(.vertical, 12)
+			.contentShape(.rect)
+			if journey.calls.isEmpty {
+				Spacer(minLength: 0)
+			} else {
+				CallsList(
+					journey: journey, path: state.path,
+					color: line.map { Color($0.colors.background) } ?? .secondary)
+					// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte.
+					.id(journey.date)
+			}
 		}
 		.sheet(isPresented: $explainsPosition) { PositionHelpView() }
 	}
@@ -105,5 +116,26 @@ struct JourneyView: View {
 			}
 		}
 		.padding(.horizontal, 16)
+	}
+}
+
+/// Logo à gauche et titre au centre de la barre, ou au plus près quand le logo l'en empêche. `offset` est l'écart entre ce
+/// centre et celui de la place offerte, que le bouton de fermeture décale quand rien ne lui répond de l'autre côté.
+private struct BarLayout: Layout {
+	let offset: CGFloat
+	private let spacing: CGFloat = 10
+
+	func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+		.init(width: proposal.replacingUnspecifiedDimensions(by: .init(width: 1000, height: 44)).width, height: 44)
+	}
+
+	func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+		let logo = subviews[0].sizeThatFits(.unspecified)
+		subviews[0].place(at: .init(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+		let start = bounds.minX + (logo.width > 0 ? logo.width + spacing : 0)
+		let available = ProposedViewSize(width: max(0, bounds.maxX - start), height: bounds.height)
+		let width = min(subviews[1].sizeThatFits(available).width, bounds.maxX - start)
+		let x = min(max(start, bounds.midX + offset - width / 2), bounds.maxX - width)
+		subviews[1].place(at: .init(x: x, y: bounds.midY), anchor: .leading, proposal: .init(width: width, height: bounds.height))
 	}
 }

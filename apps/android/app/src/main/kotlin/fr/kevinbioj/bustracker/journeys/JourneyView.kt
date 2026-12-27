@@ -2,15 +2,19 @@ package fr.kevinbioj.bustracker.journeys
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +32,10 @@ import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
 import fr.kevinbioj.bustracker.catalog.vehicleTitle
+import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
+import fr.kevinbioj.bustracker.support.TimeFormat
+import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Banner
 import fr.kevinbioj.bustracker.ui.Loading
@@ -53,6 +60,10 @@ fun JourneyView(id: String) {
 	val now by rememberNow()
 	val vehicle = journey?.vehicle
 	val mission = mission(journey?.missionCode)
+	// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte, et sa position dans la liste.
+	val list = key(journey?.date) { rememberLazyListState() }
+	val past = journey?.pastCalls(rememberScheduledCalls(journey)).orEmpty()
+	val fling = rememberCallsHook(past.size, list, model.navigator.isFollowing)
 
 	Screen(
 		// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
@@ -76,23 +87,50 @@ fun JourneyView(id: String) {
 			journey == null -> ({ Loading() })
 			else -> null
 		},
+		// Hors de la liste, qui s'ouvre au milieu de la desserte.
+		header = journey?.let {
+			{
+				Column {
+					Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+						VehicleLamps(it, state.alerts) { explainsPosition = true }
+					}
+					Actions(line)
+				}
+			}
+		},
+		state = list,
+		fling = fling,
 	) {
 		if (journey == null) return@Screen
-		item(key = "lamps") {
-			Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-				VehicleLamps(journey, state.alerts) { explainsPosition = true }
-			}
-		}
-		item(key = "actions") { Actions(line) }
-		val calls = journey.calls
-		itemsIndexed(calls, key = { _, call -> "call-${call.stopOrder}" }) { index, call ->
+		val calls = past + journey.calls
+		// Une course ajoutée n'est connue que depuis qu'on la suit.
+		val isPartial = past.isEmpty() || journey.isAdded
+		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
+			val isPast = index < past.size
 			CallRow(
-				CallState(call, journey.isAdded, isCurrent = index == 0, isLast = index == calls.lastIndex, now = now),
-				line, hasPrevious = index > 0 || state.isPastOrigin(call), model.settings.timeFormat, Modifier.animateItem(),
+				CallState(call, journey.isAdded, isCurrent = index == past.size, isLast = index == calls.lastIndex, isPast = isPast, now = now),
+				line, isFirst = index == 0, hasPrevious = index > 0 || isPartial && state.isPastOrigin(call),
+				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
+				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,
+				CallFade(index, next = past.size), Modifier.animateItem(),
 			)
 		}
 	}
 	ModalSheet(explainsPosition, { explainsPosition = false }) { PositionHelpView() }
+}
+
+/** Desserte théorique entière de la course, vide tant qu'on ne la connaît pas. */
+@Composable
+private fun rememberScheduledCalls(journey: Journey?): List<Call> {
+	val date = journey?.date
+	var scheduled by remember(date) { mutableStateOf(emptyList<Call>()) }
+	LaunchedEffect(date) {
+		val stopRef = journey?.calls?.firstOrNull()?.stopRef
+		if (date == null || stopRef == null) return@LaunchedEffect
+		// L'horaire théorique ne change pas : une réponse suffit.
+		scheduled = retry(seconds = 30) { API.fetch(date.scheduledCalls(stopRef)) }.calls
+	}
+	return scheduled
 }
 
 private fun mission(code: String?): AnnotatedString = buildAnnotatedString {

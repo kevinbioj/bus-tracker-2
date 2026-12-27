@@ -64,7 +64,12 @@ data class Journey(
 	val lineId: Int? = null,
 	val networkId: Int,
 	private val destination: String? = null,
+	/** Seulement les arrêts à venir. */
 	val calls: List<Call> = emptyList(),
+	/** Arrêts déjà desservis dont le serveur sait plus que l'horaire théorique, à la dernière heure qui en était annoncée. */
+	private val passedCalls: List<Call> = emptyList(),
+	private val journeyRef: String? = null,
+	private val serviceDate: String? = null,
 	val position: Position,
 	val occupancy: String? = null,
 	val pathRef: String? = null,
@@ -97,6 +102,19 @@ data class Journey(
 		val designation: String? = null,
 		val airConditioning: String? = null,
 	)
+
+	/** Nulle pour une course ajoutée, que l'horaire théorique ignore. */
+	val date: JourneyDate? get() = if (isAdded) null else JourneyDate.of(journeyRef, serviceDate)
+
+	/**
+	 * Tous les arrêts déjà desservis : l'horaire théorique entier, [scheduled], complète ce qu'en sait le serveur. Rien tant
+	 * qu'il manque, pour ne pas montrer une desserte à trous ; une course ajoutée n'en a pas.
+	 */
+	fun pastCalls(scheduled: List<Call>): List<Call> {
+		val next = calls.firstOrNull() ?: return emptyList()
+		if (scheduled.isEmpty() && !isAdded) return emptyList()
+		return (passedCalls + scheduled).distinctBy { it.stopOrder }.filter { it.stopOrder < next.stopOrder }.sortedBy { it.stopOrder }
+	}
 
 	val headsign: String get() = destination ?: calls.lastOrNull()?.stopName ?: "Destination inconnue"
 

@@ -37,10 +37,16 @@ struct ScheduledJourneyView: View {
 	var body: some View {
 		let departure = departure
 		let line = model.catalog.line(departure.lineId)
-		Group {
+		VStack(spacing: 0) {
+			// Tient la liste sous la barre, et non derrière : pendant la transition, la barre n'a pas encore de fond.
+			Color.clear.frame(height: 1)
+			// Toujours là, même vide : une liste qui surgit en pleine transition efface le titre jusqu'à la fin de celle-ci.
+			list(loaded.value ?? .init(), departure, color: line.map { Color($0.colors.background) } ?? .secondary)
+		}
+		.overlay {
 			switch loaded {
-			case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-			case .loaded(let journey): list(journey, departure, color: line.map { Color($0.colors.background) } ?? .secondary)
+			case .loading: ProgressView()
+			case .loaded: EmptyView()
 			case .unavailable:
 				ContentUnavailableView(
 					"Desserte indisponible", systemImage: "list.bullet", description: Text("Les arrêts de cette course ne sont pas connus."))
@@ -48,14 +54,15 @@ struct ScheduledJourneyView: View {
 		}
 		.navigationTitle(departure.headsign)
 		.toolbar {
-			// Aplatie en image : le verre de la barre délave les couleurs d'une vue, pas celles d'une image.
-			ToolbarItem(placement: .topBarLeading) { LineBadge(line: line, height: 28, maxWidth: 64).drawingGroup() }
-				.sharedBackgroundVisibility(.hidden)
+			// D'un seul tenant : à part, le pictogramme n'apparaît qu'une fois l'écran en place, et le titre s'efface en l'attendant.
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(departure)
-				NavigationHeading(
-					title: Text(departure.headsign), subtitle: subtitle, isAlone: subtitle == nil, alignment: .leading) {}
-					.frame(maxWidth: .infinity, alignment: .leading)
+				HStack(spacing: 12) {
+					BarLineBadge(line: line, height: 28, maxWidth: 64)
+					NavigationHeading(
+						title: Text(departure.headsign), subtitle: subtitle, isAlone: subtitle == nil, alignment: .leading) {}
+				}
+				.frame(maxWidth: .infinity, alignment: .leading)
 			}
 		}
 		.task {
@@ -78,6 +85,7 @@ struct ScheduledJourneyView: View {
 	private func list(_ journey: JourneyCalls, _ departure: Departure, color: Color) -> some View {
 		let boardingOrder = departure.order(in: journey.calls)
 		let calls = journey.announced(by: departure, boardingOrder: boardingOrder)
+		let boardingIndex = calls.firstIndex { $0.stopOrder == boardingOrder } ?? 0
 		return ScrollViewReader { reader in
 			ScrollView {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
@@ -88,10 +96,10 @@ struct ScheduledJourneyView: View {
 							CallRow(
 								state: .init(
 									call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
-									isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
+									isBoarding: call.stopOrder == boardingOrder, isPast: isPast, now: timeline.date),
 								// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-								hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat)
-								.opacity(call.stopOrder < boardingOrder ?? 0 ? 0.5 : 1)
+								isFirst: index == 0, hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
+								fade: .init(index: index, next: boardingIndex))
 								.id(call.stopOrder)
 						}
 					}
@@ -104,7 +112,31 @@ struct ScheduledJourneyView: View {
 			.onScrollGeometryChange(for: CGFloat.self, of: \.containerSize.height) { _, _ in
 				if !hasScrolled, let boardingOrder { reader.scrollTo(boardingOrder, anchor: .top) }
 			}
-			.onAppear { if !hasScrolled, let boardingOrder { reader.scrollTo(boardingOrder, anchor: .top) } }
+			.onChange(of: boardingOrder) { _, order in if !hasScrolled, let order { reader.scrollTo(order, anchor: .top) } }
+			.fadingTop()
 		}
+	}
+}
+
+/// Le verre de la barre délave les couleurs d'une vue, pas celles d'une image : la pastille y est dessinée d'avance.
+/// `drawingGroup`, plus simple, rogne le bas du pictogramme.
+private struct BarLineBadge: View {
+	let line: Line?
+	let height: CGFloat
+	let maxWidth: CGFloat
+	@Environment(\.displayScale) private var displayScale
+
+	var body: some View {
+		if line?.cartridgeHref == nil, let pill {
+			Image(uiImage: pill).accessibilityLabel(line?.label ?? "Ligne inconnue")
+		} else {
+			LineBadge(line: line, height: height, maxWidth: maxWidth)
+		}
+	}
+
+	private var pill: UIImage? {
+		let renderer = ImageRenderer(content: LinePill(line: line, height: height, maxWidth: maxWidth))
+		renderer.scale = displayScale
+		return renderer.uiImage
 	}
 }

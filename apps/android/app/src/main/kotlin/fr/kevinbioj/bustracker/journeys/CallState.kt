@@ -17,6 +17,8 @@ class CallState(
 	val isLast: Boolean,
 	/** Arrêt où l'on monte : seule l'heure de départ y compte. */
 	private val isBoarding: Boolean = false,
+	/** Déjà desservi : le vert annonce un passage à venir, seules les ondes disent encore que l'heure est réelle. */
+	private val isPast: Boolean = false,
 	private val now: Instant,
 ) {
 	val status: CallStatus get() = call.statusIn(isAdded)
@@ -54,7 +56,7 @@ class CallState(
 			return time.expected?.let { minutesBetween(time.aimed.instant, it.instant) }?.takeIf { it != 0L }
 		}
 
-	val accent: Color @Composable get() = status.color(isRealtime = isAdded || time.expected != null)
+	val accent: Color @Composable get() = status.color(isRealtime = !isPast && (isAdded || time.expected != null))
 
 	/** Pictogramme et ce qu'il signifie. */
 	val flag: Pair<ImageVector, String>?

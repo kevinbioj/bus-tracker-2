@@ -45,6 +45,35 @@ class JourneyTest {
 	}
 
 	@Test
+	fun `les arrêts déjà desservis précèdent, dans l'horaire théorique, le premier que publie le serveur`() {
+		val scheduled = (0..2).map { decode(call()).calls.single().copy(stopOrder = it) }
+		assertEquals(listOf(0), decode(call()).pastCalls(scheduled).map { it.stopOrder })
+		assertEquals(emptyList<Call>(), decode("").pastCalls(scheduled))
+	}
+
+	@Test
+	fun `l'heure réelle d'un arrêt desservi l'emporte sur l'horaire théorique, qui comble les autres`() {
+		val scheduled = (0..4).map { decode(call()).calls.single().copy(stopOrder = it) }
+		val passed = call(times = realtime).replace("calls", "passedCalls")
+		val upcoming = call().replace("\"stopOrder\":1", "\"stopOrder\":3")
+		fun past(extra: String, scheduled: List<Call>) =
+			decode(extra).pastCalls(scheduled).map { it.stopOrder to it.departure.expected?.localTime }
+
+		assertEquals(listOf(0 to null, 1 to "14:12", 2 to null), past(passed + upcoming, scheduled))
+		// Sans l'horaire théorique, la desserte aurait des trous ; une course ajoutée n'en a pas.
+		assertEquals(emptyList<Pair<Int, String?>>(), past(passed + upcoming, emptyList()))
+		assertEquals(listOf(1 to "14:12"), past(""","isAdded":true""" + passed + upcoming, emptyList()))
+	}
+
+	@Test
+	fun `l'horaire théorique ignore les courses ajoutées`() {
+		val dated = ""","journeyRef":"N:ServiceJourney:1","serviceDate":"2026-12-23""""
+		assertEquals(JourneyDate("N:ServiceJourney:1", "2026-12-23"), decode(dated).date)
+		assertNull(decode("""$dated,"isAdded":true""").date)
+		assertNull(decode("").date)
+	}
+
+	@Test
 	fun `une page de girouette s'écrit de trois façons`() {
 		val pages = decode(
 			""","girouette":{"ledColor":"YELLOW","routeNumber":{"text":"F1"},"pages":[{"text":"seule"},[{"text":"a"},{"text":"b","scroll":true}],

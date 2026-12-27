@@ -1,6 +1,7 @@
 import { createStringPool } from "../../utils/string-pool.js";
 import { useCache } from "../../utils/use-cache.js";
 import { type DisposeableVehicleJourney, effectiveTime } from "../journey.js";
+import { passedCallsOf } from "./passed-calls.js";
 
 const journeys = new Map<string, DisposeableVehicleJourney>();
 
@@ -126,6 +127,7 @@ export function storeJourneys(received: DisposeableVehicleJourney[]) {
 			call.platformName = strings.intern(call.platformName);
 			call.callStatus = strings.intern(call.callStatus);
 		}
+		journey.passedCalls = passedCallsOf(journeys.get(journey.id), journey);
 		journeys.set(journey.id, journey);
 		index(journey);
 		recordLineSighting(journey);

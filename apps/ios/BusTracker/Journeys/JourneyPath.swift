@@ -33,7 +33,7 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 	}
 
 	/// En mètres, depuis le début du tracé.
-	fileprivate func distance(to call: Call) -> Double? {
+	func distance(to call: Call) -> Double? {
 		guard let coordinate = call.coordinate, let total = lengths.last else { return nil }
 		return progress(at: coordinate, traveled: call.distanceTraveled) * total * MKMetersPerMapPointAtLatitude(coordinate.latitude)
 	}
@@ -65,11 +65,5 @@ nonisolated struct JourneyPath: Equatable, Sendable {
 			}
 		}
 		return best.length / total
-	}
-}
-
-nonisolated extension Journey {
-	func hasLeftOrigin(along path: JourneyPath?) -> Bool {
-		calls.first.map { $0.isBeyondOrigin(at: path?.distance(to: $0)) } ?? false
 	}
 }

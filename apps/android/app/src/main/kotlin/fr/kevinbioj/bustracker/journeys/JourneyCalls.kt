@@ -9,11 +9,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class JourneyCalls(val calls: List<Call> = emptyList())
 
-/** Desserte théorique d'une course que personne ne suit, demandée à la station ou au quai d'où elle part ; nulle si l'API ne désigne pas la course. */
-fun Departure.scheduledCalls(stopRef: String): Endpoint<JourneyCalls>? {
-	if (journeyRef == null || serviceDate == null) return null
-	return Endpoint.of("stops", stopRef, "journey-calls", query = listOf("journeyRef" to journeyRef, "serviceDate" to serviceDate))
+/** Course d'une date donnée, telle que l'horaire théorique la désigne. */
+data class JourneyDate(private val journeyRef: String, private val serviceDate: String) {
+	/** Desserte théorique entière. L'arrêt, station ou quai de la course, dit au serveur à quelle source la demander. */
+	fun scheduledCalls(stopRef: String): Endpoint<JourneyCalls> =
+		Endpoint.of("stops", stopRef, "journey-calls", query = listOf("journeyRef" to journeyRef, "serviceDate" to serviceDate))
+
+	companion object {
+		fun of(journeyRef: String?, serviceDate: String?): JourneyDate? =
+			if (journeyRef == null || serviceDate == null) null else JourneyDate(journeyRef, serviceDate)
+	}
 }
+
+/** Desserte théorique d'une course que personne ne suit, demandée à la station ou au quai d'où elle part ; nulle si l'API ne désigne pas la course. */
+fun Departure.scheduledCalls(stopRef: String): Endpoint<JourneyCalls>? = JourneyDate.of(journeyRef, serviceDate)?.scheduledCalls(stopRef)
 
 fun Departure.isSameJourney(other: Departure): Boolean =
 	journeyRef == other.journeyRef && serviceDate == other.serviceDate && aimedTime == other.aimedTime

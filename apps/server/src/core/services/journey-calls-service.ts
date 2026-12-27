@@ -28,10 +28,6 @@ export async function requestJourneyCalls(providerId: string, journeys: JourneyD
 /** `null` : le provider ne connaît pas la course. Retenu aussi, pour ne pas la lui redemander sans fin. */
 const callsCache = useCache<JourneyCallsReplyCall[] | null>(60_000, 1_024);
 
-/**
- * Desserte théorique d'une course que personne ne suit : les courses suivies ont la leur, à jour, dans
- * `/vehicle-journeys/:id`.
- */
 export function findScheduledCalls(providerId: string, journey: JourneyDate) {
 	return callsCache.getOrLoad(`${providerId}|${journey.serviceDate}|${journey.journeyRef}`, async () => {
 		const journeys = await requestJourneyCalls(providerId, [journey], VISITOR_TIMEOUT_MS);

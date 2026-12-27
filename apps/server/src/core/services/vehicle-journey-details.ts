@@ -1,3 +1,4 @@
+import type { VehicleJourneyCall } from "@bus-tracker/contracts";
 import { eq } from "drizzle-orm";
 import { database } from "../database/database.js";
 import { vehiclesTable } from "../database/schema.js";
@@ -6,10 +7,11 @@ import { findGirouette } from "./girouette-service.js";
 import { findStopCodes } from "./stop-area-service.js";
 
 /** Les providers ne joignent pas le code des arrêts aux dessertes. Sans Redis, la fiche s'en passe. */
-async function withStopCodes(calls: DisposeableVehicleJourney["calls"]) {
-	if (calls === undefined) return undefined;
-	const codes = await findStopCodes(calls.map((call) => call.stopRef)).catch(() => new Map<string, string>());
-	return calls.map((call) => ({ ...call, stopCode: codes.get(call.stopRef) }));
+async function withStopCodes({ calls, passedCalls }: DisposeableVehicleJourney) {
+	const stopRefs = [...(passedCalls ?? []), ...(calls ?? [])].map((call) => call.stopRef);
+	const codes = await findStopCodes(stopRefs).catch(() => new Map<string, string>());
+	const withCode = (call: VehicleJourneyCall) => ({ ...call, stopCode: codes.get(call.stopRef) });
+	return { calls: calls?.map(withCode), passedCalls: passedCalls?.map(withCode) };
 }
 
 export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
@@ -40,7 +42,7 @@ export async function buildJourneyDetails(journey: DisposeableVehicleJourney) {
 
 	return {
 		...exposedJourney,
-		calls: await withStopCodes(journey.calls),
+		...(await withStopCodes(journey)),
 		vehicle: journey.vehicle
 			? {
 					...journey.vehicle,

@@ -2,6 +2,8 @@ package fr.kevinbioj.bustracker.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +88,7 @@ fun Screen(
 	overlay: (@Composable () -> Unit)? = null,
 	onRefresh: (suspend () -> Unit)? = null,
 	state: LazyListState = rememberLazyListState(),
+	fling: FlingBehavior = ScrollableDefaults.flingBehavior(),
 	content: LazyListScope.() -> Unit,
 ) {
 	val sheet = LocalSheet.current
@@ -121,7 +124,7 @@ fun Screen(
 			header?.invoke()
 		}
 		Box(Modifier.weight(1f).fillMaxWidth()) {
-			Refreshable(onRefresh) { LazyColumn(Modifier.fillMaxSize(), state, padding, content = content) }
+			Refreshable(onRefresh) { LazyColumn(Modifier.fillMaxSize(), state, padding, flingBehavior = fling, content = content) }
 			if (overlay != null) Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { overlay() }
 		}
 		if (footer != null) Box(Modifier.fillMaxWidth().padding(bottom = bottomInset)) { footer() }
