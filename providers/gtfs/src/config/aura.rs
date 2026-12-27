@@ -106,6 +106,9 @@ pub fn configuration() -> Configuration {
     let allier = cars_region("cars-region-allier", "ALLIER", "AURA-03");
     let mut ardeche = cars_region("cars-region-ardeche", "ARDECHE", "AURA-07");
     ardeche.gtfs.filter_trips = Some(Box::new(|view| &*view.route.name != "E18"));
+    let mut express = cars_region("cars-region-express", "CARS_REGION_EXPRESS", "AURA-EXPRESS");
+    // La X73 vient de Pysae (`aura-express-x73`), qui fournit aussi les positions et numéros de parc.
+    express.gtfs.filter_trips = Some(Box::new(|view| &*view.route.name != "X73"));
     let isere = cars_region("cars-region-isere", "ISERE", "AURA-38");
     let puy_dome = cars_region("cars-region-puy-dome", "PUY_DE_DOME", "AURA-63");
     let savoie = cars_region("cars-region-savoie", "SAVOIE", "AURA-73");
@@ -424,6 +427,7 @@ pub fn configuration() -> Configuration {
             chabannes,
             allier,
             ardeche,
+            express,
             isere,
             puy_dome,
             savoie,
