@@ -18,7 +18,7 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.Unavailable
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 
 @Composable
@@ -33,11 +33,11 @@ fun AnnouncementsView() {
 		overlay = if (announcements.isEmpty()) ({ Unavailable("Aucune actualité pour le moment", Symbols.megaphone) }) else null,
 	) {
 		section(items = announcements, key = { it.id }) { announcement ->
-			Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(6.dp)) {
+			Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) {
 				if (announcement.isOutage) Chip("Incident", tone = Tone.RED) else Chip("Information", tone = Tone.SKY)
-				Text(announcement.title, style = Type.headline)
-				announcement.content?.let { content -> RichText(content, Type.callout) }
-				Text("Publiée le ${announcement.date.instant.format("d MMMM yyyy")}", color = palette.secondary, style = Type.caption)
+				Text(announcement.title, style = Type.titleMedium)
+				announcement.content?.let { content -> RichText(content, Type.bodyLarge) }
+				Text("Publiée le ${announcement.date.instant.format("d MMMM yyyy")}", color = scheme.onSurfaceVariant, style = Type.bodySmall)
 			}
 		}
 	}

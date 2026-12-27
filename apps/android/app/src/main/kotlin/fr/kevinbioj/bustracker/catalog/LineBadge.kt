@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 import fr.kevinbioj.bustracker.support.LineColors
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 
 private val Padding = 6.dp
@@ -70,7 +70,7 @@ fun ImageBitmap.widthAt(height: Dp): Dp = height * (width.toFloat() / this.heigh
 /** Un nom long se tasse avant d'être coupé. */
 private fun textStyle(text: String, height: Dp): TextStyle {
 	val size = height.value * 0.57f * (6f / text.length.coerceAtLeast(6)).coerceAtLeast(0.6f)
-	return Type.body.bold.copy(fontSize = size.sp, lineHeight = size.sp * 1.1f)
+	return Type.bodyLarge.bold.copy(fontSize = size.sp, lineHeight = size.sp * 1.1f)
 }
 
 /** Place réservée au pictogramme de [LineLabel]. */
@@ -80,7 +80,7 @@ val LineLabelBadgeWidth = 56.dp
 fun RowScope.LineLabel(line: Line, subtitle: String? = null) {
 	Box(Modifier.widthIn(min = LineLabelBadgeWidth)) { LineBadge(line, 30.dp) }
 	Column(Modifier.weight(1f)) {
-		Text(line.label, style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-		if (subtitle != null) Text(subtitle, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		Text(line.label, style = Type.bodyMedium.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		if (subtitle != null) Text(subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 	}
 }

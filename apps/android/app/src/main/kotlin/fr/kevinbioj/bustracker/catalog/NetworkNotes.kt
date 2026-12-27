@@ -44,7 +44,7 @@ fun NotesButton(
 	var isPresented by remember { mutableStateOf(false) }
 	if (notes.isEmpty) return
 	label { isPresented = true }
-	if (isPresented) ModalSheet({ isPresented = false }) { NotesScreen(notes) }
+	ModalSheet(isPresented, { isPresented = false }) { NotesScreen(notes) }
 }
 
 @Composable
@@ -54,9 +54,9 @@ private fun NotesScreen(notes: NetworkNotes) {
 		for ((networkId, items) in notes.byNetwork) {
 			// À un arrêt desservi par plusieurs réseaux, il faut dire duquel on parle.
 			section(catalog.network(networkId)?.name?.takeIf { notes.byNetwork.size > 1 }, items = items, key = { it.id }) { note ->
-				Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(6.dp)) {
-					Text(note.title, style = Type.headline)
-					note.content?.let { content -> RichText(content, Type.callout) }
+				Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) {
+					Text(note.title, style = Type.titleMedium)
+					note.content?.let { content -> RichText(content, Type.bodyLarge) }
 				}
 			}
 		}

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +34,8 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
@@ -50,7 +51,7 @@ fun AlertsButton(
 	if (alerts.isEmpty()) return
 	var isPresented by remember { mutableStateOf(false) }
 	label { isPresented = true }
-	if (isPresented) ModalSheet({ isPresented = false }) { AlertsScreen(title, alerts) }
+	ModalSheet(isPresented, { isPresented = false }) { AlertsScreen(title, alerts) }
 }
 
 @Composable
@@ -69,29 +70,25 @@ private fun AlertsScreen(title: String, alerts: List<ServiceAlert>) {
 private fun AlertRow(alert: ServiceAlert, isExpanded: Boolean, toggle: () -> Unit) {
 	val (label, tone) = effect(alert)
 	val now = remember { Instant.now() }
-	Column(Modifier.fillMaxWidth().tappable(onClick = toggle).padding(horizontal = 20.dp, vertical = 12.dp)) {
+	Column(Modifier.fillMaxWidth().tappable(onClick = toggle).padding(16.dp)) {
 		Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
 			Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 					Chip(label, tone = tone)
-					alert.period(now)?.let { label(it, now) }?.let { Text(it, color = palette.secondary, style = Type.caption) }
+					alert.period(now)?.let { label(it, now) }?.let { Text(it, color = scheme.onSurfaceVariant, style = Type.bodySmall) }
 				}
-				Text(alert.header.localized ?: label, style = Type.subheadline.semibold)
+				Text(alert.header.localized ?: label, style = Type.bodyMedium.semibold)
 			}
-			Symbol(if (isExpanded) Symbols.expand else Symbols.next, 17.dp, palette.accent)
+			Symbol(if (isExpanded) Symbols.collapse else Symbols.expand, 24.dp, scheme.onSurfaceVariant)
 		}
 		AnimatedVisibility(isExpanded) {
 			Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
 				val description = alert.description.localized
-				if (description != null && description != alert.header.localized) Text(description.plainText(), style = Type.callout)
+				if (description != null && description != alert.header.localized) Text(description.plainText(), style = Type.bodyLarge)
 				alert.imageHref?.let { AlertImage(it, alert.imageAlternativeText.localized) }
 				alert.url.localized?.takeIf { it.startsWith("http") }?.let { href ->
 					val context = LocalContext.current
-					Text(
-						"En savoir plus",
-						Modifier.tappable { context.browse(href) },
-						palette.accent, style = Type.body,
-					)
+					TextButton({ context.browse(href) }) { Text("En savoir plus") }
 				}
 			}
 		}
@@ -107,7 +104,7 @@ private fun AlertImage(href: String, label: String?) {
 			Modifier.widthIn(max = image.value.width.dp).fillMaxWidth().aspectRatio(image.value.width.toFloat() / image.value.height)
 				.clip(RoundedCornerShape(6.dp)),
 		)
-		Remote.Unavailable -> Text("Image indisponible", color = palette.secondary, style = Type.caption)
+		Remote.Unavailable -> Text("Image indisponible", color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		Remote.Loading -> Loading()
 	}
 }

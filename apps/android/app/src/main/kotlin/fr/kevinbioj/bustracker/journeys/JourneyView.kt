@@ -92,7 +92,7 @@ fun JourneyView(id: String) {
 			)
 		}
 	}
-	if (explainsPosition) ModalSheet({ explainsPosition = false }) { PositionHelpView() }
+	ModalSheet(explainsPosition, { explainsPosition = false }) { PositionHelpView() }
 }
 
 private fun mission(code: String?): AnnotatedString = buildAnnotatedString {
@@ -103,7 +103,7 @@ private fun mission(code: String?): AnnotatedString = buildAnnotatedString {
 private fun NetworkButton(network: Network, onClick: () -> Unit) {
 	Box(Modifier.height(44.dp).tappable("Affiche tout le réseau sur la carte", onClick = onClick), Alignment.CenterStart) {
 		if (network.logoHref != null) NetworkLogo(network, Modifier.size(76.dp, 32.dp), Alignment.CenterStart)
-		else Text(network.name, Modifier.widthIn(max = 76.dp), style = Type.caption.bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+		else Text(network.name, Modifier.widthIn(max = 76.dp), style = Type.bodySmall.bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
 	}
 }
 
@@ -113,7 +113,7 @@ private fun Actions(line: Line?) {
 	val isFollowing = model.navigator.isFollowing
 	Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
 		ActionButton(
-			if (isFollowing) "Suivi" else "Suivre", if (isFollowing) Symbols.following else Symbols.scope,
+			if (isFollowing) "Suivi" else "Suivre", if (isFollowing) Symbols.following else Symbols.follow,
 			Modifier.weight(1f), isFollowing, onClick = model::toggleFollow,
 		)
 		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f)) { model.showOnMap(line) }

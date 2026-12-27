@@ -1,12 +1,13 @@
 package fr.kevinbioj.bustracker.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -16,39 +17,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,33 +56,28 @@ import kotlinx.coroutines.launch
 
 val LocalBottomBarHeight = compositionLocalOf { 0.dp }
 
-/** Fronton posé au-dessus de la barre de navigation, qui en prend la teinte, sombre, et le prolonge. */
+/** Fronton posé au-dessus de la barre de titre, qui en prend la teinte, sombre, et le prolonge. */
 class Banner(val color: Color, val content: @Composable () -> Unit)
 
 /**
- * Écran à barre de navigation : boutons vitrés, titre centré, ou grand titre qui défile avec le contenu. Le contenu
- * est une liste, qui passe sous la barre en s'y estompant.
- *
- * Dans une feuille, la barre porte le bouton qui la referme, et la recherche se place en bas, à portée du pouce.
+ * Écran à barre de titre, dont le contenu est une liste. La barre se teinte quand la liste défile dessous ; dans une
+ * feuille, elle porte le bouton qui la referme.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen(
-	/** Texte simple ou `AnnotatedString`, comme le sous-titre. */
-	title: CharSequence,
+	/** Texte simple ou `AnnotatedString`, comme le sous-titre ; sans lui, la recherche tient lieu de barre. */
+	title: CharSequence?,
 	subtitle: CharSequence? = null,
 	titleBadge: (@Composable () -> Unit)? = null,
-	/** À défaut de sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long. */
-	isTitleProminent: Boolean = false,
-	/** Titre et sous-titre à gauche, à la suite de l'image, plutôt que centrés. */
-	isTitleLeading: Boolean = false,
+	/** Grand titre, qui se replie dans la barre quand la liste défile. */
 	isLarge: Boolean = false,
-	/** Fond gris, pour des blocs arrondis ; une feuille impose le sien. */
+	/** Fond teinté, pour des groupes de rangées ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
 	banner: Banner? = null,
-	leading: (@Composable () -> Unit)? = null,
 	/** Image posée à même la barre, avant le titre. */
 	emblem: (@Composable () -> Unit)? = null,
-	trailing: (@Composable () -> Unit)? = null,
+	actions: (@Composable RowScope.() -> Unit)? = null,
 	search: Search? = null,
 	/** Ce qui reste en place sous la barre quand la liste défile. */
 	header: (@Composable () -> Unit)? = null,
@@ -94,84 +88,47 @@ fun Screen(
 	state: LazyListState = rememberLazyListState(),
 	content: LazyListScope.() -> Unit,
 ) {
-	val density = LocalDensity.current
-	val isInSheet = LocalInSheet.current
-	val backdrop = rememberBackdrop()
-	val background = if (isGrouped) palette.grouped else palette.background
-
-	var topBarHeight by remember { mutableIntStateOf(0) }
-	var headerHeight by remember { mutableIntStateOf(0) }
-	val barHeight = topBarHeight + headerHeight
-	var footerHeight by remember { mutableIntStateOf(0) }
-	val foldedSearch = search?.takeIf { !isInSheet && header != null }
+	val sheet = LocalSheet.current
+	val background = sheet?.color ?: if (isGrouped) scheme.surfaceContainer else scheme.surface
+	val isScrolled by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 } }
+	val lifted = when {
+		// La teinte s'arrêterait sous la poignée, qui n'appartient pas à l'écran.
+		sheet?.handleHeight == 0.dp -> background
+		sheet == null && !isGrouped -> scheme.surfaceContainer
+		else -> scheme.surfaceContainerHigh
+	}
+	val barColor by animateColorAsState(if (isScrolled) lifted else background, label = "bar")
+	val collapse = if (isLarge) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
 	val bottomInset = maxOf(
 		LocalBottomBarHeight.current,
 		WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
 		WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
 	)
-	val padding = with(density) {
-		PaddingValues(
-			top = barHeight.toDp() + if (foldedSearch != null) FoldingSearchHeight else 0.dp,
-			bottom = bottomInset + footerHeight.toDp() + 12.dp,
-		)
-	}
+	val padding = PaddingValues(bottom = 16.dp + if (footer == null) bottomInset else 0.dp)
 
-	Box(Modifier.fillMaxSize()) {
-		Box(
-			Modifier.fillMaxSize().then(
-				if (isInSheet) Modifier.fadeTop { if (banner != null) 0f else barHeight.toFloat() }
-				else Modifier.backdropSource(backdrop).background(background),
-			),
-		) {
-			Refreshable(onRefresh) {
-				LazyColumn(Modifier.fillMaxSize(), state, padding) {
-					if (isLarge) {
-						item(key = "title") {
-							Text(title.annotated, Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp), style = Type.largeTitle)
-						}
-					}
-					if (search != null && !isInSheet && foldedSearch == null) {
-						item(key = "search") { SearchField(search, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp)) }
-					}
-					content()
-				}
+	Column(Modifier.fillMaxSize().background(background).then(if (collapse == null) Modifier else Modifier.nestedScroll(collapse.nestedScrollConnection))) {
+		Column(Modifier.fillMaxWidth().background(barColor)) {
+			if (title == null) {
+				Spacer(if (sheet == null) Modifier.statusBarsPadding().height(8.dp) else Modifier.height(sheet.handleHeight))
+			} else {
+				WithBanner(banner) { Bar(title, subtitle, titleBadge, emblem, actions, collapse) }
 			}
+			if (search != null) {
+				// Du même ton que les rangées sur un fond teinté, plus soutenue sur un fond clair.
+				val container = if (sheet != null || isGrouped) scheme.surfaceBright else scheme.surfaceContainerHighest
+				SearchField(search, container, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+			}
+			header?.invoke()
+		}
+		Box(Modifier.weight(1f).fillMaxWidth()) {
+			Refreshable(onRefresh) { LazyColumn(Modifier.fillMaxSize(), state, padding, content = content) }
 			if (overlay != null) Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { overlay() }
 		}
-
-		CompositionLocalProvider(LocalBackdrop provides backdrop.takeUnless { isInSheet }) {
-			val isScrolled = state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0
-			Box(Modifier.fillMaxWidth()) {
-				val veil = when {
-					isInSheet || !isScrolled -> Modifier
-					header != null -> Modifier.blurred(backdrop, 20.dp, background.copy(alpha = 0.7f))
-					else -> Modifier.blurFade(backdrop, background.copy(alpha = 0.75f), solid = 0.7f)
-				}
-				Box(Modifier.matchParentSize().then(veil))
-				Column {
-					Box(Modifier.onSizeChanged { topBarHeight = it.height }) {
-						TopBar(banner) { modifier ->
-							val shownTitle = title.takeUnless { isLarge && state.firstVisibleItemIndex == 0 }
-							Bar(shownTitle, subtitle, titleBadge, isTitleProminent, isTitleLeading, leading, emblem, trailing, modifier)
-						}
-					}
-					if (foldedSearch != null) FoldingSearch(foldedSearch, state)
-					Box(Modifier.onSizeChanged { headerHeight = it.height }) { header?.invoke() }
-				}
-				if (header != null && isScrolled) Separator(Modifier.align(Alignment.BottomCenter))
-			}
-
-			Column(
-				Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset).fillMaxWidth().onSizeChanged { footerHeight = it.height },
-			) {
-				footer?.invoke()
-				if (search != null && isInSheet) SearchField(search, Modifier.padding(horizontal = 28.dp, vertical = 10.dp), isGlass = true)
-			}
-		}
+		if (footer != null) Box(Modifier.fillMaxWidth().padding(bottom = bottomInset)) { footer() }
 	}
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Refreshable(onRefresh: (suspend () -> Unit)?, content: @Composable () -> Unit) {
 	if (onRefresh == null) {
@@ -179,6 +136,7 @@ private fun Refreshable(onRefresh: (suspend () -> Unit)?, content: @Composable (
 		return
 	}
 	val scope = rememberCoroutineScope()
+	val state = rememberPullToRefreshState()
 	var isRefreshing by remember { mutableStateOf(false) }
 	val refresh: () -> Unit = {
 		scope.launch {
@@ -190,147 +148,98 @@ private fun Refreshable(onRefresh: (suspend () -> Unit)?, content: @Composable (
 			}
 		}
 	}
-	PullToRefreshBox(isRefreshing, refresh) { content() }
-}
-
-private val FoldingSearchHeight = SearchFieldHeight + 10.dp
-
-@Composable
-private fun FoldingSearch(search: Search, state: LazyListState) {
-	val scrolled = with(LocalDensity.current) { state.firstVisibleItemScrollOffset.toDp() }
-	val visible = if (state.firstVisibleItemIndex > 0) 0.dp else (FoldingSearchHeight - scrolled).coerceAtLeast(0.dp)
-	if (visible == 0.dp) return
-	Box(Modifier.fillMaxWidth().height(visible).clipToBounds().alpha(visible / FoldingSearchHeight)) {
-		SearchField(search, Modifier.padding(horizontal = 16.dp).padding(top = 2.dp))
-	}
+	PullToRefreshBox(
+		isRefreshing, refresh, state = state,
+		indicator = { PullToRefreshDefaults.LoadingIndicator(state, isRefreshing, Modifier.align(Alignment.TopCenter)) },
+	) { content() }
 }
 
 private val CharSequence.annotated: AnnotatedString get() = this as? AnnotatedString ?: AnnotatedString(toString())
 
 @Composable
-private fun TopBar(banner: Banner?, bar: @Composable (Modifier) -> Unit) {
+private fun WithBanner(banner: Banner?, bar: @Composable () -> Unit) {
+	val handleHeight = LocalSheet.current?.handleHeight ?: 0.dp
 	if (banner == null) {
-		// Sous la barre d'état dans un onglet, sous la poignée dans une feuille.
-		val top = if (LocalInSheet.current) 14.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		bar(Modifier.padding(top = top))
-	} else {
-		DarkTheme {
-			Column(Modifier.background(banner.color)) {
-				Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)) { banner.content() }
-				bar(Modifier)
-			}
+		Box(Modifier.padding(top = handleHeight)) { bar() }
+		return
+	}
+	DarkTheme {
+		Column(Modifier.background(banner.color).padding(top = handleHeight)) {
+			Box(Modifier.padding(horizontal = 16.dp)) { banner.content() }
+			bar()
 		}
 	}
 }
 
+private val TitleAutoSize = TextAutoSize.StepBased(16.sp, Type.titleLarge.fontSize, 0.5.sp)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Bar(
-	title: CharSequence?,
+	title: CharSequence,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
-	isTitleProminent: Boolean,
-	isTitleLeading: Boolean,
-	leading: (@Composable () -> Unit)?,
 	emblem: (@Composable () -> Unit)?,
-	trailing: (@Composable () -> Unit)?,
-	modifier: Modifier,
+	actions: (@Composable RowScope.() -> Unit)?,
+	collapse: TopAppBarScrollBehavior?,
 ) {
-	Layout(
-		contents = listOf(
-			{
-				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-					LocalBack.current?.let { back -> BarGroup { BarButton("Retour", Symbols.back, onClick = back) } }
-					if (leading != null) BarGroup { leading() }
-					emblem?.invoke()
-				}
-			},
-			{
-				Column(horizontalAlignment = if (isTitleLeading) Alignment.Start else Alignment.CenterHorizontally) {
-					if (title == null) return@Column
-					Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-						if (isTitleProminent && subtitle.isNullOrEmpty()) LoneTitle(title.annotated, if (isTitleLeading) TextAlign.Start else TextAlign.Center, Modifier.weight(1f, fill = false))
-						else Text(
-							title.annotated, Modifier.weight(1f, fill = false), style = Type.headline,
-							maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-							// Une pastille dépliée ne doit pas couper le numéro d'un véhicule.
-							autoSize = if (titleBadge == null) null else HeadlineAutoSize,
+	val back = LocalBack.current
+	val dismiss = LocalDismiss.current
+	val insets = if (LocalSheet.current == null) TopAppBarDefaults.windowInsets else WindowInsets(0)
+	// C'est l'écran qui teinte la barre, avec ce qu'il y accroche.
+	val colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
+	val navigationIcon = @Composable { if (back != null) BarButton("Retour", Symbols.back, back) }
+	val allActions: @Composable RowScope.() -> Unit = {
+		actions?.invoke(this)
+		if (dismiss != null) BarButton("Fermer", Symbols.close, dismiss)
+	}
+	if (collapse != null) {
+		LargeTopAppBar(
+			{ Text(title.annotated, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+			navigationIcon = navigationIcon, actions = allActions, windowInsets = insets, colors = colors, scrollBehavior = collapse,
+		)
+		return
+	}
+	TopAppBar(
+		title = {
+			Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+				emblem?.invoke()
+				Column(Modifier.weight(1f)) {
+					Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+						Text(
+							title.annotated, Modifier.weight(1f, fill = false), style = Type.titleLarge,
+							// Seul, un titre trop long a la place de passer à la ligne.
+							maxLines = if (subtitle.isNullOrEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = TitleAutoSize,
 						)
 						titleBadge?.invoke()
 					}
 					if (!subtitle.isNullOrEmpty()) {
-						Text(subtitle.annotated, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						Text(subtitle.annotated, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					}
 				}
-			},
-			{
-				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-					if (trailing != null) BarGroup { trailing() }
-					LocalDismiss.current?.let { dismiss -> BarGroup { BarButton("Fermer", Symbols.close, onClick = dismiss) } }
-				}
-			},
-		),
-		modifier = modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
-	) { (start, center, end), constraints ->
-		val loose = constraints.copy(minWidth = 0, minHeight = 0)
-		val left = start.first().measure(loose)
-		val right = end.first().measure(loose)
-		val gap = 12.dp.roundToPx()
-		val free = (constraints.maxWidth - left.width - right.width - 2 * gap).coerceAtLeast(0)
-		val middle = center.first().measure(loose.copy(maxWidth = free))
-		layout(constraints.maxWidth, constraints.maxHeight) {
-			fun y(height: Int) = (constraints.maxHeight - height) / 2
-			left.place(0, y(left.height))
-			right.place(constraints.maxWidth - right.width, y(right.height))
-			val centered = if (isTitleLeading) 0 else (constraints.maxWidth - middle.width) / 2
-			val latest = constraints.maxWidth - right.width - gap - middle.width
-			middle.place(centered.coerceAtMost(latest).coerceAtLeast(left.width + gap), y(middle.height))
-		}
-	}
+			}
+		},
+		navigationIcon = navigationIcon, actions = allActions, windowInsets = insets, colors = colors,
+	)
 }
 
-private val HeadlineAutoSize = TextAutoSize.StepBased(Type.headline.fontSize * 0.7f, Type.headline.fontSize, 0.5.sp)
-
-@Composable
-private fun LoneTitle(title: AnnotatedString, textAlign: TextAlign, modifier: Modifier) {
-	val measurer = rememberTextMeasurer()
-	BoxWithConstraints(modifier) {
-		val style = listOf(Type.title2, Type.title3.bold).firstOrNull {
-			measurer.measure(title, it, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
-		}
-		if (style != null) Text(title, style = style, maxLines = 1)
-		else Text(
-			title, style = Type.headline.copy(lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis,
-			textAlign = textAlign, autoSize = HeadlineAutoSize,
-		)
-	}
-}
-
-@Composable
-private fun BarGroup(content: @Composable () -> Unit) {
-	Row(
-		Modifier.height(44.dp).glass(CircleShape, elevation = 3.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) { content() }
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Loading() {
-	Box(Modifier.fillMaxWidth().padding(20.dp), Alignment.Center) {
-		CircularProgressIndicator(Modifier.height(24.dp).widthIn(max = 24.dp), color = palette.secondary, strokeWidth = 2.5.dp)
-	}
+	Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { LoadingIndicator() }
 }
 
 @Composable
 fun Unavailable(title: String, symbol: ImageVector, description: String? = null, action: (@Composable () -> Unit)? = null) {
 	Column(Modifier.padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-		Symbol(symbol, 56.dp, palette.secondary)
-		Spacer(Modifier.height(12.dp))
-		Text(title, style = Type.title2, textAlign = TextAlign.Center)
+		Symbol(symbol, 48.dp, scheme.onSurfaceVariant)
+		Spacer(Modifier.height(16.dp))
+		Text(title, style = Type.titleLarge, textAlign = TextAlign.Center)
 		if (description != null) {
-			Text(description, Modifier.padding(top = 4.dp), palette.secondary, style = Type.subheadline, textAlign = TextAlign.Center)
+			Text(description, Modifier.padding(top = 8.dp), scheme.onSurfaceVariant, style = Type.bodyMedium, textAlign = TextAlign.Center)
 		}
 		if (action != null) {
-			Spacer(Modifier.height(16.dp))
+			Spacer(Modifier.height(24.dp))
 			action()
 		}
 	}

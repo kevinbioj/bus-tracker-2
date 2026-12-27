@@ -19,8 +19,8 @@ import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberNow
+import fr.kevinbioj.bustracker.ui.scheme
 
 @Composable
 fun NearbyView() {
@@ -34,7 +34,7 @@ fun NearbyView() {
 
 	Screen(
 		title = "Départs à proximité",
-		leading = {
+		actions = {
 			val isAroundUser = state?.isAroundUser != false
 			BarButton("Autour de moi", if (isAroundUser) Symbols.locationFilled else Symbols.location, onClick = model.nearby::start)
 		},
@@ -48,7 +48,7 @@ fun NearbyView() {
 			Remote.Loading -> item {
 				Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
 					Loading()
-					Text("Recherche des départs à proximité…", color = palette.secondary, style = Type.subheadline)
+					Text("Recherche des départs à proximité…", color = scheme.onSurfaceVariant, style = Type.bodyMedium)
 				}
 			}
 		}

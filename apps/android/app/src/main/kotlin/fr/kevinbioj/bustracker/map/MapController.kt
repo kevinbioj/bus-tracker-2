@@ -137,9 +137,9 @@ class MapController(
 	private fun showUser(map: MapLibreMap, style: Style) {
 		// Le point garde le bleu du système : aux couleurs de l'app, il passerait pour un véhicule.
 		val options = LocationComponentOptions.builder(context)
-			.foregroundTintColor(Hue.SYSTEM_BLUE)
-			.bearingTintColor(Hue.SYSTEM_BLUE)
-			.accuracyColor(Hue.SYSTEM_BLUE)
+			.foregroundTintColor(Hue.LOCATION)
+			.bearingTintColor(Hue.LOCATION)
+			.accuracyColor(Hue.LOCATION)
 			.accuracyAlpha(0.12f)
 			.trackingGesturesManagement(false)
 			.enableStaleState(false)

@@ -15,9 +15,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,20 +32,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.support.dayNumber
 import fr.kevinbioj.bustracker.support.monthLabel
+import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.support.weekday
-import fr.kevinbioj.bustracker.ui.Branding
 import fr.kevinbioj.bustracker.ui.Menu
 import fr.kevinbioj.bustracker.ui.MenuItem
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.digits
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.tappable
 
 @Composable
@@ -51,11 +52,12 @@ fun MonthPicker(months: List<String>, selection: String?, onSelect: (String) -> 
 	val index = months.indexOf(selection)
 	var isOpen by remember { mutableStateOf(false) }
 	Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-		Step(Symbols.back, "Mois précédent", months.getOrNull(index - 1), onSelect)
+		Step(Symbols.previous, "Mois précédent", months.getOrNull(index - 1), onSelect)
 		Box {
-			Text(
-				selection?.let(::monthLabel).orEmpty(), Modifier.tappable { isOpen = true }.padding(8.dp), palette.accent, style = Type.headline,
-			)
+			TextButton({ isOpen = true }) {
+				Text(selection?.let(::monthLabel).orEmpty(), style = Type.titleMedium)
+				Symbol(Symbols.choose, 24.dp)
+			}
 			Menu(isOpen, { isOpen = false }) {
 				Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
 					for (month in months.asReversed()) MenuItem(monthLabel(month), isChecked = month == selection) { onSelect(month) }
@@ -68,10 +70,14 @@ fun MonthPicker(months: List<String>, selection: String?, onSelect: (String) -> 
 
 @Composable
 private fun Step(symbol: ImageVector, title: String, target: String?, onSelect: (String) -> Unit) {
-	Box(
-		Modifier.size(40.dp, 36.dp).tappable(isEnabled = target != null, ticks = true) { target?.let(onSelect) }.semantics { contentDescription = title },
-		Alignment.Center,
-	) { Symbol(symbol, 22.dp, if (target != null) palette.accent else palette.tertiary) }
+	val view = LocalView.current
+	IconButton(
+		onClick = {
+			view.tick()
+			target?.let(onSelect)
+		},
+		enabled = target != null,
+	) { Symbol(symbol, 24.dp, description = title) }
 }
 
 @Composable
@@ -83,7 +89,7 @@ fun DayStrip(months: List<String>, activeDays: List<String>, selection: String?,
 		if (activeDays.isNotEmpty() && selection !in activeDays) onSelect(activeDays.last())
 	}
 	Column(
-		Modifier.fillMaxWidth().background(palette.background).padding(vertical = 6.dp),
+		Modifier.fillMaxWidth().background(scheme.surface).padding(vertical = 6.dp),
 		Arrangement.spacedBy(4.dp),
 	) {
 		val shownMonth = selection?.take(7)
@@ -92,14 +98,14 @@ fun DayStrip(months: List<String>, activeDays: List<String>, selection: String?,
 			val width = constraints.maxWidth
 			LaunchedEffect(activeDays, selection) {
 				val index = activeDays.indexOf(selection)
-				if (index >= 0) state.animateScrollToItem(index, -(width - with(density) { 44.dp.roundToPx() }) / 2)
+				if (index >= 0) state.animateScrollToItem(index, -(width - with(density) { 48.dp.roundToPx() }) / 2)
 			}
 			LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 				items(activeDays, { it }) { day ->
 					val isSelected = day == selection
-					val color = if (isSelected) Color.White else palette.label
+					val color = if (isSelected) scheme.onPrimary else scheme.onSurface
 					Box(
-						Modifier.size(44.dp, 46.dp).clip(RoundedCornerShape(10.dp)).background(if (isSelected) Branding else palette.fill)
+						Modifier.size(48.dp, 52.dp).clip(MaterialTheme.shapes.medium).background(if (isSelected) scheme.primary else scheme.surfaceContainerHigh)
 							.tappable { onSelect(day) },
 						Alignment.Center,
 					) { DayLabel(day, weekdayColor = color, color = color) }
@@ -110,8 +116,8 @@ fun DayStrip(months: List<String>, activeDays: List<String>, selection: String?,
 }
 
 @Composable
-fun DayLabel(day: String, weekdayColor: Color = palette.secondary, color: Color = palette.label) =
+fun DayLabel(day: String, weekdayColor: Color = scheme.onSurfaceVariant, color: Color = scheme.onSurface) =
 	Column(verticalArrangement = Arrangement.spacedBy(1.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-		Text(weekday(day), color = weekdayColor, style = Type.caption2)
-		Text(dayNumber(day), color = color, style = Type.headline.digits)
+		Text(weekday(day), color = weekdayColor, style = Type.labelSmall)
+		Text(dayNumber(day), color = color, style = Type.titleMedium.digits)
 	}

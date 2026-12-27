@@ -82,7 +82,7 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 			val count = alerts.size
 			LampBox(Tone.AMBER, "Info trafic ($count)", padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
 				Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
-				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.footnote.bold)
+				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.labelLarge.bold)
 			}
 		}
 		NotesButton(rememberNotes(listOf(journey.networkId))) { open ->
@@ -107,7 +107,7 @@ private fun LampView(lamp: Lamp, isExpanded: Boolean, onClick: () -> Unit) {
 	LampBox(lamp.tone, lamp.label, padding = if (isExpanded) 10.dp else 0.dp, onClick = onClick) {
 		Symbol(lamp.symbol, 17.dp, lamp.tone.content)
 		AnimatedVisibility(isExpanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-			Text(lamp.label, Modifier.padding(start = 5.dp), lamp.tone.content, style = Type.footnote.semibold, maxLines = 1)
+			Text(lamp.label, Modifier.padding(start = 5.dp), lamp.tone.content, style = Type.labelLarge.semibold, maxLines = 1)
 		}
 	}
 }
@@ -172,8 +172,8 @@ private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolea
 	) {
 		Symbol(Symbols.antenna, 16.dp, kind.tone.content, Modifier.scale(bounce.value))
 		if (!isCompact) {
-			Text(kind.label, color = kind.tone.content, style = Type.footnote.bold, maxLines = 1)
-			Text(age, color = kind.tone.content.copy(alpha = 0.85f), style = Type.footnote.copy(fontWeight = FontWeight.Medium).digits, maxLines = 1)
+			Text(kind.label, color = kind.tone.content, style = Type.labelLarge.bold, maxLines = 1)
+			Text(age, color = kind.tone.content.copy(alpha = 0.85f), style = Type.labelLarge.copy(fontWeight = FontWeight.Medium).digits, maxLines = 1)
 		}
 	}
 }

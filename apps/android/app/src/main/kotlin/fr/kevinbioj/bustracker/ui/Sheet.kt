@@ -19,17 +19,19 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,19 +60,21 @@ import kotlinx.coroutines.launch
 
 enum class Detent { COMPACT, MEDIUM, LARGE }
 
-private val Margin = 8.dp
-private val CompactHeight = 250.dp
+private val CompactHeight = 256.dp
 
 class SheetState(internal val detents: List<Detent>) {
 	var detent by mutableStateOf(detents.first())
 	internal var heights by mutableStateOf(emptyMap<Detent, Dp>())
 
-	/** Marge comprise ; nulle tant que l'écran n'a pas été mesuré. */
+	/** Nulle tant que l'écran n'a pas été mesuré. */
 	fun heightOf(detent: Detent): Dp = heights[detent] ?: 0.dp
 }
 
-/** Vrai dans une feuille : la barre s'y passe de la marge d'état, et le fond est celui de la feuille. */
-val LocalInSheet = compositionLocalOf { false }
+/** Feuille où se trouve un écran. [handleHeight] : place à laisser à la poignée, posée par-dessus son contenu. */
+class SheetSurface(val color: Color, val handleHeight: Dp)
+
+/** Nul hors d'une feuille. */
+val LocalSheet = compositionLocalOf<SheetSurface?> { null }
 
 /** Referme la feuille où l'on se trouve ; nul ailleurs. */
 val LocalDismiss = compositionLocalOf<(() -> Unit)?> { null }
@@ -93,15 +97,6 @@ private class SheetMotion(
 	/** 0 tant que la feuille flotte, 1 quand elle occupe tout. */
 	val fullness: Float
 		get() = if (largest <= medium) 1f else ((height - medium) / (largest - medium)).coerceIn(0f, 1f)
-
-	val presence: Float get() = (height / medium).coerceIn(0f, 1f)
-
-	/** Part du chemin faite entre l'arrêt [detent] et le suivant ; 1 si la feuille ne s'y arrête pas. */
-	fun progressBeyond(detent: Detent): Float {
-		val start = heights[detent] ?: return 1f
-		val end = heights.values.filter { it > start }.minOrNull() ?: return 0f
-		return ((height - start) / (end - start)).coerceIn(0f, 1f)
-	}
 
 	suspend fun settleAt(detent: Detent, velocity: Float = 0f) {
 		visible.animateTo(heights[detent] ?: smallest, spring(dampingRatio = 0.88f, stiffness = 380f), velocity)
@@ -141,29 +136,23 @@ private class SheetMotion(
 	}
 
 	override suspend fun onPreFling(available: Velocity): Velocity {
-		if (heights.values.any { abs(it - height) < 1f }) return Velocity.Zero
+		// Amenée à un arrêt par le doigt seul, elle n'a plus qu'à s'en souvenir.
+		heights.entries.firstOrNull { abs(it.value - height) < 1f }?.let {
+			if (isHeld()) state.detent = it.key
+			return Velocity.Zero
+		}
 		release(available.y)
 		return available
 	}
 }
 
 /**
- * Feuille présentée tant que [item] n'est pas nul ; elle garde le dernier à l'écran le temps de redescendre. Repliée
- * ou à mi-hauteur, c'est une carte vitrée posée à distance des bords ; en grand, elle touche les côtés et le bas.
- *
- * [isModal] : ce qui est derrière est voilé, et le toucher la referme. Sinon, on peut s'en servir tant que la
- * feuille n'est pas en grand, et elle devient opaque dès qu'elle quitte son arrêt le plus bas.
+ * Feuille de la carte, présentée tant que [item] n'est pas nul ; elle garde le dernier à l'écran le temps de
+ * redescendre. On se sert de ce qui est derrière tant qu'elle n'est pas en grand. Celle de Material ne connaît que deux
+ * hauteurs : la troisième laisse la carte entière à qui suit un véhicule.
  */
 @Composable
-fun <T : Any> Sheet(
-	item: T?,
-	state: SheetState,
-	isModal: Boolean,
-	backdrop: Backdrop,
-	onDismiss: () -> Unit,
-	onHidden: () -> Unit = {},
-	content: @Composable (T) -> Unit,
-) {
+fun <T : Any> Sheet(item: T?, state: SheetState, onDismiss: () -> Unit, content: @Composable (T) -> Unit) {
 	val density = LocalDensity.current
 	val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 	val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -176,9 +165,9 @@ fun <T : Any> Sheet(
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val heights = state.detents.associateWith {
 			when (it) {
-				Detent.COMPACT -> CompactHeight + Margin + navigationBar / 2
+				Detent.COMPACT -> CompactHeight + navigationBar
 				Detent.MEDIUM -> maxHeight * 0.525f
-				Detent.LARGE -> maxHeight - statusBar - Margin
+				Detent.LARGE -> maxHeight - statusBar - 8.dp
 			}
 		}
 		SideEffect {
@@ -194,90 +183,82 @@ fun <T : Any> Sheet(
 			} else if (lastItem != null) {
 				motion.hide()
 				lastItem = null
-				onHidden()
 			}
 		}
 
 		val shown = item ?: lastItem ?: return@BoxWithConstraints
-		val blocksBehind = isPresented && (isModal || state.detent == Detent.LARGE)
+		val scrim = scheme.scrim
+		val blocksBehind = isPresented && state.detent == Detent.LARGE
 		Box(
 			Modifier.fillMaxSize()
-				.drawBehind { drawRect(Color.Black, alpha = 0.2f * if (isModal) motion.presence else motion.fullness) }
+				.drawBehind { drawRect(scrim, alpha = 0.32f * motion.fullness) }
 				.then(
 					if (!blocksBehind) Modifier
-					else Modifier.pointerInput(isModal) {
-						detectTapGestures { if (isModal) currentOnDismiss() else state.detent = Detent.MEDIUM }
-					},
+					else Modifier.pointerInput(Unit) { detectTapGestures { state.detent = Detent.MEDIUM } },
 				),
 		)
 		BackHandler(isPresented, currentOnDismiss)
-		ElevatedTheme { Panel(motion, isModal, backdrop) { CompositionLocalProvider(LocalDismiss provides currentOnDismiss) { content(shown) } } }
+		Panel(motion) { CompositionLocalProvider(LocalDismiss provides currentOnDismiss) { content(shown) } }
 	}
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BoxWithConstraintsScope.Panel(motion: SheetMotion, isModal: Boolean, backdrop: Backdrop, content: @Composable () -> Unit) {
-	val bottomRadius = 36.dp * (1 - motion.fullness)
-	val shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp, bottomStart = bottomRadius, bottomEnd = bottomRadius)
-	// Les blocs blancs d'une feuille modale se détachent d'un fond gris, qui se devine déjà à travers le verre.
-	val color = if (isModal) palette.grouped else palette.background
-	val veil = if (isModal) 0.4f else 0f
-	Box(
+private fun BoxWithConstraintsScope.Panel(motion: SheetMotion, content: @Composable () -> Unit) {
+	val color = BottomSheetDefaults.ContainerColor
+	Surface(
 		Modifier.align(Alignment.BottomCenter)
 			.layout { measurable, constraints ->
-				val inset = (Margin.toPx() * (1 - motion.fullness)).roundToInt()
-				val height = (max(motion.height, motion.smallest) - inset).roundToInt().coerceAtLeast(0)
-				val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth - 2 * inset, height))
-				layout(constraints.maxWidth, placeable.height + inset) {
-					placeable.place(inset, (motion.smallest - motion.height).coerceAtLeast(0f).roundToInt())
+				val height = max(motion.height, motion.smallest).roundToInt()
+				val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+				layout(constraints.maxWidth, height) {
+					placeable.place(0, (motion.smallest - motion.height).coerceAtLeast(0f).roundToInt())
 				}
 			}
-			.glass(shape, backdrop, blur = 24.dp, elevation = 12.dp)
-			.drawBehind { drawRect(color, alpha = veil + (1 - veil) * motion.progressBeyond(if (isModal) Detent.MEDIUM else Detent.COMPACT)) }
 			.nestedScroll(motion)
-			.draggable(rememberDraggableState(motion::drag), Orientation.Vertical, onDragStopped = { motion.release(it) })
-			// Rien de ce qui touche la feuille ne doit atteindre ce qu'elle recouvre.
-			.pointerInput(Unit) { detectTapGestures { } },
+			.draggable(rememberDraggableState(motion::drag), Orientation.Vertical, onDragStopped = { motion.release(it) }),
+		shape = BottomSheetDefaults.ExpandedShape,
+		color = color,
+		shadowElevation = 6.dp,
 	) {
-		CompositionLocalProvider(LocalInSheet provides true, content = content)
+		CompositionLocalProvider(LocalSheet provides remember(color) { SheetSurface(color, handleHeight = 20.dp) }, content = content)
 		// Un gris moyen se voit aussi bien sur un fond clair que sur un fronton noir.
-		Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(57.dp, 4.dp).background(Color(0x80808080), CircleShape))
-	}
-}
-
-/** Feuilles modales demandées par les écrans, dessinées au-dessus de tout par [SheetHost]. */
-class SheetRegistry {
-	internal class Entry(detents: List<Detent>, val onDismiss: () -> Unit, val content: @Composable () -> Unit) {
-		val state = SheetState(detents)
-		var isPresented by mutableStateOf(true)
-	}
-
-	internal val entries = mutableStateListOf<Entry>()
-}
-
-val LocalSheetRegistry = compositionLocalOf<SheetRegistry> { error("Aucun hôte de feuilles") }
-
-/** Présente une feuille modale tant que cet appel est composé. */
-@Composable
-fun ModalSheet(onDismiss: () -> Unit, detents: List<Detent> = listOf(Detent.MEDIUM, Detent.LARGE), content: @Composable () -> Unit) {
-	val registry = LocalSheetRegistry.current
-	val currentContent by rememberUpdatedState(content)
-	val currentOnDismiss by rememberUpdatedState(onDismiss)
-	DisposableEffect(registry) {
-		val entry = SheetRegistry.Entry(detents, { currentOnDismiss() }) { currentContent() }
-		registry.entries += entry
-		onDispose { entry.isPresented = false }
-	}
-}
-
-@Composable
-fun SheetHost(registry: SheetRegistry, backdrop: Backdrop) {
-	for (entry in registry.entries) {
-		key(entry) {
-			Sheet(
-				item = entry.takeIf { it.isPresented }, entry.state, isModal = true, backdrop,
-				onDismiss = entry.onDismiss, onHidden = { registry.entries -= entry },
-			) { it.content() }
+		Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+			Box(Modifier.padding(top = 8.dp).size(32.dp, 4.dp).background(Color(0xB3808080), CircleShape))
 		}
+	}
+}
+
+/**
+ * Feuille modale, qui redescend avant de disparaître quand [isPresented] devient faux. [isTall] : elle s'ouvre
+ * d'emblée en grand.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModalSheet(isPresented: Boolean, onDismiss: () -> Unit, isTall: Boolean = false, content: @Composable () -> Unit) {
+	var isShown by remember { mutableStateOf(false) }
+	if (!isPresented && !isShown) return
+	val state = rememberModalBottomSheetState(skipPartiallyExpanded = isTall)
+	LaunchedEffect(isPresented) {
+		if (isPresented) {
+			isShown = true
+		} else {
+			state.hide()
+			isShown = false
+		}
+	}
+	val color = scheme.surfaceContainer
+	ModalBottomSheet(
+		onDismiss, Modifier.statusBarsPadding(), state, containerColor = color,
+		// Le contenu passe sous la barre de navigation : chaque écran en tient compte.
+		contentWindowInsets = { WindowInsets(0) },
+	) {
+		CompositionLocalProvider(
+			LocalSheet provides remember(color) { SheetSurface(color, handleHeight = 0.dp) },
+			LocalDismiss provides onDismiss,
+			LocalBack provides null,
+			LocalBottomBarHeight provides 0.dp,
+			content = content,
+		)
 	}
 }

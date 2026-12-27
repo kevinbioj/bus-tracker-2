@@ -27,18 +27,17 @@ import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.API
-import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.ui.LinkRow
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.PickerRow
 import fr.kevinbioj.bustracker.ui.Screen
-import fr.kevinbioj.bustracker.ui.SymbolInset
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.ToggleRow
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
 import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import java.util.Locale
 
@@ -51,7 +50,7 @@ private fun LazyListScope.mapSettings(settings: Settings) {
 			{ PickerRow("Couleurs de la carte", listOf(MapTheme.AUTO to "Auto", MapTheme.LIGHT to "Clair", MapTheme.DARK to "Sombre"), settings.mapTheme) { settings.mapTheme = it } },
 		),
 	)
-	section("Véhicules à afficher", items = PositionKind.entries, key = null, separatorInset = SymbolInset) { kind ->
+	section("Véhicules à afficher", items = PositionKind.entries, key = null) { kind ->
 		val kinds = settings.positionKinds
 		ToggleRow(kind.title, kind in kinds, isEnabled = kinds != setOf(kind), symbol = Symbols.antenna, tint = tint(kind)) {
 			settings.positionKinds = if (it) kinds + kind else kinds - kind
@@ -81,11 +80,12 @@ private fun LazyListScope.mapSettings(settings: Settings) {
 	)
 }
 
-/** Couleurs vives du système, pour un simple pictogramme : celles des pastilles portent du texte blanc. */
+
+@Composable
 private fun tint(kind: PositionKind): Color = when (kind) {
-	PositionKind.GPS -> Color(Hue.SYSTEM_GREEN)
-	PositionKind.ESTIMATED -> Color(0xFFFF9500)
-	PositionKind.SCHEDULED -> Color(Hue.SYSTEM_RED)
+	PositionKind.GPS -> palette.onTime
+	PositionKind.ESTIMATED -> palette.doubtful
+	PositionKind.SCHEDULED -> palette.cancelled
 }
 
 @Composable
@@ -102,16 +102,19 @@ fun SettingsView() {
 	val formats = listOf(TimeFormat.AUTO to "Auto", TimeFormat.RELATIVE to "Heure relative", TimeFormat.ABSOLUTE to "Heure absolue")
 	Screen("Réglages", isLarge = true, isGrouped = true) {
 		section(
-			separatorInset = SymbolInset,
 			rows = arrayOf(
 				{ LinkRow("Actualités", Symbols.megaphone, badge = model.unreadCount) { navigate(Route.Announcements) } },
 				{ LinkRow("À propos", Symbols.info) { navigate(Route.About) } },
 			),
 		)
 		section(
-			"Général", "Me localiser à l'ouverture de l'application.",
+			"Général",
 			rows = arrayOf(
-				{ ToggleRow("Géolocalisation automatique", settings.geolocateOnStart) { settings.geolocateOnStart = it } },
+				{
+					ToggleRow("Géolocalisation automatique", settings.geolocateOnStart, supporting = "Me localiser à l'ouverture de l'application") {
+						settings.geolocateOnStart = it
+					}
+				},
 				{ LinkRow("Pays à afficher", value = settings.countries.sorted().joinToString(" ", transform = ::flag)) { navigate(Route.Countries) } },
 			),
 		)
@@ -167,10 +170,10 @@ fun AboutView() {
 				Alignment.CenterHorizontally,
 			) {
 				Image(painterResource(R.drawable.logo), null, Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)))
-				Text("Bus Tracker", style = Type.title2)
+				Text("Bus Tracker", style = Type.titleLarge)
 				Text(
 					"Localisez vos trains, bus, tramways, métros et bateaux dans toute la France.",
-					color = palette.secondary, style = Type.callout, textAlign = TextAlign.Center,
+					color = scheme.onSurfaceVariant, style = Type.bodyLarge, textAlign = TextAlign.Center,
 				)
 			}
 		}
@@ -180,20 +183,20 @@ fun AboutView() {
 		)
 		section("Vos retours", "Un bug, une donnée erronée, une idée ? Dites-le-nous.", contacts, key = null) { (title, url) ->
 			ListRow(onClick = { context.browse(url) }) {
-				Text(title, color = palette.accent, style = Type.body)
+				Text(title, color = scheme.primary, style = Type.bodyLarge)
 			}
 		}
 		val links = listOf("bus-tracker.fr" to "", "Attributions des sources" to "attributions", "Mentions légales" to "legal")
 		section("Liens", items = links, key = null) { (title, path) ->
 			ListRow(onClick = { context.browse(API.page(path)) }) {
-				Text(title, color = palette.accent, style = Type.body)
+				Text(title, color = scheme.primary, style = Type.bodyLarge)
 			}
 		}
 		section(
 			rows = arrayOf({
 				ListRow {
-					Text("Version", Modifier.weight(1f), style = Type.body)
-					Text(version, color = palette.secondary, style = Type.body)
+					Text("Version", Modifier.weight(1f), style = Type.bodyLarge)
+					Text(version, color = scheme.onSurfaceVariant, style = Type.bodyMedium)
 				}
 			}),
 		)

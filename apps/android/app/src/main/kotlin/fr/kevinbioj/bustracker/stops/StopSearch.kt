@@ -28,7 +28,7 @@ import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.naturalOrder
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Type
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import kotlinx.serialization.Serializable
 
@@ -81,7 +81,7 @@ fun StopResultRow(stop: StopResult) {
 		ListRow({ model.showOnMap(Route.Stop(stop.ref)) }, openMenu) {
 			Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-					Text(stop.name, Modifier.weight(1f), style = Type.body.semibold)
+					Text(stop.name, Modifier.weight(1f), style = Type.bodyLarge.semibold)
 					FavoriteMark(favorite)
 				}
 				for (network in stop.networks) NetworkLines(model.catalog.network(network.id), network.lines)
@@ -98,7 +98,7 @@ private fun NetworkLines(network: Network?, lines: List<Line>) {
 	Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 		NetworkLogo(network, Modifier.size(44.dp, BadgeHeight))
 		if (lines.isEmpty()) return@Row
-		val rule = palette.separator
+		val rule = scheme.outlineVariant
 		FlowRow(
 			Modifier.weight(1f)
 				.drawBehind { drawLine(rule, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }

@@ -62,11 +62,11 @@ fun FavoriteRow(
 	val isFavorite = settings.isFavorite(favorite)
 	val toggle = { settings.toggle(favorite) }
 	MenuRow(
-		leading = SwipeAction("Favori", if (isFavorite) Symbols.starSlashFilled else Symbols.star, favoriteColor, toggle),
+		leading = SwipeAction("Favori", if (isFavorite) Symbols.starOutline else Symbols.star, favoriteColor, toggle),
 		trailing = trailing,
 		menu = {
 			menu()
-			if (isFavorite) MenuItem("Retirer des favoris", Symbols.starSlash, onClick = toggle)
+			if (isFavorite) MenuItem("Retirer des favoris", Symbols.star, onClick = toggle)
 			else MenuItem("Mettre en favori", Symbols.starOutline, onClick = toggle)
 		},
 		content = content,

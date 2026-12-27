@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.tappable
 
 /** Service du véhicule sur la journée. Son numéro ressemble à d'autres : le toucher dit ce que c'est. */
@@ -30,11 +30,11 @@ fun VoitureChip(number: String) {
 	var isExpanded by rememberSaveable { mutableStateOf(false) }
 	Row(
 		Modifier.clip(RoundedCornerShape(6.dp)).tappable { isExpanded = !isExpanded }.height(20.dp)
-			.background(palette.label.copy(alpha = 0.18f)).padding(horizontal = 6.dp)
+			.background(scheme.onSurface.copy(alpha = 0.18f)).padding(horizontal = 6.dp)
 			.clearAndSetSemantics { contentDescription = "Voiture $number" },
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		AnimatedVisibility(isExpanded) { Text("Voiture", Modifier.padding(end = 4.dp), color = palette.label, style = Type.caption.bold, maxLines = 1) }
-		Text(number, color = palette.label, style = Type.caption.bold.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
+		AnimatedVisibility(isExpanded) { Text("Voiture", Modifier.padding(end = 4.dp), color = scheme.onSurface, style = Type.bodySmall.bold, maxLines = 1) }
+		Text(number, color = scheme.onSurface, style = Type.bodySmall.bold.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
 	}
 }

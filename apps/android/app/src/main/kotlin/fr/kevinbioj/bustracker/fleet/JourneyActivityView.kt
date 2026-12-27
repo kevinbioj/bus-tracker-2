@@ -25,6 +25,7 @@ import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.plainRows
 import fr.kevinbioj.bustracker.ui.rememberPolled
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 
 @Composable
@@ -43,24 +44,24 @@ fun JourneyActivityView(id: Int) {
 	) {
 		if (journey == null) return@Screen
 		stickyHeader {
-			Row(Modifier.fillMaxWidth().background(palette.background).padding(horizontal = 16.dp, vertical = 8.dp)) {
-				Text("Arrêt", Modifier.weight(1f), palette.secondary, style = Type.subheadline.semibold)
-				Text("Prévu", color = palette.secondary, style = Type.subheadline.semibold)
-				Text("Réel", Modifier.width(60.dp), palette.secondary, style = Type.subheadline.semibold, textAlign = TextAlign.End)
+			Row(Modifier.fillMaxWidth().background(scheme.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
+				Text("Arrêt", Modifier.weight(1f), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
+				Text("Prévu", color = scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
+				Text("Réel", Modifier.width(60.dp), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold, textAlign = TextAlign.End)
 			}
 		}
 		plainRows(journey.calls, { it.order }) { call ->
 			val isSkipped = call.callStatus == CallStatus.SKIPPED
 			ListRow(minHeight = 44.dp, spacing = 8.dp) {
 				Text(
-					call.stopName, Modifier.weight(1f), style = Type.subheadline,
+					call.stopName, Modifier.weight(1f), style = Type.bodyMedium,
 					textDecoration = TextDecoration.LineThrough.takeIf { isSkipped },
 				)
-				Text(call.aimedTime.time(zone), color = palette.secondary, style = Type.subheadline.digits)
+				Text(call.aimedTime.time(zone), color = scheme.onSurfaceVariant, style = Type.bodyMedium.digits)
 				Text(
 					if (isSkipped) "Supp." else call.realTime.time(zone), Modifier.width(52.dp),
-					if (isSkipped) palette.cancelled else if (call.realTime == null) palette.secondary else palette.onTime,
-					style = Type.subheadline.bold.digits, textAlign = TextAlign.End,
+					if (isSkipped) palette.cancelled else if (call.realTime == null) scheme.onSurfaceVariant else palette.onTime,
+					style = Type.bodyMedium.bold.digits, textAlign = TextAlign.End,
 				)
 			}
 		}

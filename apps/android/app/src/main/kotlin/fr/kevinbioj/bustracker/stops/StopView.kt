@@ -39,9 +39,8 @@ fun StopView(ref: String) {
 	Screen(
 		title = known?.name.orEmpty(),
 		subtitle = code,
-		isTitleProminent = true,
 		// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
-		leading = known?.stop?.ref?.let { station -> { FavoriteBarButton(Favorite.Stop(station)) } },
+		actions = known?.stop?.ref?.let { station -> { FavoriteBarButton(Favorite.Stop(station)) } },
 		titleBadge = known?.stopPoint?.platformCode?.let { { PlatformBadge(it) } },
 	) {
 		item(key = "header") { StopHeader(key, known) }

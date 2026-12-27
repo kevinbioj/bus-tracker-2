@@ -41,9 +41,9 @@ fun Set<PositionKind>.query(): List<Pair<String, String>> = listOfNotNull(restri
 fun PositionHelpView() {
 	Screen("Détermination de la position") {
 		section(items = PositionKind.entries, key = { it.name }) { kind ->
-			Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(8.dp)) {
+			Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
 				Chip(kind.title, Symbols.antenna, kind.tone)
-				Text(kind.explanation, style = Type.callout)
+				Text(kind.explanation, style = Type.bodyLarge)
 			}
 		}
 	}

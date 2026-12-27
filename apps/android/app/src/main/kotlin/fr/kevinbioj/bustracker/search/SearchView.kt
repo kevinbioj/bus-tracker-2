@@ -31,11 +31,10 @@ import fr.kevinbioj.bustracker.ui.RowSymbol
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.SectionHeader
-import fr.kevinbioj.bustracker.ui.SymbolInset
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.Unavailable
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,8 +98,7 @@ fun SearchView() {
 	val favoriteNetworks = networks.filter { it.id in model.settings.favoriteNetworks }
 	val hasSuggestions = favoriteRefs.isNotEmpty() || favoriteNetworks.isNotEmpty()
 	Screen(
-		title = "Recherche",
-		isLarge = true,
+		title = null,
 		isGrouped = query.isNotEmpty() || hasSuggestions,
 		search = Search(query, "Réseau, ligne, arrêt ou lieu") { query = it },
 		overlay = if (query.isEmpty() && !hasSuggestions) {
@@ -119,13 +117,13 @@ fun SearchView() {
 		if (lines.isNotEmpty()) item { SectionHeader("Lignes") }
 		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }) }
 		section("Arrêts", items = stops, key = { it.ref }) { StopResultRow(it) }
-		section("Lieux", items = places, key = null, separatorInset = SymbolInset) { place ->
+		section("Lieux", items = places, key = null) { place ->
 			ListRow(onClick = { model.showOnMap(place.coordinate) }) {
 				RowSymbol(Symbols.place)
 				Column(Modifier.weight(1f)) {
-					Text(place.title, style = Type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+					Text(place.title, style = Type.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					if (place.subtitle.isNotEmpty()) {
-						Text(place.subtitle, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						Text(place.subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					}
 				}
 			}

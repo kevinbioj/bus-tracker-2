@@ -3,6 +3,8 @@ package fr.kevinbioj.bustracker.fleet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,7 +24,6 @@ import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
-import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
 import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.VehicleType
@@ -51,8 +52,8 @@ import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberPolled
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import fr.kevinbioj.bustracker.ui.semibold
 import java.time.Duration
@@ -83,8 +84,9 @@ fun NetworkView(id: Int) {
 
 	Screen(
 		title = network?.name.orEmpty(),
-		trailing = {
-			NotesButton(rememberNotes(listOf(id))) { open -> BarButton("Notes", Symbols.info, open) }
+		subtitle = network?.authority,
+		emblem = { NetworkLogo(network, Modifier.size(56.dp, 36.dp)) },
+		actions = {
 			BarMenu("Options", Symbols.filter) {
 				if (current == Section.VEHICLES) {
 					MenuItem("Trier par numéro", Symbols.number, sort == Sort.NUMBER) { sort = Sort.NUMBER }
@@ -102,8 +104,13 @@ fun NetworkView(id: Int) {
 		},
 		search = Search(query, if (current == Section.VEHICLES) "Numéro ou désignation" else "Rechercher une ligne") { query = it },
 		header = {
-			NetworkHeader(network, vehicles.takeIf { current == Section.VEHICLES }) {
+			Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
 				if (hasVehicles) Segmented(listOf(Section.VEHICLES to "Véhicules", Section.LINES to "Lignes"), current) { section = it }
+				Row(Modifier.defaultMinSize(minHeight = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+					if (current == Section.VEHICLES) FleetCount(vehicles.orEmpty())
+					Spacer(Modifier.weight(1f))
+					NotesButton(rememberNotes(listOf(id)))
+				}
 			}
 		},
 		onRefresh = {
@@ -146,21 +153,9 @@ private fun <T> Choices(title: String, none: String, options: List<Pair<T, Strin
 }
 
 @Composable
-private fun NetworkHeader(network: Network?, vehicles: List<Vehicle>?, picker: @Composable () -> Unit) {
-	Column(Modifier.padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp)) {
-		Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-			NetworkLogo(network, Modifier.size(76.dp, 48.dp))
-			Column {
-				Text(network?.name.orEmpty(), style = Type.title2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-				network?.authority?.let { Text(it, color = palette.secondary, style = Type.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-			}
-		}
-		picker()
-		if (vehicles != null) {
-			val active = vehicles.filterNot { it.isArchived }
-			Text("${active.count { it.isOnline }}/${active.size} véhicules en circulation", color = palette.secondary, style = Type.footnote)
-		}
-	}
+private fun FleetCount(vehicles: List<Vehicle>) {
+	val active = vehicles.filterNot { it.isArchived }
+	Text("${active.count { it.isOnline }}/${active.size} véhicules en circulation", color = scheme.onSurfaceVariant, style = Type.bodyMedium)
 }
 
 @Composable
@@ -174,13 +169,13 @@ private fun VehicleRow(vehicle: Vehicle, zone: ZoneId) {
 	SwipeRow(trailing = locate) {
 		ColoredCard(line, spacing = 10.dp, onClick = { navigate(Route.Vehicle(vehicle.id)) }) {
 			Symbol(vehicle.type.symbol, 24.dp)
-			Text(vehicle.number, Modifier.widthIn(min = 58.dp), style = Type.title3.bold.digits, maxLines = 1)
+			Text(vehicle.number, Modifier.widthIn(min = 58.dp), style = Type.titleLarge.bold.digits, maxLines = 1)
 			Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
-				vehicle.designation?.let { Text(it, style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-				Text(status(vehicle, zone), style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				vehicle.designation?.let { Text(it, style = Type.bodyMedium.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+				Text(status(vehicle, zone), style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 			}
 			if (line != null) LineBadge(line, 32.dp, 64.dp)
-			else Symbol(if (vehicle.isArchived) Symbols.archive else Symbols.asleep, 20.dp, palette.secondary)
+			else Symbol(if (vehicle.isArchived) Symbols.archive else Symbols.asleep, 20.dp, scheme.onSurfaceVariant)
 		}
 	}
 }

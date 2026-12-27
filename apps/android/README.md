@@ -1,6 +1,6 @@
 # Bus Tracker pour Android
 
-Pendant de l'[app iOS](../ios) : même apparence, mêmes écrans, même comportement. Prototype natif (Kotlin, Jetpack Compose, MapLibre), branché sur l'API et le WebSocket de production. Android 10 au minimum.
+Pendant de l'[app iOS](../ios) : mêmes écrans, même comportement, mais l'apparence d'Android ([Material 3](https://m3.material.io)). Prototype natif (Kotlin, Jetpack Compose, MapLibre), branché sur l'API et le WebSocket de production. Android 10 au minimum.
 
 ```sh
 brew install openjdk@21                   # et le SDK Android, dans ~/Library/Android/sdk ou $ANDROID_HOME
@@ -24,7 +24,7 @@ Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `
 Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux, lignes, notes de réseau et favoris), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
 
 - `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), position de l'utilisateur (`LocationService`), dates (`Timestamp`), couleurs, textes, géométrie.
-- `ui/` : ce que SwiftUI fournit sur iOS et qu'il a fallu refaire (surfaces vitrées, feuille à trois hauteurs, piles d'écrans, listes groupées). Ne connaît rien des transports.
+- `ui/` : le thème, et les composants de Material 3 tels que les écrans s'en servent. Seules la feuille de la carte, à trois hauteurs, et la pile d'écrans sont faites maison. Ne connaît rien des transports.
 - `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
 - `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
 - `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
@@ -35,8 +35,9 @@ Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et 
 
 - **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.
 - **Satellite et recherche de lieux** : services ouverts de l'IGN, sans clé. Les photos détaillées et les adresses s'arrêtent donc aux frontières françaises.
-- **Surfaces vitrées** : floues à partir d'Android 12, opaques sur Android 10 et 11, où le système ne sait pas flouter. `ui/Glass.kt` s'en charge seul.
-- **Pictogrammes** : ceux d'Apple sont réservés à ses plateformes. `ui/Symbols.kt` en contient des sosies, tirés d'Ionicons et de Bootstrap Icons ou redessinés ; `support/Drawing.kt`, ceux que la carte utilise aussi.
+- **Apparence** : Material 3, et non une copie de l'app iOS. Un changement de présentation sur iOS se transpose avec le composant Android équivalent (barre de navigation, boutons flottants, `ModalBottomSheet`, menus…), sans reproduire celui d'Apple.
+- **Couleurs** : `ui/Theme.kt` contient les rôles de Material (`scheme`), calculés à partir de la teinte de la marque et non du fond d'écran de l'appareil. `palette` n'y ajoute que l'état des horaires.
+- **Pictogrammes** : ceux de Material, listés dans `ui/Symbols.kt`. Ceux des véhicules sont propres à l'app ; `support/Drawing.kt` contient ceux que la carte utilise aussi.
 
 ## Police
 

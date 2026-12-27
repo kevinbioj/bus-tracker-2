@@ -1,10 +1,12 @@
-Certains pictogrammes de l'app proviennent des projets suivants, sous licence MIT.
+Certains pictogrammes de l'app proviennent des projets suivants.
+
+Material Icons — https://fonts.google.com/icons
+Copyright Google LLC
+Sous licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0
 
 Ionicons — https://ionic.io/ionicons
 Copyright (c) 2015-present Ionic (http://ionic.io/)
-
-Bootstrap Icons — https://icons.getbootstrap.com
-Copyright (c) 2019-2024 The Bootstrap Authors
+Sous licence MIT, reproduite ci-dessous.
 
 The MIT License (MIT)
 

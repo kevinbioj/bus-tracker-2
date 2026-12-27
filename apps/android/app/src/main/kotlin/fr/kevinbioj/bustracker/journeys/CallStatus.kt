@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 
 enum class CallStatus {
 	SCHEDULED, UNSCHEDULED, SKIPPED;
@@ -13,7 +14,7 @@ enum class CallStatus {
 	fun color(isRealtime: Boolean): Color = when (this) {
 		SKIPPED -> palette.cancelled
 		UNSCHEDULED -> palette.extraCall
-		SCHEDULED -> if (isRealtime) palette.onTime else palette.label
+		SCHEDULED -> if (isRealtime) palette.onTime else scheme.onSurface
 	}
 }
 

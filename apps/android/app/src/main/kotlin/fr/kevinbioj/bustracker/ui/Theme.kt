@@ -1,8 +1,11 @@
 package fr.kevinbioj.bustracker.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -20,27 +23,89 @@ import androidx.compose.ui.unit.sp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.Hue
 
-/** Teintes de la version iOS, dont les couleurs système. */
+val Branding = Color(Hue.BRANDING)
+
+/** Rôles de couleur de Material 3, calculés à partir de la teinte de la marque et non du fond d'écran de l'appareil. */
+private val light = lightColorScheme(
+	primary = Branding,
+	onPrimary = Color.White,
+	primaryContainer = Color(0xFFFFD9E2),
+	onPrimaryContainer = Color(0xFF78053D),
+	inversePrimary = Color(0xFFFFB1C7),
+	secondary = Color(0xFF77555E),
+	onSecondary = Color.White,
+	secondaryContainer = Color(0xFFFFD9E2),
+	onSecondaryContainer = Color(0xFF5D3E47),
+	tertiary = Color(0xFF7E5631),
+	onTertiary = Color.White,
+	tertiaryContainer = Color(0xFFFFDCC1),
+	onTertiaryContainer = Color(0xFF633F1C),
+	background = Color(0xFFFFF8F8),
+	onBackground = Color(0xFF1E1B1B),
+	surface = Color(0xFFFFF8F8),
+	onSurface = Color(0xFF1E1B1B),
+	surfaceVariant = Color(0xFFEDDFE1),
+	onSurfaceVariant = Color(0xFF4D4446),
+	surfaceTint = Branding,
+	inverseSurface = Color(0xFF332F30),
+	inverseOnSurface = Color(0xFFF7EFEF),
+	error = Color(0xFFBA1A1A),
+	onError = Color.White,
+	errorContainer = Color(0xFFFFDAD6),
+	onErrorContainer = Color(0xFF930009),
+	outline = Color(0xFF7F7476),
+	outlineVariant = Color(0xFFD1C3C5),
+	surfaceBright = Color(0xFFFFF8F8),
+	surfaceDim = Color(0xFFE0D8D8),
+	surfaceContainerLowest = Color.White,
+	surfaceContainerLow = Color(0xFFFAF2F2),
+	surfaceContainer = Color(0xFFF4ECEC),
+	surfaceContainerHigh = Color(0xFFEEE6E7),
+	surfaceContainerHighest = Color(0xFFE8E1E1),
+)
+
+private val dark = darkColorScheme(
+	primary = Color(0xFFFFB1C7),
+	onPrimary = Color(0xFF650032),
+	primaryContainer = Color(0xFF871748),
+	onPrimaryContainer = Color(0xFFFFD9E2),
+	inversePrimary = Color(0xFFA73160),
+	secondary = Color(0xFFE6BCC6),
+	onSecondary = Color(0xFF442831),
+	secondaryContainer = Color(0xFF5D3E47),
+	onSecondaryContainer = Color(0xFFFFD9E2),
+	tertiary = Color(0xFFF1BC8F),
+	onTertiary = Color(0xFF492907),
+	tertiaryContainer = Color(0xFF633F1C),
+	onTertiaryContainer = Color(0xFFFFDCC1),
+	background = Color(0xFF151313),
+	onBackground = Color(0xFFE8E1E1),
+	surface = Color(0xFF151313),
+	onSurface = Color(0xFFE8E1E1),
+	surfaceVariant = Color(0xFF4D4446),
+	onSurfaceVariant = Color(0xFFD1C3C5),
+	surfaceTint = Color(0xFFFFB1C7),
+	inverseSurface = Color(0xFFE8E1E1),
+	inverseOnSurface = Color(0xFF332F30),
+	error = Color(0xFFFFB4AB),
+	onError = Color(0xFF690004),
+	errorContainer = Color(0xFF930009),
+	onErrorContainer = Color(0xFFFFDAD6),
+	outline = Color(0xFF998E90),
+	outlineVariant = Color(0xFF4D4446),
+	surfaceBright = Color(0xFF3C3839),
+	surfaceDim = Color(0xFF151313),
+	surfaceContainerLowest = Color(0xFF100D0E),
+	surfaceContainerLow = Color(0xFF1E1B1B),
+	surfaceContainer = Color(0xFF221F1F),
+	surfaceContainerHigh = Color(0xFF2D292A),
+	surfaceContainerHighest = Color(0xFF383434),
+)
+
+/** Ce que Material ne prévoit pas : l'état d'un horaire, aux couleurs de la version web. */
 @Immutable
 data class Palette(
 	val isDark: Boolean,
-	val accent: Color,
-	val background: Color,
-	val grouped: Color,
-	val card: Color,
-	val label: Color,
-	val secondary: Color,
-	val tertiary: Color,
-	val separator: Color,
-	val fill: Color,
-	val softFill: Color,
-	val segment: Color,
-	val glass: Color,
-	/** Le même verre, là où rien ne transparaît. */
-	val solidGlass: Color,
-	val glassEdge: Color,
-	val menu: Color,
-	val switchOn: Color,
 	val onTime: Color,
 	val cancelled: Color,
 	val extraCall: Color,
@@ -48,70 +113,33 @@ data class Palette(
 	val blue: Color,
 )
 
-val Branding = Color(Hue.BRANDING)
-
-private val light = Palette(
+private val lightPalette = Palette(
 	isDark = false,
-	accent = Branding,
-	background = Color.White,
-	grouped = Color(0xFFF2F2F7),
-	card = Color.White,
-	label = Color.Black,
-	secondary = Color(0x993C3C43),
-	tertiary = Color(0x4D3C3C43),
-	separator = Color(0x333C3C43),
-	fill = Color(0x29787880),
-	softFill = Color(0x1F767680),
-	segment = Color.White,
-	glass = Color(0xA8FFFFFF),
-	solidGlass = Color(0xF2FFFFFF),
-	glassEdge = Color(0x24000000),
-	menu = Color(0xFFFCFCFD),
-	switchOn = Color(Hue.SYSTEM_GREEN),
 	onTime = Color(Hue.GREEN),
 	cancelled = Color(Hue.RED),
 	extraCall = Color(0xFFA16207),
 	doubtful = Color(Hue.ORANGE),
-	blue = Color(0xFF007AFF),
+	blue = Color(0xFF0369A1),
 )
 
-private val dark = Palette(
+private val darkPalette = Palette(
 	isDark = true,
-	accent = Color(0xFFE86A9F),
-	background = Color.Black,
-	grouped = Color.Black,
-	card = Color(0xFF1C1C1E),
-	label = Color.White,
-	secondary = Color(0x99EBEBF5),
-	tertiary = Color(0x4DEBEBF5),
-	separator = Color(0x99545458),
-	fill = Color(0x52787880),
-	softFill = Color(0x3D767680),
-	segment = Color(0xFF636366),
-	glass = Color(0x992C2C30),
-	solidGlass = Color(0xF23A3A3C),
-	glassEdge = Color(0x33FFFFFF),
-	menu = Color(0xFF2C2C2E),
-	switchOn = Color(0xFF30D158),
 	onTime = Color(0xFF22C55E),
 	cancelled = Color(Hue.BRIGHT_RED),
 	extraCall = Color(0xFFEAB308),
 	doubtful = Color(0xFFF97316),
-	blue = Color(Hue.SYSTEM_BLUE),
+	blue = Color(0xFF38BDF8),
 )
 
-/** Une feuille sombre s'éclaircit d'un cran pour se détacher de l'écran qu'elle recouvre. */
-private val elevatedDark = dark.copy(
-	background = Color(0xFF1C1C1E),
-	grouped = Color(0xFF1C1C1E),
-	card = Color(0xFF2C2C2E),
-)
-
-private val LocalPalette = staticCompositionLocalOf { light }
+private val LocalPalette = staticCompositionLocalOf { lightPalette }
 
 val palette: Palette
 	@Composable @ReadOnlyComposable
 	get() = LocalPalette.current
+
+val scheme: ColorScheme
+	@Composable @ReadOnlyComposable
+	get() = MaterialTheme.colorScheme
 
 /** Police de la version web. Elle n'a que deux graisses : ce qui est semi-gras s'affiche en gras. */
 private val Achemine = FontFamily(
@@ -119,7 +147,7 @@ private val Achemine = FontFamily(
 	Font(R.font.achemine_bold, FontWeight.Bold),
 )
 
-/** Échelle typographique d'iOS. */
+/** Échelle typographique de Material 3, en Achemine. */
 object Type {
 	private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
 		fontSize = size.sp,
@@ -129,16 +157,37 @@ object Type {
 		platformStyle = PlatformTextStyle(includeFontPadding = false),
 	)
 
-	val largeTitle = style(34, 41, FontWeight.Bold)
-	val title2 = style(22, 28, FontWeight.Bold)
-	val title3 = style(20, 25)
-	val headline = style(17, 22, FontWeight.SemiBold)
-	val body = style(17, 22)
-	val callout = style(16, 21)
-	val subheadline = style(15, 20)
-	val footnote = style(13, 18)
-	val caption = style(12, 16)
-	val caption2 = style(11, 13)
+	val headlineMedium = style(28, 36, FontWeight.Bold)
+	val titleLarge = style(22, 28, FontWeight.Bold)
+	val titleMedium = style(16, 24, FontWeight.Bold)
+	val titleSmall = style(14, 20, FontWeight.Bold)
+	val bodyLarge = style(16, 24)
+	val bodyMedium = style(14, 20)
+	val bodySmall = style(12, 16)
+	val labelLarge = style(14, 20, FontWeight.Bold)
+	val labelMedium = style(12, 16, FontWeight.Bold)
+	val labelSmall = style(11, 16)
+}
+
+/** Pour les textes que les composants de Material écrivent eux-mêmes. */
+private val typography = Typography().run {
+	copy(
+		displayLarge = displayLarge.copy(fontFamily = Achemine),
+		displayMedium = displayMedium.copy(fontFamily = Achemine),
+		displaySmall = displaySmall.copy(fontFamily = Achemine),
+		headlineLarge = headlineLarge.copy(fontFamily = Achemine),
+		headlineMedium = Type.headlineMedium,
+		headlineSmall = headlineSmall.copy(fontFamily = Achemine),
+		titleLarge = Type.titleLarge,
+		titleMedium = Type.titleMedium,
+		titleSmall = Type.titleSmall,
+		bodyLarge = Type.bodyLarge,
+		bodyMedium = Type.bodyMedium,
+		bodySmall = Type.bodySmall,
+		labelLarge = Type.labelLarge,
+		labelMedium = Type.labelMedium,
+		labelSmall = Type.labelSmall,
+	)
 }
 
 val TextStyle.semibold: TextStyle get() = copy(fontWeight = FontWeight.SemiBold)
@@ -148,21 +197,17 @@ val TextStyle.bold: TextStyle get() = copy(fontWeight = FontWeight.Bold)
 val TextStyle.digits: TextStyle get() = copy(fontFeatureSettings = "tnum")
 
 @Composable
-fun BusTrackerTheme(content: @Composable () -> Unit) {
-	val isDark = isSystemInDarkTheme()
-	val palette = if (isDark) dark else light
-	val scheme = if (isDark) darkColorScheme(primary = palette.accent) else lightColorScheme(primary = palette.accent)
-	MaterialTheme(colorScheme = scheme) { WithPalette(palette, content) }
-}
-
-@Composable
-fun ElevatedTheme(content: @Composable () -> Unit) = WithPalette(if (palette.isDark) elevatedDark else palette, content)
+fun BusTrackerTheme(content: @Composable () -> Unit) = Theme(isSystemInDarkTheme(), content)
 
 /** Toujours sombre, comme la barre de la fiche d'un véhicule. */
 @Composable
-fun DarkTheme(content: @Composable () -> Unit) = WithPalette(elevatedDark, content)
+fun DarkTheme(content: @Composable () -> Unit) = Theme(isDark = true, content)
 
 @Composable
-private fun WithPalette(palette: Palette, content: @Composable () -> Unit) {
-	CompositionLocalProvider(LocalPalette provides palette, LocalContentColor provides palette.label, content = content)
+private fun Theme(isDark: Boolean, content: @Composable () -> Unit) {
+	MaterialExpressiveTheme(colorScheme = if (isDark) dark else light, typography = typography) {
+		CompositionLocalProvider(
+			LocalPalette provides if (isDark) darkPalette else lightPalette, LocalContentColor provides scheme.onSurface, content = content,
+		)
+	}
 }

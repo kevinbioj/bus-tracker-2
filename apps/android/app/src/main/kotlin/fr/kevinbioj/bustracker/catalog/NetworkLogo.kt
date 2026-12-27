@@ -16,6 +16,7 @@ import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
+import fr.kevinbioj.bustracker.ui.scheme
 
 @Composable
 fun NetworkLogo(network: Network?, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center) {
@@ -34,7 +35,7 @@ fun NetworkLogo(network: Network?, modifier: Modifier = Modifier, alignment: Ali
 			if (image != null) Image(image, network.name, Modifier.matchParentSize(), alignment, ContentScale.Fit)
 		}
 	} else {
-		val color = parseHex(network?.color)?.let { Color(it) } ?: palette.secondary
+		val color = parseHex(network?.color)?.let { Color(it) } ?: scheme.onSurfaceVariant
 		Box(modifier.background(color.copy(alpha = 0.15f), RoundedCornerShape(8.dp)), Alignment.Center) {
 			Symbol(Symbols.bus, 18.dp, color)
 		}

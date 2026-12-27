@@ -76,8 +76,6 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	Screen(
 		title = departure.headsign,
 		subtitle = subtitle,
-		isTitleProminent = true,
-		isTitleLeading = true,
 		emblem = { Box(Modifier.padding(vertical = 8.dp)) { LineBadge(line, 28.dp, 64.dp) } },
 		overlay = when (loaded) {
 			Remote.Loading -> ({ Loading() })

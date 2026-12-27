@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.filter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -11,8 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Favorite
@@ -20,7 +20,6 @@ import fr.kevinbioj.bustracker.catalog.FavoriteMark
 import fr.kevinbioj.bustracker.catalog.FavoriteRow
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineLabel
-import fr.kevinbioj.bustracker.catalog.LineLabelBadgeWidth
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkRow
 import fr.kevinbioj.bustracker.catalog.networks
@@ -34,10 +33,6 @@ import fr.kevinbioj.bustracker.ui.PrimaryButton
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.StackHost
-import fr.kevinbioj.bustracker.ui.Symbol
-import fr.kevinbioj.bustracker.ui.Symbols
-import fr.kevinbioj.bustracker.ui.insetAfter
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.section
 
 private sealed interface FilterStep {
@@ -80,7 +75,7 @@ private fun NetworkPicker(open: (FilterStep) -> Unit) {
 			val (regions, others) = model.catalog.byRegion(networks)
 			val byNetwork = favorites.mapNotNull(model.catalog::line).filter { it.isActive }.groupBy { it.networkId }
 			val lines = networks.flatMap { byNetwork[it.id].orEmpty().sortedWith(Line.order) }
-			section("Lignes favorites", items = lines, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth)) { FavoriteLineRow(it) }
+			section("Lignes favorites", items = lines, key = { it.id }) { FavoriteLineRow(it) }
 			pickableNetworks("Réseaux favoris", networks.filter { it.id in model.settings.favoriteNetworks }, open)
 			regions(regions) { region -> open(FilterStep.Region(region.id)) }
 			pickableNetworks("Autres réseaux", others, open)
@@ -99,7 +94,7 @@ private fun RegionPicker(id: Int, open: (FilterStep) -> Unit) {
 }
 
 private fun LazyListScope.pickableNetworks(title: String?, networks: List<Network>, open: (FilterStep) -> Unit) =
-	networks(title, networks) { NetworkRow(it, hasChevron = true) { open(FilterStep.Network(it.id)) } }
+	networks(title, networks) { NetworkRow(it) { open(FilterStep.Network(it.id)) } }
 
 @Composable
 private fun FavoriteLineRow(line: Line) {
@@ -137,7 +132,7 @@ private fun LinePicker(networkId: Int) {
 				1 -> "Voir la ligne"
 				else -> "Voir les ${selection.size} lignes"
 			}
-			PrimaryButton(title, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp).fillMaxWidth()) {
+			PrimaryButton(title, Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()) {
 				model.filterBy(MapFilter(networkId, selection))
 			}
 		},
@@ -153,20 +148,18 @@ private fun LinePicker(networkId: Int) {
 						if (isSelected) selection -= line.id else if (selection.size < MapFilter.MAXIMUM_LINES) selection += line.id
 					},
 					onLongClick = openMenu,
-					minHeight = 63.dp,
+					minHeight = 64.dp,
 					ticks = true,
+					role = Role.Checkbox,
 				) {
 					LineLabel(line, counted(count, "véhicule", "véhicules").takeIf { count > 0 })
 					FavoriteMark(favorite)
-					Symbol(
-						if (isSelected) Symbols.checked else Symbols.unchecked, 24.dp, if (isSelected) palette.accent else palette.secondary,
-						Modifier.semantics { selected = isSelected },
-					)
+					Checkbox(isSelected, onCheckedChange = null)
 				}
 			}
 		}
-		section("Lignes favorites", items = favorites, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
-		section("Lignes en service", items = running, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
-		section("Aucun véhicule ne circule sur ces lignes", items = idle, key = { it.id }, separatorInset = insetAfter(LineLabelBadgeWidth), row = row)
+		section("Lignes favorites", items = favorites, key = { it.id }, row = row)
+		section("Lignes en service", items = running, key = { it.id }, row = row)
+		section("Aucun véhicule ne circule sur ces lignes", items = idle, key = { it.id }, row = row)
 	}
 }

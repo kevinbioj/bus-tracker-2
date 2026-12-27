@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -49,19 +55,15 @@ import fr.kevinbioj.bustracker.map.MapCamera
 import fr.kevinbioj.bustracker.realtime.RealtimeClient
 import fr.kevinbioj.bustracker.settings.DisplayOptionsView
 import fr.kevinbioj.bustracker.support.Hue
-import fr.kevinbioj.bustracker.ui.Backdrop
+import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.LocalBottomBarHeight
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
-import fr.kevinbioj.bustracker.ui.backdropSource
-import fr.kevinbioj.bustracker.ui.blurFade
 import fr.kevinbioj.bustracker.ui.browse
-import fr.kevinbioj.bustracker.ui.glass
-import fr.kevinbioj.bustracker.ui.palette
-import fr.kevinbioj.bustracker.ui.rememberBackdrop
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import kotlin.math.abs
@@ -70,7 +72,6 @@ import kotlinx.coroutines.delay
 @Composable
 fun MapScreen() {
 	val model = LocalModel.current
-	val backdrop = rememberBackdrop()
 	val barsHeight = LocalBottomBarHeight.current
 	SideEffect { model.map.camera.barsHeight = barsHeight.value.toDouble() }
 	var showsDisplayOptions by remember { mutableStateOf(false) }
@@ -78,22 +79,23 @@ fun MapScreen() {
 	Box(Modifier.fillMaxSize()) {
 		AndroidView(
 			factory = { model.map.mapView.also { (it.parent as? ViewGroup)?.removeView(it) } },
-			modifier = Modifier.fillMaxSize().backdropSource(backdrop),
+			modifier = Modifier.fillMaxSize(),
 		)
 		MapCenterMark(Modifier.align(Alignment.Center))
 		// La barre d'état reste lisible sur la carte.
 		val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-		Box(Modifier.fillMaxWidth().height(statusBar + 16.dp).blurFade(backdrop, palette.background.copy(alpha = 0.35f), solid = 0.4f))
-		ConnectionBanner(backdrop, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp))
-		Compass(backdrop, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 14.dp))
-		Attribution(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = controlsInset() - 6.dp))
-		Controls(backdrop, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = controlsInset())) { showsDisplayOptions = true }
+		Box(
+			Modifier.fillMaxWidth().height(statusBar + 16.dp)
+				.background(Brush.verticalGradient(listOf(scheme.surface.copy(alpha = 0.8f), scheme.surface.copy(alpha = 0f)))),
+		)
+		ConnectionBanner(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp))
+		Compass(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp))
+		Attribution(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = controlsInset() - 6.dp))
+		Controls(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = controlsInset())) { showsDisplayOptions = true }
 	}
 
-	if (showsDisplayOptions) ModalSheet({ showsDisplayOptions = false }) { DisplayOptionsView() }
-	if (model.navigator.isPickingFilter) {
-		ModalSheet({ model.navigator.isPickingFilter = false }, detents = listOf(Detent.LARGE)) { FilterPicker() }
-	}
+	ModalSheet(showsDisplayOptions, { showsDisplayOptions = false }) { DisplayOptionsView() }
+	ModalSheet(model.navigator.isPickingFilter, { model.navigator.isPickingFilter = false }, isTall = true) { FilterPicker() }
 }
 
 /** Repère de la version web : l'endroit d'où partent les départs à proximité. */
@@ -111,52 +113,60 @@ private fun MapCenterMark(modifier: Modifier) {
 private fun controlsInset(): Dp {
 	val navigator = LocalModel.current.navigator
 	val occupied = if (navigator.sheet.isEmpty()) LocalBottomBarHeight.current else navigator.sheetState.heightOf(Detent.COMPACT)
-	return animateDpAsState(occupied + 14.dp, label = "controls").value
+	return animateDpAsState(occupied + 16.dp, label = "controls").value
 }
 
 @Composable
-private fun Controls(backdrop: Backdrop, modifier: Modifier, openDisplayOptions: () -> Unit) {
+private fun Controls(modifier: Modifier, openDisplayOptions: () -> Unit) {
 	val model = LocalModel.current
 	val navigator = model.navigator
 	val isVisible = navigator.sheet.isEmpty() || navigator.sheetState.detent == Detent.COMPACT && !navigator.isFollowing
 	val opacity by animateFloatAsState(if (isVisible) 1f else 0f, label = "controls")
 	if (opacity == 0f) return
-	Column(modifier.alpha(opacity), Arrangement.spacedBy(10.dp)) {
-		MapButton("Affichage", Symbols.layers, backdrop, onClick = openDisplayOptions)
-		MapButton("Filtrer", Symbols.filter, backdrop) { navigator.isPickingFilter = true }
-		MapButton("Départs à proximité", Symbols.signpost, backdrop) { model.openSheet(Route.Nearby) }
+	Column(modifier.alpha(opacity), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+		MapButton("Affichage", Symbols.layers) { openDisplayOptions() }
+		MapButton("Filtrer", Symbols.filter) { navigator.isPickingFilter = true }
+		MapButton("Départs à proximité", Symbols.nearby) { model.openSheet(Route.Nearby) }
 		val symbol = when (model.map.camera.target) {
 			MapCamera.Target.USER -> Symbols.locationFilled
 			MapCamera.Target.USER_HEADING -> Symbols.heading
 			MapCamera.Target.NOTHING -> Symbols.location
 		}
-		MapButton("Ma position", symbol, backdrop, ticks = true, model::locate)
+		val view = LocalView.current
+		FloatingActionButton(
+			onClick = {
+				view.tick()
+				model.locate()
+			},
+			modifier = Modifier.padding(top = 8.dp),
+		) { AnimatedContent(symbol, label = "locate") { Symbol(it, 24.dp, description = "Ma position") } }
 	}
 }
 
 @Composable
-private fun MapButton(title: String, symbol: ImageVector, backdrop: Backdrop, ticks: Boolean = false, onClick: () -> Unit) {
-	Box(
-		Modifier.size(46.dp).glass(CircleShape, backdrop).tappable(ticks = ticks, onClick = onClick).semantics { contentDescription = title },
-		Alignment.Center,
-	) { AnimatedContent(symbol, label = title) { Symbol(it, 24.dp) } }
-}
+private fun MapButton(title: String, symbol: ImageVector, onClick: () -> Unit) =
+	SmallFloatingActionButton(onClick, containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurfaceVariant) {
+		Symbol(symbol, 24.dp, description = title)
+	}
 
 /** En suivi, elle ne se touche pas : c'est le véhicule qui oriente la carte. */
 @Composable
-private fun Compass(backdrop: Backdrop, modifier: Modifier) {
+private fun Compass(modifier: Modifier) {
 	val model = LocalModel.current
 	val camera = model.map.camera
 	val isTurned = abs(((camera.heading + 180) % 360) - 180) > 1
 	AnimatedVisibility(isTurned, modifier, enter = fadeIn(), exit = fadeOut()) {
-		Box(
-			Modifier.size(42.dp).glass(CircleShape, backdrop).tappable(isEnabled = !model.navigator.isFollowing, onClick = camera::resetNorth)
-				.semantics { contentDescription = "Remettre le nord en haut" },
-			Alignment.Center,
+		Surface(
+			onClick = camera::resetNorth,
+			modifier = Modifier.size(40.dp).semantics { contentDescription = "Remettre le nord en haut" },
+			enabled = !model.navigator.isFollowing,
+			shape = CircleShape,
+			color = scheme.surfaceContainerHigh,
+			shadowElevation = 3.dp,
 		) {
-			Column(Modifier.rotate(-camera.heading.toFloat()), horizontalAlignment = Alignment.CenterHorizontally) {
-				Box(Modifier.size(4.dp, 9.dp).background(Color(Hue.SYSTEM_RED), CircleShape))
-				Text("N", style = Type.footnote.semibold)
+			Column(Modifier.rotate(-camera.heading.toFloat()), Arrangement.Center, Alignment.CenterHorizontally) {
+				Box(Modifier.size(4.dp, 9.dp).background(Color(Hue.BRIGHT_RED), CircleShape))
+				Text("N", style = Type.labelLarge.semibold)
 			}
 		}
 	}
@@ -172,13 +182,13 @@ private fun Attribution(modifier: Modifier) {
 		if (appearance == MapAppearance.SATELLITE) "© IGN · OpenStreetMap" else "© OpenStreetMap · OpenMapTiles",
 		modifier.tappable { context.browse("https://www.openstreetmap.org/copyright") },
 		color = if (appearance.isDark) Color(0xCCFFFFFF) else Color(0x99000000),
-		style = Type.caption2,
+		style = Type.labelSmall,
 	)
 }
 
 /** Ne se montre que si la connexion tarde : une reconnexion rapide n'intéresse personne. */
 @Composable
-private fun ConnectionBanner(backdrop: Backdrop, modifier: Modifier) {
+private fun ConnectionBanner(modifier: Modifier) {
 	val status = LocalModel.current.realtime.status
 	var isVisible by remember { mutableStateOf(false) }
 	LaunchedEffect(status) {
@@ -186,13 +196,11 @@ private fun ConnectionBanner(backdrop: Backdrop, modifier: Modifier) {
 		isVisible = status != RealtimeClient.Status.OPEN
 	}
 	AnimatedVisibility(isVisible, modifier, enter = fadeIn(), exit = fadeOut()) {
-		Row(
-			Modifier.glass(CircleShape, backdrop).padding(horizontal = 14.dp, vertical = 8.dp),
-			Arrangement.spacedBy(6.dp),
-			Alignment.CenterVertically,
-		) {
-			Symbol(Symbols.disconnected, 17.dp)
-			Text(if (status == RealtimeClient.Status.INCOMPATIBLE) "Mettez l'app à jour" else "Reconnexion…", style = Type.footnote.semibold)
+		Surface(shape = MaterialTheme.shapes.small, color = scheme.inverseSurface, shadowElevation = 3.dp) {
+			Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+				Symbol(Symbols.disconnected, 18.dp)
+				Text(if (status == RealtimeClient.Status.INCOMPATIBLE) "Mettez l'app à jour" else "Reconnexion…", style = Type.bodyMedium)
+			}
 		}
 	}
 }

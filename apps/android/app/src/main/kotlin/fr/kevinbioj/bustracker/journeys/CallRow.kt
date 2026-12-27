@@ -39,6 +39,7 @@ import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 
@@ -54,13 +55,13 @@ fun CallRow(
 	val navigate = LocalNavigate.current
 	val showsCode = LocalModel.current.settings.showStopCode
 	val call = state.call
-	val color = line?.let { Color(it.colors.background) } ?: palette.secondary
+	val color = line?.let { Color(it.colors.background) } ?: scheme.onSurfaceVariant
 	val details = listOfNotNull(call.stopCode.takeIf { showsCode }, state.note).joinToString(" • ")
 	// Le chemin déjà fait sort du fondu et s'étire jusqu'au prochain arrêt.
 	val travelled by animateFloatAsState(if (hasPrevious) 1f else 0f, tween(800), label = "travelled")
 
 	Row(
-		modifier.tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 44.dp).drawBehind {
+		modifier.tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
 			val width = 4.dp.toPx()
 			val left = 8.dp.toPx() - width / 2
 			val middle = size.height / 2
@@ -89,7 +90,7 @@ fun CallRow(
 			} else {
 				Box(
 					Modifier.size(if (state.isEmphasized) 17.dp else 14.dp)
-						.background(if (state.status == CallStatus.UNSCHEDULED) palette.extraCall else palette.background, CircleShape)
+						.background(if (state.status == CallStatus.UNSCHEDULED) palette.extraCall else scheme.surface, CircleShape)
 						.border(3.dp, color, CircleShape),
 				)
 			}
@@ -97,27 +98,26 @@ fun CallRow(
 		Column(Modifier.weight(1f).padding(vertical = 7.dp), Arrangement.spacedBy(1.dp)) {
 			Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
-					call.stopName, Modifier.weight(1f, fill = false), if (state.isSkipped) palette.secondary else palette.label,
-					style = if (state.isEmphasized) Type.callout.bold else Type.callout, maxLines = 2, overflow = TextOverflow.Ellipsis,
+					call.stopName, Modifier.weight(1f, fill = false), if (state.isSkipped) scheme.onSurfaceVariant else scheme.onSurface,
+					style = if (state.isEmphasized) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
 					textDecoration = TextDecoration.LineThrough.takeIf { state.isSkipped },
 				)
 				call.platformName?.let { PlatformBadge(it) }
-				state.flag?.let { (symbol, description) -> Symbol(symbol, 15.dp, palette.secondary, description = description) }
+				state.flag?.let { (symbol, description) -> Symbol(symbol, 15.dp, scheme.onSurfaceVariant, description = description) }
 			}
-			if (details.isNotEmpty()) Text(details, color = palette.secondary, style = Type.caption)
+			if (details.isNotEmpty()) Text(details, color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		}
 		Column(horizontalAlignment = Alignment.End) {
 			TimeMark(
-				state.label(format), state.accent, Type.callout,
+				state.label(format), state.accent, Type.bodyLarge,
 				isRealtime = call.departure.expected != null, isStruck = state.isSkipped && state.isAbsolute(format),
 			)
 			state.delay?.let { delay ->
 				Text(
 					if (delay > 0) "+$delay'" else "$delay'",
-					color = if (delay > 0) palette.doubtful else palette.cancelled, style = Type.caption.semibold.digits,
+					color = if (delay > 0) palette.doubtful else palette.cancelled, style = Type.bodySmall.semibold.digits,
 				)
 			}
 		}
-		Symbol(Symbols.next, 14.dp, palette.tertiary)
 	}
 }

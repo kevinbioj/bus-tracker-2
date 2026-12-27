@@ -34,12 +34,12 @@ fun LineActivityCard(activity: LineActivity, zone: ZoneId) {
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 			val start = activity.startedAt.time(zone)
 			if (activity.isOngoing) {
-				Text("depuis", style = Type.body)
-				Text(start, style = Type.body.bold.digits)
+				Text("depuis", style = Type.bodyLarge)
+				Text(start, style = Type.bodyLarge.bold.digits)
 			} else {
-				Text(start, style = Type.body.bold.digits)
+				Text(start, style = Type.bodyLarge.bold.digits)
 				Symbol(Symbols.arrow, 18.dp)
-				Text(activity.updatedAt.time(zone), style = Type.body.bold.digits)
+				Text(activity.updatedAt.time(zone), style = Type.bodyLarge.bold.digits)
 			}
 		}
 	}
@@ -55,20 +55,20 @@ fun JourneyActivityCard(journey: JourneyActivity, zone: ZoneId, hasDetails: Bool
 	) {
 		Column(Modifier.widthIn(min = 48.dp), Arrangement.spacedBy(1.dp), Alignment.CenterHorizontally) {
 			LineBadge(line, 28.dp, 70.dp)
-			journey.direction?.let { Text(if (it == "OUTBOUND") "Aller" else "Retour", style = Type.caption2) }
+			journey.direction?.let { Text(if (it == "OUTBOUND") "Aller" else "Retour", style = Type.labelSmall) }
 		}
 		Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
 			for (endpoint in listOf(journey.origin, journey.terminus)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					Text(endpoint.aimedTime.time(zone), style = Type.subheadline.bold.digits)
-					Text(endpoint.name ?: "Arrêt inconnu", style = Type.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+					Text(endpoint.aimedTime.time(zone), style = Type.bodyMedium.bold.digits)
+					Text(endpoint.name ?: "Arrêt inconnu", style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			}
 			Row(Modifier.alpha(0.85f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
 				Symbol(Symbols.eye, 14.dp)
 				val start = journey.startedAt.time(zone)
 				val seen = if (journey.ongoing) "Vu depuis $start" else "Vu de $start à ${journey.updatedAt.time(zone)}"
-				Text(seen + journey.voitureNumber?.let { " · voiture $it" }.orEmpty(), style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				Text(seen + journey.voitureNumber?.let { " · voiture $it" }.orEmpty(), style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 			}
 		}
 	}

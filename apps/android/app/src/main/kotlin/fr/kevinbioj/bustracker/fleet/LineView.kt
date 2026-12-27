@@ -34,9 +34,9 @@ import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.plainRows
 import fr.kevinbioj.bustracker.ui.rememberPolled
+import fr.kevinbioj.bustracker.ui.scheme
 import java.time.LocalDate
 
 @Composable
@@ -63,8 +63,8 @@ fun LineView(id: Int) {
 			ColoredCard(line, spacing = 14.dp) {
 				LineBadge(line, 44.dp, 110.dp)
 				Column {
-					Text(line.label, style = Type.title3.bold)
-					Text(network?.name.orEmpty(), style = Type.subheadline)
+					Text(line.label, style = Type.titleLarge.bold)
+					Text(network?.name.orEmpty(), style = Type.bodyMedium)
 				}
 			}
 		}
@@ -81,15 +81,15 @@ fun LineView(id: Int) {
 		if (assignments == null) return@Screen
 		if (assignments.vehicles.isEmpty()) message("Aucun véhicule n'a été observé sur cette ligne à cette date.")
 		plainRows(assignments.vehicles, { it.id }) { assignment ->
-			ListRow({ navigate(Route.Vehicle(assignment.id)) }, hasChevron = true, minHeight = 62.dp) {
-				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.headline.digits)
+			ListRow({ navigate(Route.Vehicle(assignment.id)) }, minHeight = 64.dp) {
+				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.titleMedium.digits)
 				Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
-					assignment.designation?.let { Text(it, style = Type.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+					assignment.designation?.let { Text(it, style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 					val ranges = assignment.activities.joinToString(", ") { range ->
 						val start = range.startedAt.time(zone)
 						range.endedAt?.let { "$start → ${it.time(zone)}" } ?: "depuis $start"
 					}
-					Text(ranges, color = palette.secondary, style = Type.caption.digits)
+					Text(ranges, color = scheme.onSurfaceVariant, style = Type.bodySmall.digits)
 				}
 			}
 		}

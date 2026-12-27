@@ -34,7 +34,7 @@ fun NetworksView() {
 		title = "Données",
 		isLarge = true,
 		isGrouped = true,
-		trailing = {
+		actions = {
 			BarMenu("Réseaux à afficher", Symbols.filter) {
 				for ((value, label) in listOf(true to "Réseaux avec historique", false to "Tous les réseaux")) {
 					MenuItem(label, isChecked = settings.onlyNetworksWithHistory == value) { settings.onlyNetworksWithHistory = value }

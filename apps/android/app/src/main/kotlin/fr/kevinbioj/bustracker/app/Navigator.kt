@@ -35,11 +35,12 @@ sealed interface Route {
 	data object Countries : Route
 }
 
-enum class AppTab(val title: String, val symbol: ImageVector, val root: Route) {
-	MAP("Carte", Symbols.map, Route.Map),
-	DATA("Données", Symbols.data, Route.Data),
-	SETTINGS("Réglages", Symbols.settings, Route.Settings),
-	SEARCH("Recherche", Symbols.search, Route.Search),
+/** [symbol] : celui de l'onglet courant ; les autres montrent [outline]. */
+enum class AppTab(val title: String, val symbol: ImageVector, val outline: ImageVector, val root: Route) {
+	MAP("Carte", Symbols.map, Symbols.mapOutline, Route.Map),
+	DATA("Données", Symbols.data, Symbols.dataOutline, Route.Data),
+	SETTINGS("Réglages", Symbols.settings, Symbols.settingsOutline, Route.Settings),
+	SEARCH("Recherche", Symbols.search, Symbols.search, Route.Search),
 }
 
 class Navigator {

@@ -14,13 +14,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 
 @Composable
 fun PlatformBadge(code: String) {
 	Box(
-		Modifier.defaultMinSize(18.dp, 18.dp).background(palette.label.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+		Modifier.defaultMinSize(18.dp, 18.dp).background(scheme.onSurface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
 			.padding(horizontal = 5.dp).semantics { contentDescription = "Quai $code" },
 		Alignment.Center,
-	) { Text(code, color = palette.background, style = Type.caption.bold) }
+	) { Text(code, color = scheme.surface, style = Type.bodySmall.bold) }
 }

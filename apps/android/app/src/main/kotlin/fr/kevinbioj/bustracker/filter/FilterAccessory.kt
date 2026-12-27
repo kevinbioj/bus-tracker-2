@@ -1,9 +1,9 @@
 package fr.kevinbioj.bustracker.filter
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,29 +21,27 @@ import fr.kevinbioj.bustracker.catalog.NetworkLogo
 import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.support.counted
-import fr.kevinbioj.bustracker.ui.Symbol
+import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
-import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 
-/** Le filtre actif, posé sur la barre d'onglets comme le lecteur d'une app de musique. */
+/** Le filtre actif, posé sur la barre de navigation comme le lecteur d'une app de musique. */
 @Composable
 fun FilterAccessory() {
 	val model = LocalModel.current
 	val network = model.catalog.network(model.filter?.networkId)
 	val lines = model.filteredLines
 	Row(
-		Modifier.fillMaxSize().padding(horizontal = 14.dp),
-		Arrangement.spacedBy(10.dp),
+		Modifier.fillMaxSize(),
+		Arrangement.Start,
 		Alignment.CenterVertically,
 	) {
 		Row(
-			Modifier.weight(1f).tappable {
-				model.showOnMap(Route.LiveLines)
-			},
-			Arrangement.spacedBy(10.dp),
+			Modifier.weight(1f).fillMaxHeight().tappable { model.showOnMap(Route.LiveLines) }.padding(start = 16.dp),
+			Arrangement.spacedBy(12.dp),
 			Alignment.CenterVertically,
 		) {
 			if (lines.isEmpty()) NetworkLogo(network, Modifier.size(40.dp, 26.dp))
@@ -51,21 +49,17 @@ fun FilterAccessory() {
 			Column {
 				Text(
 					if (lines.size > 1) "${lines.size} lignes" else network?.name.orEmpty(),
-					style = Type.subheadline.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+					style = Type.bodyMedium.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis,
 				)
 				model.filterCount?.let { count ->
 					Text(
 						counted(count, "véhicule affiché", "véhicules affichés"),
-						color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+						color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
 					)
 				}
 			}
 		}
-		NotesButton(rememberNotes(listOfNotNull(network?.id))) { open ->
-			Box(Modifier.size(36.dp, 40.dp).tappable(onClick = open), Alignment.Center) {
-				Symbol(Symbols.info, 24.dp, palette.accent, description = "Notes du réseau")
-			}
-		}
-		Symbol(Symbols.clear, 24.dp, palette.secondary, Modifier.tappable { model.clearFilter() }, "Retirer le filtre")
+		NotesButton(rememberNotes(listOfNotNull(network?.id))) { open -> BarButton("Notes du réseau", Symbols.info, open) }
+		BarButton("Retirer le filtre", Symbols.close, model::clearFilter)
 	}
 }

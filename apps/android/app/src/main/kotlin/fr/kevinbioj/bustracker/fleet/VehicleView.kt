@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,11 +55,11 @@ import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
-import fr.kevinbioj.bustracker.ui.glass
 import fr.kevinbioj.bustracker.ui.message
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.poll
 import fr.kevinbioj.bustracker.ui.rememberPolled
+import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import java.time.ZoneId
@@ -119,7 +119,7 @@ fun VehicleView(id: Int) {
 			null -> message("Ce véhicule n'a aucune activité enregistrée.")
 			is Period.Month -> {
 				stickyHeader(key = "period") {
-					Box(Modifier.fillMaxWidth().background(palette.background)) {
+					Box(Modifier.fillMaxWidth().background(scheme.surface)) {
 						MonthPicker(vehicle.activeMonths, period.month) { chosenMonth = it }
 					}
 				}
@@ -165,11 +165,11 @@ private fun VehicleHeader(vehicle: Vehicle, zone: ZoneId) {
 		Arrangement.spacedBy(12.dp),
 		Alignment.CenterVertically,
 	) {
-		Box(Modifier.size(48.dp).background(palette.fill, RoundedCornerShape(12.dp)), Alignment.Center) { Symbol(vehicle.type.symbol, 28.dp) }
+		Box(Modifier.size(48.dp).background(scheme.surfaceContainerHigh, MaterialTheme.shapes.medium), Alignment.Center) { Symbol(vehicle.type.symbol, 28.dp) }
 		Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-			Text(vehicle.designation ?: vehicle.type.label, style = Type.headline)
-			vehicle.operator?.let { Text("Opéré par ${it.name}", color = palette.secondary, style = Type.subheadline) }
-			vehicle.archivedLabel(zone)?.let { Text(it, color = palette.secondary, style = Type.subheadline) }
+			Text(vehicle.designation ?: vehicle.type.label, style = Type.titleMedium)
+			vehicle.operator?.let { Text("Opéré par ${it.name}", color = scheme.onSurfaceVariant, style = Type.bodyMedium) }
+			vehicle.archivedLabel(zone)?.let { Text(it, color = scheme.onSurfaceVariant, style = Type.bodyMedium) }
 		}
 		vehicle.tcId?.let { tcId ->
 			Image(
@@ -186,10 +186,10 @@ private fun LivePreview(center: Coordinate, line: Line?, onClick: () -> Unit) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
 	val isDark = palette.isDark
-	val shape = RoundedCornerShape(14.dp)
+	val shape = MaterialTheme.shapes.large
 	var image by remember { mutableStateOf<Bitmap?>(null) }
 	BoxWithConstraints(
-		Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().height(120.dp).clip(shape).background(palette.fill)
+		Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().height(120.dp).clip(shape).background(scheme.surfaceContainerHigh)
 			.tappable(onClick = onClick),
 	) {
 		val width = constraints.maxWidth
@@ -202,12 +202,12 @@ private fun LivePreview(center: Coordinate, line: Line?, onClick: () -> Unit) {
 				.background(Color(colors.background), CircleShape),
 		)
 		Row(
-			Modifier.padding(8.dp).glass(CircleShape, backdrop = null).padding(horizontal = 10.dp, vertical = 6.dp),
+			Modifier.padding(8.dp).background(scheme.surfaceContainerHigh, MaterialTheme.shapes.small).padding(horizontal = 12.dp, vertical = 6.dp),
 			Arrangement.spacedBy(6.dp),
 			Alignment.CenterVertically,
 		) {
-			Symbol(Symbols.live, 16.dp)
-			Text("Voir en direct", style = Type.footnote.semibold)
+			Symbol(Symbols.antenna, 16.dp)
+			Text("Voir en direct", style = Type.labelLarge.semibold)
 		}
 	}
 }

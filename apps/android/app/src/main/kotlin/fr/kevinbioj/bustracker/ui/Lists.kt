@@ -10,15 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,116 +25,98 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val cardShape = RoundedCornerShape(26.dp)
+val RowPadding = 16.dp
 
 @Composable
 fun SectionHeader(title: String) =
-	Text(title, Modifier.padding(start = 36.dp, end = 36.dp, top = 24.dp, bottom = 9.dp), palette.secondary, style = Type.headline)
+	Text(title, Modifier.padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 8.dp), scheme.primary, style = Type.titleSmall)
 
 @Composable
 private fun SectionFooter(text: String) =
-	Text(text, Modifier.padding(start = 36.dp, end = 36.dp, top = 7.dp), palette.secondary, style = Type.footnote)
+	Text(text, Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp), scheme.onSurfaceVariant, style = Type.bodySmall)
 
-/** Séparateur aligné sur le texte d'une rangée, après un élément de tête de cette largeur. */
-fun insetAfter(leading: Dp): Dp = RowPadding + leading + RowSpacing
+/** Groupe de rangées fixes, comme dans les réglages d'Android ; une rangée nulle n'y figure pas. */
+fun LazyListScope.section(header: String? = null, footer: String? = null, vararg rows: (@Composable () -> Unit)?) =
+	section(header, footer, rows.filterNotNull(), key = null) { it() }
 
-private val RowPadding = 20.dp
-private val PlainRowPadding = 16.dp
-
-/** Marge des rangées, que donne la liste où elles se trouvent : à l'intérieur d'un bloc, ou au bord de l'écran. */
-private val LocalRowPadding = compositionLocalOf { RowPadding }
-private val RowSpacing = 12.dp
-private val SymbolSize = 26.dp
-
-/** À passer pour des rangées qui commencent par un pictogramme. */
-val SymbolInset = insetAfter(SymbolSize)
-
-/** Bloc arrondi de rangées fixes, comme dans les réglages ; une rangée nulle n'y figure pas. */
-fun LazyListScope.section(
-	header: String? = null, footer: String? = null, separatorInset: Dp = RowPadding, vararg rows: (@Composable () -> Unit)?,
-) = section(header, footer, rows.filterNotNull(), key = null, separatorInset) { it() }
-
-/** Bloc arrondi. [key] n'a qu'à distinguer les rangées d'un même bloc : un élément peut figurer dans plusieurs. */
+/**
+ * Groupe de rangées détachées les unes des autres, que rapprochent leurs coins. [key] n'a qu'à distinguer celles d'un
+ * même groupe : un élément peut figurer dans plusieurs.
+ */
 fun <T> LazyListScope.section(
 	header: String? = null,
 	footer: String? = null,
 	items: List<T>,
 	key: ((T) -> Any)?,
-	separatorInset: Dp = RowPadding,
 	row: @Composable (T) -> Unit,
 ) {
 	if (items.isEmpty()) return
-	if (header != null) item { SectionHeader(header) } else item { Spacer(Modifier.height(12.dp)) }
+	if (header != null) item { SectionHeader(header) } else item { Spacer(Modifier.height(16.dp)) }
 	items(items.size, key?.let { { index -> "$header/${it(items[index])}" } }) { index ->
-		val isFirst = index == 0
-		val isLast = index == items.lastIndex
-		val shape = when {
-			isFirst && isLast -> cardShape
-			isFirst -> RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-			isLast -> RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
-			else -> RectangleShape
-		}
-		// Sur une feuille vitrée, un voile plutôt qu'un fond plein.
-		val color = if (LocalInSheet.current) palette.card.copy(alpha = 0.75f) else palette.card
-		Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).background(color)) {
-			row(items[index])
-			if (!isLast) Separator(Modifier.padding(start = separatorInset, end = RowPadding))
-		}
+		Box(
+			Modifier.padding(horizontal = 16.dp).padding(bottom = if (index < items.lastIndex) ListItemDefaults.SegmentedGap else 0.dp)
+				.fillMaxWidth().clip(ListItemDefaults.segmentedShapes(index, items.size).shape).background(scheme.surfaceBright),
+		) { row(items[index]) }
 	}
 	if (footer != null) item { SectionFooter(footer) }
 }
 
-/** Rangées d'une liste sans blocs, chacune soulignée d'un filet. */
-fun <T> LazyListScope.plainRows(items: List<T>, key: ((T) -> Any)?, row: @Composable (T) -> Unit) = items(items, key) {
-	Column {
-		CompositionLocalProvider(LocalRowPadding provides PlainRowPadding) { row(it) }
-		PlainSeparator()
-	}
-}
-
-@Composable
-fun PlainSeparator(start: Dp = PlainRowPadding) = Separator(Modifier.padding(start = start, end = PlainRowPadding))
+/** Rangées d'une liste sans groupes, d'un bord à l'autre de l'écran. */
+fun <T> LazyListScope.plainRows(items: List<T>, key: ((T) -> Any)?, row: @Composable (T) -> Unit) = items(items, key) { row(it) }
 
 fun LazyListScope.message(text: String) = item {
-	Text(text, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), palette.secondary, style = Type.subheadline)
+	Text(text, Modifier.padding(horizontal = 16.dp, vertical = 16.dp), scheme.onSurfaceVariant, style = Type.bodyMedium)
 }
 
 @Composable
 fun ListRow(
 	onClick: (() -> Unit)? = null,
 	onLongClick: (() -> Unit)? = null,
-	hasChevron: Boolean = false,
-	minHeight: Dp = 52.dp,
-	spacing: Dp = RowSpacing,
+	minHeight: Dp = 56.dp,
+	spacing: Dp = 16.dp,
 	ticks: Boolean = false,
+	role: Role = Role.Button,
 	content: @Composable RowScope.() -> Unit,
 ) {
 	Row(
 		Modifier.fillMaxWidth()
-			.tappable(ticks = ticks, onLongClick = onLongClick, onClick = onClick)
-			.defaultMinSize(minHeight = minHeight).padding(horizontal = LocalRowPadding.current, vertical = 9.dp),
+			.tappable(ticks = ticks, role = role, onLongClick = onLongClick, onClick = onClick)
+			.defaultMinSize(minHeight = minHeight).padding(horizontal = RowPadding, vertical = 8.dp),
 		Arrangement.spacedBy(spacing),
 		Alignment.CenterVertically,
-	) {
-		content()
-		if (hasChevron) Symbol(Symbols.next, 17.dp, palette.tertiary, Modifier.offset(x = 5.dp))
+		content,
+	)
+}
+
+/** Titre d'une rangée et, dessous, ce qui le précise : sa valeur actuelle, le plus souvent. */
+@Composable
+fun RowScope.RowLabel(title: String, supporting: String? = null) {
+	Column(Modifier.weight(1f)) {
+		Text(title, style = Type.bodyLarge)
+		if (!supporting.isNullOrEmpty()) {
+			Text(supporting, color = scheme.onSurfaceVariant, style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		}
 	}
 }
 
-/** Pictogramme en tête de rangée ; [SymbolInset] aligne les séparateurs sur ce qui le suit. */
+/** Pictogramme en tête de rangée. */
 @Composable
-fun RowSymbol(symbol: ImageVector, tint: Color = palette.accent) = Symbol(symbol, SymbolSize, tint)
+fun RowSymbol(symbol: ImageVector, tint: Color = scheme.onSurfaceVariant) = Symbol(symbol, 24.dp, tint)
 
 @Composable
-fun ToggleRow(title: String, isOn: Boolean, isEnabled: Boolean = true, symbol: ImageVector? = null, tint: Color = palette.accent, onChange: (Boolean) -> Unit) {
-	ListRow(onClick = if (isEnabled) ({ onChange(!isOn) }) else null, ticks = true) {
+fun ToggleRow(
+	title: String, isOn: Boolean, isEnabled: Boolean = true, supporting: String? = null, symbol: ImageVector? = null,
+	tint: Color = scheme.onSurfaceVariant, onChange: (Boolean) -> Unit,
+) {
+	ListRow(onClick = if (isEnabled) ({ onChange(!isOn) }) else null, ticks = true, role = Role.Switch) {
 		if (symbol != null) RowSymbol(symbol, tint)
-		Text(title, Modifier.weight(1f), style = Type.body)
+		RowLabel(title, supporting)
 		Toggle(isOn, isEnabled)
 	}
 }
@@ -144,26 +124,19 @@ fun ToggleRow(title: String, isOn: Boolean, isEnabled: Boolean = true, symbol: I
 @Composable
 fun <T> PickerRow(title: String, options: List<Pair<T, String>>, selection: T, onSelect: (T) -> Unit) {
 	var isOpen by remember { mutableStateOf(false) }
-	ListRow(onClick = { isOpen = true }) {
-		Text(title, Modifier.weight(1f), style = Type.body)
-		Box {
-			Row(verticalAlignment = Alignment.CenterVertically) {
-				Text(options.firstOrNull { it.first == selection }?.second.orEmpty(), color = palette.secondary, style = Type.body, maxLines = 1)
-				Symbol(Symbols.choose, 18.dp, palette.secondary, Modifier.offset(x = 4.dp))
-			}
-			Menu(isOpen, { isOpen = false }) {
-				for ((value, label) in options) MenuItem(label, isChecked = value == selection) { onSelect(value) }
-			}
+	Box {
+		ListRow(onClick = { isOpen = true }) { RowLabel(title, options.firstOrNull { it.first == selection }?.second) }
+		Menu(isOpen, { isOpen = false }) {
+			for ((value, label) in options) MenuItem(label, isChecked = value == selection) { onSelect(value) }
 		}
 	}
 }
 
 @Composable
 fun LinkRow(title: String, symbol: ImageVector? = null, value: String? = null, badge: Int = 0, onClick: () -> Unit) {
-	ListRow(onClick, hasChevron = true) {
+	ListRow(onClick) {
 		if (symbol != null) RowSymbol(symbol)
-		Text(title, Modifier.weight(1f), style = Type.body)
-		if (value != null) Text(value, color = palette.secondary, style = Type.body)
-		if (badge > 0) Badge(badge)
+		RowLabel(title, value)
+		if (badge > 0) Badge { Text("$badge") }
 	}
 }

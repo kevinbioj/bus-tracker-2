@@ -13,10 +13,8 @@ object Hue {
 	const val BRIGHT_RED = 0xFFEF4444.toInt()
 	const val GRAY = 0xFF6B7280.toInt()
 
-	// Couleurs du système, sur iOS.
-	const val SYSTEM_BLUE = 0xFF0A84FF.toInt()
-	const val SYSTEM_GREEN = 0xFF34C759.toInt()
-	const val SYSTEM_RED = 0xFFFF3B30.toInt()
+	/** Position de l'utilisateur, comme la montrent les autres cartes d'Android. */
+	const val LOCATION = 0xFF1A73E8.toInt()
 }
 
 /** Couleurs d'une ligne, telles que l'API les donne : hexadécimales, avec ou sans croisillon. */

@@ -33,7 +33,7 @@ fun BrowsedNetworkRow(network: Network) {
 	val navigate = LocalNavigate.current
 	val showOnMap = { model.showNetworkOnMap(network.id) }
 	NetworkRow(
-		network, hasChevron = true, isDimmed = !network.hasVehiclesFeature,
+		network, isDimmed = !network.hasVehiclesFeature,
 		trailing = mapAction(showOnMap),
 		menu = { MenuItem("Voir tout le réseau", Symbols.mapOutline, onClick = showOnMap) },
 	) { navigate(Route.Network(network.id)) }
@@ -58,10 +58,10 @@ fun LineCard(line: Line, onClick: () -> Unit, onLongClick: (() -> Unit)? = null)
 	ColoredCard(line, onClick = onClick, onLongClick = onLongClick) {
 		Box(Modifier.widthIn(min = 52.dp), Alignment.Center) { LineBadge(line, 38.dp, 88.dp) }
 		Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-			Text(line.label, style = Type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+			Text(line.label, style = Type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 			Text(
 				line.archivedLabel(zone) ?: counted(line.onlineVehicleCount, "véhicule en ligne", "véhicules en ligne"),
-				style = Type.subheadline,
+				style = Type.bodyMedium,
 			)
 		}
 	}

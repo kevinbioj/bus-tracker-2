@@ -39,11 +39,10 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.plainRows
 import fr.kevinbioj.bustracker.ui.poll
 import fr.kevinbioj.bustracker.ui.rememberPolled
-import fr.kevinbioj.bustracker.ui.semibold
+import fr.kevinbioj.bustracker.ui.scheme
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
@@ -69,12 +68,12 @@ private fun RunningLines(filter: MapFilter) {
 	val network = model.catalog.network(filter.networkId)
 	// Le nombre de véhicules de chaque ligne arrive avec son réseau.
 	ActiveEffect(filter.networkId) { poll(20) { model.catalog.loadNetwork(filter.networkId, force = true) } }
-	Screen("Lignes en service", network?.name, leading = { ChangeFilterButton() }) {
+	Screen("Lignes en service", network?.name, actions = { ChangeFilterButton() }) {
 		val running = network?.lines.orEmpty().filter { it.onlineMarkerCount > 0 }.sortedWith(Line.order)
 		plainRows(running, { it.id }) { line ->
 			ListRow(onClick = { model.filterBy(line) }) {
 				LineLabel(line)
-				Text("${line.onlineMarkerCount}", color = palette.secondary, style = Type.subheadline.digits)
+				Text("${line.onlineMarkerCount}", color = scheme.onSurfaceVariant, style = Type.bodyMedium.digits)
 			}
 		}
 	}
@@ -97,7 +96,7 @@ private fun LiveVehicles(filter: MapFilter) {
 	Screen(
 		title = "Véhicules en ligne",
 		subtitle = lines.singleOrNull()?.label ?: network?.name,
-		leading = { ChangeFilterButton() },
+		actions = { ChangeFilterButton() },
 	) {
 		val alerts = lines.flatMap { model.live.lineAlerts[it.id].orEmpty() }.distinctBy { it.id }
 		if (alerts.isNotEmpty()) {
@@ -114,10 +113,10 @@ private fun LiveVehicles(filter: MapFilter) {
 				ListRow(onClick = { navigate(Route.Journey(entry.id)) }) {
 					if (lines.size > 1) LineBadge(entry.line, 28.dp, 60.dp)
 					Column(Modifier.weight(1f)) {
-						Text(entry.title, style = Type.subheadline.semibold)
-						Text(entry.subtitle, color = palette.secondary, style = Type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						Text(entry.title, style = Type.titleMedium)
+						Text(entry.subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 					}
-					Symbol(Symbols.locate, 15.dp, palette.tertiary)
+					Symbol(Symbols.locate, 20.dp, scheme.onSurfaceVariant)
 				}
 			}
 		}
