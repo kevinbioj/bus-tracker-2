@@ -6,6 +6,8 @@ struct DetailSheet {
 
 	private(set) var root: Route?
 	var path: [Route] = []
+	/// Change quand une autre fiche remplace des écrans empilés : les dépiler jouerait l'animation du retour.
+	private(set) var stackId = 0
 	var detent = Self.compact
 	var nearbyOrigin: NearbyOrigin?
 	var awaitingCenter: Route?
@@ -35,8 +37,10 @@ struct DetailSheet {
 			return
 		}
 		let openingDetent: PresentationDetent = if case .journey = route { Self.compact } else { .medium }
-		self = .init(root: route, detent: root == nil ? openingDetent : detent)
+		self = .init(root: route, stackId: path.isEmpty ? stackId : stackId + 1, detent: root == nil ? openingDetent : detent)
 	}
+
+	mutating func close() { self = .init(stackId: stackId) }
 
 	mutating func push(_ route: Route) {
 		path.append(route)

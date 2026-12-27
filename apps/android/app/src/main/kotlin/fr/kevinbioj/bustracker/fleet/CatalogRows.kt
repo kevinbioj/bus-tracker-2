@@ -52,16 +52,19 @@ fun LineRow(line: Line) {
 	}
 }
 
+/** `showsNetwork` : parmi des lignes de plusieurs réseaux, le sien importe plus que ses véhicules en ligne. */
 @Composable
-fun LineCard(line: Line, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
-	val zone = LocalModel.current.catalog.network(line.networkId).zoneOrDefault
+fun LineCard(line: Line, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, showsNetwork: Boolean = false) {
+	val network = LocalModel.current.catalog.network(line.networkId)
 	ColoredCard(line, onClick = onClick, onLongClick = onLongClick) {
 		Box(Modifier.widthIn(min = 52.dp), Alignment.Center) { LineBadge(line, 38.dp, 88.dp) }
 		Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
 			Text(line.label, style = Type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 			Text(
-				line.archivedLabel(zone) ?: counted(line.onlineVehicleCount, "véhicule en ligne", "véhicules en ligne"),
-				style = Type.bodyMedium,
+				network?.name?.takeIf { showsNetwork }
+					?: line.archivedLabel(network.zoneOrDefault)
+					?: counted(line.onlineVehicleCount, "véhicule en ligne", "véhicules en ligne"),
+				style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
 			)
 		}
 	}

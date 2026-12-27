@@ -5,13 +5,19 @@ nonisolated struct JourneyCalls: Decodable, Sendable {
 	@Defaulted var isAdded = false
 
 	/// Desserte théorique telle que l'annonce un départ : le retard connu à son arrêt y vaut pour les suivants, comme dans le
-	/// GTFS-RT, mais pas pour ceux d'avant.
+	/// GTFS-RT, mais pas pour ceux d'avant. L'heure réelle que l'API donne pour un arrêt prime sur lui.
 	func announced(by departure: Departure, boardingOrder: Int?) -> [Call] {
 		calls.map { call in
 			if departure.canceled || (departure.isSkipped && call.stopOrder == boardingOrder) { return call.skipped }
-			guard let delay = departure.delay, call.stopOrder >= boardingOrder ?? 0 else { return call }
+			guard call.departure.expected == nil, let delay = departure.delay, call.stopOrder >= boardingOrder ?? 0 else { return call }
 			return call.delayed(by: delay)
 		}
+	}
+
+	func recalling(_ known: JourneyCalls?) -> JourneyCalls {
+		guard let known else { return self }
+		let knownCalls = Dictionary(known.calls.map { ($0.stopOrder, $0) }) { first, _ in first }
+		return .init(calls: calls.map { $0.recalling(knownCalls[$0.stopOrder]) }, isAdded: isAdded)
 	}
 }
 

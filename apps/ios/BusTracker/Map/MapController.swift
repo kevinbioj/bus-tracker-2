@@ -24,8 +24,10 @@ final class MapController: NSObject {
 	/// Portée d'un toucher, en points.
 	private static let reach = 24.0
 	private static let followedZooms = 10.0...19.0
+	/// En mètres. Au-delà, la carte saute à destination : l'animation traverserait le pays.
+	private static let longestAnimatedMove = 10_000.0
 
-	@ObservationIgnored fileprivate let canvas = UIView()
+	@ObservationIgnored fileprivate let canvas = MapCanvasView()
 	@ObservationIgnored private let mapView = MKMapView()
 	@ObservationIgnored let vehicles: VehicleLayer
 	@ObservationIgnored let stops: StopLayer
@@ -94,7 +96,17 @@ final class MapController: NSObject {
 			view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 			canvas.addSubview(view)
 		}
+		mapView.insetsLayoutMarginsFromSafeArea = false
+		canvas.onSafeAreaChange = { [unowned self] in keepLargestMargins($0) }
 		mapView.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (_: MKMapView, _) in self?.appearanceChanged() }
+	}
+
+	/// Une fiche ouverte masque la barre d'onglets. En suivant l'utilisateur, MapKit le recentre entre ses marges : la carte
+	/// sauterait à chaque ouverture et fermeture si elles suivaient la zone sûre.
+	private func keepLargestMargins(_ safeArea: UIEdgeInsets) {
+		let margins = mapView.layoutMargins
+		mapView.layoutMargins = .init(
+			top: max(margins.top, safeArea.top), left: margins.left, bottom: max(margins.bottom, safeArea.bottom), right: margins.right)
 	}
 
 	private func appearanceChanged() {
@@ -146,7 +158,11 @@ final class MapController: NSObject {
 		center.x += (dx * cos(heading) - dy * sin(heading)) * units
 		center.y += (dx * sin(heading) + dy * cos(heading)) * units
 		camera.centerCoordinate = center.coordinate
-		mapView.setCamera(camera, animated: animated)
+		mapView.setCamera(camera, animated: animated && isNear(camera.centerCoordinate))
+	}
+
+	private func isNear(_ coordinate: CLLocationCoordinate2D) -> Bool {
+		MKMapPoint(mapView.centerCoordinate).distance(to: MKMapPoint(coordinate)) <= Self.longestAnimatedMove
 	}
 
 	/// Accompagne un véhicule au zoom donné, jusqu'à `stopFollowing`. Sans cap connu, la carte garde le sien.
@@ -180,7 +196,8 @@ final class MapController: NSObject {
 		let minimum = Double(mapView.bounds.width) * Viewport.mapPointsPerPoint(atZoom: 15)
 		let padded = rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2))
 		let bottom = max(Self.tabBarHeight, covered)
-		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: true)
+		let center = MKMapPoint(x: padded.midX, y: padded.midY).coordinate
+		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: isNear(center))
 	}
 
 	var visibleCenter: CLLocationCoordinate2D { mapView.convert(visibleMiddle, toCoordinateFrom: mapView) }
@@ -194,7 +211,8 @@ final class MapController: NSObject {
 	}
 
 	func cycleTracking() {
-		mapView.setUserTrackingMode(mapView.userTrackingMode == .follow ? .followWithHeading : .follow, animated: true)
+		let animated = mapView.userLocation.location.map { isNear($0.coordinate) } ?? true
+		mapView.setUserTrackingMode(mapView.userTrackingMode == .follow ? .followWithHeading : .follow, animated: animated)
 	}
 
 	// MARK: Toucher
@@ -290,6 +308,15 @@ extension MapController: MKMapViewDelegate {
 	}
 
 	func mapView(_: MKMapView, didChange mode: MKUserTrackingMode, animated _: Bool) { tracking = mode }
+}
+
+private final class MapCanvasView: UIView {
+	var onSafeAreaChange: (UIEdgeInsets) -> Void = { _ in }
+
+	override func safeAreaInsetsDidChange() {
+		super.safeAreaInsetsDidChange()
+		onSafeAreaChange(safeAreaInsets)
+	}
 }
 
 struct MapCanvas: UIViewRepresentable {

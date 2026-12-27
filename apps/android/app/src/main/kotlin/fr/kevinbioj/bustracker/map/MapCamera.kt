@@ -66,6 +66,9 @@ class MapCamera(
 		/** Pour montrer un lieu et ses abords. */
 		const val PLACE_ZOOM = 15.5
 		private const val DURATION = 450
+
+		/** En mètres. Au-delà, la carte saute à destination : l'animation traverserait le pays. */
+		private const val LONGEST_ANIMATED_MOVE = 10_000.0
 		private const val SETTLE_DELAY = 200L
 		private const val SIDE_MARGIN = 40.0
 		private const val TOP_MARGIN = 100.0
@@ -266,8 +269,12 @@ class MapCamera(
 	private fun track(target: Target) = run(target) { map ->
 		snapshotFlow { isUserShown }.first { it }
 		val turns = target == Target.USER_HEADING
+		val zoom = max(map.cameraPosition.zoom, PLACE_ZOOM)
+		// Le suivi anime toujours son départ : on l'amène d'abord sur place.
+		map.locationComponent.lastKnownLocation?.let { Coordinate(it.latitude, it.longitude) }?.takeUnless { map.isNear(it) }
+			?.let { map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), zoom)) }
 		map.locationComponent.setCameraMode(
-			if (turns) CameraMode.TRACKING_COMPASS else CameraMode.TRACKING, DURATION.toLong(), max(map.cameraPosition.zoom, PLACE_ZOOM),
+			if (turns) CameraMode.TRACKING_COMPASS else CameraMode.TRACKING, DURATION.toLong(), zoom,
 			if (turns) null else 0.0, null, null,
 		)
 	}
@@ -303,6 +310,11 @@ class MapCamera(
 		return WorldPoint(world.x - distance * sin(angle), world.y + distance * cos(angle)).coordinate
 	}
 
+	private fun MapLibreMap.isNear(coordinate: Coordinate): Boolean {
+		val center = cameraPosition.target ?: return false
+		return Coordinate(center.latitude, center.longitude).metersTo(coordinate) <= LONGEST_ANIMATED_MOVE
+	}
+
 	/** Place [on] au milieu de ce que [top] et [bottom] laissent visible. */
 	private fun MapLibreMap.move(
 		on: Coordinate, zoom: Double, bearing: Double = cameraPosition.bearing, isAnimated: Boolean = true,
@@ -312,6 +324,6 @@ class MapCamera(
 		val update = CameraUpdateFactory.newCameraPosition(
 			CameraPosition.Builder(cameraPosition).target(LatLng(center.latitude, center.longitude)).zoom(zoom).bearing(bearing).build(),
 		)
-		if (isAnimated) easeCamera(update, DURATION, true) else moveCamera(update)
+		if (isAnimated && isNear(center)) easeCamera(update, DURATION, true) else moveCamera(update)
 	}
 }

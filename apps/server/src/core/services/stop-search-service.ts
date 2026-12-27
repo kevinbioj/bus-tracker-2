@@ -16,6 +16,15 @@ const SURROUNDINGS_RADIUS_M = 30_000;
 /** Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau. */
 const MIN_NETWORK_WORD_LENGTH = 3;
 
+/** Trop de réseaux les portent, surtout par leur autorité, pour qu'ils en désignent un. Les apps mobiles ont la même liste. */
+const GENERIC_NETWORK_WORDS = new Set(
+	[
+		"agglo agglomeration agglopole communaute communes departement eurometropole metropole mixte mobilites region",
+		"sncf syndicat territoire territoires urbaine ville voyageurs",
+		"bassin centre cote cœur france grand ile nord pays saint sud val avec des les sur",
+	].flatMap((words) => words.split(" ")),
+);
+
 type IndexedStopArea = {
 	ref: string;
 	providerId: string;
@@ -32,11 +41,16 @@ type IndexedStopArea = {
 type StopSearchIndex = {
 	stopAreas: IndexedStopArea[];
 	byLineRef: Map<string, IndexedStopArea[]>;
-	networkWords: Map<number, Set<string>>;
+	/** Mots du nom de chaque réseau, puis de son autorité, qui porte souvent le nom de la ville. */
+	networkLabels: Map<number, string[][]>;
 	builtAtMs: number;
 };
 
-type StopSearchMatch = IndexedStopArea & { score: number };
+type StopSearchMatch = IndexedStopArea & {
+	score: number;
+	/** Son nom répond à toute la recherche, sans qu'un réseau y soit nommé. */
+	matchesByName: boolean;
+};
 
 type StopSearchOptions = {
 	query: string;
@@ -54,7 +68,10 @@ onStopAreasInvalidated(() => {
 	stale = true;
 });
 
-export function buildStopSearchIndex(published: StopArea[], networks: { id: number; name: string }[]) {
+export function buildStopSearchIndex(
+	published: StopArea[],
+	networks: { id: number; name: string; authority: string | null }[],
+) {
 	const strings = createStringPool();
 	const stopAreas: IndexedStopArea[] = [];
 	const byLineRef = new Map<string, IndexedStopArea[]>();
@@ -81,14 +98,21 @@ export function buildStopSearchIndex(published: StopArea[], networks: { id: numb
 		}
 	}
 
-	const networkWords = new Map(networks.map(({ id, name }) => [id, new Set(normalizeSearchText(name).split(" "))]));
-	return { stopAreas, byLineRef, networkWords, builtAtMs: Date.now() } satisfies StopSearchIndex;
+	const networkLabels = new Map(
+		networks.map(({ id, name, authority }) => [
+			id,
+			[name, authority ?? ""].map((label) => normalizeSearchText(label).split(" ")),
+		]),
+	);
+	return { stopAreas, byLineRef, networkLabels, builtAtMs: Date.now() } satisfies StopSearchIndex;
 }
 
 function rebuild() {
 	building ??= Promise.all([
 		readAllStopAreas(),
-		database.select({ id: networksTable.id, name: networksTable.name }).from(networksTable),
+		database
+			.select({ id: networksTable.id, name: networksTable.name, authority: networksTable.authority })
+			.from(networksTable),
 	])
 		.then(([stopAreas, networks]) => buildStopSearchIndex(stopAreas, networks))
 		.then((built) => {
@@ -123,25 +147,46 @@ function scoreOf(searchName: string, query: string, queryWords: string[]) {
 	return queryWords.every((word) => nameWords.some((nameWord) => nameWord.startsWith(word))) ? 0.5 : 0;
 }
 
-/** Pour chaque réseau que la recherche nomme, ce qu'elle y cherche : « gare » pour « LiA gare ». */
-function findNamedNetworks(networkWords: StopSearchIndex["networkWords"], queryWords: string[]) {
+const designatesNetwork = (word: string) => word.length >= MIN_NETWORK_WORD_LENGTH && !GENERIC_NETWORK_WORDS.has(word);
+
+/**
+ * Ce qui reste de la recherche sans les passages qui nomment le réseau. Un mot isolé du nom ou de l'autorité ne suffit
+ * pas à l'écarter : « Hôtel de Ville Lyon » perdrait le « de » de « Métropole de Lyon ».
+ */
+function withoutNetworkLabels(queryWords: string[], labels: string[][]) {
+	const naming = new Set<number>();
+	for (const label of labels) {
+		for (let start = 0; start < queryWords.length; start++) {
+			for (let labelStart = 0; labelStart < label.length; labelStart++) {
+				let length = 0;
+				while (start + length < queryWords.length && queryWords[start + length] === label[labelStart + length])
+					length++;
+				if (!queryWords.slice(start, start + length).some(designatesNetwork)) continue;
+				for (let position = start; position < start + length; position++) naming.add(position);
+			}
+		}
+	}
+	return queryWords.filter((_, position) => !naming.has(position));
+}
+
+/** Pour chaque réseau que la recherche nomme, ce qu'elle y cherche : « gare » pour « LiA gare » ou « gare Le Havre ». */
+function findNamedNetworks(networkLabels: StopSearchIndex["networkLabels"], queryWords: string[]) {
 	const remainders = new Map<number, string[]>();
-	for (const [networkId, words] of networkWords) {
-		if (!queryWords.some((word) => word.length >= MIN_NETWORK_WORD_LENGTH && words.has(word))) continue;
-		const remainder = queryWords.filter((word) => !words.has(word));
-		if (remainder.length > 0) remainders.set(networkId, remainder);
+	for (const [networkId, labels] of networkLabels) {
+		const remainder = withoutNetworkLabels(queryWords, labels);
+		if (remainder.length > 0 && remainder.length < queryWords.length) remainders.set(networkId, remainder);
 	}
 	return remainders;
 }
 
 export function searchIndexedStopAreas(
-	{ stopAreas, networkWords }: Pick<StopSearchIndex, "stopAreas" | "networkWords">,
+	{ stopAreas, networkLabels }: Pick<StopSearchIndex, "stopAreas" | "networkLabels">,
 	{ query, networkIds, near, limit }: StopSearchOptions,
 ): StopSearchMatch[] {
 	const normalizedQuery = normalizeSearchText(query);
 	if (normalizedQuery === "") return [];
 	const queryWords = normalizedQuery.split(" ");
-	const namedNetworks = findNamedNetworks(networkWords, queryWords);
+	const namedNetworks = findNamedNetworks(networkLabels, queryWords);
 
 	// Entre les noms qui contiennent la recherche telle quelle (1 et plus) et ceux qui n'en ont que les mots épars (0,5).
 	const scoreWithinNetworks = ({ searchName, networkIds }: IndexedStopArea) => {
@@ -160,7 +205,7 @@ export function searchIndexedStopAreas(
 		}
 		const nameScore = scoreOf(stopArea.searchName, normalizedQuery, queryWords);
 		const score = namedNetworks.size > 0 ? Math.max(nameScore, scoreWithinNetworks(stopArea)) : nameScore;
-		if (score > 0) matches.push({ ...stopArea, score });
+		if (score > 0) matches.push({ ...stopArea, score, matchesByName: nameScore > 0 });
 	}
 
 	const byRelevance = (a: StopSearchMatch, b: StopSearchMatch) =>
@@ -170,7 +215,8 @@ export function searchIndexedStopAreas(
 	return matches
 		.map((match) => {
 			const distance = distanceMeters(near, match);
-			return { match, distance, isAround: distance <= SURROUNDINGS_RADIUS_M };
+			// Nommer un réseau dit déjà où chercher : à Lyon, « Gare de Lyon » reste d'abord celle de Paris.
+			return { match, distance, isAround: match.matchesByName && distance <= SURROUNDINGS_RADIUS_M };
 		})
 		.sort(
 			(a, b) =>

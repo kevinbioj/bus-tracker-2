@@ -29,6 +29,8 @@ struct LineRow: View {
 
 struct LineCard: View {
 	let line: Line
+	/// Parmi des lignes de plusieurs réseaux, le sien importe plus que ses véhicules en ligne.
+	var showsNetwork = false
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -37,14 +39,15 @@ struct LineCard: View {
 				LineBadge(line: line, height: 38, maxWidth: 88).frame(minWidth: 52)
 				VStack(alignment: .leading, spacing: 1) {
 					Text(line.label).font(.achemine(.headline, bold: true)).lineLimit(1)
-					Text(status).font(.achemine(.subheadline))
+					Text(status).font(.achemine(.subheadline)).lineLimit(1)
 				}
 			}
 		}
 	}
 
 	private var status: String {
-		line.archivedLabel(in: model.catalog.timeZone(ofNetwork: line.networkId))
+		if showsNetwork, let network = model.catalog.network(line.networkId) { return network.name }
+		return line.archivedLabel(in: model.catalog.timeZone(ofNetwork: line.networkId))
 			?? counted(line.vehicleCount, "véhicule en ligne", "véhicules en ligne")
 	}
 }

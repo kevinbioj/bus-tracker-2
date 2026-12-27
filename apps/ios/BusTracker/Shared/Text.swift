@@ -9,15 +9,21 @@ nonisolated extension String {
 	/// « 9 » précède « 10 ».
 	func isOrdered(before other: String) -> Bool { localizedStandardCompare(other) == .orderedAscending }
 
-	func matches(_ query: String) -> Bool {
-		query.split(separator: " ").allSatisfy {
-			range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-		}
+	/// Sans casse ni accents. Apostrophes droites : les claviers en saisissent de courbes, les noms publiés ont les deux.
+	private var folded: String {
+		folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).replacing("’", with: "'")
 	}
 
-	/// Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation.
+	func matches(_ query: String) -> Bool {
+		let text = folded
+		return query.folded.split(separator: " ").allSatisfy { text.contains($0) }
+	}
+
+	/// Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation. Sans article élidé non plus : le « d » de
+	/// « d'agglomération » se confondrait avec la ligne D.
 	var searchWords: [String] {
-		folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+		folded
+			.replacing(/\b[dl]'/, with: "")
 			.split { !$0.isLetter && !$0.isNumber }
 			.map(String.init)
 	}

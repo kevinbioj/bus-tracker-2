@@ -4,6 +4,7 @@ import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Timestamp
 import java.time.Duration
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,6 +42,12 @@ data class Call(
 		}
 
 	fun delayedBy(delay: Duration): Call = copy(expectedTime = aimedTime + delay)
+
+	/** Un flux oublie souvent un arrêt sitôt desservi : son heure réelle, une fois passée, reste acquise. */
+	fun recalling(known: Call?, now: Instant): Call {
+		val time = known?.expectedTime?.takeIf { it.instant <= now }
+		return if (expectedTime == null && time != null) copy(expectedTime = time) else this
+	}
 
 	val coordinate: Coordinate?
 		get() = if (latitude != null && longitude != null) Coordinate(latitude, longitude) else null

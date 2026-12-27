@@ -4,6 +4,7 @@ import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.support.Endpoint
 import java.time.Duration
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -38,13 +39,19 @@ fun Departure.orderIn(calls: List<Call>): Int? {
 
 /**
  * Desserte théorique telle que l'annonce ce départ, à l'arrêt de rang [boardingOrder] : le retard qu'on y connaît vaut
- * pour les suivants, comme dans le GTFS-RT, mais pas pour ceux d'avant.
+ * pour les suivants, comme dans le GTFS-RT, mais pas pour ceux d'avant. L'heure réelle que l'API donne pour un arrêt prime
+ * sur lui.
  */
 fun List<Call>.announcedBy(departure: Departure, boardingOrder: Int?): List<Call> {
 	val delay = departure.expectedTime?.let { Duration.between(departure.aimedTime.instant, it.instant) }
 	return map { call ->
-		val isDelayed = delay != null && call.stopOrder >= (boardingOrder ?: 0)
+		val isDelayed = delay != null && call.departure.expected == null && call.stopOrder >= (boardingOrder ?: 0)
 		val isSkipped = departure.canceled || departure.isSkipped && call.stopOrder == boardingOrder
 		call.let { if (isDelayed) it.delayedBy(delay) else it }.let { if (isSkipped) it.copy(callStatus = CallStatus.SKIPPED) else it }
 	}
+}
+
+fun List<Call>.recalling(known: List<Call>, now: Instant = Instant.now()): List<Call> {
+	val knownCalls = known.associateBy { it.stopOrder }
+	return map { it.recalling(knownCalls[it.stopOrder], now) }
 }

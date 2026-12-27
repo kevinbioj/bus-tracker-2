@@ -120,6 +120,8 @@ private struct CountriesView: View {
 }
 
 private struct AboutView: View {
+	@Environment(AppModel.self) private var model
+
 	/// Le numéro de build distingue deux versions de test d'une même version.
 	private let version = {
 		let info = Bundle.main.infoDictionary
@@ -145,13 +147,14 @@ private struct AboutView: View {
 			.frame(maxWidth: .infinity)
 			.listRowBackground(Color.clear)
 			Section {
-				Link("Rejoindre le Discord", destination: URL(string: "https://discord.gg/DpwtEU4qBg")!)
+				Link("Rejoindre le Discord", destination: Site.discord)
 				Link("Envoyer un e-mail", destination: email)
 			} header: {
 				Text("Vos retours").sectionTitle()
 			} footer: {
 				Text("Un bug, une donnée erronée, une idée ? Dites-le-nous.").font(.achemine(.footnote))
 			}
+			Section { Button("Revoir la présentation") { model.isOnboarding = true } }
 			Section(title: "Liens") {
 				Link("bus-tracker.fr", destination: Site.page(""))
 				Link("Attributions des sources", destination: Site.page("attributions"))

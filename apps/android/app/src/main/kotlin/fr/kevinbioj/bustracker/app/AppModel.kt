@@ -73,6 +73,8 @@ class AppModel(context: Context) {
 
 	val filteredLines: List<Line> get() = filter?.lineIds.orEmpty().mapNotNull(catalog::line).sortedWith(Line.order)
 
+	var isOnboarding by mutableStateOf(false)
+
 	/** Vaut pour ce qu'on demande au serveur comme pour ce que montre la carte. */
 	val showsStops: Boolean get() = settings.showStops && !navigator.isFollowing
 
@@ -123,16 +125,33 @@ class AppModel(context: Context) {
 	fun launched(link: Uri?) {
 		if (link != null) {
 			open(link)
-		} else if (settings.geolocateOnStart) {
-			scope.launch {
-				// La demande d'accès n'arrive pas sur un écran vide, ni sur quelqu'un déjà parti ailleurs.
-				map.awaitDisplay()
-				if (navigator.tab == AppTab.MAP && navigator.sheet.isEmpty() && filter == null) trackUser()
-			}
+		} else if (!settings.hasSeenOnboarding) {
+			// La demande d'accès à la position attend la fin de la présentation, qu'elle recouvrirait.
+			isOnboarding = true
+		} else {
+			geolocate()
 		}
 	}
 
+	private fun geolocate() {
+		if (!settings.geolocateOnStart) return
+		scope.launch {
+			// La demande d'accès n'arrive pas sur un écran vide, ni sur quelqu'un déjà parti ailleurs.
+			map.awaitDisplay()
+			if (navigator.tab == AppTab.MAP && navigator.sheet.isEmpty() && filter == null) trackUser()
+		}
+	}
+
+	fun finishOnboarding() {
+		val isFirstTime = !settings.hasSeenOnboarding
+		settings.hasSeenOnboarding = true
+		isOnboarding = false
+		if (isFirstTime) geolocate()
+	}
+
 	fun open(link: Uri) {
+		// Interrompue avant sa fin, la présentation reviendra au prochain lancement.
+		isOnboarding = false
 		when (val destination = SiteLink.parse(link)) {
 			is SiteLink.Data -> navigator.open(AppTab.DATA, *listOfNotNull(destination.route).toTypedArray())
 			is SiteLink.Map -> {

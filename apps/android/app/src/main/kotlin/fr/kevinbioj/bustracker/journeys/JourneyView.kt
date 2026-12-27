@@ -133,7 +133,7 @@ private fun rememberScheduledCalls(journey: Journey?): List<Call> {
 	return scheduled
 }
 
-private fun mission(code: String?): AnnotatedString = buildAnnotatedString {
+internal fun mission(code: String?): AnnotatedString = buildAnnotatedString {
 	code?.let { withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) { append(it) } }
 }
 

@@ -115,7 +115,7 @@ export const stopRoutes = new Hono()
 	)
 	/**
 	 * Desserte entière d'une course de la station, désignée par ses `journeyRef` et `serviceDate` : l'horaire
-	 * théorique, et l'heure réelle des arrêts déjà passés quand le provider la connaît. La station dit lequel interroger.
+	 * théorique, et l'heure réelle de chaque arrêt quand le provider la connaît. La station dit lequel interroger.
 	 */
 	.get(
 		"/stops/:ref/journey-calls",

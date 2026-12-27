@@ -4,7 +4,7 @@ import SwiftUI
 enum MapTool { case filter, displayOptions }
 
 enum MapModal: Hashable, Identifiable {
-	case details, tool(MapTool)
+	case onboarding, details, tool(MapTool)
 
 	var id: Self { self }
 }
@@ -23,6 +23,7 @@ final class AppModel {
 	var dataPath: [Route] = []
 	var sheet = DetailSheet()
 	var tool: MapTool?
+	var isOnboarding = false
 
 	private(set) var filter: MapFilter?
 	private(set) var filterCount: Int?
@@ -50,8 +51,18 @@ final class AppModel {
 	func start(openedByLink: Bool) async {
 		map.restoreViewport()
 		async let references: Void = loadReferences()
-		if settings.geolocateOnStart, !openedByLink { await locate() }
+		if !openedByLink {
+			// La demande d'accès à la position attend la fin de la présentation, qu'elle recouvrirait.
+			if !settings.hasSeenOnboarding { isOnboarding = true } else if settings.geolocateOnStart { await locate() }
+		}
 		await references
+	}
+
+	func finishOnboarding() {
+		let isFirstTime = !settings.hasSeenOnboarding
+		settings.hasSeenOnboarding = true
+		isOnboarding = false
+		if isFirstTime, settings.geolocateOnStart { Task { await locate() } }
 	}
 
 	private func loadReferences() async {
@@ -68,6 +79,8 @@ final class AppModel {
 	}
 
 	func open(_ url: URL) {
+		// Interrompue avant sa fin, la présentation reviendra au prochain lancement.
+		isOnboarding = false
 		switch SiteLink(url) {
 		case .data(let route):
 			tab = .data
@@ -93,13 +106,18 @@ final class AppModel {
 
 	var modal: MapModal? {
 		get {
+			if isOnboarding { return .onboarding }
 			guard tab == .map else { return nil }
 			return tool.map(MapModal.tool) ?? (sheet.root == nil ? nil : .details)
 		}
 		set {
 			// SwiftUI n'écrit ici que pour fermer la feuille affichée.
 			guard newValue == nil, let modal else { return }
-			if modal == .details { closeSheet() } else { tool = nil }
+			switch modal {
+			case .onboarding: finishOnboarding()
+			case .details: closeSheet()
+			case .tool: tool = nil
+			}
 		}
 	}
 
@@ -129,7 +147,7 @@ final class AppModel {
 		}
 	}
 
-	func closeSheet() { sheet = .init() }
+	func closeSheet() { sheet.close() }
 
 	func showOnMap(_ route: Route) {
 		showMap()

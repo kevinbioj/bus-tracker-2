@@ -25,11 +25,13 @@ import fr.kevinbioj.bustracker.stops.note
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.TimeFormat
-import fr.kevinbioj.bustracker.support.retry
+import fr.kevinbioj.bustracker.support.updated
+import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Unavailable
+import fr.kevinbioj.bustracker.ui.poll
 import fr.kevinbioj.bustracker.ui.rememberNow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -45,23 +47,23 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val now by rememberNow()
 	val state = rememberLazyListState()
 	var loaded by remember { mutableStateOf<Remote<List<Call>>>(Remote.Loading) }
-	LaunchedEffect(Unit) {
+	ActiveEffect {
 		val endpoint = touched.scheduledCalls(stopRef)
 		if (endpoint == null) {
 			loaded = Remote.Unavailable
-			return@LaunchedEffect
+			return@ActiveEffect
 		}
-		// L'horaire théorique ne change pas : une réponse suffit.
-		retry(seconds = 10) {
-			loaded = Remote.of(API.fetch(endpoint)?.calls?.ifEmpty { null })
-			Unit.takeIf { loaded.value != null }
+		poll(15) {
+			val found = API.fetch(endpoint)?.calls?.ifEmpty { null }
+			loaded = loaded.updated(found?.recalling(loaded.value.orEmpty()))
 		}
 	}
 	val scheduled = loaded.value.orEmpty()
 	val boardingOrder = departure.orderIn(scheduled)
 	val boardingIndex = scheduled.indexOfFirst { it.stopOrder == boardingOrder }
 	val calls = scheduled.announcedBy(departure, boardingOrder)
-	LaunchedEffect(loaded) {
+	// Une fois pour toutes, et non à chaque réponse : la liste échapperait sinon à qui la fait défiler.
+	LaunchedEffect(loaded.value != null) {
 		if (boardingIndex <= 0) return@LaunchedEffect
 		// La feuille change encore de hauteur en s'ouvrant : l'arrêt reste en tête tant qu'on n'a pas fait défiler la liste.
 		val alignment = launch { snapshotFlow { state.layoutInfo.viewportSize.height }.collect { state.scrollToItem(boardingIndex) } }
@@ -71,7 +73,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 
 	val note = departure.note()
 	val accent = departure.accent
-	val subtitle = note?.let { buildAnnotatedString { withStyle(SpanStyle(accent)) { append(it) } } } ?: departure.missionCode ?: departure.journeyNumber
+	val subtitle = note?.let { buildAnnotatedString { withStyle(SpanStyle(accent)) { append(it) } } } ?: departure.missionCode?.let(::mission) ?: departure.journeyNumber
 	Screen(
 		title = departure.headsign,
 		subtitle = subtitle,
@@ -86,7 +88,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
 			val isPast = call.departure.best.instant < now.minusSeconds(60)
 			CallRow(
-				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, isPast = isPast, now = now),
+				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, isPast = isPast || index < boardingIndex, now = now),
 				line, isFirst = index == 0, hasPrevious = index > 0,
 				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,

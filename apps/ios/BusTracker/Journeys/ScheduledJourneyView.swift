@@ -67,19 +67,19 @@ struct ScheduledJourneyView: View {
 		}
 		.task {
 			guard let endpoint = departure.scheduledCalls(from: journey.stopRef) else { return loaded = .unavailable }
-			// L'horaire théorique ne change pas : une réponse suffit.
-			if loaded.value != nil { return }
-			await retry(every: 10) {
+			while !Task.isCancelled {
 				let found = await API.fetch(endpoint)
-				if !Task.isCancelled { loaded.receive(found.flatMap { $0.calls.isEmpty ? nil : $0 }) }
-				return loaded.value
+				if Task.isCancelled { return }
+				loaded.receive(found.flatMap { $0.calls.isEmpty ? nil : $0.recalling(loaded.value) })
+				try? await Task.sleep(for: .seconds(loaded.value == nil ? 10 : 15))
 			}
 		}
 	}
 
 	private func subtitle(_ departure: Departure) -> Text? {
 		if let note = departure.note() { return Text(note).foregroundStyle(departure.accent) }
-		return (departure.missionCode ?? departure.journeyNumber).map { Text($0).foregroundStyle(.secondary) }
+		let mission = departure.missionCode.map { Text($0).font(.caption.monospaced()) }
+		return (mission ?? departure.journeyNumber.map { Text($0) })?.foregroundStyle(.secondary)
 	}
 
 	private func list(_ journey: JourneyCalls, _ departure: Departure, color: Color) -> some View {
@@ -96,7 +96,7 @@ struct ScheduledJourneyView: View {
 							CallRow(
 								state: .init(
 									call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
-									isBoarding: call.stopOrder == boardingOrder, isPast: isPast, now: timeline.date),
+									isBoarding: call.stopOrder == boardingOrder, isPast: isPast || index < boardingIndex, now: timeline.date),
 								// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 								isFirst: index == 0, hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
 								fade: .init(index: index, next: boardingIndex))

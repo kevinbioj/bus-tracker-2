@@ -11,6 +11,8 @@ class TextTest {
 		assertTrue("Réseau Astuce Rouen".matches("ROUEN reseau"))
 		assertFalse("Réseau Astuce Rouen".matches("rouen lyon"))
 		assertTrue("Réseau Astuce Rouen".matches(""))
+		assertTrue("Métropole Nice Côte d'Azur".matches("cote d’azur"))
+		assertTrue("OZ’CAR".matches("oz'car"))
 	}
 
 	@Test

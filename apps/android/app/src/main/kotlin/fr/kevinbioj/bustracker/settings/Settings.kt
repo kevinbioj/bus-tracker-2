@@ -77,6 +77,7 @@ class Settings(context: Context) {
 	/** Références de stations. */
 	var favoriteStops by set("favorite-stops", emptySet()) { it }
 	var readAnnouncements by set("read-announcements", emptySet()) { it.toIntOrNull() }
+	var hasSeenOnboarding by flag("onboarding-seen", false)
 
 	/** Dernière vue de la carte ; au premier lancement, la France entière. */
 	var viewport: Viewpoint

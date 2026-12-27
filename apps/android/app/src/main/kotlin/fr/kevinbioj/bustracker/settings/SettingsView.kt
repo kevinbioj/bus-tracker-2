@@ -158,6 +158,7 @@ fun CountriesView() {
 
 @Composable
 fun AboutView() {
+	val model = LocalModel.current
 	val context = LocalContext.current
 	// Le numéro de build distingue deux versions de test d'une même version.
 	val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
@@ -178,7 +179,7 @@ fun AboutView() {
 			}
 		}
 		val contacts = listOf(
-			"Rejoindre le Discord" to "https://discord.gg/DpwtEU4qBg",
+			"Rejoindre le Discord" to API.DISCORD,
 			"Envoyer un e-mail" to "mailto:contact@bus-tracker.fr?subject=$subject",
 		)
 		section("Vos retours", "Un bug, une donnée erronée, une idée ? Dites-le-nous.", contacts, key = null) { (title, url) ->
@@ -186,6 +187,13 @@ fun AboutView() {
 				Text(title, color = scheme.primary, style = Type.bodyLarge)
 			}
 		}
+		section(
+			rows = arrayOf({
+				ListRow(onClick = { model.isOnboarding = true }) {
+					Text("Revoir la présentation", color = scheme.primary, style = Type.bodyLarge)
+				}
+			}),
+		)
 		val links = listOf("bus-tracker.fr" to "", "Attributions des sources" to "attributions", "Mentions légales" to "legal")
 		section("Liens", items = links, key = null) { (title, path) ->
 			ListRow(onClick = { context.browse(API.page(path)) }) {

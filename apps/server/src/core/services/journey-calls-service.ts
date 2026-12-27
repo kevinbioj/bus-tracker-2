@@ -25,8 +25,11 @@ export async function requestJourneyCalls(providerId: string, journeys: JourneyD
 	return (await requestReply(journeyCallsRequestChannel(providerId), { journeys }, timeoutMs))?.journeys;
 }
 
-/** `null` : le provider ne connaît pas la course. Retenu aussi, pour ne pas la lui redemander sans fin. */
-const callsCache = useCache<JourneyCallsReplyCall[] | null>(60_000, 1_024);
+/**
+ * `null` : le provider ne connaît pas la course. Retenu aussi, pour ne pas la lui redemander sans fin.
+ * Peu de temps : la réponse porte l'heure réelle des passages à venir.
+ */
+const callsCache = useCache<JourneyCallsReplyCall[] | null>(10_000, 1_024);
 
 export function findScheduledCalls(providerId: string, journey: JourneyDate) {
 	return callsCache.getOrLoad(`${providerId}|${journey.serviceDate}|${journey.journeyRef}`, async () => {

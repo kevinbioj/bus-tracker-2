@@ -22,7 +22,7 @@ fn tells_the_direction_of_each_departure() {
 }
 
 #[test]
-fn tells_the_realtime_of_passed_calls_only() {
+fn tells_the_realtime_of_every_call() {
     let source = Arc::new(realtime_source(|_| {}));
     let trip_update = TripUpdate {
         timestamp: Some(secs("08:15:00") as u64),
@@ -32,18 +32,15 @@ fn tells_the_realtime_of_passed_calls_only() {
     };
     // Suivie pour la première fois : ses arrêts déjà passés ne l'ont été dans aucune publication.
     cycle_at(&source, "08:15:00", Realtime { trip_updates: vec![trip_update], ..Default::default() });
-    let expected_at = |time: &str| -> Vec<Option<String>> {
-        compute_journey_calls(&[source.clone()], "network:ServiceJourney:original", "2026-05-18", at(time))
-            .unwrap()
-            .unwrap()
-            .into_iter()
-            .map(|call| call.expected_time)
-            .collect()
-    };
+    let expected: Vec<_> = compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18")
+        .unwrap()
+        .unwrap()
+        .into_iter()
+        .map(|call| call.expected_time)
+        .collect();
     let (a, b, c) = ("2026-05-18T08:01:00+00:00", "2026-05-18T08:12:00+00:00", "2026-05-18T08:23:00+00:00");
 
-    assert_eq!(expected_at("08:15:00"), [Some(a.to_owned()), Some(b.to_owned()), None]);
-    assert_eq!(expected_at("08:23:00"), [Some(a.to_owned()), Some(b.to_owned()), Some(c.to_owned())]);
+    assert_eq!(expected, [Some(a.to_owned()), Some(b.to_owned()), Some(c.to_owned())]);
 }
 
 #[test]
@@ -51,7 +48,7 @@ fn leaves_calls_without_realtime_to_the_schedule() {
     let source = Arc::new(realtime_source(|_| {}));
     cycle_at(&source, "08:15:00", Realtime { trip_updates: vec![delayed_trip_update(120)], ..Default::default() });
 
-    let calls = compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18", at("08:15:00"));
+    let calls = compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18");
     let json = serde_json::to_value(calls.unwrap().unwrap()).unwrap();
     assert!(json[0].get("expectedTime").is_none(), "{json}");
     assert_eq!(json[0]["aimedTime"], "2026-05-18T08:00:00+00:00");

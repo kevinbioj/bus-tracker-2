@@ -17,7 +17,7 @@ export const searchStopsTool = defineTool({
 			.min(2)
 			.max(100)
 			.describe(
-				"Stop name or part of it, optionally with the network name ('TCL Bellecour'); accents and case are ignored.",
+				"Stop name or part of it, optionally with the network name or its city ('TCL Bellecour', 'Bellecour Lyon'); accents and case are ignored.",
 			),
 		networkId: idSchema.optional().describe("Only keep stops served by this network (from search_networks)."),
 		limit: z.number().int().min(1).max(30).default(10),

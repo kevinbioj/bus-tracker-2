@@ -35,4 +35,5 @@ final class Settings: Observable {
 	/// Références de stations.
 	@Stored("favorite-stops") var favoriteStops: Set<String> = []
 	@Stored("read-announcements") var readAnnouncements: Set<Int> = []
+	@Stored("onboarding-seen") var hasSeenOnboarding = false
 }

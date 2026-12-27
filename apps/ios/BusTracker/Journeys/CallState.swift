@@ -8,7 +8,8 @@ struct CallState {
 	let isLast: Bool
 	/// Arrêt où l'on monte : seule l'heure de départ y compte.
 	var isBoarding = false
-	/// Déjà desservi : le vert annonce un passage à venir, seules les ondes disent encore que l'heure est réelle.
+	/// Déjà desservi, ou en amont de l'arrêt où l'on monte : le vert annonce un passage à attendre, seules les ondes disent
+	/// encore que l'heure est réelle.
 	var isPast = false
 	let now: Date
 

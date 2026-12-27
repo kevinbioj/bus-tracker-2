@@ -37,10 +37,22 @@ nonisolated struct Network: Decodable, Identifiable, Equatable, Sendable {
 	/// Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau.
 	private static let minimumNameWordLength = 3
 
-	/// Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 ». Rien si elle ne le nomme pas, ou ne dit rien d'autre.
+	/// Trop de réseaux les portent, surtout par leur autorité, pour qu'ils en désignent un.
+	private static let genericWords: Set<String> = [
+		"agglo", "agglomeration", "agglopole", "communaute", "communes", "departement", "eurometropole", "metropole", "mixte",
+		"mobilites", "region", "sncf", "syndicat", "territoire", "territoires", "urbaine", "ville", "voyageurs",
+		"bassin", "centre", "cote", "cœur", "france", "grand", "ile", "nord", "pays", "saint", "sud", "val",
+		"avec", "des", "les", "sur",
+	]
+
+	/// Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 » ou « 15 Le Havre ».
+	/// Rien si elle ne le nomme pas, ou ne dit rien d'autre.
 	func request(in query: String) -> String? {
-		let words = query.searchWords, nameWords = Set(name.searchWords)
-		guard words.contains(where: { $0.count >= Self.minimumNameWordLength && nameWords.contains($0) }) else { return nil }
+		let words = query.searchWords, nameWords = Set("\(name) \(authority ?? "")".searchWords)
+		let isNamed = words.contains {
+			$0.count >= Self.minimumNameWordLength && nameWords.contains($0) && !Self.genericWords.contains($0)
+		}
+		guard isNamed else { return nil }
 		let others = words.filter { !nameWords.contains($0) }
 		return others.isEmpty ? nil : others.joined(separator: " ")
 	}

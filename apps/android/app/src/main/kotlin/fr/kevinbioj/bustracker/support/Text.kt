@@ -16,7 +16,9 @@ val naturalOrder: Comparator<String> by lazy {
 
 private val diacritics = Regex("\\p{Mn}+")
 
-private fun String.folded(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(diacritics, "").lowercase()
+/** Apostrophes droites : les claviers en saisissent de courbes, les noms publiés ont les deux. */
+private fun String.folded(): String =
+	Normalizer.normalize(this, Normalizer.Form.NFD).replace(diacritics, "").lowercase().replace('’', '\'')
 
 /** Recherche insensible à la casse et aux accents. */
 fun String.matches(query: String): Boolean {
@@ -26,8 +28,13 @@ fun String.matches(query: String): Boolean {
 
 private val wordSeparators = Regex("[^\\p{L}\\p{N}]+")
 
-/** Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation. */
-fun String.searchWords(): List<String> = folded().split(wordSeparators).filter { it.isNotEmpty() }
+private val elidedArticles = Regex("\\b[dl]'")
+
+/**
+ * Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation. Sans article élidé non plus : le « d » de
+ * « d'agglomération » se confondrait avec la ligne D.
+ */
+fun String.searchWords(): List<String> = folded().replace(elidedArticles, "").split(wordSeparators).filter { it.isNotEmpty() }
 
 fun String.capitalizedFirst(): String = replaceFirstChar { it.titlecase(Locale.FRANCE) }
 

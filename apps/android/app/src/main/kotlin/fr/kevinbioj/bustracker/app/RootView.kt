@@ -39,12 +39,14 @@ import fr.kevinbioj.bustracker.search.SearchView
 import fr.kevinbioj.bustracker.settings.AboutView
 import fr.kevinbioj.bustracker.settings.AnnouncementsView
 import fr.kevinbioj.bustracker.settings.CountriesView
+import fr.kevinbioj.bustracker.settings.OnboardingView
 import fr.kevinbioj.bustracker.settings.SettingsView
 import fr.kevinbioj.bustracker.stops.NearbyView
 import fr.kevinbioj.bustracker.stops.StopView
 import fr.kevinbioj.bustracker.ui.LocalBottomBarHeight
 import fr.kevinbioj.bustracker.ui.LocalImages
 import fr.kevinbioj.bustracker.ui.LocalIsActive
+import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Sheet
 import fr.kevinbioj.bustracker.ui.StackHost
 import fr.kevinbioj.bustracker.ui.scheme
@@ -105,6 +107,8 @@ private fun Content(model: AppModel) {
 			}
 		}
 	}
+
+	ModalSheet(model.isOnboarding, model::finishOnboarding, isTall = true) { OnboardingView() }
 }
 
 @Composable

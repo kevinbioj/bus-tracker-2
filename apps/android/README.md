@@ -21,7 +21,7 @@ Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `
 
 ## Organisation
 
-Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux, lignes, notes de réseau et favoris), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages et actualités). Autour :
+Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux, lignes, notes de réseau et favoris), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages, actualités et présentation du premier lancement). Autour :
 
 - `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), position de l'utilisateur (`LocationService`), dates (`Timestamp`), couleurs, textes, géométrie.
 - `ui/` : le thème, et les composants de Material 3 tels que les écrans s'en servent. Seules la feuille de la carte, à trois hauteurs, et la pile d'écrans sont faites maison. Ne connaît rien des transports.

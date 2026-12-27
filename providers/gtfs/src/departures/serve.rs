@@ -276,20 +276,18 @@ pub async fn serve_journey_calls(
                 expired = true;
                 break;
             }
-            let calls = match crate::departures::compute_journey_calls(
-                &sources,
-                &journey.journey_ref,
-                &journey.service_date,
-                now_ms(),
-            ) {
-                Ok(calls) => calls,
-                Err(error) => {
-                    log::provider()
-                        .error(&format!("Failed to answer journey calls request {}", request.request_id), Some(&error));
-                    expired = true;
-                    break;
-                }
-            };
+            let calls =
+                match crate::departures::compute_journey_calls(&sources, &journey.journey_ref, &journey.service_date) {
+                    Ok(calls) => calls,
+                    Err(error) => {
+                        log::provider().error(
+                            &format!("Failed to answer journey calls request {}", request.request_id),
+                            Some(&error),
+                        );
+                        expired = true;
+                        break;
+                    }
+                };
             journeys.push(JourneyCallsReplyJourney {
                 journey_ref: journey.journey_ref,
                 service_date: journey.service_date,

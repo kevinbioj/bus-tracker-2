@@ -78,7 +78,7 @@ struct SearchView: View {
 					description: Text("Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 »."))
 			}
 		}
-		.searchable(text: $query, prompt: "Réseau, ligne, arrêt ou lieu")
+		.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Réseau, ligne, arrêt ou lieu")
 		.navigationTitle("Recherche")
 		.onChange(of: query) { places.search(query, near: searchedRegion) }
 		.task(id: query) {
@@ -102,7 +102,7 @@ struct SearchView: View {
 	}
 
 	private func row(_ line: Line) -> some View {
-		Button { model.showAlone(line) } label: { LineCard(line: line) }
+		Button { model.showAlone(line) } label: { LineCard(line: line, showsNetwork: true) }
 			.buttonStyle(.plain)
 			.cardRow()
 	}

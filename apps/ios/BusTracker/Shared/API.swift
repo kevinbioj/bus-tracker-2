@@ -6,6 +6,8 @@ nonisolated enum Site {
 	static let api = URL(string: "https://\(host)/api")!
 	static let realtime = URL(string: "wss://\(host)/api/ws")!
 
+	static let discord = URL(string: "https://discord.gg/DpwtEU4qBg")!
+
 	static func page(_ path: String) -> URL { URL(string: "https://\(host)/\(path)")! }
 }
 

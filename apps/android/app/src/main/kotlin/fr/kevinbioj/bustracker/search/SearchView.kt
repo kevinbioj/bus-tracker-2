@@ -115,7 +115,7 @@ fun SearchView() {
 		networks("Réseaux", networks.filter { it.matches(query) }.take(8)) { FoundNetworkRow(it) }
 		val lines = model.catalog.linesMatching(networks.namedIn(query) + searched.map { it to query }).take(12)
 		if (lines.isNotEmpty()) item { SectionHeader("Lignes") }
-		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }) }
+		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }, showsNetwork = true) }
 		section("Arrêts", items = stops, key = { it.ref }) { StopResultRow(it) }
 		section("Lieux", items = places, key = null) { place ->
 			ListRow(onClick = { model.showOnMap(place.coordinate) }) {

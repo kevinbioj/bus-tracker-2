@@ -7,7 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NetworkTest {
-	private fun request(network: String, query: String) = Network(id = 1, name = network, hasVehiclesFeature = true).requestIn(query)
+	private fun request(network: String, query: String, authority: String? = null) =
+		Network(id = 1, name = network, authority = authority, hasVehiclesFeature = true).requestIn(query)
 
 	@Test
 	fun `ce qui est demandé au réseau nommé`() {
@@ -16,6 +17,31 @@ class NetworkTest {
 		assertEquals("t1", request("Réseau Astuce", "astuce T1"))
 		assertEquals("fast 2", request("Réseau Astuce", "reseau astuce Fast 2"))
 		assertEquals("3", request("Arv'i", "Arv'i 3"))
+	}
+
+	@Test
+	fun `réseau nommé par son autorité`() {
+		val lyon = "SYTRAL – Métropole de Lyon"
+		assertEquals("t1", request("TCL", "T1 Lyon", lyon))
+		assertEquals("t1", request("TCL", "T1 Lyon Métropole", lyon))
+		assertEquals("t1", request("TCL", "TCL T1", lyon))
+		assertNull(request("TCL", "Lyon", lyon))
+		assertEquals("15", request("LiA", "15 Le Havre", "Le Havre"))
+	}
+
+	@Test
+	fun `un mot générique ne nomme aucun réseau`() {
+		assertNull(request("TCL", "T1 métropole", "SYTRAL – Métropole de Lyon"))
+		assertNull(request("Tramway", "T4 Île-de-France", "Île-de-France Mobilités"))
+		assertNull(request("MAT", "3 Saint-Brieuc", "Saint-Malo Agglomération"))
+	}
+
+	@Test
+	fun `un article élidé n'est pas une ligne`() {
+		val blois = "Communauté d'agglomération de Blois"
+		assertEquals("d", request("Azalys", "D Blois", blois))
+		assertEquals("d", request("Azalys", "communauté d'agglomération de Blois D", blois))
+		assertEquals("12", request("Lignes d'Azur", "12 Côte d’Azur", "Métropole Nice Côte d'Azur"))
 	}
 
 	@Test

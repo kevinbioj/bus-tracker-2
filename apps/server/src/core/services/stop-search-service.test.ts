@@ -33,9 +33,10 @@ const stopArea = (
 });
 
 const networks = [
-	{ id: 1, name: "Réseau Astuce" },
-	{ id: 2, name: "TCL" },
-	{ id: 3, name: "Rémi en Loiret" },
+	{ id: 1, name: "Réseau Astuce", authority: "Rouen" },
+	{ id: 2, name: "TCL", authority: "SYTRAL – Métropole de Lyon" },
+	{ id: 3, name: "Rémi en Loiret", authority: null },
+	{ id: 4, name: "MAT", authority: "Saint-Malo Agglomération" },
 ];
 
 const index = buildStopSearchIndex(
@@ -105,8 +106,44 @@ describe("searchIndexedStopAreas", () => {
 		expect(search("tcl théâtre")).toEqual([]);
 	});
 
+	it("finds the stop areas of a network named by its authority", () => {
+		expect(search("gare lyon")).toEqual(["Gare Part-Dieu"]);
+		expect(search("Part-Dieu Métropole de Lyon")).toEqual(["Gare Part-Dieu"]);
+		expect(search("rouen theatre")).toEqual(["Théâtre des Arts"]);
+	});
+
+	it("keeps the words of the stop name that the authority shares", () => {
+		const stops = buildStopSearchIndex(
+			[stopArea("TCL:StopArea:1", "Hôtel - Rue Neuve", 2), stopArea("TCL:StopArea:2", "Hôtel de Ville", 2)],
+			networks,
+		);
+		const matches = searchIndexedStopAreas(stops, { query: "Hôtel de Ville Lyon", limit: 10 });
+		expect(matches.map((stopArea) => stopArea.name)).toEqual(["Hôtel de Ville"]);
+	});
+
+	it("does not take a generic word for a network name, but drops it along with one", () => {
+		const stops = buildStopSearchIndex([stopArea("MAT:StopArea:1", "Gare", 4)], networks);
+		const searchMat = (query: string) => searchIndexedStopAreas(stops, { query, limit: 10 }).length;
+		expect(searchMat("gare agglomération")).toBe(0);
+		expect(searchMat("gare saint")).toBe(0);
+		expect(searchMat("gare saint-malo")).toBe(1);
+	});
+
+	it("ranks a distant full match before surrounding stop areas of a named network", () => {
+		const stops = buildStopSearchIndex(
+			[
+				stopArea("TCL:StopArea:1", "Gare Part-Dieu", 2, [], lyon),
+				stopArea("ASTUCE:StopArea:1", "Gare de Lyon", 1, [], rouen),
+			],
+			networks,
+		);
+		const matches = searchIndexedStopAreas(stops, { query: "gare de lyon", near: lyon, limit: 10 });
+		expect(matches.map((stopArea) => stopArea.name)).toEqual(["Gare de Lyon", "Gare Part-Dieu"]);
+	});
+
 	it("does not list a whole network when only its name is given", () => {
 		expect(search("astuce")).toEqual([]);
+		expect(search("lyon")).toEqual([]);
 	});
 
 	it("ranks names containing the whole query before those of a named network", () => {
@@ -119,8 +156,8 @@ describe("searchIndexedStopAreas", () => {
 	});
 
 	it("does not take a short word for a network name", () => {
-		const { stopAreas, networkWords } = buildStopSearchIndex([stopArea("REMI:StopArea:1", "Gare", 3)], networks);
-		expect(searchIndexedStopAreas({ stopAreas, networkWords }, { query: "gare en", limit: 10 })).toEqual([]);
+		const { stopAreas, networkLabels } = buildStopSearchIndex([stopArea("REMI:StopArea:1", "Gare", 3)], networks);
+		expect(searchIndexedStopAreas({ stopAreas, networkLabels }, { query: "gare en", limit: 10 })).toEqual([]);
 	});
 
 	it("returns nothing for an empty query", () => {

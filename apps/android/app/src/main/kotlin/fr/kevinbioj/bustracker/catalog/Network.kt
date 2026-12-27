@@ -21,6 +21,14 @@ enum class ActivityLevel { LINE, JOURNEY, JOURNEY_CALLS }
 /** Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau. */
 private const val MINIMUM_NAME_WORD_LENGTH = 3
 
+/** Trop de réseaux les portent, surtout par leur autorité, pour qu'ils en désignent un. */
+private val genericWords = setOf(
+	"agglo", "agglomeration", "agglopole", "communaute", "communes", "departement", "eurometropole", "metropole", "mixte",
+	"mobilites", "region", "sncf", "syndicat", "territoire", "territoires", "urbaine", "ville", "voyageurs",
+	"bassin", "centre", "cote", "cœur", "france", "grand", "ile", "nord", "pays", "saint", "sud", "val",
+	"avec", "des", "les", "sur",
+)
+
 @Serializable
 data class Network(
 	val id: Int,
@@ -47,11 +55,14 @@ data class Network(
 
 	fun matches(query: String): Boolean = "$name ${authority.orEmpty()}".matches(query)
 
-	/** Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 ». Nul si elle ne le nomme pas, ou ne dit rien d'autre. */
+	/**
+	 * Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 » ou « 15 Le Havre ».
+	 * Nul si elle ne le nomme pas, ou ne dit rien d'autre.
+	 */
 	fun requestIn(query: String): String? {
 		val words = query.searchWords()
-		val nameWords = name.searchWords().toSet()
-		if (words.none { it.length >= MINIMUM_NAME_WORD_LENGTH && it in nameWords }) return null
+		val nameWords = "$name ${authority.orEmpty()}".searchWords().toSet()
+		if (words.none { it.length >= MINIMUM_NAME_WORD_LENGTH && it in nameWords && it !in genericWords }) return null
 		return words.filter { it !in nameWords }.joinToString(" ").ifEmpty { null }
 	}
 }

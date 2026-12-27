@@ -39,6 +39,8 @@ object API {
 	private const val HOST = "bus-tracker.fr"
 	const val REALTIME = "wss://$HOST/api/ws"
 
+	const val DISCORD = "https://discord.gg/DpwtEU4qBg"
+
 	fun page(path: String): String = "https://$HOST/$path"
 
 	val client: OkHttpClient = OkHttpClient.Builder()

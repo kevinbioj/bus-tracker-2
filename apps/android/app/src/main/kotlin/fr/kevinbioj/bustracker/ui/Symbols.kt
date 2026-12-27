@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SouthEast
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
@@ -132,6 +134,8 @@ object Symbols {
 
 	val megaphone get() = Icons.Outlined.Campaign
 	val info get() = Icons.Outlined.Info
+	val source get() = Icons.Filled.Storage
+	val discussion get() = Icons.Filled.Forum
 	val archive get() = Icons.Outlined.Archive
 	val star get() = Icons.Filled.Star
 	val starOutline get() = Icons.Filled.StarBorder

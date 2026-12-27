@@ -9,7 +9,7 @@ Prototype d'application native (SwiftUI, MapKit), branché sur l'API et le WebSo
 
 Les liens reprennent les adresses du site : `?marker-id=`, `?line-id=`, `?network-id=`, `#lng,lat,zoom`, `data/networks/1`, `data/lines/8`, `data/vehicles/10056`. S'y ajoutent `?stop=` et `?nearby=1`.
 
-Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajoute à `AppModel` : `Journeys/`, `Stops/`, `Fleet/` (réseaux, lignes, véhicules et leur historique), `Filter/`, `Search/`, `Settings/` (réglages et actualités), `Alerts/`. Autour :
+Un dossier par domaine, modèles et écrans ensemble, avec ce que le domaine ajoute à `AppModel` : `Journeys/`, `Stops/`, `Fleet/` (réseaux, lignes, véhicules et leur historique), `Filter/`, `Search/`, `Settings/` (réglages, actualités et présentation du premier lancement), `Alerts/`. Autour :
 
 - `App/` : `AppModel` porte la navigation et le filtre. `MapContent.swift` en déduit ce que le serveur doit envoyer et ce que la carte doit montrer : modifier l'état suffit, rien n'est à rafraîchir à la main.
 - `Realtime/` : connexion, messages, et `LiveData`, dernier état reçu.

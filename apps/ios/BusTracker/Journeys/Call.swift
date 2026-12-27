@@ -57,6 +57,14 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 		return call
 	}
 
+	/// Un flux oublie souvent un arrêt sitôt desservi : son heure réelle, une fois passée, reste acquise.
+	func recalling(_ known: Call?) -> Call {
+		guard expectedTime == nil, let time = known?.expectedTime, time.date <= .now else { return self }
+		var call = self
+		call.expectedTime = time
+		return call
+	}
+
 	var skipped: Call {
 		var call = self
 		call.callStatus = .skipped
