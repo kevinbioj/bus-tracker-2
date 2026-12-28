@@ -265,7 +265,13 @@ extension MapController: MKMapViewDelegate {
 		(annotation as? any DrawnAnnotation)?.makeView(in: mapView)
 	}
 
-	func mapView(_: MKMapView, didAdd _: [MKAnnotationView]) { labels.schedule() }
+	func mapView(_: MKMapView, didAdd views: [MKAnnotationView]) {
+		for view in views where view.annotation is MKUserLocation {
+			view.isEnabled = false
+			view.canShowCallout = false
+		}
+		labels.schedule()
+	}
 
 	func mapView(_: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
 		(overlay as? any DrawnOverlay)?.makeRenderer() ?? MKOverlayRenderer(overlay: overlay)
