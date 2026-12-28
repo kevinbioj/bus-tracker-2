@@ -15,6 +15,12 @@ fn line_id(route: &Route) -> String {
     format!("{}-{}", route.route_type.as_str(), route.name)
 }
 
+/// Certains exploitants (ODEG, NEB, DB Regio) complètent le numéro de train par des zéros : `062093` pour le 62093.
+fn train_number(short_name: &str) -> Option<String> {
+    let number = short_name.trim().trim_start_matches('0');
+    (!number.is_empty()).then(|| number.to_owned())
+}
+
 /// Le VBB type tous ses bus en 700, que l'import considère comme des cars.
 fn coaches_to_buses(gtfs: &mut StaticGtfs) {
     for route in &mut gtfs.routes {
@@ -51,6 +57,14 @@ pub fn configuration() -> Configuration {
         vec![rt("https://production.gtfsrt.vbb.de/data")],
     );
     vbb.get_network_ref = Box::new(|journey, _, _| Some(format!("VBB-{}", journey?.agency_id())));
+    // Hors du ferroviaire, `trip_short_name` n'est qu'un numéro de course interne à l'exploitant.
+    vbb.get_mission_code = Some(Box::new(|journey, _| {
+        let journey = journey?;
+        if journey.route_type() != RouteType::Rail {
+            return None;
+        }
+        train_number(journey.trip().short_name.as_deref()?)
+    }));
 
     // Une ligne est éclatée en plusieurs routes (quatre pour la S1) : elles partagent une référence tirée
     // du mode et du numéro. Le mode distingue la ligne de ses bus de remplacement, qui portent son numéro.
