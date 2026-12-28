@@ -7,10 +7,10 @@ import fr.kevinbioj.bustracker.stops.StopPoint
 import fr.kevinbioj.bustracker.stops.stopIdOf
 import fr.kevinbioj.bustracker.support.Coordinate
 
-private const val STOPS_MIN_ZOOM = 14.0
+private const val STOPS_MIN_ZOOM = 13.5
 
-/** Un cran plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom. */
-private const val POINTS_MIN_ZOOM = 15.5
+/** Plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom. */
+private const val POINTS_MIN_ZOOM = 15.0
 
 /** Jusqu'où les arrêts se détaillent à ce zoom. Filtrée par ligne, la carte a la place de montrer les quais plus tôt. */
 enum class StopDetail {

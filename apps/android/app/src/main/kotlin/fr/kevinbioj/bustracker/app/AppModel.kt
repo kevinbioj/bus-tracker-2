@@ -45,6 +45,9 @@ import kotlinx.coroutines.launch
 class AppModel(context: Context) {
 	private companion object {
 		const val FOLLOW_MIN_ZOOM = 15.0
+
+		/** Laisse voir les abords de l'arrêt consulté, juste assez près pour que ses quais restent affichés. */
+		const val STOP_MIN_ZOOM = 15.1
 	}
 
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -229,7 +232,7 @@ class AppModel(context: Context) {
 	private fun aimAt(route: Route) {
 		val (minZoom, position) = when (route) {
 			is Route.Journey -> 14.0 to { journeyPosition(route.id) }
-			is Route.Stop -> 16.0 to { live.board(route.ref).value?.coordinate }
+			is Route.Stop -> STOP_MIN_ZOOM to { live.board(route.ref).value?.coordinate }
 			else -> return
 		}
 		map.camera.aim(minZoom, isWanted = { route in navigator.sheet }, position = position)

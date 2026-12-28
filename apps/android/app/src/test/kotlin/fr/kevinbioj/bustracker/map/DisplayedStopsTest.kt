@@ -38,10 +38,10 @@ class DisplayedStopsTest {
 	@Test
 	fun `la station se détaille en quais à mesure qu'on s'approche`() {
 		assertTrue(refs(Content(), null).isEmpty())
-		assertTrue(refs(Content(), 13.9).isEmpty())
-		assertEquals(listOf("station"), refs(Content(), 14.0))
-		assertEquals(listOf("station"), refs(Content(), 15.4))
-		assertEquals(listOf("quai1", "quai2"), refs(Content(), 15.5))
+		assertTrue(refs(Content(), 13.4).isEmpty())
+		assertEquals(listOf("station"), refs(Content(), 13.5))
+		assertEquals(listOf("station"), refs(Content(), 14.9))
+		assertEquals(listOf("quai1", "quai2"), refs(Content(), 15.0))
 	}
 
 	@Test
@@ -53,7 +53,7 @@ class DisplayedStopsTest {
 
 	@Test
 	fun `une ligne filtrée montre ses quais de plus loin, sans rappeler les lignes`() {
-		val stops = displayedStops(Content(isLineFiltered = true), 14.0)
+		val stops = displayedStops(Content(isLineFiltered = true), 13.5)
 		assertEquals(listOf("quai1", "quai2"), stops.map { it.ref })
 		assertTrue(stops.all { it.lines.isEmpty() })
 	}
@@ -66,7 +66,7 @@ class DisplayedStopsTest {
 
 	@Test
 	fun `un quai choisi désigne sa station quand on s'éloigne`() {
-		assertEquals(listOf("station"), selected(Content(selectedStop = SelectedStop("quai2", board("quai2"))), 15.0))
+		assertEquals(listOf("station"), selected(Content(selectedStop = SelectedStop("quai2", board("quai2"))), 14.9))
 	}
 
 	@Test
@@ -80,17 +80,17 @@ class DisplayedStopsTest {
 
 	@Test
 	fun `les quais se chargent avant de se montrer, ou dès qu'une ligne est choisie`() {
-		assertEquals(StopDetail.NONE, StopDetail.loaded(13.9, isLineFiltered = true))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.0, isLineFiltered = true))
-		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.9, isLineFiltered = false))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(15.0, isLineFiltered = false))
-		assertEquals(StopDetail.STATIONS, StopDetail.shown(15.4, isLineFiltered = false))
+		assertEquals(StopDetail.NONE, StopDetail.loaded(13.4, isLineFiltered = true))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(13.5, isLineFiltered = true))
+		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.4, isLineFiltered = false))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.5, isLineFiltered = false))
+		assertEquals(StopDetail.STATIONS, StopDetail.shown(14.9, isLineFiltered = false))
 	}
 
 	@Test
 	fun `le quai que montre le tracé d'une course n'a pas de plaque, celui d'en face la garde`() {
 		assertEquals(listOf("quai1"), refs(Content(servedStopIds = setOf("quai2")), 17.0))
-		assertTrue(refs(Content(servedStopIds = setOf("quai2")), 15.0).isEmpty())
+		assertTrue(refs(Content(servedStopIds = setOf("quai2")), 14.9).isEmpty())
 		// Consulté, il se distingue sur le tracé lui-même.
 		val content = Content(servedStopIds = setOf("quai2"), selectedStop = SelectedStop("quai2", board("quai2")))
 		assertTrue(selected(content, 17.0).isEmpty())
@@ -108,7 +108,7 @@ class DisplayedStopsTest {
 	fun `les stations d'une ligne tracée se chargent de loin`() {
 		assertEquals(StopDetail.POINTS, StopDetail.loaded(9.0, isLineFiltered = true, tracesLines = true))
 		assertEquals(StopDetail.NONE, StopDetail.loaded(8.9, isLineFiltered = true, tracesLines = true))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.0, isLineFiltered = false, tracesJourney = true))
-		assertEquals(StopDetail.NONE, StopDetail.loaded(13.0, isLineFiltered = false, tracesJourney = true))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(13.5, isLineFiltered = false, tracesJourney = true))
+		assertEquals(StopDetail.NONE, StopDetail.loaded(13.4, isLineFiltered = false, tracesJourney = true))
 	}
 }

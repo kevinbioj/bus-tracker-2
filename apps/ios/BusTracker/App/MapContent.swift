@@ -1,10 +1,12 @@
 import MapKit
 
 extension AppModel {
-	private static let stopsMinimumZoom = 14.0
-	/// Un cran plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom.
-	private static let stopPointsMinimumZoom = 15.5
-	private static let stopPointsLoadingZoom = 15.0
+	private static let stopsMinimumZoom = 13.5
+	/// Plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom.
+	private static let stopPointsMinimumZoom = 15.0
+	private static let stopPointsLoadingZoom = 14.5
+	/// Laisse voir les abords de l'arrêt consulté, juste assez près pour que ses quais restent affichés.
+	private static let consultedStopZoom = 15.1
 	private static let maximumBadges = 5
 	/// Plus loin, le serveur ne regarderait qu'une partie des stations de l'écran, et leurs points se toucheraient.
 	private static let lineStopsMinimumZoom = 9.0
@@ -224,7 +226,7 @@ extension AppModel {
 		case .journey(let id):
 			live.journeys[id]?.details.value.map { .init(center: $0.position.coordinate, zoom: 14) }
 		case .stop(let ref):
-			board(ref).map { .init(center: $0.coordinate, zoom: 16) }
+			board(ref).map { .init(center: $0.coordinate, zoom: Self.consultedStopZoom) }
 		default: nil
 		}
 	}
