@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct DetailSheet {
-	static let compactHeight: CGFloat = 250
+	/// Laisse voir le prochain arrêt en entier sous la girouette, avec de quoi respirer s'il est le dernier.
+	static let compactHeight: CGFloat = 262
 	static let compact = PresentationDetent.height(compactHeight)
 	static let dockedWidth: CGFloat = 380
 	static let dockedMargin: CGFloat = 12

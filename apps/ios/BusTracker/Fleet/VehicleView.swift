@@ -34,12 +34,14 @@ struct VehicleView: View {
 				case .day: dayActivities(vehicle)
 				case nil: EmptyRow("Ce véhicule n'a aucune activité enregistrée.")
 				}
+				Section { DataAttribution(networkIds: [vehicle.networkId]) }
 			}
 		}
 		.listStyle(.plain)
 		.listSectionSpacing(0)
 		.environment(\.defaultMinListRowHeight, 0)
 		.overlay { if vehicle == nil { ProgressView() } }
+		.loadingDataSources(of: vehicle.map { [$0.networkId] } ?? [])
 		.navigationTitle(vehicle?.title ?? "", subtitle: network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.refreshable {

@@ -24,37 +24,44 @@ struct CallsList: View {
 		let hook = hook
 		ScrollViewReader { reader in
 			ScrollView {
-				TimelineView(.periodic(from: .now, by: 5)) { timeline in
-					// Tous composés d'emblée : la liste s'ouvre au milieu, dont la hauteur doit être connue.
-					VStack(spacing: 0) {
-						ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
-							let isPast = index < past.count
-							CallRow(
-								state: .init(
-									call: call, isAdded: journey.isAdded, isCurrent: index == past.count, isLast: index == calls.count - 1,
-									isPast: isPast, now: timeline.date),
-								isFirst: index == 0, hasPrevious: index > 0 || isPartial, color: color,
-								// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-								format: isPast ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: past.count))
-								.background {
-									if index == past.count {
-										Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { nextTop = $0 }
+				VStack(spacing: 0) {
+					TimelineView(.periodic(from: .now, by: 5)) { timeline in
+						// Tous composés d'emblée : la liste s'ouvre au milieu, dont la hauteur doit être connue.
+						VStack(spacing: 0) {
+							ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
+								let isPast = index < past.count
+								CallRow(
+									state: .init(
+										call: call, isAdded: journey.isAdded, isCurrent: index == past.count, isLast: index == calls.count - 1,
+										isPast: isPast, now: timeline.date),
+									isFirst: index == 0, hasPrevious: index > 0 || isPartial, color: color,
+									// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
+									format: isPast ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: past.count))
+									.background {
+										if index == past.count {
+											Color.clear.onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { nextTop = $0 }
+										}
 									}
-								}
+							}
 						}
+						.coordinateSpace(.named(Self.space))
+						.animation(.smooth(duration: 0.6), value: nextOrder)
 					}
-					.coordinateSpace(.named(Self.space))
-					.animation(.smooth(duration: 0.6), value: nextOrder)
+					.padding(.bottom, 8)
+					DataAttribution(networkIds: [journey.networkId])
 				}
 				.padding(.horizontal, 16)
-				.padding(.bottom, 8)
 			}
 			.fadingTop()
 			.scrollTargetBehavior(HookBehavior(hook: hook, offset: offset))
 			.onScrollGeometryChange(for: CGFloat.self, of: \.contentOffset.y) { offset.y = $1 }
 			.modifier(HookFeedback(hook: hook, isHooked: isHooked))
 			.onScrollPhaseChange { _, phase, context in
-				if phase == .interacting { isHooked = false }
+				if phase == .interacting {
+					isHooked = false
+					offset.isDriven = true
+				}
+				if phase == .idle { offset.isDriven = false }
 				// La liste se dit aussi au repos en apparaissant, avant d'avoir rejoint le prochain arrêt.
 				if phase == .idle, !isHooked { isHooked = abs(context.geometry.contentOffset.y - hook) < 2 }
 			}
@@ -99,7 +106,11 @@ struct CallsList: View {
 }
 
 /// Où en est la liste. Une classe que rien n'observe : la suivre ne redessine pas la vue à chaque image.
-private final class ScrollOffset { var y: CGFloat = 0 }
+private final class ScrollOffset {
+	var y: CGFloat = 0
+	/// Le doigt, ou l'élan qu'il a donné, fait défiler la liste.
+	var isDriven = false
+}
 
 /// Un défilement s'accroche au prochain arrêt s'il allait finir tout près, ou si son élan le dépassait de peu. Un franc
 /// lancer passe outre, et l'on s'en éloigne librement.
@@ -108,6 +119,9 @@ private struct HookBehavior: ScrollTargetBehavior {
 	let offset: ScrollOffset
 
 	func updateTarget(_ target: inout ScrollTarget, context _: TargetContext) {
+		// SwiftUI l'applique aussi quand la feuille change de hauteur : près du terminus, la liste sauterait au prochain arrêt,
+		// au-delà de sa fin, avant d'y revenir.
+		guard offset.isDriven else { return }
 		let overshoot = target.rect.minY - hook
 		let crosses = (offset.y - hook) * overshoot < 0
 		if abs(overshoot) < (crosses ? 240 : 40) { target.rect.origin.y = hook }

@@ -37,11 +37,13 @@ struct ScheduledJourneyView: View {
 	var body: some View {
 		let departure = departure
 		let line = model.catalog.line(departure.lineId)
+		let networkIds = line?.networkId.map { [$0] } ?? []
 		VStack(spacing: 0) {
 			// Tient la liste sous la barre, et non derrière : pendant la transition, la barre n'a pas encore de fond.
 			Color.clear.frame(height: 1)
 			// Toujours là, même vide : une liste qui surgit en pleine transition efface le titre jusqu'à la fin de celle-ci.
-			list(loaded.value ?? .init(), departure, color: line.map { Color($0.colors.background) } ?? .secondary)
+			list(
+				loaded.value ?? .init(), departure, color: line.map { Color($0.colors.background) } ?? .secondary, networkIds: networkIds)
 		}
 		.overlay {
 			switch loaded {
@@ -52,6 +54,7 @@ struct ScheduledJourneyView: View {
 					"Desserte indisponible", systemImage: "list.bullet", description: Text("Les arrêts de cette course ne sont pas connus."))
 			}
 		}
+		.loadingDataSources(of: networkIds)
 		.navigationTitle(departure.headsign)
 		.toolbar {
 			// D'un seul tenant : à part, le pictogramme n'apparaît qu'une fois l'écran en place, et le titre s'efface en l'attendant.
@@ -82,30 +85,33 @@ struct ScheduledJourneyView: View {
 		return (mission ?? departure.journeyNumber.map { Text($0) })?.foregroundStyle(.secondary)
 	}
 
-	private func list(_ journey: JourneyCalls, _ departure: Departure, color: Color) -> some View {
+	private func list(_ journey: JourneyCalls, _ departure: Departure, color: Color, networkIds: [Int]) -> some View {
 		let boardingOrder = departure.order(in: journey.calls)
 		let calls = journey.announced(by: departure, boardingOrder: boardingOrder)
 		let boardingIndex = calls.firstIndex { $0.stopOrder == boardingOrder } ?? 0
 		return ScrollViewReader { reader in
 			ScrollView {
-				TimelineView(.periodic(from: .now, by: 5)) { timeline in
-					// Tous composés d'emblée : la liste s'ouvre au milieu, dont la hauteur doit être connue.
-					VStack(spacing: 0) {
-						ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
-							let isPast = call.departure.best.hasPassed(at: timeline.date)
-							CallRow(
-								state: .init(
-									call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
-									isBoarding: call.stopOrder == boardingOrder, isPast: isPast || index < boardingIndex, now: timeline.date),
-								// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-								isFirst: index == 0, hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
-								fade: .init(index: index, next: boardingIndex))
-								.id(call.stopOrder)
+				VStack(spacing: 0) {
+					TimelineView(.periodic(from: .now, by: 5)) { timeline in
+						// Tous composés d'emblée : la liste s'ouvre au milieu, dont la hauteur doit être connue.
+						VStack(spacing: 0) {
+							ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
+								let isPast = call.departure.best.hasPassed(at: timeline.date)
+								CallRow(
+									state: .init(
+										call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
+										isBoarding: call.stopOrder == boardingOrder, isPast: isPast || index < boardingIndex, now: timeline.date),
+									// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
+									isFirst: index == 0, hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
+									fade: .init(index: index, next: boardingIndex))
+									.id(call.stopOrder)
+							}
 						}
 					}
+					.padding(.bottom, 8)
+					if !calls.isEmpty { DataAttribution(networkIds: networkIds) }
 				}
 				.padding(.horizontal, 16)
-				.padding(.bottom, 8)
 			}
 			.onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
 			// La feuille change encore de hauteur en s'ouvrant : l'arrêt reste en tête tant qu'on n'a pas fait défiler la liste.

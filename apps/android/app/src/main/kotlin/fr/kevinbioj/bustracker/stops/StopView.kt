@@ -14,6 +14,8 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Favorite
 import fr.kevinbioj.bustracker.catalog.FavoriteBarButton
 import fr.kevinbioj.bustracker.catalog.NotesButton
+import fr.kevinbioj.bustracker.catalog.attributions
+import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.journeys.PlatformBadge
 import fr.kevinbioj.bustracker.support.Remote
@@ -34,6 +36,7 @@ fun StopView(ref: String) {
 	val board = model.live.board(ref)
 	val known = model.live.describedBy(ref)
 	val code = known?.code?.takeIf { model.settings.showStopCode }
+	val attributions = rememberAttributions(known?.stop?.networkIds.orEmpty())
 	val now by rememberNow()
 
 	Screen(
@@ -50,6 +53,7 @@ fun StopView(ref: String) {
 				if (board.value.departures.isEmpty()) {
 					message(if (isArrivals) "Aucune arrivée dans les deux prochaines heures." else "Aucun passage dans les deux prochaines heures.")
 				}
+				attributions(attributions)
 			}
 			Remote.Unavailable -> message("Les prochains passages de cet arrêt sont indisponibles.")
 			Remote.Loading -> item { Loading() }

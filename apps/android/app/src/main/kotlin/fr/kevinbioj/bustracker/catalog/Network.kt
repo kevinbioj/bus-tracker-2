@@ -83,4 +83,6 @@ object CatalogEndpoints {
 	fun line(id: Int) = Endpoint.of<Line>("lines", id)
 
 	fun notes(networkId: Int) = Endpoint.of<List<NetworkNote>>("networks", networkId, "notes")
+
+	fun dataSources(networkId: Int) = Endpoint.of<List<DataSource>>("networks", networkId, "data-sources")
 }

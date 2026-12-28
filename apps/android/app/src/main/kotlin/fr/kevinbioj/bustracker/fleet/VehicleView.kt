@@ -42,6 +42,8 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.ActivityLevel
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.catalog.attributions
+import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.catalog.vehicleTitle
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.map.mapPreview
@@ -83,6 +85,7 @@ fun VehicleView(id: Int) {
 	val vehicle = polledVehicle.value
 	val network = catalog.network(vehicle?.networkId)
 	val zone = network.zoneOrDefault
+	val attributions = rememberAttributions(listOfNotNull(vehicle?.networkId))
 	val lastMonth = vehicle?.activeMonths?.lastOrNull()
 	val period = when {
 		lastMonth == null -> null
@@ -132,6 +135,7 @@ fun VehicleView(id: Int) {
 				day.value?.let { dayActivities(it, zone, hasCalls = network?.activityLevel == ActivityLevel.JOURNEY_CALLS) }
 			}
 		}
+		attributions(attributions)
 	}
 }
 

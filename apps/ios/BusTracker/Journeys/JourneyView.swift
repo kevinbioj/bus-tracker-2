@@ -94,6 +94,7 @@ struct JourneyView: View {
 			.contentShape(.rect)
 			if journey.calls.isEmpty {
 				Spacer(minLength: 0)
+				DataAttribution(networkIds: [journey.networkId]).padding(.horizontal, 16)
 			} else {
 				CallsList(
 					journey: journey, path: state.path,
@@ -102,6 +103,7 @@ struct JourneyView: View {
 					.id(journey.date)
 			}
 		}
+		.loadingDataSources(of: [journey.networkId])
 		.sheet(isPresented: $explainsPosition) { PositionHelpView() }
 	}
 

@@ -31,6 +31,8 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
+import fr.kevinbioj.bustracker.catalog.attributions
+import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.catalog.vehicleTitle
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
@@ -56,6 +58,7 @@ fun JourneyView(id: String) {
 	val journey = state.details.value
 	val isMissing = state.details == Remote.Unavailable
 	val line = model.catalog.line(journey?.lineId)
+	val attributions = rememberAttributions(listOfNotNull(journey?.networkId))
 	var explainsPosition by remember { mutableStateOf(false) }
 	val now by rememberNow()
 	val vehicle = journey?.vehicle
@@ -115,6 +118,7 @@ fun JourneyView(id: String) {
 				CallFade(index, next = past.size), Modifier.animateItem(),
 			)
 		}
+		attributions(attributions)
 	}
 	ModalSheet(explainsPosition, { explainsPosition = false }) { PositionHelpView() }
 }

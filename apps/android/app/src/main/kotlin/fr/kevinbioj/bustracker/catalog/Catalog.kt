@@ -30,6 +30,7 @@ class Catalog(scope: CoroutineScope) {
 	private val detailedNetworks = mutableStateMapOf<Int, Network>()
 	private val lines = mutableStateMapOf<Int, Line>()
 	private val notes = mutableStateMapOf<Int, List<NetworkNote>>()
+	private val dataSources = mutableStateMapOf<Int, List<DataSource>>()
 	private val loadedAt = HashMap<Int, Long>()
 	private val networkLoads = SharedLoads<Int, Unit>(scope)
 	private val lineLoads = SharedLoads<Int, Unit>(scope)
@@ -78,6 +79,13 @@ class Catalog(scope: CoroutineScope) {
 
 	suspend fun loadNotes(networkId: Int) {
 		API.fetch(CatalogEndpoints.notes(networkId))?.let { notes[networkId] = it }
+	}
+
+	fun dataSources(networkId: Int): List<DataSource> = dataSources[networkId].orEmpty()
+
+	/** Les licences ne changent presque jamais : une réponse suffit. */
+	suspend fun loadDataSources(networkId: Int) {
+		if (networkId !in dataSources) API.fetch(CatalogEndpoints.dataSources(networkId))?.let { dataSources[networkId] = it }
 	}
 
 	suspend fun ensureNetworks(ids: Set<Int>) {

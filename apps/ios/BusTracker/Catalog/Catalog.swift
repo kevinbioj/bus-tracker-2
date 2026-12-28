@@ -9,6 +9,7 @@ final class Catalog {
 	private(set) var failed = false
 	private(set) var lines: [Int: Line] = [:]
 	private(set) var notes: [Int: [NetworkNote]] = [:]
+	private(set) var dataSources: [Int: [DataSource]] = [:]
 
 	private var detailedNetworks: [Int: Network] = [:]
 	@ObservationIgnored private var loadedAt: [Int: Date] = [:]
@@ -69,6 +70,12 @@ final class Catalog {
 
 	func loadNotes(ofNetwork id: Int) async {
 		if let loaded = await API.fetch(.notes(ofNetwork: id)) { notes[id] = loaded }
+	}
+
+	/// Les licences ne changent presque jamais : une réponse suffit.
+	func loadDataSources(ofNetwork id: Int) async {
+		guard dataSources[id] == nil else { return }
+		if let loaded = await API.fetch(.dataSources(ofNetwork: id)) { dataSources[id] = loaded }
 	}
 
 	/// Sans leurs lignes, les départs de ces réseaux resteraient masqués.

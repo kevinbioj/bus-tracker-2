@@ -19,6 +19,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.LineBadge
+import fr.kevinbioj.bustracker.catalog.attributions
+import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.accent
 import fr.kevinbioj.bustracker.stops.note
@@ -44,6 +46,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val known = model.live.board(stopRef).value?.departures.orEmpty() + model.live.nearby?.departures?.value.orEmpty()
 	val departure = known.firstOrNull { it.isSameJourney(touched) } ?: touched
 	val line = model.catalog.line(departure.lineId)
+	val attributions = rememberAttributions(listOfNotNull(line?.networkId))
 	val now by rememberNow()
 	val state = rememberLazyListState()
 	var loaded by remember { mutableStateOf<Remote<List<Call>>>(Remote.Loading) }
@@ -95,5 +98,6 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 				CallFade(index, next = boardingIndex),
 			)
 		}
+		if (calls.isNotEmpty()) attributions(attributions)
 	}
 }

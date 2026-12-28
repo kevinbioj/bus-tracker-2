@@ -18,6 +18,7 @@ struct StopView: View {
 					message(direction == .arrivals
 						? "Aucune arrivée dans les deux prochaines heures." : "Aucun passage dans les deux prochaines heures.")
 				}
+				DataAttribution(networkIds: board.stop.networkIds)
 			case .unavailable: message("Les prochains passages de cet arrêt sont indisponibles.")
 			case .loading: LoadingRow()
 			}
@@ -26,6 +27,7 @@ struct StopView: View {
 		// Les pastilles sont moins hautes qu'une ligne ordinaire.
 		.environment(\.defaultMinListRowHeight, 0)
 		.loadingNotes(of: known?.stop.networkIds ?? [])
+		.loadingDataSources(of: known?.stop.networkIds ?? [])
 		.navigationTitle(known?.name ?? "")
 		.toolbar {
 			ToolbarItem(placement: .principal) {
