@@ -41,6 +41,15 @@ private final class Launch: NSObject, UIApplicationDelegate {
 		_: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions
 	) -> UISceneConfiguration {
 		hasLink = !options.urlContexts.isEmpty
-		return UISceneConfiguration(name: nil, sessionRole: session.role)
+		let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+		configuration.delegateClass = WindowDelegate.self
+		return configuration
+	}
+}
+
+private final class WindowDelegate: NSObject, UIWindowSceneDelegate {
+	func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options _: UIScene.ConnectionOptions) {
+		// Sur Mac, la fenêtre s'arrêterait sinon bien avant la largeur d'un téléphone. Ailleurs, le système décide.
+		(scene as? UIWindowScene)?.sizeRestrictions?.minimumSize = .init(width: 375, height: 560)
 	}
 }

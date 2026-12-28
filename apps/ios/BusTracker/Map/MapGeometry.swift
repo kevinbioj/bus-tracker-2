@@ -24,7 +24,9 @@ extension MKMapView {
 }
 
 extension CGSize {
-	func middle(above coveredHeight: CGFloat) -> CGPoint { .init(x: width / 2, y: (height - coveredHeight) / 2) }
+	func middle(within insets: UIEdgeInsets) -> CGPoint {
+		.init(x: (insets.left + width - insets.right) / 2, y: (insets.top + height - insets.bottom) / 2)
+	}
 }
 
 extension CGPoint {

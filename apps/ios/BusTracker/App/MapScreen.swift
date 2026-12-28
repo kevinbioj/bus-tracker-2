@@ -4,11 +4,22 @@ struct MapScreen: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let isSheetOpen = model.sheet.root != nil
+		let isSheetOpen = model.sheet.root != nil && !model.isDocked
 		MapCanvas(controller: model.map)
 			.ignoresSafeArea()
 			.overlay { if model.sheet.isNearbyAroundMap { NearbyMark().transition(.opacity) } }
 			.animation(.smooth(duration: 0.2), value: model.sheet.isNearbyAroundMap)
+			// L'accessoire de la barre d'onglets s'étirerait sur toute la largeur.
+			.overlay(alignment: .bottom) {
+				if model.isDocked, model.filter != nil {
+					FilterAccessory()
+						.frame(maxWidth: 420, minHeight: 50)
+						.glassEffect(.regular, in: .capsule)
+						.padding(.leading, model.covered(of: .zero).left)
+						.padding(.bottom, 14)
+						.transition(.opacity)
+				}
+			}
 			.overlay(alignment: .top) { ConnectionBanner().padding(.top, 6) }
 			.overlay(alignment: .bottomTrailing) {
 				controls

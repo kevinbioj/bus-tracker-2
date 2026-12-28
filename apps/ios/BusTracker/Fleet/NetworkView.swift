@@ -61,7 +61,7 @@ struct NetworkView: View {
 			Button("Voir sur la carte", systemImage: "map") { model.showAlone(networkId: id) }
 		}
 		.loadingNotes(of: [id])
-		.sheet(isPresented: $showsNotes) { NotesView(networkIds: [id]) }
+		.sheet(isPresented: $showsNotes) { NotesView(networkIds: [id]).environment(model) }
 		.refreshable {
 			await model.catalog.loadNetwork(id, force: true)
 			await loadVehicles()

@@ -32,6 +32,7 @@ extension AppModel {
 			model.map.center(on: .init(center: viewport.center, zoom: max(model.map.zoom, viewport.zoom)))
 			model.sheet.awaitingCenter = nil
 		}
+		keep(\.dockedInset) { $0.map.setLeadingMargin($1) }
 		keep(\.sheet.isFollowing) { $0.map.isReservedToJourney = $1 }
 		keep(\.followedVehicle) { model, vehicle in
 			guard let vehicle else { return model.map.stopFollowing() }
@@ -219,6 +220,8 @@ extension AppModel {
 
 	// MARK: Caméra
 
+	private var dockedInset: CGFloat { isDocked ? covered(of: .zero).left : 0 }
+
 	private var awaitedViewport: Viewport? {
 		// Refermé avant d'avoir répondu, un arrêt n'a plus à attirer la carte.
 		guard sheet.awaitingCenter == sheet.top else { return nil }
@@ -236,6 +239,7 @@ extension AppModel {
 		let zoom: Double
 		/// La feuille, en changeant de taille, déplace le milieu de ce qui reste visible.
 		let isSheetCompact: Bool
+		let isDocked: Bool
 	}
 
 	/// Rien pendant qu'on consulte un arrêt empilé sur la fiche : la carte le montre, et revient au véhicule avec elle.
@@ -243,7 +247,7 @@ extension AppModel {
 		guard sheet.isFollowing, let following = sheet.following, sheet.top == .journey(following.journeyId),
 			let position = activeJourney?.details.value?.position
 		else { return nil }
-		return .init(position: position, zoom: following.zoom, isSheetCompact: sheet.isCompact)
+		return .init(position: position, zoom: following.zoom, isSheetCompact: sheet.isCompact, isDocked: isDocked)
 	}
 }
 

@@ -41,7 +41,7 @@ struct NearbyMark: View {
 			Circle()
 				.fill(Color(hex: model.map.isDark ? "D4D4D4" : "737373").opacity(0.8))
 				.frame(width: 6, height: 6)
-				.position(geometry.size.middle(above: model.sheet.covered(of: geometry.size.height)))
+				.position(geometry.size.middle(within: model.covered(of: geometry.size)))
 		}
 		.ignoresSafeArea()
 		.animation(.smooth, value: model.sheet.isCompact)

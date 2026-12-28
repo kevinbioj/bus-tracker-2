@@ -3,6 +3,10 @@ import SwiftUI
 struct DetailSheet {
 	static let compactHeight: CGFloat = 250
 	static let compact = PresentationDetent.height(compactHeight)
+	static let dockedWidth: CGFloat = 380
+	static let dockedMargin: CGFloat = 12
+	/// Largeur de fenêtre à partir de laquelle la fiche s'ancre à côté de la carte, au lieu de la recouvrir.
+	static let dockingWidth: CGFloat = 740
 
 	private(set) var root: Route?
 	var path: [Route] = []
@@ -55,8 +59,9 @@ struct DetailSheet {
 		detent = .medium
 	}
 
-	func covered(of mapHeight: CGFloat) -> CGFloat {
-		if root == nil { return 0 }
-		return isCompact ? Self.compactHeight : mapHeight / 2
+	func covered(of mapSize: CGSize, isDocked: Bool) -> UIEdgeInsets {
+		if root == nil { return .zero }
+		if isDocked { return .init(top: 0, left: Self.dockedWidth + 2 * Self.dockedMargin, bottom: 0, right: 0) }
+		return .init(top: 0, left: 0, bottom: isCompact ? Self.compactHeight : mapSize.height / 2, right: 0)
 	}
 }

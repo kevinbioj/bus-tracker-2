@@ -23,16 +23,21 @@ extension View {
 }
 
 private struct InfoSheetPresenter: ViewModifier {
+	@Environment(AppModel.self) private var model
 	@State private var presented: InfoSheet?
 
 	func body(content: Content) -> some View {
 		content
 			.environment(\.infoSheet, $presented)
 			.sheet(item: $presented) { sheet in
-				switch sheet {
-				case .alerts(let title, let alerts): AlertsView(title: title, alerts: alerts)
-				case .notes(let networkIds): NotesView(networkIds: networkIds)
+				Group {
+					switch sheet {
+					case .alerts(let title, let alerts): AlertsView(title: title, alerts: alerts)
+					case .notes(let networkIds): NotesView(networkIds: networkIds)
+					}
 				}
+				// Sur Mac, une feuille ouverte par-dessus une autre n'hérite pas de l'environnement.
+				.environment(model)
 			}
 	}
 }

@@ -22,6 +22,8 @@ final class AppModel {
 	var tab = AppTab.map
 	var dataPath: [Route] = []
 	var sheet = DetailSheet()
+	/// La fenêtre est assez large pour montrer la fiche à côté de la carte, et non dans une feuille.
+	var isDocked = false
 	var tool: MapTool?
 	var isOnboarding = false
 
@@ -35,7 +37,7 @@ final class AppModel {
 		map.onUserPan = { [unowned self] in attachNearbyToMap() }
 		map.onFollowedZoom = { [unowned self] in sheet.following?.zoom = $0 }
 		map.onSettle = { [unowned self] in moveNearbyToMapCenter() }
-		map.coveredHeight = { [unowned self] in sheet.covered(of: $0) }
+		map.coveredInsets = { [unowned self] in covered(of: $0) }
 		keepMapInSync()
 	}
 
@@ -108,7 +110,7 @@ final class AppModel {
 		get {
 			if isOnboarding { return .onboarding }
 			guard tab == .map else { return nil }
-			return tool.map(MapModal.tool) ?? (sheet.root == nil ? nil : .details)
+			return tool.map(MapModal.tool) ?? (sheet.root == nil || isDocked ? nil : .details)
 		}
 		set {
 			// SwiftUI n'écrit ici que pour fermer la feuille affichée.
@@ -120,6 +122,8 @@ final class AppModel {
 			}
 		}
 	}
+
+	func covered(of mapSize: CGSize) -> UIEdgeInsets { sheet.covered(of: mapSize, isDocked: isDocked) }
 
 	private func showMap() {
 		tab = .map

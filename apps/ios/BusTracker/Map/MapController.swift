@@ -45,8 +45,8 @@ final class MapController: NSObject {
 	@ObservationIgnored var onTap: (Target?) -> Void = { _ in }
 	@ObservationIgnored var onUserPan: () -> Void = {}
 	@ObservationIgnored var onSettle: () -> Void = {}
-	/// Ce que la feuille recouvre, en bas, d'une carte de la hauteur donnée : la carte se centre dans ce qui reste visible.
-	@ObservationIgnored var coveredHeight: (CGFloat) -> CGFloat = { _ in 0 }
+	/// Ce que la fiche recouvre d'une carte de la taille donnée : la carte se centre dans ce qui reste visible.
+	@ObservationIgnored var coveredInsets: (CGSize) -> UIEdgeInsets = { _ in .zero }
 
 	/// En suivi, la carte ne montre que la course, et n'accepte plus que le zoom, autour d'elle.
 	@ObservationIgnored var isReservedToJourney = false {
@@ -65,8 +65,8 @@ final class MapController: NSObject {
 
 	var zoom: Double { mapView.zoom }
 	var region: MKCoordinateRegion { mapView.region }
-	private var covered: CGFloat { coveredHeight(mapView.bounds.height) }
-	private var visibleMiddle: CGPoint { mapView.bounds.size.middle(above: covered) }
+	private var covered: UIEdgeInsets { coveredInsets(mapView.bounds.size) }
+	private var visibleMiddle: CGPoint { mapView.bounds.size.middle(within: covered) }
 
 	@ObservationIgnored @Stored("current-location") private var lastViewport = Viewport.france
 	@ObservationIgnored private var settling: Task<Void, Never>?
@@ -108,6 +108,9 @@ final class MapController: NSObject {
 		mapView.layoutMargins = .init(
 			top: max(margins.top, safeArea.top), left: margins.left, bottom: max(margins.bottom, safeArea.bottom), right: margins.right)
 	}
+
+	/// En suivant l'utilisateur, MapKit le garderait sinon derrière la fiche ancrée. `fit` en profite aussi.
+	func setLeadingMargin(_ margin: CGFloat) { mapView.layoutMargins.left = margin }
 
 	private func appearanceChanged() {
 		isDark = mapView.isDark
@@ -183,7 +186,7 @@ final class MapController: NSObject {
 	}
 
 	func reveal(_ coordinate: CLLocationCoordinate2D) {
-		let visible = mapView.bounds.inset(by: .init(top: 110, left: 40, bottom: covered + 40, right: 40))
+		let visible = mapView.bounds.inset(by: .init(top: 110, left: covered.left + 40, bottom: covered.bottom + 40, right: 40))
 		if !visible.contains(mapView.point(for: coordinate)) {
 			center(on: .init(center: coordinate, zoom: zoom))
 		}
@@ -195,7 +198,7 @@ final class MapController: NSObject {
 		}
 		let minimum = Double(mapView.bounds.width) * Viewport.mapPointsPerPoint(atZoom: 15)
 		let padded = rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2))
-		let bottom = max(Self.tabBarHeight, covered)
+		let bottom = max(Self.tabBarHeight, covered.bottom)
 		let center = MKMapPoint(x: padded.midX, y: padded.midY).coordinate
 		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: isNear(center))
 	}
