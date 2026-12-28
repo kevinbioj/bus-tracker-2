@@ -608,6 +608,10 @@ pub struct JourneyCallsReplyCall {
     pub aimed_time: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_time: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aimed_arrival_time: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected_arrival_time: Option<String>,
     pub stop_ref: String,
     pub stop_name: String,
     pub stop_order: u32,
@@ -665,9 +669,13 @@ pub fn compute_journey_calls(
                     let stop = st.stop(call.stop);
                     let aimed = if is_last { call.aimed_arrival } else { call.aimed_departure };
                     let expected = if is_last { call.expected_arrival } else { call.expected_departure };
+                    let dwell = !is_last && call.has_dwell();
+                    let format = |time| format_call_time(time, stop.time_zone.as_deref(), &zone);
                     JourneyCallsReplyCall {
-                        aimed_time: format_call_time(aimed, stop.time_zone.as_deref(), &zone),
-                        expected_time: expected.map(|time| format_call_time(time, stop.time_zone.as_deref(), &zone)),
+                        aimed_time: format(aimed),
+                        expected_time: expected.map(format),
+                        aimed_arrival_time: dwell.then(|| format(call.aimed_arrival)),
+                        expected_arrival_time: call.expected_arrival.filter(|_| dwell).map(format),
                         stop_ref: source.stop_ref_of(network_ref, &st.stop(call.assigned_stop.unwrap_or(call.stop)).id),
                         stop_name: stop.name.to_string(),
                         stop_order: call.sequence,

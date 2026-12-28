@@ -36,8 +36,25 @@ class CallState(
 			return arrival < departure && now in arrival..departure
 		}
 
-	/** À quai, c'est le départ qui compte : être arrivé avant son heure de départ n'est pas une avance. */
-	private val time: Call.Time get() = call.arrival.takeUnless { isDwelling || isBoarding } ?: call.departure
+	/**
+	 * Le départ fait foi : arriver avant son heure de départ n'est pas une avance. Là où l'horaire prévoit un arrêt, c'est
+	 * d'abord l'arrivée qu'on attend.
+	 */
+	private val time: Call.Time
+		get() = call.arrival?.takeIf { !isBoarding && call.hasPlannedDwell && now < it.best.instant } ?: call.departure
+
+	/** Temps d'arrêt annoncé, tant que le véhicule n'est pas arrivé. */
+	private val upcomingDwell: String?
+		get() {
+			val arrival = call.arrival?.best?.instant?.takeIf { now < it } ?: return null
+			return minutes(arrival, call.departure.best.instant)?.let { "Arrêt de $it" }
+		}
+
+	/** Rien en deçà d'une minute. */
+	private fun minutes(start: Instant, end: Instant): String? {
+		val minutes = minutesBetween(start, end)
+		return if (minutes < 1) null else if (minutes == 1L) "1 minute" else "$minutes minutes"
+	}
 
 	fun isAbsolute(format: TimeFormat): Boolean = format.isAbsolute(time.best.instant, now)
 
@@ -46,10 +63,10 @@ class CallState(
 
 	val note: String?
 		get() = when {
-			isDwelling -> "À quai"
+			isDwelling -> "À quai, départ " + (minutes(now, call.departure.best.instant)?.let { "dans $it" } ?: "imminent")
 			isSkipped -> "Arrêt non desservi"
 			status == CallStatus.UNSCHEDULED -> "Desserte supplémentaire"
-			else -> null
+			else -> upcomingDwell
 		}
 
 	/** Minutes de retard, négatives en cas d'avance. */

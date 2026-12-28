@@ -354,9 +354,27 @@
 	"stop_call_in_minutes": "{count} Min.",
 	"stop_call_under_a_minute": "< 1 Min.",
 	"stop_call_in_hours": "{hours} Std {minutes} Min.",
-	"stop_call_dwelling_departure": "Am Bahnsteig - Abfahrt {time}",
-	"stop_call_dwelling_departure_at": "Am Bahnsteig - Abfahrt um {time}",
-	"stop_call_dwelling_imminent": "Am Bahnsteig - Abfahrt sofort",
+	"stop_call_dwell": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Minute Aufenthalt",
+				"countPlural=other": "{count} Minuten Aufenthalt"
+			}
+		}
+	],
+	"stop_call_dwelling_departure": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Am Bahnsteig, Abfahrt in {count} Minute",
+				"countPlural=other": "Am Bahnsteig, Abfahrt in {count} Minuten"
+			}
+		}
+	],
+	"stop_call_dwelling_imminent": "Am Bahnsteig, Abfahrt sofort",
 	"stop_departures_loading": "Nächste Abfahrten werden geladen…",
 	"stop_departures_empty": "Keine Abfahrt in den nächsten zwei Stunden.",
 	"stop_departures_error": "Die nächsten Abfahrten dieser Haltestelle sind nicht verfügbar.",

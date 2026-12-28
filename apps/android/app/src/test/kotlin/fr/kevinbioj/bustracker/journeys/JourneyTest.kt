@@ -1,6 +1,8 @@
 package fr.kevinbioj.bustracker.journeys
 
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.json
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,6 +36,34 @@ class JourneyTest {
 		assertEquals("14:09", arrival("""$realtime,"aimedArrivalTime":"2026-12-23T14:08:00Z","expectedArrivalTime":"2026-12-23T14:09:00Z""""))
 		assertNull(arrival("""$realtime,"aimedArrivalTime":"2026-12-23T14:08:00Z""""))
 		assertNull(arrival(""","aimedArrivalTime":"2026-12-23T14:11:00Z""""))
+	}
+
+	@Test
+	fun `arriver tôt au premier arrêt n'est pas une avance, le départ fait foi`() {
+		val times = ""","expectedTime":"2026-12-23T14:10:00Z","aimedArrivalTime":"2026-12-23T14:10:00Z","expectedArrivalTime":"2026-12-23T13:55:00Z""""
+		fun state(now: String) =
+			CallState(decode(call(times = times)).calls.single(), isAdded = false, isCurrent = true, isLast = false, now = Instant.parse(now))
+		assertNull(state("2026-12-23T13:50:00Z").delay)
+		assertEquals("14:10", state("2026-12-23T13:50:00Z").label(TimeFormat.ABSOLUTE))
+		assertEquals("Arrêt de 15 minutes", state("2026-12-23T13:50:00Z").note)
+		assertEquals("À quai, départ dans 10 minutes", state("2026-12-23T14:00:00Z").note)
+		assertEquals("À quai, départ dans 1 minute", state("2026-12-23T14:08:30Z").note)
+		assertEquals("À quai, départ imminent", state("2026-12-23T14:09:30Z").note)
+	}
+
+	@Test
+	fun `un arrêt prévu à l'horaire annonce l'arrivée, puis le départ une fois à quai`() {
+		val times = """$realtime,"aimedArrivalTime":"2026-12-23T14:05:00Z","expectedArrivalTime":"2026-12-23T14:08:00Z""""
+		fun state(now: String, isBoarding: Boolean = false) = CallState(
+			decode(call(times = times)).calls.single(), isAdded = false, isCurrent = true, isLast = false, isBoarding = isBoarding, now = Instant.parse(now),
+		)
+		val (approaching, dwelling) = "2026-12-23T14:00:00Z" to "2026-12-23T14:09:00Z"
+		assertEquals("14:08", state(approaching).label(TimeFormat.ABSOLUTE))
+		assertEquals(3L, state(approaching).delay)
+		assertEquals("Arrêt de 4 minutes", state(approaching).note)
+		assertEquals("14:12", state(approaching, isBoarding = true).label(TimeFormat.ABSOLUTE))
+		assertEquals("14:12", state(dwelling).label(TimeFormat.ABSOLUTE))
+		assertEquals(2L, state(dwelling).delay)
 	}
 
 	@Test

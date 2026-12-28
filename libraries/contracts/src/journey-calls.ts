@@ -17,6 +17,9 @@ export type JourneyCallsRequest = typeof journeyCallsRequestSchema.infer;
 export const journeyCallsReplyCallSchema = type({
 	aimedTime: "string.date.iso",
 	"expectedTime?": "string.date.iso",
+	// Comme dans `vehicleJourneyCallSchema` : l'arrivée, seulement si elle diffère du départ.
+	"aimedArrivalTime?": "string.date.iso",
+	"expectedArrivalTime?": "string.date.iso",
 	stopRef: "string",
 	stopName: "string",
 	stopOrder: "number>=0",

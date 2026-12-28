@@ -345,9 +345,27 @@
 	"stop_call_in_minutes": "{count} min",
 	"stop_call_under_a_minute": "< 1 min",
 	"stop_call_in_hours": "{hours}h{minutes}",
-	"stop_call_dwelling_departure": "At stop - Departure {time}",
-	"stop_call_dwelling_departure_at": "At stop - Departing at {time}",
-	"stop_call_dwelling_imminent": "At stop - Departing now",
+	"stop_call_dwell": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Stops for {count} minute",
+				"countPlural=other": "Stops for {count} minutes"
+			}
+		}
+	],
+	"stop_call_dwelling_departure": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "At stop, departing in {count} minute",
+				"countPlural=other": "At stop, departing in {count} minutes"
+			}
+		}
+	],
+	"stop_call_dwelling_imminent": "At stop, departing now",
 	"stop_departures_loading": "Loading upcoming departures…",
 	"stop_departures_empty": "No departure within the next two hours.",
 	"stop_departures_error": "Upcoming departures are unavailable for this stop.",

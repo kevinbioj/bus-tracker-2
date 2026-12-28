@@ -84,6 +84,10 @@ impl Call {
         self.expected_departure.unwrap_or(self.aimed_departure)
     }
 
+    pub fn has_dwell(&self) -> bool {
+        self.aimed_arrival != self.aimed_departure || self.expected_arrival != self.expected_departure
+    }
+
     fn has_realtime(&self) -> bool {
         if self.modification == Some(CallModification::Added) {
             return false;

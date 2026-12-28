@@ -18,7 +18,7 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	private let aimedTime: Timestamp
 	private var expectedTime: Timestamp?
 	private let aimedArrivalTime: Timestamp?
-	private let expectedArrivalTime: Timestamp?
+	private var expectedArrivalTime: Timestamp?
 	let stopRef: String
 	let stopName: String
 	/// Code destiné aux voyageurs, si le réseau en publie.
@@ -31,6 +31,7 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 	private(set) var callStatus: CallStatus
 	@Defaulted private var flags: [CallFlag]
 
+	/// Au dernier arrêt, qui n'a pas de départ, c'est l'heure d'arrivée.
 	var departure: Time { .init(aimed: aimedTime, expected: expectedTime) }
 
 	/// Publiée seulement si elle diffère du départ ; elle ne se compare qu'à un départ de même nature,
@@ -51,9 +52,14 @@ nonisolated struct Call: Decodable, Equatable, Sendable {
 		return .init(latitude: latitude, longitude: longitude)
 	}
 
+	/// L'horaire théorique y prévoit un arrêt : l'heure d'arrivée y compte autant que celle de départ. Une arrivée qui n'en
+	/// diffère qu'en temps réel, elle, n'est qu'une avance à résorber.
+	var hasPlannedDwell: Bool { aimedArrivalTime.map { $0.date != aimedTime.date } ?? false }
+
 	func delayed(by seconds: TimeInterval) -> Call {
 		var call = self
 		call.expectedTime = aimedTime.advanced(by: seconds)
+		call.expectedArrivalTime = aimedArrivalTime?.advanced(by: seconds)
 		return call
 	}
 

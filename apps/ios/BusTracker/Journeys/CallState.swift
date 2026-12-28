@@ -16,13 +16,29 @@ struct CallState {
 	var isEmphasized: Bool { isBoarding || isLast }
 	var kind: CallKind { call.kind(isAdded: isAdded) }
 
-	/// À quai, c'est le départ qui compte : être arrivé avant son heure de départ n'est pas une avance.
-	private var time: Call.Time { isDwelling || isBoarding ? call.departure : call.arrival ?? call.departure }
+	/// Le départ fait foi : arriver avant son heure de départ n'est pas une avance. Là où l'horaire prévoit un arrêt, c'est
+	/// d'abord l'arrivée qu'on attend.
+	private var time: Call.Time {
+		guard !isBoarding, call.hasPlannedDwell, let arrival = call.arrival, now < arrival.best.date else { return call.departure }
+		return arrival
+	}
 
 	private var isDwelling: Bool {
 		guard isCurrent, kind != .skipped, let arrival = call.arrival?.best.date else { return false }
 		let departure = call.departure.best.date
 		return arrival < departure && arrival <= now && now <= departure
+	}
+
+	/// Temps d'arrêt annoncé, tant que le véhicule n'est pas arrivé.
+	private var upcomingDwell: String? {
+		guard let arrival = call.arrival?.best.date, now < arrival else { return nil }
+		return Self.minutes(from: arrival, to: call.departure.best.date).map { "Arrêt de \($0)" }
+	}
+
+	/// Rien en deçà d'une minute.
+	private static func minutes(from start: Date, to end: Date) -> String? {
+		let minutes = Int(end.timeIntervalSince(start) / 60)
+		return minutes < 1 ? nil : minutes == 1 ? "1 minute" : "\(minutes) minutes"
 	}
 
 	fileprivate func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
@@ -33,11 +49,13 @@ struct CallState {
 	}
 
 	var status: String? {
-		if isDwelling { return "À quai" }
+		if isDwelling {
+			return "À quai, départ " + (Self.minutes(from: now, to: call.departure.best.date).map { "dans \($0)" } ?? "imminent")
+		}
 		return switch kind {
 		case .skipped: "Arrêt non desservi"
 		case .extra: "Desserte supplémentaire"
-		case .regular: nil
+		case .regular: upcomingDwell
 		}
 	}
 

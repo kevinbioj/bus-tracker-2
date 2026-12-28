@@ -29,6 +29,7 @@ data class Call(
 		val best: Timestamp get() = expected ?: aimed
 	}
 
+	/** Au dernier arrêt, qui n'a pas de départ, c'est l'heure d'arrivée. */
 	val departure: Time get() = Time(aimedTime, expectedTime)
 
 	/**
@@ -41,7 +42,13 @@ data class Call(
 			return Time(aimedArrivalTime, expectedArrivalTime).takeIf { it.best.instant <= departure.best.instant }
 		}
 
-	fun delayedBy(delay: Duration): Call = copy(expectedTime = aimedTime + delay)
+	/**
+	 * L'horaire théorique y prévoit un arrêt : l'heure d'arrivée y compte autant que celle de départ. Une arrivée qui n'en
+	 * diffère qu'en temps réel, elle, n'est qu'une avance à résorber.
+	 */
+	val hasPlannedDwell: Boolean get() = aimedArrivalTime != null && aimedArrivalTime.instant != aimedTime.instant
+
+	fun delayedBy(delay: Duration): Call = copy(expectedTime = aimedTime + delay, expectedArrivalTime = aimedArrivalTime?.plus(delay))
 
 	/** Un flux oublie souvent un arrêt sitôt desservi : son heure réelle, une fois passée, reste acquise. */
 	fun recalling(known: Call?, now: Instant): Call {

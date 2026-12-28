@@ -142,8 +142,7 @@ fn serialize_call(
     let served = st.stop(call.assigned_stop.unwrap_or(call.stop));
     let aimed = if is_last { call.aimed_arrival } else { call.aimed_departure };
     let expected = if is_last { call.expected_arrival } else { call.expected_departure };
-    let dwell =
-        !is_last && (call.aimed_arrival != call.aimed_departure || call.expected_arrival != call.expected_departure);
+    let dwell = !is_last && call.has_dwell();
     let stop_zone = stop.time_zone.as_deref();
     PublishedCall {
         aimed_time: format_call_time(aimed, stop_zone, zone),

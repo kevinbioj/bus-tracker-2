@@ -36,6 +36,13 @@ class JourneyCallsTest {
 	}
 
 	@Test
+	fun `le retard décale aussi l'arrivée, là où l'horaire prévoit un arrêt`() {
+		val calls = listOf(call(0, "A", "10:00"), call(1, "B", "10:10").copy(aimedArrivalTime = at("10:06")))
+		val announced = calls.announcedBy(departure("A", "10:00", expected = "10:03"), boardingOrder = 0)
+		assertEquals("10:09", announced.last().arrival?.best?.localTime)
+	}
+
+	@Test
 	fun `l'heure réelle propre à un arrêt prime sur le retard de celui où l'on monte`() {
 		val calls = listOf(call(0, "A", "10:00", expected = "10:02"), call(1, "B", "10:05"), call(2, "C", "10:10", expected = "10:11"))
 		val announced = calls.announcedBy(departure("B", "10:05", expected = "10:08"), boardingOrder = 1)

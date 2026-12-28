@@ -19,80 +19,85 @@ type NextStopsProps = {
 	tooltipId?: string;
 };
 
-type NextStopRowProps = {
+type NextStopRowProps = CallRow & {
 	call: VehicleJourneyCall;
 	addedJourney: boolean;
 	displayMode: NextCallsDisplayMode;
-	dwelling: boolean;
-	label: string;
 	onDemand?: CallOnDemand;
 };
 
-type CallTimes = {
-	/** Heure d'arrivée effective (temps réel si connu), repliée sur le départ si inexploitable. */
-	arrival: string;
-	/** Heure de départ effective (temps réel si connu) — au terminus, c'est l'heure d'arrivée. */
-	departure: string;
-	/** Heure théorique de référence pour le calcul du retard, alignée sur l'heure affichée. */
+type CallTime = Pick<CallRow, "aimed" | "expected">;
+
+type CallRow = {
 	aimed: string;
-	/** Heure temps réel de référence, si connue. */
 	expected?: string;
+	label: string;
+	/** Temps d'arrêt, ou départ attendu d'un véhicule à quai. */
+	note?: string;
 };
 
-/**
- * Choisit les heures à afficher pour un arrêt.
- *
- * Le contrat ne publie l'heure d'arrivée que lorsqu'elle diffère du départ. On l'utilise alors comme
- * heure par défaut de l'arrêt, le départ ne servant qu'à afficher « arrivée → départ » pendant le
- * stationnement.
- */
-function getCallTimes(call: VehicleJourneyCall): CallTimes {
-	const departure = call.expectedTime ?? call.aimedTime;
-	const fallback = { arrival: departure, departure, aimed: call.aimedTime, expected: call.expectedTime };
+const effectiveTime = ({ aimed, expected }: CallTime) => expected ?? aimed;
 
+/** Heure de départ — au terminus, le contrat y place celle d'arrivée. */
+const getDeparture = (call: VehicleJourneyCall): CallTime => ({ aimed: call.aimedTime, expected: call.expectedTime });
+
+/** Heure d'arrivée, si elle précède le départ : le contrat ne la publie que lorsqu'elle en diffère. */
+function getArrival(call: VehicleJourneyCall): CallTime | undefined {
+	if (call.aimedArrivalTime === undefined) return undefined;
 	// L'arrivée n'est exploitable qu'au même niveau que le départ (théorique ou temps réel) : opposer
-	// une arrivée théorique à un départ temps réel décalerait la bascule vers « à l'arrêt ».
-	if (call.aimedArrivalTime === undefined) return fallback;
-	if ((call.expectedArrivalTime !== undefined) !== (call.expectedTime !== undefined)) return fallback;
+	// une arrivée théorique à un départ temps réel décalerait la bascule vers « à quai ».
+	if ((call.expectedArrivalTime !== undefined) !== (call.expectedTime !== undefined)) return undefined;
 
-	const arrival = call.expectedArrivalTime ?? call.aimedArrivalTime;
-	// Garde-fou sur des données incohérentes : une arrivée postérieure au départ est ignorée.
-	if (dayjs(arrival).isAfter(departure)) return fallback;
-
-	return { arrival, departure, aimed: call.aimedArrivalTime, expected: call.expectedArrivalTime };
-}
-
-/**
- * Véhicule à quai : entre son arrivée et son départ, c'est le départ qui reste à venir, et lui seul
- * intéresse l'utilisateur. Un arrêt supprimé n'étant pas desservi, il en est exclu.
- */
-function isDwelling(call: VehicleJourneyCall, now: dayjs.Dayjs) {
-	const { arrival, departure } = getCallTimes(call);
-	return arrival !== departure && call.callStatus !== "SKIPPED" && !now.isBefore(arrival) && !now.isAfter(departure);
+	const arrival = { aimed: call.aimedArrivalTime, expected: call.expectedArrivalTime };
+	return dayjs(effectiveTime(arrival)).isBefore(effectiveTime(getDeparture(call))) ? arrival : undefined;
 }
 
 function formatCallLabel(
 	call: VehicleJourneyCall,
+	time: CallTime,
 	displayMode: NextCallsDisplayMode,
-	dwelling: boolean,
 	now: dayjs.Dayjs,
 ) {
-	const { arrival, departure } = getCallTimes(call);
-
-	if (displayMode === "absolute") {
-		return dwelling
-			? m.stop_call_dwelling_departure_at({ time: formatLocalTime(departure) })
-			: formatLocalTime(arrival);
-	}
-
+	if (displayMode === "absolute") return formatLocalTime(effectiveTime(time));
 	if (call.callStatus === "SKIPPED") return m.stop_call_cancelled();
 
-	const minutes = dayjs(dwelling ? departure : arrival).diff(now, "minutes");
-	if (minutes < 1) return dwelling ? m.stop_call_dwelling_imminent() : m.stop_call_imminent();
+	const minutes = dayjs(effectiveTime(time)).diff(now, "minutes");
+	return minutes < 1 ? m.stop_call_imminent() : formatCountdown(minutes);
+}
 
-	const countdown = formatCountdown(minutes);
+function formatCallNote(call: VehicleJourneyCall, arrival: CallTime | undefined, isCurrent: boolean, now: dayjs.Dayjs) {
+	if (arrival === undefined || call.callStatus === "SKIPPED") return undefined;
+	const departure = dayjs(effectiveTime(getDeparture(call)));
 
-	return dwelling ? m.stop_call_dwelling_departure({ time: countdown }) : countdown;
+	if (now.isBefore(effectiveTime(arrival))) {
+		const minutes = departure.diff(effectiveTime(arrival), "minutes");
+		return minutes < 1 ? undefined : m.stop_call_dwell({ count: minutes });
+	}
+
+	if (!isCurrent || now.isAfter(departure)) return undefined;
+	const minutes = departure.diff(now, "minutes");
+	return minutes < 1 ? m.stop_call_dwelling_imminent() : m.stop_call_dwelling_departure({ count: minutes });
+}
+
+/**
+ * Le départ fait foi : arriver avant son heure de départ n'est pas une avance. Là où l'horaire théorique prévoit un
+ * arrêt, c'est d'abord l'arrivée qu'on attend ; le départ ne prend le relais qu'une fois le véhicule à quai.
+ */
+function toCallRow(
+	call: VehicleJourneyCall,
+	isCurrent: boolean,
+	displayMode: NextCallsDisplayMode,
+	now: dayjs.Dayjs,
+): CallRow {
+	const arrival = getArrival(call);
+	const showsArrival =
+		arrival !== undefined && !dayjs(arrival.aimed).isSame(call.aimedTime) && now.isBefore(effectiveTime(arrival));
+	const time = showsArrival ? arrival : getDeparture(call);
+	return {
+		...time,
+		label: formatCallLabel(call, time, displayMode, now),
+		note: formatCallNote(call, arrival, isCurrent, now),
+	};
 }
 
 // Le détail de la course est rafraîchi en boucle, mais le partage structurel de React Query garde
@@ -101,14 +106,12 @@ const NextStopRow = memo(function NextStopRow({
 	call,
 	addedJourney,
 	displayMode,
-	dwelling,
+	aimed,
+	expected,
 	label,
+	note,
 	onDemand,
 }: Readonly<NextStopRowProps>) {
-	// L'infobulle qualifie l'heure affichée : à quai, c'est celle du départ. Déclarer une avance parce
-	// que le véhicule est arrivé avant son heure de départ (au terminus notamment) n'aurait aucun sens.
-	const { aimed, expected } = dwelling ? { aimed: call.aimedTime, expected: call.expectedTime } : getCallTimes(call);
-
 	// Une course que le GTFS ne connaît pas n'a aucun horaire théorique : ses arrêts ne sont pas des
 	// dessertes supplémentaires — toute la course l'est — et leur heure, purement temps réel, ne peut
 	// être ni en avance ni en retard sur quoi que ce soit. Un arrêt sauté reste signalé comme tel.
@@ -190,7 +193,6 @@ const NextStopRow = memo(function NextStopRow({
 			{showRealtimeIcon ? <Rss className={clsx("-rotate-90 mr-[0.5px]", accentColor)} size={8} /> : null}
 			<span
 				className={clsx(
-					// `whitespace-nowrap` : à quai, le libellé s'allonge (deux heures, ou « À quai - … »).
 					"select-none whitespace-nowrap hover:cursor-default",
 					call.callStatus === "SKIPPED" && displayMode === "absolute" && "line-through",
 				)}
@@ -201,11 +203,12 @@ const NextStopRow = memo(function NextStopRow({
 	);
 
 	return (
-		<li className="flex gap-1">
+		<li>
 			<span className="sr-only">
 				{[
 					call.stopName,
 					label,
+					note,
 					tooltipProps?.content,
 					call.platformName !== undefined ? m.stop_call_platform({ platform: call.platformName }) : undefined,
 					pickupOnly ? m.stop_call_pickup_only() : undefined,
@@ -215,47 +218,54 @@ const NextStopRow = memo(function NextStopRow({
 					.filter(Boolean)
 					.join(", ")}
 			</span>
-			<div
-				aria-hidden="true"
-				className={clsx("font-bold overflow-hidden text-ellipsis whitespace-nowrap", !hasExtra && "flex-1")}
-				title={call.stopName}
-			>
-				{call.stopName}
-			</div>
-			{hasExtra && (
-				// Quai et pictogramme restent sur une ligne : c'est le nom de l'arrêt qui cède la place.
-				<div aria-hidden="true" className="flex-1 whitespace-nowrap">
-					{call.platformName !== undefined && (
-						<span className="inline-block ml-px bg-foreground/80 dark:bg-foreground text-background font-bold px-1 min-w-4 text-center rounded-xs">
-							{call.platformName}
-						</span>
-					)}
-					{pickupOnly && (
-						<span title={m.stop_call_pickup_only_title()}>
-							<ArrowUpRight className="inline size-4 text-slate-500 dark:text-slate-400" />
-						</span>
-					)}
-					{dropOffOnly && (
-						<span title={m.stop_call_drop_off_only_title()}>
-							<ArrowDownRight className="inline size-4 text-slate-500 dark:text-slate-400" />
-						</span>
-					)}
-					{onDemand !== undefined && (
-						<span title={onDemandLabels[onDemand]()}>
-							<OnDemandIcon className="inline ml-0.5 size-3.5 text-slate-500 dark:text-slate-400" kind={onDemand} />
-						</span>
+			<div className="flex gap-1">
+				<div
+					aria-hidden="true"
+					className={clsx("font-bold overflow-hidden text-ellipsis whitespace-nowrap", !hasExtra && "flex-1")}
+					title={call.stopName}
+				>
+					{call.stopName}
+				</div>
+				{hasExtra && (
+					// Quai et pictogramme restent sur une ligne : c'est le nom de l'arrêt qui cède la place.
+					<div aria-hidden="true" className="flex-1 whitespace-nowrap">
+						{call.platformName !== undefined && (
+							<span className="inline-block ml-px bg-foreground/80 dark:bg-foreground text-background font-bold px-1 min-w-4 text-center rounded-xs">
+								{call.platformName}
+							</span>
+						)}
+						{pickupOnly && (
+							<span title={m.stop_call_pickup_only_title()}>
+								<ArrowUpRight className="inline size-4 text-slate-500 dark:text-slate-400" />
+							</span>
+						)}
+						{dropOffOnly && (
+							<span title={m.stop_call_drop_off_only_title()}>
+								<ArrowDownRight className="inline size-4 text-slate-500 dark:text-slate-400" />
+							</span>
+						)}
+						{onDemand !== undefined && (
+							<span title={onDemandLabels[onDemand]()}>
+								<OnDemandIcon className="inline ml-0.5 size-3.5 text-slate-500 dark:text-slate-400" kind={onDemand} />
+							</span>
+						)}
+					</div>
+				)}
+				<div aria-hidden="true" className="flex">
+					{tooltipProps ? (
+						<CustomTooltip {...tooltipProps} place="left" spacing={8}>
+							{children}
+						</CustomTooltip>
+					) : (
+						children
 					)}
 				</div>
-			)}
-			<div aria-hidden="true" className="flex">
-				{tooltipProps ? (
-					<CustomTooltip {...tooltipProps} place="left" spacing={8}>
-						{children}
-					</CustomTooltip>
-				) : (
-					children
-				)}
 			</div>
+			{note !== undefined && (
+				<div aria-hidden="true" className="text-xs text-muted-foreground">
+					{note}
+				</div>
+			)}
 		</li>
 	);
 });
@@ -270,12 +280,9 @@ export const VehicleNextStops = memo(function VehicleNextStops({
 		() => {
 			const now = dayjs();
 
-			return calls.map((call, index) => {
-				const dwelling = index === 0 && isDwelling(call, now);
-				return { dwelling, label: formatCallLabel(call, nextCallsDisplayMode, dwelling, now) };
-			});
+			return calls.map((call, index) => toCallRow(call, index === 0, nextCallsDisplayMode, now));
 		},
-		// Un stationnement dure souvent moins d'une minute : la bascule vers « arrivée → départ »
+		// Un stationnement dure souvent moins d'une minute : la bascule vers « à quai »
 		// doit suivre le rythme de rafraîchissement de la course elle-même.
 		5_000,
 		[calls, nextCallsDisplayMode],
@@ -290,9 +297,8 @@ export const VehicleNextStops = memo(function VehicleNextStops({
 						addedJourney={addedJourney}
 						call={call}
 						displayMode={nextCallsDisplayMode}
-						dwelling={rows[index]?.dwelling ?? false}
 						key={call.stopOrder}
-						label={rows[index]?.label ?? ""}
+						{...(rows[index] ?? { aimed: call.aimedTime, expected: call.expectedTime, label: "" })}
 						onDemand={index === calls.length - 1 ? undefined : getCallOnDemand(call.flags)}
 					/>
 				))}

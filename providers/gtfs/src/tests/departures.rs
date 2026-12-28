@@ -54,3 +54,25 @@ fn leaves_calls_without_realtime_to_the_schedule() {
     assert_eq!(json[0]["aimedTime"], "2026-05-18T08:00:00+00:00");
     assert_eq!(json[1]["expectedTime"], "2026-05-18T08:12:00+00:00");
 }
+
+#[test]
+fn tells_the_arrival_only_where_it_differs_from_the_departure() {
+    let source = Arc::new(realtime_source(|_| {}));
+    let trip_update = TripUpdate {
+        timestamp: Some(secs("08:05:00") as u64),
+        trip: descriptor("original"),
+        stop_time_update: vec![
+            time_update("B", 2, Some("08:07:00"), Some("08:10:00")),
+            time_update("C", 3, Some("08:20:00"), Some("08:25:00")),
+        ],
+        ..Default::default()
+    };
+    cycle_at(&source, "08:05:00", Realtime { trip_updates: vec![trip_update], ..Default::default() });
+
+    let calls = compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18").unwrap().unwrap();
+    let arrivals: Vec<_> =
+        calls.iter().map(|call| (call.aimed_arrival_time.as_deref(), call.expected_arrival_time.as_deref())).collect();
+    let stop = (Some("2026-05-18T08:10:00+00:00"), Some("2026-05-18T08:07:00+00:00"));
+    assert_eq!(arrivals, [(None, None), stop, (None, None)]);
+    assert_eq!(calls[2].expected_time.as_deref(), Some("2026-05-18T08:20:00+00:00"));
+}
