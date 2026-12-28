@@ -29,17 +29,23 @@ nonisolated extension String {
 	}
 
 	var plainText: String {
-		var text = replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
+		replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
 			.replacing(/(?i)<li[^>]*>/, with: "• ")
 			.replacing(/<[^>]+>/, with: "")
-		text = text.replacing(/&#(\d+);/) { match in
+			.decodingEntities
+			.replacing(/\n{3,}/, with: "\n\n")
+			.trimmingCharacters(in: .whitespacesAndNewlines)
+	}
+
+	var decodingEntities: String {
+		var text = replacing(/&#(\d+);/) { match in
 			UInt32(match.1).flatMap(Unicode.Scalar.init).map { String(Character($0)) } ?? ""
 		}
 		for (entity, character) in [
 			("&nbsp;", "\u{A0}"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"), ("&rsquo;", "’"), ("&eacute;", "é"),
 			("&egrave;", "è"), ("&agrave;", "à"), ("&ecirc;", "ê"), ("&ccedil;", "ç"), ("&ocirc;", "ô"), ("&euro;", "€"),
 		] { text = text.replacingOccurrences(of: entity, with: character) }
-		return text.replacing("&amp;", with: "&").replacing(/\n{3,}/, with: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+		return text.replacing("&amp;", with: "&")
 	}
 }
 

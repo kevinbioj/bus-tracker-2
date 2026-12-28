@@ -52,11 +52,12 @@ private val namedEntities = listOf(
 )
 
 /** Texte d'un contenu HTML venu d'un producteur ou d'un contributeur. */
-fun String.plainText(): String {
-	var text = replace(htmlBreaks, "\n").replace(htmlItems, "• ").replace(htmlTags, "")
-		.replace(numericEntities) { match ->
-			match.groupValues[1].toIntOrNull()?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) } ?: ""
-		}
-	for ((entity, character) in namedEntities) text = text.replace(entity, character)
-	return text.replace(emptyLines, "\n\n").trim()
+fun String.plainText(): String =
+	replace(htmlBreaks, "\n").replace(htmlItems, "• ").replace(htmlTags, "").decodingEntities().replace(emptyLines, "\n\n").trim()
+
+fun String.decodingEntities(): String {
+	val text = replace(numericEntities) { match ->
+		match.groupValues[1].toIntOrNull()?.takeIf(Character::isValidCodePoint)?.let { String(Character.toChars(it)) } ?: ""
+	}
+	return namedEntities.fold(text) { decoded, (entity, character) -> decoded.replace(entity, character) }
 }
