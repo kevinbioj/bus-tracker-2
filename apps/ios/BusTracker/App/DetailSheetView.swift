@@ -2,13 +2,17 @@ import SwiftUI
 
 struct DetailSheetView: View {
 	@Environment(AppModel.self) private var model
+	@State private var height: CGFloat = 0
 	@State private var girouetteHeight: CGFloat = 0
+
+	/// Ancrée à côté de la carte, la fiche ne change pas de hauteur.
+	private var minimumStackHeight: CGFloat { model.isDocked ? 0 : model.windowHeight }
 
 	var body: some View {
 		@Bindable var model = model
 		let girouette = model.girouette(for: model.sheet.top)
 		let path = model.sheetPath
-		GirouetteLayout {
+		SheetLayout(minimumStackHeight: minimumStackHeight) {
 			if let girouette {
 				JourneyGirouette(content: girouette)
 					.onGeometryChange(for: CGFloat.self, of: \.size.height) { girouetteHeight = $0 }
@@ -23,12 +27,16 @@ struct DetailSheetView: View {
 					Group {
 						if let root = model.sheet.root { screen(root).id(root) }
 					}
-					.navigationDestination(for: Route.self) { screen($0) }
+					.navigationDestination(for: Route.self) {
+						// Le fond du système reste translucide pendant que la feuille se replie : l'écran recouvert se lirait au travers.
+						screen($0).background(Color(.systemBackground))
+					}
 				}
 				.id(model.sheet.stackId)
 				.transition(.opacity)
 			}
 		}
+		.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
 		.ignoresSafeArea(.container, edges: .bottom)
 		.animation(.smooth(duration: 0.25), value: girouette?.journeyId)
 		.animation(.smooth(duration: 0.25), value: model.sheet.stackId)
@@ -39,16 +47,23 @@ struct DetailSheetView: View {
 
 	private func screen(_ route: Route) -> some View {
 		RouteView(route: route)
-			// Ce dont la girouette fait dépasser la pile, même une fois l'écran recouvert : son contenu ne bouge pas.
-			.safeAreaPadding(.bottom, route.journeyId.map(model.hasGirouette) == true ? girouetteHeight : 0)
+			.safeAreaPadding(.bottom, overflow(of: route))
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { model.closeSheet() } } }
 	}
+
+	/// Ce qui dépasse de la feuille, en bas. La girouette compte même une fois sa course recouverte, qui sinon bougerait.
+	private func overflow(of route: Route) -> CGFloat {
+		max(0, minimumStackHeight - height) + (route.journeyId.map(model.hasGirouette) == true ? girouetteHeight : 0)
+	}
 }
 
-/// La girouette décale la pile sans la raccourcir, quitte à ce que le bas de celle-ci dépasse de la feuille. Un écran empilé
-/// garde jusqu'à la fin de son entrée la hauteur que la pile avait au départ : plus courte, elle laisserait un vide sous lui.
-private struct GirouetteLayout: Layout {
+/// La girouette au-dessus de la pile, dont la hauteur ne dépend ni d'elle ni de celle de la feuille, quitte à en dépasser. Un
+/// écran empilé garde jusqu'à la fin de son entrée la hauteur que la pile avait au départ : plus courte, elle laisserait un
+/// vide sous lui.
+private struct SheetLayout: Layout {
+	let minimumStackHeight: CGFloat
+
 	func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
 		proposal.replacingUnspecifiedDimensions()
 	}
@@ -60,6 +75,6 @@ private struct GirouetteLayout: Layout {
 			girouette.place(at: .init(x: bounds.minX, y: top), proposal: proposal)
 			top += girouette.sizeThatFits(proposal).height
 		}
-		subviews.last?.place(at: .init(x: bounds.minX, y: top), proposal: .init(bounds.size))
+		subviews.last?.place(at: .init(x: bounds.minX, y: top), proposal: .init(width: bounds.width, height: max(bounds.height, minimumStackHeight)))
 	}
 }

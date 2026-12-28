@@ -24,6 +24,7 @@ final class AppModel {
 	var sheet = DetailSheet()
 	/// La fenêtre est assez large pour montrer la fiche à côté de la carte, et non dans une feuille.
 	var isDocked = false
+	var windowHeight: CGFloat = 0
 	var tool: MapTool?
 	var isOnboarding = false
 

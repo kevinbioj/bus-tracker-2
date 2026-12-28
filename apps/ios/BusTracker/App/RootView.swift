@@ -27,6 +27,9 @@ struct RootView: View {
 		}
 		.animation(.smooth(duration: 0.3), value: showsDockedDetails)
 		.onGeometryChange(for: Bool.self) { $0.size.width >= DetailSheet.dockingWidth } action: { model.isDocked = $0 }
+		.onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+			model.windowHeight = $0
+		}
 		.sheet(item: $model.modal) { modal in
 			Group {
 				switch modal {
