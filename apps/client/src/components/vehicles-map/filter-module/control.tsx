@@ -103,7 +103,9 @@ function FilterModuleVehiclesCount({ filter, fixedNetworkId }: Readonly<FilterMo
 
 function combineLineAlerts(results: UseQueryResult<ServiceAlert[]>[]) {
 	const alerts = new Map<string, ServiceAlert>();
-	for (const alert of results.flatMap((result) => result.data ?? [])) alerts.set(alert.id, alert);
+	// Triées d'abord : une alerte commune à plusieurs lignes garde sa meilleure place.
+	const sorted = results.flatMap(({ data = [] }) => data).sort((a, b) => (b.relevance ?? 0) - (a.relevance ?? 0));
+	for (const alert of sorted) if (!alerts.has(alert.id)) alerts.set(alert.id, alert);
 	return [...alerts.values()];
 }
 

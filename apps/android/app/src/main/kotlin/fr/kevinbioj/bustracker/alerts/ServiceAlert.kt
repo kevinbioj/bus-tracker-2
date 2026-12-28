@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 data class ServiceAlert(
 	val id: String,
 	val effect: String? = null,
+	val relevance: Int = 0,
 	private val activePeriods: List<Period> = emptyList(),
 	private val communicationPeriods: List<Period> = emptyList(),
 	private val impactPeriods: List<Period> = emptyList(),
@@ -45,6 +46,11 @@ data class ServiceAlert(
 	val imageHref: String?
 		get() = image.preferred?.url?.replace(insecureScheme, "https:")?.takeIf { it.startsWith("https://") }
 }
+
+/** Réunit les alertes de plusieurs lignes, que le serveur ne trie que ligne par ligne. */
+fun mergeAlerts(lists: List<List<ServiceAlert>>): List<ServiceAlert> =
+	// Triées d'abord : une alerte commune à plusieurs lignes garde sa meilleure place.
+	lists.flatten().sortedByDescending { it.relevance }.distinctBy { it.id }
 
 /** Le contrat laisse passer les dates sans fuseau d'un producteur, dont on ne sait pas de quel instant elles parlent. */
 private object ProducerDate : Lossy<Timestamp>(Timestamp.serializer())

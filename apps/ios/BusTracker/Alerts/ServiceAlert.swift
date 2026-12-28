@@ -28,6 +28,7 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 
 	let id: String
 	@Lossy var effect: Effect?
+	private let relevance: Int?
 	@Defaulted private var activePeriods: [Period]
 	@Defaulted private var communicationPeriods: [Period]
 	@Defaulted private var impactPeriods: [Period]
@@ -36,6 +37,12 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 	@Defaulted var url: [Translation]
 	@Defaulted private var image: [Image]
 	@Defaulted var imageAlternativeText: [Translation]
+
+	/// Réunit les alertes de plusieurs lignes, que le serveur ne trie que ligne par ligne.
+	static func merged(_ lists: [[ServiceAlert]]) -> [ServiceAlert] {
+		// Triées d'abord : une alerte commune à plusieurs lignes garde sa meilleure place.
+		lists.joined().sorted { ($0.relevance ?? 0) > ($1.relevance ?? 0) }.uniqued(by: \.id)
+	}
 
 	var period: Period? {
 		let periods = [impactPeriods, communicationPeriods, activePeriods].first { !$0.isEmpty } ?? []

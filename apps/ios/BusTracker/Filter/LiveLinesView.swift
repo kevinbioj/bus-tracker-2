@@ -57,7 +57,7 @@ private struct LiveVehiclesList: View {
 
 	var body: some View {
 		List {
-			let alerts = lines.flatMap { model.live.lineAlerts[$0.id] ?? [] }.uniqued(by: \.id)
+			let alerts = ServiceAlert.merged(lines.map { model.live.lineAlerts[$0.id] ?? [] })
 			if !alerts.isEmpty { AlertsButton(title: "Perturbations sur la ligne", alerts: alerts).listRowSeparator(.hidden) }
 			if let entries {
 				if entries.isEmpty { EmptyRow("Aucun véhicule identifiable ne circule sur la ligne.").font(.achemine(.subheadline)) }

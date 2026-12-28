@@ -2,7 +2,6 @@ import {
 	isServiceAlertActive,
 	SERVICE_ALERTS_KEY,
 	type ServiceAlert,
-	type ServiceAlertEffect,
 	type ServiceAlertInformedEntity,
 	serviceAlertSchema,
 	serviceAlertsSnapshotEnvelopeSchema,
@@ -12,6 +11,7 @@ import { useCache } from "../../utils/use-cache.js";
 import type { DisposeableVehicleJourney } from "../journey.js";
 import { redis } from "../redis.js";
 import { resolveLineRefs, resolveNetworkIds } from "./ref-service.js";
+import { type AlertScope, compareByRelevance, relevanceOf } from "./service-alert-relevance.js";
 import type { StopArea } from "./stop-area-service.js";
 
 /**
@@ -21,7 +21,10 @@ import type { StopArea } from "./stop-area-service.js";
 const SNAPSHOT_MAX_AGE_MS = 10 * 60_000;
 
 /** Alerte telle que servie au client : ce qu'elle vise n'a servi qu'au rapprochement. */
-export type ExposedServiceAlert = Omit<ServiceAlert, "informedEntities">;
+export type ExposedServiceAlert = Omit<ServiceAlert, "informedEntities"> & {
+	/** Rang de l'alerte pour ce qui est consulté, qui permet au client de fusionner plusieurs listes. */
+	relevance: number;
+};
 
 type ResolvedInformedEntity = ServiceAlertInformedEntity & {
 	/** Absent : le réseau n'existe pas (encore) en base. */
@@ -31,7 +34,7 @@ type ResolvedInformedEntity = ServiceAlertInformedEntity & {
 };
 
 type LoadedServiceAlert = {
-	alert: ExposedServiceAlert;
+	alert: Omit<ServiceAlert, "informedEntities">;
 	entities: ResolvedInformedEntity[];
 };
 
@@ -104,37 +107,26 @@ async function readServiceAlerts(): Promise<LoadedServiceAlert[]> {
 const targetsStop = (entity: ResolvedInformedEntity) =>
 	entity.stopRef !== undefined || entity.stopAreaRef !== undefined;
 
+type StopFilter = { stopAreaRef: string; stopRefs: Set<string> };
+
+const targetsFilteredStop = (entity: ResolvedInformedEntity, stop: StopFilter) =>
+	(entity.stopRef !== undefined && stop.stopRefs.has(entity.stopRef)) || entity.stopAreaRef === stop.stopAreaRef;
+
 const targetsWholeNetwork = (entity: ResolvedInformedEntity) =>
 	entity.lineRef === undefined && entity.journeyRef === undefined && !targetsStop(entity);
 
-/** Les plus pénalisantes d'abord : une interruption passe devant un ascenseur en panne. */
-const EFFECT_RANKS: Record<ServiceAlertEffect, number> = {
-	NO_SERVICE: 0,
-	REDUCED_SERVICE: 1,
-	SIGNIFICANT_DELAYS: 1,
-	DETOUR: 1,
-	STOP_MOVED: 2,
-	MODIFIED_SERVICE: 2,
-	ADDITIONAL_SERVICE: 3,
-	ACCESSIBILITY_ISSUE: 3,
-	OTHER_EFFECT: 4,
-	UNKNOWN_EFFECT: 4,
-	NO_EFFECT: 5,
-};
-
-const startOf = (alert: ExposedServiceAlert) =>
-	Math.min(...alert.activePeriods.map(({ start }) => (start !== undefined ? Date.parse(start) : 0)), Infinity);
-
-async function findServiceAlerts(predicate: (entity: ResolvedInformedEntity) => boolean) {
+/** `scopeOf` : par quoi l'entité touche ce qui est consulté, `undefined` si elle ne le concerne pas. */
+async function findServiceAlerts(
+	scopeOf: (entity: ResolvedInformedEntity) => AlertScope | undefined,
+): Promise<ExposedServiceAlert[]> {
 	const nowMs = Date.now();
 	return (await loadServiceAlerts())
-		.filter(({ alert, entities }) => isServiceAlertActive(alert, nowMs) && entities.some(predicate))
-		.map(({ alert }) => alert)
-		.sort(
-			(a, b) =>
-				(EFFECT_RANKS[a.effect ?? "UNKNOWN_EFFECT"] ?? 4) - (EFFECT_RANKS[b.effect ?? "UNKNOWN_EFFECT"] ?? 4) ||
-				startOf(b) - startOf(a),
-		);
+		.flatMap(({ alert, entities }) => {
+			if (!isServiceAlertActive(alert, nowMs)) return [];
+			const scopes = new Set(entities.map(scopeOf).filter((scope) => scope !== undefined));
+			return scopes.size > 0 ? [{ ...alert, relevance: relevanceOf(alert, scopes, nowMs) }] : [];
+		})
+		.sort(compareByRelevance);
 }
 
 /**
@@ -145,11 +137,11 @@ async function findServiceAlerts(predicate: (entity: ResolvedInformedEntity) => 
 export function findStopAlerts(stopArea: StopArea, stopRefs: Set<string>) {
 	return findServiceAlerts((entity) => {
 		if (targetsStop(entity)) {
-			return (entity.stopRef !== undefined && stopRefs.has(entity.stopRef)) || entity.stopAreaRef === stopArea.ref;
+			if (!targetsFilteredStop(entity, { stopAreaRef: stopArea.ref, stopRefs })) return;
+			return entity.journeyRef !== undefined ? "ONE_JOURNEY" : "STOP";
 		}
-		return (
-			targetsWholeNetwork(entity) && entity.networkId !== undefined && stopArea.networkIds.includes(entity.networkId)
-		);
+		if (!targetsWholeNetwork(entity) || entity.networkId === undefined) return;
+		return stopArea.networkIds.includes(entity.networkId) ? "NETWORK" : undefined;
 	});
 }
 
@@ -159,30 +151,27 @@ export function findStopAlerts(stopArea: StopArea, stopRefs: Set<string>) {
  */
 export function findJourneyAlerts(journey: DisposeableVehicleJourney) {
 	return findServiceAlerts((entity) => {
-		if (targetsStop(entity)) return false;
+		if (targetsStop(entity)) return;
 
 		if (entity.journeyRef !== undefined) {
-			if (entity.journeyRef !== journey.journeyRef) return false;
-			if (entity.serviceDate !== undefined && entity.serviceDate !== journey.serviceDate) return false;
+			if (entity.journeyRef !== journey.journeyRef) return;
+			if (entity.serviceDate !== undefined && entity.serviceDate !== journey.serviceDate) return;
 		}
 
 		if (entity.lineRef !== undefined) {
-			if (entity.lineId === undefined || entity.lineId !== journey.lineId) return false;
-			if (entity.direction !== undefined && entity.direction !== journey.direction) return false;
+			if (entity.lineId === undefined || entity.lineId !== journey.lineId) return;
+			if (entity.direction !== undefined && entity.direction !== journey.direction) return;
 		}
 
-		if (targetsWholeNetwork(entity)) return entity.networkId === journey.networkId;
-		return true;
+		if (targetsWholeNetwork(entity)) return entity.networkId === journey.networkId ? "NETWORK" : undefined;
+		return entity.journeyRef !== undefined ? "JOURNEY" : "LINE";
 	});
 }
 
 type LineAlertsFilter = {
 	direction?: "OUTBOUND" | "INBOUND";
-	stop?: { stopAreaRef: string; stopRefs: Set<string> };
+	stop?: StopFilter;
 };
-
-const targetsFilteredStop = (entity: ResolvedInformedEntity, stop: NonNullable<LineAlertsFilter["stop"]>) =>
-	(entity.stopRef !== undefined && stop.stopRefs.has(entity.stopRef)) || entity.stopAreaRef === stop.stopAreaRef;
 
 /**
  * Info trafic d'une ligne et celle de tout son réseau. Restreinte à un sens, elle écarte ce qui ne vise
@@ -196,14 +185,16 @@ export function findLineAlerts(
 	const references = new Set(line.references ?? []);
 	return findServiceAlerts((entity) => {
 		if (entity.lineRef !== undefined) {
-			if (!references.has(entity.lineRef)) return false;
-			if (direction !== undefined && entity.direction !== undefined && entity.direction !== direction) return false;
-			if (stop !== undefined && targetsStop(entity)) return targetsFilteredStop(entity, stop);
-			return true;
+			if (!references.has(entity.lineRef)) return;
+			if (direction !== undefined && entity.direction !== undefined && entity.direction !== direction) return;
+			if (stop !== undefined && targetsStop(entity) && !targetsFilteredStop(entity, stop)) return;
+			if (entity.journeyRef !== undefined) return "ONE_JOURNEY";
+			if (targetsStop(entity)) return stop !== undefined ? "STOP" : "STOP_OF_LINE";
+			return "LINE";
 		}
 		if (stop !== undefined && targetsStop(entity) && entity.journeyRef === undefined) {
-			return targetsFilteredStop(entity, stop);
+			return targetsFilteredStop(entity, stop) ? "STOP" : undefined;
 		}
-		return targetsWholeNetwork(entity) && entity.networkId === line.networkId;
+		return targetsWholeNetwork(entity) && entity.networkId === line.networkId ? "NETWORK" : undefined;
 	});
 }

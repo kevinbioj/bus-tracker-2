@@ -7,6 +7,8 @@ export type ServiceAlert = {
 	id: string;
 	cause?: ServiceAlertCause;
 	effect?: ServiceAlertEffect;
+	/** Le serveur trie déjà par pertinence : ne sert qu'à fusionner plusieurs listes. */
+	relevance?: number;
 	/** Vide : l'alerte vaut tant qu'elle est publiée. */
 	activePeriods: { start?: string; end?: string }[];
 	/** Périodes pendant lesquelles l'alerte est à montrer, quand le producteur les distingue. */

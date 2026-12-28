@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
+import fr.kevinbioj.bustracker.alerts.mergeAlerts
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
@@ -98,7 +99,7 @@ private fun LiveVehicles(filter: MapFilter) {
 		subtitle = lines.singleOrNull()?.label ?: network?.name,
 		actions = { ChangeFilterButton() },
 	) {
-		val alerts = lines.flatMap { model.live.lineAlerts[it.id].orEmpty() }.distinctBy { it.id }
+		val alerts = mergeAlerts(lines.map { model.live.lineAlerts[it.id].orEmpty() })
 		if (alerts.isNotEmpty()) {
 			item { Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { AlertsButton("Perturbations sur la ligne", alerts) } }
 		}

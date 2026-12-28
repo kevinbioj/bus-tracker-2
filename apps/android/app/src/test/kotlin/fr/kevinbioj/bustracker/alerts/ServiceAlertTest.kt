@@ -38,6 +38,18 @@ class ServiceAlertTest {
 	}
 
 	@Test
+	fun `la fusion de plusieurs lignes trie par pertinence et garde la meilleure place d'une alerte commune`() {
+		fun alert(id: String, relevance: String) = json.decodeFromString<ServiceAlert>("""{ "id": "$id", "header": [] $relevance }""")
+		val merged = mergeAlerts(
+			listOf(
+				listOf(alert("a", """, "relevance": 80"""), alert("b", """, "relevance": 20""")),
+				listOf(alert("b", """, "relevance": 90"""), alert("c", "")),
+			),
+		)
+		assertEquals(listOf("b", "a", "c"), merged.map { it.id })
+	}
+
+	@Test
 	fun `une date de producteur illisible n'invalide pas l'alerte`() {
 		val period = alert(""", "activePeriods": [{ "start": "2026-12-24", "end": "2026-12-25T00:00:00Z" }]""").period(Instant.EPOCH)
 		assertNull(period?.start)
