@@ -62,8 +62,11 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 	func label(_ format: TimeFormat, now: Date, imminent: String) -> String {
 		if format.isAbsolute(date, at: now) { return localTime }
 		let minutes = Int(date.timeIntervalSince(now) / 60)
-		if minutes < 1 { return imminent }
-		return minutes < 60 ? "\(minutes)\(Self.minuteUnit)" : "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"
+		return minutes < 1 ? imminent : Self.duration(minutes: minutes)
+	}
+
+	static func duration(minutes: Int) -> String {
+		minutes < 60 ? "\(minutes)\(minuteUnit)" : "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"
 	}
 }
 

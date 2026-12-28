@@ -21,10 +21,6 @@ enum StopDrawing: MarkerDrawing {
 		}
 	}
 
-	private static let badgeFontSize = 9.5
-	/// Dans la proportion du site : 24 pour un texte de 13.
-	private static let badgeMinimumWidth = 17.5
-
 	private static func sign(_ mode: VehicleType, color: UIColor) -> UIImage {
 		MarkerImage.render(StopSign.size) { context in
 			let plate = StopSign.plate
@@ -71,16 +67,6 @@ enum StopDrawing: MarkerDrawing {
 		}
 	}
 
-	/// Le nom complet d'une ligne peut être très long : au-delà, il est coupé.
-	private static func fitted(_ text: String) -> String {
-		let attributes = [NSAttributedString.Key.font: UIFont.achemine(size: badgeFontSize, bold: true)]
-		func fits(_ text: String) -> Bool { (text as NSString).size(withAttributes: attributes).width <= 80 }
-		if fits(text) { return text }
-		var short = text
-		while short.count > 1, !fits(short + "…") { short.removeLast() }
-		return short + "…"
-	}
-
 	private static func name(_ name: String, badges: [StopMark.Badge], isDark: Bool) -> UIImage {
 		let paragraph = NSMutableParagraphStyle()
 		paragraph.lineBreakMode = .byWordWrapping
@@ -90,9 +76,7 @@ enum StopDrawing: MarkerDrawing {
 		let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
 		let bounds = (name as NSString).boundingRect(
 			with: .init(width: 130, height: 60), options: options, attributes: attributes, context: nil)
-		let badgeImages = badges.map { badge in
-			TagDrawing(text: fitted(badge.text), colors: badge.colors, fontSize: badgeFontSize, margin: 2, minimumWidth: badgeMinimumWidth).image
-		}
+		let badgeImages = badges.map { TagDrawing.line($0.text, colors: $0.colors, maximumTextWidth: 80).image }
 		let badgesWidth = badgeImages.reduce(0) { $0 + $1.size.width + 2 }
 		let badgesHeight = badgeImages.map(\.size.height).max().map { $0 + 2 } ?? 0
 		let size = CGSize(width: max(ceil(bounds.width), badgesWidth) + 6, height: ceil(bounds.height) + badgesHeight + 4)

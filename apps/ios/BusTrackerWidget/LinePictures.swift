@@ -1,4 +1,4 @@
-import SwiftUI
+import UIKit
 
 /// Pictogrammes de ligne que l'app a déjà convertis.
 nonisolated enum LinePictures {
@@ -26,7 +26,7 @@ nonisolated enum LinePictures {
 		let pictures = await load(lines, fitting: .init(width: 30, height: 30))
 		return await MainActor.run {
 			lines.reduce(into: [:]) { icons, line in
-				icons[line.id] = (pictures[line.id] ?? pill(line)).map(squared)
+				icons[line.id] = squared(pictures[line.id] ?? pill(line))
 			}
 		}
 	}
@@ -41,9 +41,9 @@ nonisolated enum LinePictures {
 		}
 	}
 
-	@MainActor private static func pill(_ line: Line) -> UIImage? {
-		let renderer = ImageRenderer(content: LinePill(line: line, height: 14, maxWidth: 30))
-		renderer.scale = 3
-		return renderer.uiImage
+	/// La même que sur la carte, à côté des arrêts. Pas de `ImageRenderer` ici : il charge le pilote graphique de l'iPhone dans
+	/// l'extension, qu'on soupçonne de s'arrêter à ce moment-là sur certains modèles.
+	@MainActor private static func pill(_ line: Line) -> UIImage {
+		TagDrawing.line(line.shortNumber, colors: line.colors, maximumTextWidth: 32).draw()
 	}
 }

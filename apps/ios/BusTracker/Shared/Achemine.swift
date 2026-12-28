@@ -41,7 +41,9 @@ extension Section where Parent == Text, Content: View, Footer == EmptyView {
 extension UIFont {
 	fileprivate static func achemineName(bold: Bool) -> String { bold ? "AchemineBold" : "Achemine" }
 
-	static func achemine(size: CGFloat, bold: Bool = false) -> UIFont { UIFont(name: achemineName(bold: bold), size: size)! }
+	static func achemine(size: CGFloat, bold: Bool = false) -> UIFont {
+		UIFont(name: achemineName(bold: bold), size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular)
+	}
 
 	#if !os(watchOS)
 	/// Ce que SwiftUI laisse à UIKit : barres de navigation et d'onglets, sélecteurs.

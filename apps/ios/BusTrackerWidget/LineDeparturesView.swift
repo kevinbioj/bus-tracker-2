@@ -13,7 +13,8 @@ struct LineDeparturesView: View {
 	var body: some View {
 		if case .board(let board) = entry.content {
 			VStack(alignment: .leading, spacing: 6) {
-				header(board)
+				// Au-dessus des rangs, sur lesquels déborde la zone de toucher du bouton.
+				header(board).zIndex(1)
 				destinations(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 			}
 		} else {
@@ -33,14 +34,14 @@ struct LineDeparturesView: View {
 				.minimumScaleFactor(0.8)
 				.widgetAccentable()
 			Spacer(minLength: 0)
-			RefreshButton(loadedAt: isSmall ? nil : board.loadedAt)
+			RefreshButton(age: isSmall ? nil : entry.age(of: board), isStale: entry.isStale(board))
 		}
 	}
 
 	@ViewBuilder private func destinations(_ board: Board) -> some View {
 		let destinations = board.destinations(at: entry.date)
 		if destinations.isEmpty {
-			NoDeparture()
+			NoDeparture(end: board.end)
 		} else {
 			// Un passage seul se range dans la seconde colonne, au bord du widget.
 			let widths = [

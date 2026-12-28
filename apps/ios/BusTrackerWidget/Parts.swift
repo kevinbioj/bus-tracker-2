@@ -97,9 +97,12 @@ struct Hint: View {
 	}
 }
 
+/// Une heure plutôt que « dans les deux prochaines heures » : la portée part du relevé, qui peut dater d'une heure.
 struct NoDeparture: View {
+	let end: Date
+
 	var body: some View {
-		Text("Aucun départ prochainement.").font(.achemine(.footnote)).foregroundStyle(.secondary).frame(maxHeight: .infinity)
+		Text("Aucun départ avant \(end.formatted("HH:mm")).").font(.achemine(.footnote)).foregroundStyle(.secondary).frame(maxHeight: .infinity)
 	}
 }
 
@@ -125,21 +128,34 @@ struct FittingRows<Item: Identifiable, Row: View>: View {
 	}
 }
 
-/// L'heure du relevé y figure quand la place le permet : un widget n'est jamais tout à fait à jour.
+/// L'âge du relevé y figure quand la place le permet : un widget n'est jamais tout à fait à jour.
 struct RefreshButton: View {
-	var loadedAt: Date?
+	/// Autour du dessin, trop petit pour le doigt. Tient dans la marge du widget.
+	private static let touchMargin = 14.0
+
+	var age: String?
+	var isStale = false
 
 	var body: some View {
 		Button(intent: RefreshIntent()) {
-			HStack(spacing: 4) {
-				if let loadedAt { Text(loadedAt.formatted("HH:mm")).font(.achemine(.caption)) }
+			HStack(spacing: 7) {
+				if let age {
+					HStack(spacing: 3) {
+						Image(systemName: "clock").font(.caption2)
+						Text(age).font(.achemine(.caption))
+					}
+				}
 				Image(systemName: "arrow.clockwise").font(.caption2.bold())
 			}
-			.foregroundStyle(.secondary)
+			.foregroundStyle(isStale ? AnyShapeStyle(Color.doubtful) : AnyShapeStyle(.secondary))
+			.widgetAccentable(isStale)
+			.padding(Self.touchMargin)
 			.contentShape(.rect)
 		}
 		.buttonStyle(.plain)
 		.fixedSize()
+		// Repris à la mise en page : la zone de toucher déborde sur ce qui entoure le bouton.
+		.padding(-Self.touchMargin)
 		.accessibilityLabel("Actualiser")
 	}
 }

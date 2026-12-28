@@ -47,7 +47,8 @@ nonisolated struct StopQuery: EntityStringQuery {
 		let position = await UserPosition.current()
 		let found = await API.fetch(
 			.stops(named: name, countries: WidgetSettings.current.countries, near: position?.coordinate))
-		return await Self.describe(found?.items ?? [], from: position)
+		// Sans ligne connue, il n'y aurait ensuite rien à choisir, et iOS referme sans rien dire une liste vide.
+		return await Self.describe((found?.items ?? []).filter { !$0.lines.isEmpty }, from: position)
 	}
 
 	/// Les favoris de l'app, par ordre alphabétique si la position est inconnue.

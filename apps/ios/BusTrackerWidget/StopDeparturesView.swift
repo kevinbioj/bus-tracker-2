@@ -9,7 +9,8 @@ struct StopDeparturesView: View {
 	var body: some View {
 		if case .board(let board) = entry.content {
 			VStack(alignment: .leading, spacing: 6) {
-				header(board)
+				// Au-dessus des rangs, sur lesquels déborde la zone de toucher du bouton.
+				header(board).zIndex(1)
 				passages(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 			}
 		} else {
@@ -21,14 +22,14 @@ struct StopDeparturesView: View {
 		HStack(spacing: 6) {
 			Text(board.stopName).font(.achemine(isSmall ? .footnote : .headline, bold: true)).lineLimit(1).widgetAccentable()
 			Spacer(minLength: 0)
-			RefreshButton(loadedAt: isSmall ? nil : board.loadedAt)
+			RefreshButton(age: isSmall ? nil : entry.age(of: board), isStale: entry.isStale(board))
 		}
 	}
 
 	@ViewBuilder private func passages(_ board: Board) -> some View {
 		let upcoming = board.upcoming(at: entry.date)
 		if upcoming.isEmpty {
-			NoDeparture()
+			NoDeparture(end: board.end)
 		} else {
 			FittingRows(items: upcoming, rowHeight: isSmall ? stackedRowHeight : singleRowHeight) { passage in
 				PassageRow(

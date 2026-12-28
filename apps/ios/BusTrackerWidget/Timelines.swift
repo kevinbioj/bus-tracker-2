@@ -7,6 +7,8 @@ struct DeparturesEntry: TimelineEntry {
 	private static let refreshInterval = 15.0 * 60
 	private static let quietRefreshInterval = 30.0 * 60
 	private static let minimumRefreshInterval = 5.0 * 60
+	/// Un relevé plus ancien peut ignorer un retard : le bouton invite alors à actualiser.
+	private static let staleAge = 60.0
 	/// Un rafraîchissement peut se faire attendre : le décompte continue jusque-là.
 	private static let maximumDuration = 60.0 * 60
 
@@ -18,6 +20,14 @@ struct DeparturesEntry: TimelineEntry {
 	/// Passé ce délai, iOS a différé le rafraîchissement : ces heures ne méritent plus d'être dites en temps réel.
 	func isRealtime(_ passage: Passage, on board: Board) -> Bool {
 		passage.departure.isRealtime && date.timeIntervalSince(board.loadedAt) <= Self.refreshInterval
+	}
+
+	func isStale(_ board: Board) -> Bool { date.timeIntervalSince(board.loadedAt) >= Self.staleAge }
+
+	/// Temps écoulé depuis le relevé.
+	func age(of board: Board) -> String {
+		let minutes = Int(date.timeIntervalSince(board.loadedAt) / 60)
+		return minutes < 1 ? "< 1\(Timestamp.minuteUnit)" : Timestamp.duration(minutes: minutes)
 	}
 
 	static func sample(_ board: Board) -> DeparturesEntry { .init(date: .now, content: .board(board)) }
@@ -40,7 +50,9 @@ struct DeparturesEntry: TimelineEntry {
 		// Une entrée par minute, à la minute pleine : c'est là que change l'essentiel des décomptes.
 		let nextMinute = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60 + 60)
 		let minutes = stride(from: nextMinute, to: end, by: 60)
-		var entries = ([now] + minutes).map { DeparturesEntry(date: $0, stopRef: ref, content: .board(board)) }
+		// Et une quand le relevé cesse d'être récent : le bouton le dirait sinon avec presque une minute de retard.
+		let stale = [board.loadedAt.addingTimeInterval(staleAge)].filter { $0 > now && $0 < end }
+		var entries = ([now] + minutes + stale).sorted().map { DeparturesEntry(date: $0, stopRef: ref, content: .board(board)) }
 		// La dernière entrée reste affichée : elle ne doit pas laisser croire à des départs passés.
 		entries.append(.init(date: end, stopRef: ref, content: .unavailable))
 

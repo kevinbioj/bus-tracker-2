@@ -105,6 +105,7 @@
 				Catalog/VehicleType.swift,
 				Journeys/CallStatus.swift,
 				Journeys/JourneyDirection.swift,
+				Map/MarkerImage.swift,
 				Resources/Fonts/achemine_bold.ttf,
 				Resources/Fonts/achemine_regular.ttf,
 				Shared/Achemine.swift,
