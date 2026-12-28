@@ -77,12 +77,29 @@ nonisolated struct StopQuery: EntityStringQuery {
 
 	private static func describe(_ stops: [StopResult]) async -> [StopEntity] {
 		if stops.isEmpty { return [] }
+		await FoundStops.shared.remember(stops)
 		let names = await NetworkNames.shared.load()
 		return stops.map { stop in
 			.init(
 				id: stop.ref, name: stop.name, networks: stop.networks.compactMap { names[$0.id] },
 				lines: stop.lines.map(\.shortNumber).uniqued(by: \.self))
 		}
+	}
+}
+
+/// La recherche donne déjà les lignes de l'arrêt. Le redemander à l'API pour les proposer échouerait parfois, et iOS
+/// referme sans rien dire une liste vide.
+actor FoundStops {
+	static let shared = FoundStops()
+	private var stops: [String: StopResult] = [:]
+
+	func remember(_ found: [StopResult]) {
+		for stop in found where !stop.lines.isEmpty { stops[stop.ref] = stop }
+	}
+
+	func find(_ ref: String) async -> StopResult? {
+		if let stop = stops[ref] { return stop }
+		return await API.fetchOrRecall(.stops([ref]))?.items.first
 	}
 }
 

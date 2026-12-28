@@ -15,19 +15,18 @@ extension Catalog {
 	func annotated(_ networkIds: [Int]) -> [Int] { networkIds.filter { notes[$0]?.isEmpty == false } }
 }
 
-/// L'écran qui le montre charge les notes avec `loadingNotes`.
+/// L'écran qui le montre charge les notes avec `loadingNotes` et présente la feuille avec `presentingInfoSheets`.
 struct NotesButton<Content: View>: View {
 	let networkIds: [Int]
 	@ViewBuilder let label: Content
 	@Environment(AppModel.self) private var model
-	@State private var isPresented = false
+	@Environment(\.infoSheet) private var infoSheet
 
 	var body: some View {
 		if !model.catalog.annotated(networkIds).isEmpty {
-			Button { isPresented = true } label: { label }
+			Button { infoSheet.wrappedValue = .notes(networkIds: networkIds) } label: { label }
 				.buttonStyle(.plain)
 				.accessibilityLabel("Notes du réseau")
-				.sheet(isPresented: $isPresented) { NotesView(networkIds: networkIds) }
 		}
 	}
 }

@@ -35,17 +35,20 @@ struct RouteView: View {
 	let route: Route
 
 	var body: some View {
-		switch route {
-		case .journey(let id): JourneyView(id: id)
-		case .stop(let ref): StopView(ref: ref)
-		case .nearby: NearbyView()
-		case .liveLines: LiveLinesView()
-		case .region(let id): RegionView(id: id)
-		case .network(let id): NetworkView(id: id)
-		case .line(let id): LineView(id: id)
-		case .vehicle(let id): VehicleView(id: id)
-		case .journeyActivity(let id): JourneyActivityView(id: id)
-		case .scheduledJourney(let journey): ScheduledJourneyView(journey: journey)
+		Group {
+			switch route {
+			case .journey(let id): JourneyView(id: id)
+			case .stop(let ref): StopView(ref: ref)
+			case .nearby: NearbyView()
+			case .liveLines: LiveLinesView()
+			case .region(let id): RegionView(id: id)
+			case .network(let id): NetworkView(id: id)
+			case .line(let id): LineView(id: id)
+			case .vehicle(let id): VehicleView(id: id)
+			case .journeyActivity(let id): JourneyActivityView(id: id)
+			case .scheduledJourney(let journey): ScheduledJourneyView(journey: journey)
+			}
 		}
+		.presentingInfoSheets()
 	}
 }

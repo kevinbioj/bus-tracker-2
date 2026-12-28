@@ -1,17 +1,17 @@
 import SwiftUI
 
+/// L'écran qui le montre présente la feuille avec `presentingInfoSheets`.
 struct AlertsButton<Content: View>: View {
 	let title: String
 	let alerts: [ServiceAlert]
 	@ViewBuilder let label: Content
-	@State private var isPresented = false
+	@Environment(\.infoSheet) private var infoSheet
 
 	var body: some View {
 		if !alerts.isEmpty {
-			Button { isPresented = true } label: { label }
+			Button { infoSheet.wrappedValue = .alerts(title: title, alerts) } label: { label }
 				.buttonStyle(.plain)
 				.accessibilityLabel("Info trafic (\(alerts.count))")
-				.sheet(isPresented: $isPresented) { AlertsView(title: title, alerts: alerts) }
 		}
 	}
 }
@@ -44,7 +44,7 @@ private struct AlertImage: View {
 	}
 }
 
-private struct AlertsView: View {
+struct AlertsView: View {
 	let title: String
 	let alerts: [ServiceAlert]
 	@State private var expanded: Set<String>

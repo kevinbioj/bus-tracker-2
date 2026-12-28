@@ -45,5 +45,6 @@ struct FilterAccessory: View {
 		}
 		.padding(.horizontal, 14)
 		.loadingNotes(of: networkIds)
+		.presentingInfoSheets()
 	}
 }
