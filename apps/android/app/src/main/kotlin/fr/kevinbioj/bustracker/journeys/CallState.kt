@@ -43,10 +43,10 @@ class CallState(
 	private val time: Call.Time
 		get() = call.arrival?.takeIf { !isBoarding && call.hasPlannedDwell && now < it.best.instant } ?: call.departure
 
-	/** Temps d'arrêt annoncé, tant que le véhicule n'est pas arrivé. */
+	/** Temps d'arrêt prévu à l'horaire, tant que le véhicule n'est pas arrivé. */
 	private val upcomingDwell: String?
 		get() {
-			val arrival = call.arrival?.best?.instant?.takeIf { now < it } ?: return null
+			val arrival = call.arrival?.best?.instant?.takeIf { call.hasPlannedDwell && now < it } ?: return null
 			return minutes(arrival, call.departure.best.instant)?.let { "Arrêt de $it" }
 		}
 
@@ -63,6 +63,7 @@ class CallState(
 
 	val note: String?
 		get() = when {
+			isDwelling && !call.hasPlannedDwell -> "À quai"
 			isDwelling -> "À quai, départ " + (minutes(now, call.departure.best.instant)?.let { "dans $it" } ?: "imminent")
 			isSkipped -> "Arrêt non desservi"
 			status == CallStatus.UNSCHEDULED -> "Desserte supplémentaire"

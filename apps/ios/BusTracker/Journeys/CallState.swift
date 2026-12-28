@@ -29,9 +29,9 @@ struct CallState {
 		return arrival < departure && arrival <= now && now <= departure
 	}
 
-	/// Temps d'arrêt annoncé, tant que le véhicule n'est pas arrivé.
+	/// Temps d'arrêt prévu à l'horaire, tant que le véhicule n'est pas arrivé.
 	private var upcomingDwell: String? {
-		guard let arrival = call.arrival?.best.date, now < arrival else { return nil }
+		guard call.hasPlannedDwell, let arrival = call.arrival?.best.date, now < arrival else { return nil }
 		return Self.minutes(from: arrival, to: call.departure.best.date).map { "Arrêt de \($0)" }
 	}
 
@@ -50,6 +50,7 @@ struct CallState {
 
 	var status: String? {
 		if isDwelling {
+			guard call.hasPlannedDwell else { return "À quai" }
 			return "À quai, départ " + (Self.minutes(from: now, to: call.departure.best.date).map { "dans \($0)" } ?? "imminent")
 		}
 		return switch kind {

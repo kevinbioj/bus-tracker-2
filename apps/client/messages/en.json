@@ -355,6 +355,7 @@
 			}
 		}
 	],
+	"stop_call_dwelling": "At stop",
 	"stop_call_dwelling_departure": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

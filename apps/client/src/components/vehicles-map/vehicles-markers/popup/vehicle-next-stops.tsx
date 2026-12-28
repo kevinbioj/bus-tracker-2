@@ -52,6 +52,10 @@ function getArrival(call: VehicleJourneyCall): CallTime | undefined {
 	return dayjs(effectiveTime(arrival)).isBefore(effectiveTime(getDeparture(call))) ? arrival : undefined;
 }
 
+/** L'horaire théorique y prévoit un arrêt. Une arrivée qui ne diffère du départ qu'en temps réel n'est qu'une avance. */
+const hasPlannedDwell = (call: VehicleJourneyCall) =>
+	call.aimedArrivalTime !== undefined && !dayjs(call.aimedArrivalTime).isSame(call.aimedTime);
+
 function formatCallLabel(
 	call: VehicleJourneyCall,
 	time: CallTime,
@@ -70,11 +74,13 @@ function formatCallNote(call: VehicleJourneyCall, arrival: CallTime | undefined,
 	const departure = dayjs(effectiveTime(getDeparture(call)));
 
 	if (now.isBefore(effectiveTime(arrival))) {
+		if (!hasPlannedDwell(call)) return undefined;
 		const minutes = departure.diff(effectiveTime(arrival), "minutes");
 		return minutes < 1 ? undefined : m.stop_call_dwell({ count: minutes });
 	}
 
 	if (!isCurrent || now.isAfter(departure)) return undefined;
+	if (!hasPlannedDwell(call)) return m.stop_call_dwelling();
 	const minutes = departure.diff(now, "minutes");
 	return minutes < 1 ? m.stop_call_dwelling_imminent() : m.stop_call_dwelling_departure({ count: minutes });
 }
@@ -90,8 +96,7 @@ function toCallRow(
 	now: dayjs.Dayjs,
 ): CallRow {
 	const arrival = getArrival(call);
-	const showsArrival =
-		arrival !== undefined && !dayjs(arrival.aimed).isSame(call.aimedTime) && now.isBefore(effectiveTime(arrival));
+	const showsArrival = arrival !== undefined && hasPlannedDwell(call) && now.isBefore(effectiveTime(arrival));
 	const time = showsArrival ? arrival : getDeparture(call);
 	return {
 		...time,

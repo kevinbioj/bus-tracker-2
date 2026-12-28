@@ -45,10 +45,8 @@ class JourneyTest {
 			CallState(decode(call(times = times)).calls.single(), isAdded = false, isCurrent = true, isLast = false, now = Instant.parse(now))
 		assertNull(state("2026-12-23T13:50:00Z").delay)
 		assertEquals("14:10", state("2026-12-23T13:50:00Z").label(TimeFormat.ABSOLUTE))
-		assertEquals("Arrêt de 15 minutes", state("2026-12-23T13:50:00Z").note)
-		assertEquals("À quai, départ dans 10 minutes", state("2026-12-23T14:00:00Z").note)
-		assertEquals("À quai, départ dans 1 minute", state("2026-12-23T14:08:30Z").note)
-		assertEquals("À quai, départ imminent", state("2026-12-23T14:09:30Z").note)
+		assertNull(state("2026-12-23T13:50:00Z").note)
+		assertEquals("À quai", state("2026-12-23T14:00:00Z").note)
 	}
 
 	@Test
@@ -64,6 +62,9 @@ class JourneyTest {
 		assertEquals("14:12", state(approaching, isBoarding = true).label(TimeFormat.ABSOLUTE))
 		assertEquals("14:12", state(dwelling).label(TimeFormat.ABSOLUTE))
 		assertEquals(2L, state(dwelling).delay)
+		assertEquals("À quai, départ dans 3 minutes", state(dwelling).note)
+		assertEquals("À quai, départ dans 1 minute", state("2026-12-23T14:10:30Z").note)
+		assertEquals("À quai, départ imminent", state("2026-12-23T14:11:30Z").note)
 	}
 
 	@Test

@@ -355,6 +355,7 @@
 			}
 		}
 	],
+	"stop_call_dwelling": "À quai",
 	"stop_call_dwelling_departure": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
