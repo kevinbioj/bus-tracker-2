@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,13 +81,14 @@ private fun AlertRow(alert: ServiceAlert, isExpanded: Boolean, toggle: () -> Uni
 			Symbol(if (isExpanded) Symbols.collapse else Symbols.expand, 24.dp, scheme.onSurfaceVariant)
 		}
 		AnimatedVisibility(isExpanded) {
-			Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
+			Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(12.dp)) {
 				val description = alert.description.localized
 				if (description != null && description != alert.header.localized) Text(description.plainText(), style = Type.bodyLarge)
 				alert.imageHref?.let { AlertImage(it, alert.imageAlternativeText.localized) }
 				alert.url.localized?.takeIf { it.startsWith("http") }?.let { href ->
 					val context = LocalContext.current
-					TextButton({ context.browse(href) }) { Text("En savoir plus") }
+					// Un `TextButton` réserverait 48 dp de haut, même entouré de vide.
+					Text("En savoir plus", Modifier.tappable { context.browse(href) }, scheme.primary, style = Type.labelLarge)
 				}
 			}
 		}

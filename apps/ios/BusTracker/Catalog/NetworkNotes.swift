@@ -72,7 +72,7 @@ struct NotesView: View {
 
 	private func rows(of networkId: Int) -> some View {
 		ForEach(model.catalog.notes[networkId] ?? []) { note in
-			VStack(alignment: .leading, spacing: 6) {
+			VStack(alignment: .leading, spacing: 2) {
 				Text(note.title).font(.achemine(.headline, bold: true))
 				if let content = note.content { RichText(html: content) }
 			}

@@ -63,11 +63,14 @@ struct AlertsView: View {
 				Button { withAnimation { $expanded.contains(alert.id).wrappedValue.toggle() } } label: { heading(alert, isExpanded: isExpanded) }
 					.buttonStyle(.plain)
 					.accessibilityValue(isExpanded ? "Développé" : "Réduit")
+					// Constantes : la liste n'appliquerait un changement qu'une fois l'animation d'ouverture finie.
+					.listRowInsets(.vertical, 8)
 				if isExpanded {
 					// Un filet ne sépare que deux alertes, pas les éléments d'une même alerte.
-					details(alert).listRowSeparator(.hidden, edges: .top)
+					details(alert).listRowInsets(.top, 0).listRowSeparator(.hidden, edges: .top)
 				}
 			}
+			.environment(\.defaultMinListRowHeight, 0)
 		}
 	}
 
@@ -91,12 +94,16 @@ struct AlertsView: View {
 	}
 
 	@ViewBuilder private func details(_ alert: ServiceAlert) -> some View {
-		if let description = alert.description.localized, description != alert.header.localized {
-			Text(description.plainText).font(.achemine(.callout))
-		}
-		if let href = alert.imageHref { AlertImage(href: href, label: alert.imageAlternativeText.localized) }
-		if let href = alert.url.localized, let url = URL(string: href), url.scheme?.hasPrefix("http") == true {
-			Link("En savoir plus", destination: url)
+		let description = alert.description.localized.flatMap { $0 == alert.header.localized ? nil : $0 }
+		let url = alert.url.localized.flatMap(URL.init(string:)).flatMap { $0.scheme?.hasPrefix("http") == true ? $0 : nil }
+		if description != nil || alert.imageHref != nil || url != nil {
+			// Une seule ligne de liste : les marges de plusieurs écarteraient trop ces éléments.
+			VStack(alignment: .leading, spacing: 12) {
+				if let description { Text(description.plainText).font(.achemine(.callout)) }
+				if let href = alert.imageHref { AlertImage(href: href, label: alert.imageAlternativeText.localized) }
+				// Sans ce style, toucher n'importe où dans la ligne ouvrirait le lien.
+				if let url { Link("En savoir plus", destination: url).buttonStyle(.borderless) }
+			}
 		}
 	}
 
