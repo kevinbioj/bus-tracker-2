@@ -55,22 +55,33 @@ nonisolated extension Endpoint {
 	static func line(_ id: Int) -> Endpoint<Line> { .init("lines", "\(id)") }
 }
 
+extension EnvironmentValues {
+	/// Sur un fond déjà à la couleur de la ligne, le liseré encadrerait le numéro au lieu de détacher la pastille.
+	@Entry var isOnLineColor = false
+}
+
+/// Mêmes proportions que sur la carte du site (`line-badges.ts`) : 19 de haut, liseré compris, pour un texte de 13.
 struct LinePill: View {
 	let line: Line?
 	let height: CGFloat
 	let maxWidth: CGFloat
+	@Environment(\.isOnLineColor) private var isOnLineColor
 
 	var body: some View {
 		let colors = line?.colors ?? .init()
+		let unit = height / 19
+		let outline = unit * 0.5
+		let shape = RoundedRectangle(cornerRadius: unit * 3 + outline, style: .circular)
 		return Text(line?.shortNumber ?? "?")
-			.font(.achemine(fixedSize: height * 0.57, bold: true))
+			.font(.achemine(fixedSize: unit * 13, bold: true))
 			.lineLimit(1)
-			.minimumScaleFactor(0.6)
-			.padding(.horizontal, 6)
-			.frame(minWidth: height * 1.15, maxWidth: maxWidth)
+			.minimumScaleFactor(0.5)
+			.padding(.horizontal, unit * 3.5 + outline)
+			.frame(minWidth: unit * 24 + outline * 2, maxWidth: maxWidth)
 			.frame(height: height)
 			.fixedSize(horizontal: true, vertical: false)
 			.foregroundStyle(Color(colors.foreground))
-			.background(Color(colors.background), in: .rect(cornerRadius: 6))
+			.background(Color(colors.background), in: shape.inset(by: outline))
+			.background(isOnLineColor ? Color(colors.background) : .white, in: shape)
 	}
 }

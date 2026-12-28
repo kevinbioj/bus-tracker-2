@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.catalog.LocalIsOnLineColor
 import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.tappable
 
@@ -34,7 +35,7 @@ fun ColoredCard(
 	content: @Composable RowScope.() -> Unit,
 ) {
 	val color = line?.let { Color(it.colors.foreground) } ?: scheme.onSurface
-	CompositionLocalProvider(LocalContentColor provides color) {
+	CompositionLocalProvider(LocalContentColor provides color, LocalIsOnLineColor provides (line != null)) {
 		Row(
 			Modifier.padding(horizontal = 16.dp, vertical = if (isCompact) 2.dp else 3.dp).fillMaxWidth()
 				.clip(if (isCompact) MaterialTheme.shapes.small else MaterialTheme.shapes.medium)

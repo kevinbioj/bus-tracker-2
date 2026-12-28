@@ -16,6 +16,7 @@ struct ColoredCard<Content: View>: View {
 			case .compact(let minHeight): (minHeight, 0, 9)
 			}
 		content
+			.environment(\.isOnLineColor, line != nil)
 			.frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
 			.padding(.horizontal, 12)
 			.padding(.vertical, padding)
