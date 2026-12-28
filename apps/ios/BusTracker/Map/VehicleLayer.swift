@@ -40,6 +40,9 @@ final class VehicleLayer {
 	var onGlide: (GlideFrame) -> Void = { _ in }
 	var isGliding: Bool { clock.isRunning }
 	var selectedCoordinate: CLLocationCoordinate2D? { style.selectedId.flatMap { vehicles[$0]?.coordinate } }
+	/// Vrai quand les véhicules, trop nombreux, ne sont plus que des points.
+	var showsDots: Bool { dots.isShown }
+	var onDotsChange: (Bool) -> Void = { _ in }
 	private let clock = FrameClock()
 	private var glideEnd: CLLocationCoordinate2D?
 
@@ -154,7 +157,10 @@ final class VehicleLayer {
 			dots.opacity = dimsOthers ? VehicleAnnotationView.dimmedOpacity : 1
 		}
 		// L'écart entre les deux seuils évite d'osciller de l'un à l'autre.
-		let usesDots = !style.showsOnlySelected && markers.items.count > (dots.isShown ? 350 : 500)
+		let showedDots = showsDots
+		// Une course affichée garde plus longtemps son tracé par-dessus les autres véhicules, sans leur coûter leurs libellés.
+		let limit = dimsOthers && mapView.zoom < style.labelMinimumZoom ? (leave: 120, enter: 180) : (leave: 350, enter: 500)
+		let usesDots = !style.showsOnlySelected && markers.items.count > (showedDots ? limit.leave : limit.enter)
 		let wanted = usesDots || style.showsOnlySelected ? markers.items.filter { $0.key == style.selectedId } : markers.items
 
 		let obsolete = vehicles.filter { wanted[$0.key] == nil }
@@ -166,6 +172,7 @@ final class VehicleLayer {
 		mapView.addAnnotations(added)
 
 		if usesDots { dots.show(markers.items, immediately: redrawsDots) } else { dots.hide() }
+		if showsDots != showedDots { onDotsChange(showsDots) }
 	}
 }
 

@@ -56,8 +56,8 @@ class MapController(
 		/** Rayon, en dp, dans lequel un marqueur est touché. */
 		const val TOUCH_RADIUS = 24.0
 
-		/** Avance laissée aux véhicules, dessinés par-dessus les arrêts. */
-		const val VEHICLE_ADVANTAGE = 6.0
+		/** Avance, en dp, de ce qui prime à distance comparable. */
+		const val ADVANTAGE = 6.0
 	}
 
 	val mapView: MapView
@@ -66,6 +66,7 @@ class MapController(
 	private var isDisplayed by mutableStateOf(false)
 	private var calls: PathStopsLayer? = null
 	private var lineStops: PathStopsLayer? = null
+	private var vehicles: VehiclesLayer? = null
 
 	init {
 		MapLibre.getInstance(context)
@@ -109,15 +110,16 @@ class MapController(
 		val calls = PathStopsLayer("bt-calls", canvas).also { calls = it }
 		val lineStops = PathStopsLayer("bt-line-stops", canvas).also { lineStops = it }
 		val stops = StopsLayer(content, canvas, camera)
-		val vehicles = VehiclesLayer(content, canvas, camera)
-		val paths = PathsLayer(content, canvas) { vehicles.glidingProgress }
+		val vehicles = VehiclesLayer(content, canvas, camera).also { vehicles = it }
+		val paths = PathsLayer(content, canvas, { vehicles.glidingProgress }, { vehicles.showsDots })
 
 		// Les tracés passent sous les noms de rues.
-		paths.all.forEach { style.addLayerBelow(it, MapStyle.FIRST_LABEL_LAYER) }
+		(paths.lines + paths.journey).forEach { style.addLayerBelow(it, MapStyle.FIRST_LABEL_LAYER) }
 		// Du dessous vers le dessus. Les libellés, eux, se départagent dans l'ordre inverse : le dernier passe le premier.
 		listOf(
-			stops.names, stops.signs, lineStops.dots, lineStops.names, calls.dots, stops.selectedSign,
-			vehicles.dots, vehicles.glows, vehicles.arrows, vehicles.markers,
+			stops.names, stops.signs, lineStops.dots, lineStops.names,
+			vehicles.dots, *paths.journeyAboveDots.toTypedArray(), calls.dots, stops.selectedSign,
+			vehicles.glows, vehicles.arrows, vehicles.markers,
 			vehicles.names, calls.names, calls.selectedName, lineStops.selectedName, stops.selectedName, vehicles.selectedName,
 		).forEach(style::addLayer)
 		isDisplayed = true
@@ -178,10 +180,16 @@ class MapController(
 			nearest(displayedStops(content, camera), StopSignImage.plateCenter(1f)) { it.coordinate }
 				?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
 			nearest(lineStops?.shown.orEmpty(), 0f) { it.coordinate }?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
-			nearest(calls?.shown.orEmpty(), 0f) { it.coordinate }?.let { (stop, distance) -> Target.Call(stop.ref, stop.coordinate) to distance },
 		).minByOrNull { it.second }
+		val call = nearest(calls?.shown.orEmpty(), 0f) { it.coordinate }
+		val closest = minOf(vehicle?.second ?: Double.POSITIVE_INFINITY, stop?.second ?: Double.POSITIVE_INFINITY)
 		val target = when {
-			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + VEHICLE_ADVANTAGE ->
+			// Les arrêts de la course affichée passent en premier. Parmi des points, il y a toujours un véhicule plus près du
+			// doigt : ils l'emportent alors dès qu'ils sont à portée.
+			call != null && (vehicles?.showsDots == true || call.second <= closest + ADVANTAGE) ->
+				Target.Call(call.first.ref, call.first.coordinate)
+			// À distance comparable, le véhicule l'emporte sur les autres arrêts : il est dessiné par-dessus.
+			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + ADVANTAGE ->
 				Target.Vehicle(vehicle.first.id, vehicle.first.coordinate)
 			else -> stop?.first
 		}

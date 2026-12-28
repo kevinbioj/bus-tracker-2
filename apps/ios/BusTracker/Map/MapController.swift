@@ -23,6 +23,8 @@ final class MapController: NSObject {
 	private static let tabBarHeight: CGFloat = 130
 	/// Portée d'un toucher, en points.
 	private static let reach = 24.0
+	/// Avance, en points, de ce qui prime à distance comparable.
+	private static let advantage = 6.0
 	private static let followedZooms = 10.0...19.0
 	/// En mètres. Au-delà, la carte saute à destination : l'animation traverserait le pays.
 	private static let longestAnimatedMove = 10_000.0
@@ -82,6 +84,7 @@ final class MapController: NSObject {
 		super.init()
 		mapView.delegate = self
 		vehicles.onGlide = { [unowned self] in vehicleGlided($0) }
+		vehicles.onDotsChange = { [unowned self] in journeyPath.isAboveDots = $0 }
 		mapView.isPitchEnabled = false
 		// Le point de l'utilisateur garde son bleu : aux couleurs de l'app, il passerait pour un véhicule.
 		mapView.tintColor = .systemBlue
@@ -250,11 +253,16 @@ final class MapController: NSObject {
 		let nearby = [
 			stops.nearest(to: point).map { (target: Target.stop(ref: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
 			lineStops.nearest(to: point).map { (target: Target.stop(ref: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
-			calls.nearest(to: point).map { (target: Target.call(stopRef: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
 		]
 		let stop = nearby.compactMap(\.self).filter { $0.distance < Self.reach }.min { $0.distance < $1.distance }
-		// À distance comparable, le véhicule l'emporte : il est dessiné par-dessus.
-		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + 6 { return .vehicle(vehicle.marker) }
+		// Les arrêts de la course affichée passent en premier. Parmi des points, il y a toujours un véhicule plus près du
+		// doigt : ils l'emportent alors dès qu'ils sont à portée.
+		if let call = calls.nearest(to: point), call.distance < Self.reach {
+			let closest = min(vehicle?.distance ?? .infinity, stop?.distance ?? .infinity)
+			if vehicles.showsDots || call.distance <= closest + Self.advantage { return .call(stopRef: call.mark.ref, call.mark.coordinate) }
+		}
+		// À distance comparable, le véhicule l'emporte sur les autres arrêts : il est dessiné par-dessus.
+		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + Self.advantage { return .vehicle(vehicle.marker) }
 		return stop?.target
 	}
 }

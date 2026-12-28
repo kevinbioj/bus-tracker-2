@@ -13,6 +13,21 @@ final class JourneyPathLayer {
 	private var cancelled: [PathOverlay] = []
 	private var stripes: StripesOverlay?
 	private var traveled: [PathOverlay] = []
+	private var overlays: [any MKOverlay] { cancelled + (stripes.map { [$0] } ?? []) + traveled }
+
+	/// Par-dessus les points des véhicules, qui le noieraient. Sinon, sous les noms de rues.
+	var isAboveDots = false {
+		didSet {
+			guard isAboveDots != oldValue, let trace else { return }
+			let previous = overlays
+			draw(trace, progress: traveled.first?.progress ?? trace.progress)
+			// Le temps que le nouveau tracé s'affiche : retiré aussitôt, l'ancien laisserait la carte clignoter.
+			Task {
+				try? await Task.sleep(for: .milliseconds(150))
+				mapView.removeOverlays(previous)
+			}
+		}
+	}
 
 	init(mapView: MKMapView) { self.mapView = mapView }
 
@@ -23,14 +38,15 @@ final class JourneyPathLayer {
 			if !isGliding { mark(trace.progress) }
 			return
 		}
-		mapView.removeOverlays(cancelled + traveled)
-		if let stripes { mapView.removeOverlay(stripes) }
+		mapView.removeOverlays(overlays)
+		draw(trace, progress: trace?.progress ?? 0)
+	}
+
+	private func draw(_ trace: JourneyTrace?, progress: Double) {
 		cancelled = trace.map { PathOverlay.cancelled(for: $0) } ?? []
 		stripes = cancelled.isEmpty ? nil : trace.map { .init($0.path.cancelled, scale: StripesOverlay.scale(for: mapView)) }
-		traveled = trace.map { PathOverlay.traveled(for: $0) } ?? []
-		mapView.addOverlays(cancelled, level: .aboveRoads)
-		if let stripes { mapView.addOverlay(stripes, level: .aboveRoads) }
-		mapView.addOverlays(traveled, level: .aboveRoads)
+		traveled = trace.map { PathOverlay.traveled(for: $0, progress: progress) } ?? []
+		mapView.addOverlays(overlays, level: isAboveDots ? .aboveLabels : .aboveRoads)
 	}
 
 	/// Les bandes gardent leur longueur à l'écran, à peu de chose près : par paliers, elles ne défilent pas pendant un zoom.
@@ -86,7 +102,7 @@ private final class PathOverlay: MKPolyline, DrawnOverlay {
 		return trace.path.cancelled.flatMap { segment in strokes.map { PathOverlay(segment, $0) } }
 	}
 
-	static func traveled(for trace: JourneyTrace) -> [PathOverlay] {
+	static func traveled(for trace: JourneyTrace, progress: Double) -> [PathOverlay] {
 		let (fill, casing) = (trace.colors.background, trace.colors.foreground)
 		let strokes = [
 			Stroke(portion: .past, color: casing, width: 7, alpha: 0.3),
@@ -94,7 +110,7 @@ private final class PathOverlay: MKPolyline, DrawnOverlay {
 			Stroke(portion: .future, color: casing, width: 7),
 			Stroke(portion: .future, color: fill, width: 4.5),
 		]
-		return strokes.map { PathOverlay(trace.path.coordinates, $0, progress: trace.progress) }
+		return strokes.map { PathOverlay(trace.path.coordinates, $0, progress: progress) }
 	}
 
 	func makeRenderer() -> MKOverlayRenderer {

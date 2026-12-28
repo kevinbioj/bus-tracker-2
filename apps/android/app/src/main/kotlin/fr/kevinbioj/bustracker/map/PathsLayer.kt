@@ -25,6 +25,7 @@ import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineOffset
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.PropertyValue
 
 /** Tracés des lignes filtrées et de la course sélectionnée, dont le chemin déjà parcouru s'efface. */
@@ -32,6 +33,8 @@ internal class PathsLayer(
 	private val content: MapContent, private val canvas: MapCanvas,
 	/** Prime sur la position publiée : le véhicule qui glisse n'y est pas encore. */
 	private val glidingProgress: () -> Double?,
+	/** Vrai quand les véhicules, trop nombreux, ne sont plus que des points. */
+	private val showsDots: () -> Boolean,
 ) {
 	companion object {
 		private const val LINES = "bt-lines"
@@ -48,22 +51,29 @@ internal class PathsLayer(
 
 	private data class Progress(val path: JourneyPath, val share: Double, val colors: LineColors)
 
-	private fun layer(source: String, role: Role, width: Float, vararg properties: PropertyValue<*>): LineLayer =
-		LineLayer("bt-${role.name}", source).withProperties(
+	private fun layer(source: String, role: Role, width: Float, vararg properties: PropertyValue<*>, suffix: String = ""): LineLayer =
+		LineLayer("bt-${role.name}$suffix", source).withProperties(
 			lineColor(toColor(get("color"))), lineWidth(width), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND), *properties,
 		).withFilter(eq(get("role"), role.name))
 
-	/** Du dessous vers le dessus. */
-	val all = listOf(
+	/** Du dessous vers le dessus, comme [journey]. */
+	val lines = listOf(
 		layer(LINES, Role.LINE_CASING, 6f, lineOffset(get("offset"))),
 		layer(LINES, Role.LINE, LINE_WIDTH, lineOffset(get("offset"))),
-		layer(JOURNEY, Role.CANCELLED_CASING, 7f, lineOpacity(0.3f)),
-		layer(JOURNEY, Role.CANCELLED, 5f),
-		layer(JOURNEY, Role.CANCELLED_HATCH, 5f, lineCap(Property.LINE_CAP_BUTT), lineDasharray(arrayOf(1f, 1.4f))),
-		layer(JOURNEY, Role.PAST_CASING, 7f, lineOpacity(0.3f)),
-		layer(JOURNEY, Role.PAST, 4.5f, lineOpacity(0.3f)),
-		layer(JOURNEY, Role.FUTURE_CASING, 7f),
-		layer(JOURNEY, Role.FUTURE, 4.5f),
+	)
+	val journey = journeyLayers("")
+
+	/** Le même tracé, à poser par-dessus les points des véhicules, qui le noieraient. */
+	val journeyAboveDots = journeyLayers("-above-dots")
+
+	private fun journeyLayers(suffix: String) = listOf(
+		layer(JOURNEY, Role.CANCELLED_CASING, 7f, lineOpacity(0.3f), suffix = suffix),
+		layer(JOURNEY, Role.CANCELLED, 5f, suffix = suffix),
+		layer(JOURNEY, Role.CANCELLED_HATCH, 5f, lineCap(Property.LINE_CAP_BUTT), lineDasharray(arrayOf(1f, 1.4f)), suffix = suffix),
+		layer(JOURNEY, Role.PAST_CASING, 7f, lineOpacity(0.3f), suffix = suffix),
+		layer(JOURNEY, Role.PAST, 4.5f, lineOpacity(0.3f), suffix = suffix),
+		layer(JOURNEY, Role.FUTURE_CASING, 7f, suffix = suffix),
+		layer(JOURNEY, Role.FUTURE, 4.5f, suffix = suffix),
 	)
 
 	init {
@@ -77,6 +87,12 @@ internal class PathsLayer(
 				val bundled = withContext(Dispatchers.Default) { lines.zip(LineBundle.paths(lines.map { it.segments }), ::BundledLine) }
 				canvas.show(LINES, withContext(Dispatchers.Default) { features(bundled) })
 				bundle = bundled
+			}
+		}
+		launch {
+			snapshotFlow(showsDots).collect { isAbove ->
+				journey.forEach { it.setProperties(visibility(if (isAbove) Property.NONE else Property.VISIBLE)) }
+				journeyAboveDots.forEach { it.setProperties(visibility(if (isAbove) Property.VISIBLE else Property.NONE)) }
 			}
 		}
 		snapshotFlow(::progress).collect { canvas.show(JOURNEY, it?.let(::features).orEmpty()) }

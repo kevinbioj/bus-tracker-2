@@ -50,6 +50,10 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		const val DOTS = "bt-dots"
 		const val ENTER_DOTS = 500
 		const val LEAVE_DOTS = 350
+
+		/** Une course affichée garde plus longtemps son tracé par-dessus les autres véhicules. */
+		const val ENTER_DOTS_AROUND_JOURNEY = 180
+		const val LEAVE_DOTS_AROUND_JOURNEY = 120
 		const val LABELS_MIN_ZOOM = 13f
 		const val MOVE_DURATION = 1000L
 		const val GLIDE_DURATION = 1500L
@@ -128,6 +132,10 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	private val displayed = HashMap<String, Displayed>()
 	private var drawnDots: DrawnDots? = null
 
+	/** Vrai quand les véhicules, trop nombreux, ne sont plus que des points. */
+	var showsDots by mutableStateOf(false)
+		private set
+
 	/** Part du tracé que le véhicule sélectionné a parcourue, tant qu'il glisse vers sa nouvelle position. */
 	var glidingProgress by mutableStateOf<Double?>(null)
 		private set
@@ -166,7 +174,14 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		snapshotFlow {
 			Input(content.vehicles, content.vehiclesRequest, content.selectedVehicleId, content.selectedPath, content.showsVehicleNumbers)
 		}.collectLatest { input ->
-			val usesDots = input.markers.size > if (drawnDots != null) LEAVE_DOTS else ENTER_DOTS
+			// Au-delà de ce zoom, les autres véhicules y perdraient leurs libellés.
+			val favorsPath = input.dimsOthers && !content.isLineFiltered && (camera.viewport?.viewpoint?.zoom ?: 0.0) < LABELS_MIN_ZOOM
+			val limit = when {
+				drawnDots != null -> if (favorsPath) LEAVE_DOTS_AROUND_JOURNEY else LEAVE_DOTS
+				else -> if (favorsPath) ENTER_DOTS_AROUND_JOURNEY else ENTER_DOTS
+			}
+			val usesDots = input.markers.size > limit
+			showsDots = usesDots
 			coroutineScope {
 				val opacity = if (input.dimsOthers) DIMMED_OPACITY else 1f
 				dots.setProperties(circleOpacity(opacity), circleStrokeOpacity(opacity))
