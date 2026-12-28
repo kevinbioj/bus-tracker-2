@@ -23,7 +23,7 @@ import fr.kevinbioj.bustracker.catalog.attributions
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.accent
-import fr.kevinbioj.bustracker.stops.note
+import fr.kevinbioj.bustracker.stops.journeyNote
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.TimeFormat
@@ -74,7 +74,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		alignment.cancel()
 	}
 
-	val note = departure.note()
+	val note = departure.journeyNote
 	val accent = departure.accent
 	val subtitle = note?.let { buildAnnotatedString { withStyle(SpanStyle(accent)) { append(it) } } } ?: departure.missionCode?.let(::mission) ?: departure.journeyNumber
 	Screen(

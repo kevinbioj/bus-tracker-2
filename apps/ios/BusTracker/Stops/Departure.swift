@@ -66,6 +66,12 @@ nonisolated extension Departure {
 		if temporary { return relocated && !onPlatform ? "Arrêt déplacé" : "Arrêt provisoire" }
 		return nil
 	}
+
+	/// Sous la destination d'une course, un arrêt supprimé ou déplacé semblerait la concerner tout entière.
+	var journeyNote: String? {
+		let concernsStopOnly = isSkipped ? !canceled : relocated && !isDoubtful
+		return concernsStopOnly ? nil : note()
+	}
 }
 
 extension Departure {

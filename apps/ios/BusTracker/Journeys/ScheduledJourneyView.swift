@@ -80,7 +80,7 @@ struct ScheduledJourneyView: View {
 	}
 
 	private func subtitle(_ departure: Departure) -> Text? {
-		if let note = departure.note() { return Text(note).foregroundStyle(departure.accent) }
+		if let note = departure.journeyNote { return Text(note).foregroundStyle(departure.accent) }
 		let mission = departure.missionCode.map { Text($0).font(.caption.monospaced()) }
 		return (mission ?? departure.journeyNumber.map { Text($0) })?.foregroundStyle(.secondary)
 	}

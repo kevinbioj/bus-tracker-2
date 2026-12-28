@@ -2,7 +2,7 @@ import type { StopDeparture } from "@bus-tracker/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DisposeableVehicleJourney } from "../journey.js";
-import type { StopArea } from "./stop-area-service.js";
+import { resolveStop, type StopArea } from "./stop-area-service.js";
 import { buildStopDepartures } from "./stop-board-service.js";
 import { requestStopDepartures } from "./stop-departures-service.js";
 
@@ -125,5 +125,51 @@ describe("buildStopDepartures", () => {
 		expect(departures).toHaveLength(1);
 		expect(departures[0]).toMatchObject({ tracked: false, callStatus: "SKIPPED", canceled: true });
 		expect(departures[0]?.journeyId).toBeUndefined();
+	});
+
+	describe("quai déplacé vers un arrêt provisoire", () => {
+		const [closed, replacement] = ["NET:StopPoint:S1", "NET:StopPoint:PROV"];
+		const station = { ...stopArea, stopRefs: [closed, replacement] };
+
+		const relocatedJourney = (): DisposeableVehicleJourney => {
+			const journey = trackedJourney("GPS");
+			const [call, ...next] = journey.calls ?? [];
+			if (call === undefined) throw new Error("No call");
+			return {
+				...journey,
+				calls: [
+					{ ...call, expectedTime: undefined, callStatus: "SKIPPED" },
+					{ ...call, stopRef: replacement, callStatus: "UNSCHEDULED", temporary: true, relocated: true },
+					...next,
+				],
+			};
+		};
+
+		const boardOf = (stopPointRef: string | undefined, departure: StopDeparture) => {
+			vi.mocked(resolveStop).mockResolvedValueOnce({
+				stopArea: station,
+				stopPointRef,
+				stopRefs: new Set(stopPointRef !== undefined ? [stopPointRef] : station.stopRefs),
+			});
+			return departuresWith(departure, relocatedJourney());
+		};
+
+		const skipped = () => providerDeparture({ callStatus: "SKIPPED" });
+		const relocated = () =>
+			providerDeparture({ stopRef: replacement, callStatus: "UNSCHEDULED", temporary: true, relocated: true });
+
+		it("garde au quai délaissé la course suivie, non desservie", async () => {
+			const departures = await boardOf(closed, skipped());
+
+			expect(departures).toHaveLength(1);
+			expect(departures[0]).toMatchObject({ stopRef: closed, tracked: true, callStatus: "SKIPPED" });
+		});
+
+		it.each([replacement, undefined])("n'annonce que l'arrêt provisoire au tableau de %s", async (stopPointRef) => {
+			const departures = await boardOf(stopPointRef, relocated());
+
+			expect(departures).toHaveLength(1);
+			expect(departures[0]).toMatchObject({ stopRef: replacement, tracked: true, callStatus: "UNSCHEDULED" });
+		});
 	});
 });

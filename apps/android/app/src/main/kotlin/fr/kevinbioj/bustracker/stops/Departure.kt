@@ -61,5 +61,12 @@ fun Departure.note(onPlatform: Boolean = false): String? = when {
 	else -> null
 }
 
+/** Sous la destination d'une course, un arrêt supprimé ou déplacé semblerait la concerner tout entière. */
+val Departure.journeyNote: String?
+	get() {
+		val concernsStopOnly = if (isSkipped) !canceled else relocated && !isDoubtful
+		return if (concernsStopOnly) null else note()
+	}
+
 @Serializable
 data class NearbyDepartures(val departures: List<Departure>)

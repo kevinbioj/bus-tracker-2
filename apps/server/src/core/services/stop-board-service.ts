@@ -46,8 +46,7 @@ function callTimesOf(call: VehicleJourneyCall, direction: StopCallDirection) {
  * aucune course théorique ne porte la trace.
  */
 function mergeTrackedJourneys(
-	stopArea: StopArea,
-	stopRefs: Set<string>,
+	{ stopArea, stopPointRef, stopRefs }: { stopArea: StopArea; stopPointRef?: string; stopRefs: Set<string> },
 	{ departures, excludedJourneys, passedCallDetection }: StopDeparturesResult,
 	nowMs: number,
 	direction: StopCallDirection,
@@ -107,7 +106,8 @@ function mergeTrackedJourneys(
 		const realtime = journey.calls?.some((call) => call.expectedTime !== undefined) ? true : undefined;
 
 		// Une déviation peut troquer un quai de la station contre un arrêt provisoire : la course la dessert
-		// toujours, c'est l'arrêt provisoire qui compte — le provider n'annonce plus que lui.
+		// toujours, c'est l'arrêt provisoire qui compte — le provider n'annonce plus que lui. Au tableau du seul quai
+		// délaissé, en revanche, la course reste annoncée, non desservie : rien d'autre n'y dirait qu'elle n'y passe pas.
 		const stationCalls = journey.calls?.filter((call) => stationStopRefs.has(call.stopRef)) ?? [];
 		const relocated =
 			stationCalls.some((call) => call.relocated === true) ||
@@ -117,7 +117,7 @@ function mergeTrackedJourneys(
 		let matched = false;
 		for (const call of journey.calls ?? []) {
 			if (!stopRefs.has(call.stopRef)) continue;
-			if (relocated && call.callStatus === "SKIPPED") continue;
+			if (stopPointRef === undefined && relocated && call.callStatus === "SKIPPED") continue;
 			// Comme dans le processeur : ni le terminus, théorique ou effectif, où la course s'achève, ni
 			// un arrêt interdit à la montée ne sont des départs. Les dessertes publiées partant de l'arrêt
 			// courant, le terminus de départ n'y figure plus une fois la course partie : à l'arrivée, seul
@@ -340,15 +340,14 @@ async function computeStopBoard(
 	if (stop === undefined) {
 		return { status: 404, error: `No stop area was found for ref "${ref}".` };
 	}
-	const { stopArea, stopPointRef, stopRefs } = stop;
+	const { stopArea, stopPointRef } = stop;
 	if (direction === "arrivals" && stopArea.arrivals !== true) {
 		return { status: 400, error: `Stop area "${stopArea.ref}" does not offer arrivals.` };
 	}
 
 	const nowMs = Date.now();
 	const departures = mergeTrackedJourneys(
-		stopArea,
-		stopRefs,
+		stop,
 		await requestStopDepartures({
 			providerId: stopArea.providerId,
 			sourceId: stopArea.sourceId,
