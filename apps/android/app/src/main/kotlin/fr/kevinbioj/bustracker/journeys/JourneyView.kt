@@ -117,7 +117,7 @@ fun JourneyView(id: String) {
 		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
 			val isPast = index < past.size
 			CallRow(
-				CallState(call, journey.isAdded, isCurrent = index == past.size, isLast = index == calls.lastIndex, isPast = isPast, now = now),
+				CallState(call, journey.isAdded, isCurrent = index == past.size, isLast = index == calls.lastIndex, now = now),
 				line, isFirst = index == 0, hasPrevious = index > 0 || isPartial && state.isPastOrigin(call),
 				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,

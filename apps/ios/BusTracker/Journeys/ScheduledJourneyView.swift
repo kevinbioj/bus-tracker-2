@@ -100,7 +100,7 @@ struct ScheduledJourneyView: View {
 								CallRow(
 									state: .init(
 										call: call, isAdded: journey.isAdded, isCurrent: index == 0, isLast: index == calls.count - 1,
-										isBoarding: call.stopOrder == boardingOrder, isPast: isPast || index < boardingIndex, now: timeline.date),
+										isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
 									// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 									isFirst: index == 0, hasPrevious: index > 0, color: color, format: isPast ? .absolute : model.settings.timeFormat,
 									fade: .init(index: index, next: boardingIndex))

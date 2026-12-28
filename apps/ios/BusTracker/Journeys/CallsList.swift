@@ -33,7 +33,7 @@ struct CallsList: View {
 								CallRow(
 									state: .init(
 										call: call, isAdded: journey.isAdded, isCurrent: index == past.count, isLast: index == calls.count - 1,
-										isPast: isPast, now: timeline.date),
+										now: timeline.date),
 									isFirst: index == 0, hasPrevious: index > 0 || isPartial, color: color,
 									// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 									format: isPast ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: past.count))
