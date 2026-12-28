@@ -115,6 +115,7 @@ data class Journey(
 		val type: VehicleType? = null,
 		val designation: String? = null,
 		val airConditioning: String? = null,
+		val usbPorts: Boolean? = null,
 	)
 
 	/** Nulle pour une course ajoutée, que l'horaire théorique ignore. */

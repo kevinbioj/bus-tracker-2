@@ -42,7 +42,7 @@ struct VehicleView: View {
 		.environment(\.defaultMinListRowHeight, 0)
 		.overlay { if vehicle == nil { ProgressView() } }
 		.loadingDataSources(of: vehicle.map { [$0.networkId] } ?? [])
-		.navigationTitle(vehicle?.title ?? "", subtitle: network?.name ?? "")
+		.navigationTitle(vehicle.map(title) ?? "", subtitle: network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.refreshable {
 			await loadVehicle()
@@ -50,6 +50,10 @@ struct VehicleView: View {
 		}
 		.task { await poll(every: Fleet.refreshInterval) { await loadVehicle() } }
 		.task(id: period) { await poll(every: Fleet.refreshInterval) { await loadActivities() } }
+	}
+
+	private func title(_ vehicle: Vehicle) -> String {
+		Vehicle.title(number: vehicle.number, type: vehicle.type, line: model.catalog.line(vehicle.activity.lineId))
 	}
 
 	private func loadVehicle() async {

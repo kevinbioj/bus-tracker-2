@@ -6,6 +6,9 @@ struct JourneyView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.colorScheme) private var colorScheme
 	@State private var explainsPosition = false
+	@State private var showsVehicle = false
+	/// Véhicule dont l'historique s'ouvrira une fois la feuille refermée : changer d'onglet plus tôt fermerait la fiche sous elle.
+	@State private var historyVehicleId: Int?
 
 	var body: some View {
 		let state = model.live.journeys[id] ?? .init()
@@ -36,13 +39,22 @@ struct JourneyView: View {
 							networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
 						}
 					}
-					NavigationHeading(
-						title: Text(title(state.details.value)),
-						subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
-					) {
-						if model.settings.showVoitureNumber, let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+					// Sans identifiant, le véhicule n'est pas suivi : rien de plus à en dire. Désactivé, le bouton griserait le titre.
+					let hasVehicle = state.details.value?.vehicle?.id != nil
+					Button { showsVehicle = hasVehicle } label: {
+						NavigationHeading(
+							title: Text(title(state.details.value)),
+							subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
+						) {
+							if model.settings.showVoitureNumber, let number = state.details.value?.voitureNumber { VoitureChip(number: number) }
+						}
+						.foregroundStyle(color)
+						.contentShape(.rect)
 					}
-					.foregroundStyle(color)
+					.buttonStyle(.plain)
+					.allowsHitTesting(hasVehicle)
+					.accessibilityRemoveTraits(hasVehicle ? [] : .isButton)
+					.accessibilityHint(hasVehicle ? "Affiche les informations du véhicule" : "")
 				}
 			}
 		}
@@ -66,9 +78,7 @@ struct JourneyView: View {
 	/// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
 	private func title(_ journey: Journey?) -> AttributedString {
 		guard let vehicle = journey?.vehicle else { return mission(journey, font: .headline.monospaced().bold()) }
-		// La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train.
-		let isTrain = vehicle.type == .rail || model.catalog.line(journey?.lineId)?.type == .rail
-		return .init(Vehicle.title(number: vehicle.number, isTrain: isTrain))
+		return .init(Vehicle.title(number: vehicle.number, type: vehicle.type, line: model.catalog.line(journey?.lineId)))
 	}
 
 	private func subtitle(_ journey: Journey?) -> AttributedString {
@@ -105,6 +115,20 @@ struct JourneyView: View {
 		}
 		.loadingDataSources(of: [journey.networkId])
 		.sheet(isPresented: $explainsPosition) { PositionHelpView() }
+		.sheet(isPresented: $showsVehicle, onDismiss: openHistory) {
+			if let vehicle = journey.vehicle {
+				JourneyVehicleView(title: String(title(journey).characters), vehicle: vehicle) {
+					historyVehicleId = vehicle.id
+					showsVehicle = false
+				}
+			}
+		}
+	}
+
+	private func openHistory() {
+		guard let id = historyVehicleId else { return }
+		historyVehicleId = nil
+		model.showData(.vehicle(id))
 	}
 
 	private func actions(_ journey: Journey, line: Line?) -> some View {

@@ -66,7 +66,7 @@ private struct LiveVehiclesList: View {
 						.buttonStyle(.plain)
 						.swipeActions {
 							if let vehicleId = entry.vehicleId {
-								Button("Historique", systemImage: "clock.arrow.circlepath") { model.push(.vehicle(vehicleId)) }.tint(.branding)
+								Button("Historique", systemImage: "clock.arrow.circlepath") { model.showData(.vehicle(vehicleId)) }.tint(.branding)
 							}
 						}
 				}

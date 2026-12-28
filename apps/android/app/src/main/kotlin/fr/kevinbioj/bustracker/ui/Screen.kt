@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -72,6 +74,8 @@ fun Screen(
 	title: CharSequence?,
 	subtitle: CharSequence? = null,
 	titleBadge: (@Composable () -> Unit)? = null,
+	/** Toucher le titre ou le sous-titre ; sans effet sur un grand titre. */
+	onTitleClick: (() -> Unit)? = null,
 	/** Grand titre, qui se replie dans la barre quand la liste défile. */
 	isLarge: Boolean = false,
 	/** Fond teinté, pour des groupes de rangées ; une feuille impose le sien. */
@@ -114,7 +118,7 @@ fun Screen(
 			if (title == null) {
 				Spacer(if (sheet == null) Modifier.statusBarsPadding().height(8.dp) else Modifier.height(sheet.handleHeight))
 			} else {
-				WithBanner(banner) { Bar(title, subtitle, titleBadge, emblem, actions, collapse) }
+				WithBanner(banner) { Bar(title, subtitle, titleBadge, onTitleClick, emblem, actions, collapse) }
 			}
 			if (search != null) {
 				// Du même ton que les rangées sur un fond teinté, plus soutenue sur un fond clair.
@@ -182,6 +186,7 @@ private fun Bar(
 	title: CharSequence,
 	subtitle: CharSequence?,
 	titleBadge: (@Composable () -> Unit)?,
+	onTitleClick: (() -> Unit)?,
 	emblem: (@Composable () -> Unit)?,
 	actions: (@Composable RowScope.() -> Unit)?,
 	collapse: TopAppBarScrollBehavior?,
@@ -207,7 +212,10 @@ private fun Bar(
 		title = {
 			Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
 				emblem?.invoke()
-				Column(Modifier.weight(1f)) {
+				Column(
+					Modifier.weight(1f)
+						.then(if (onTitleClick == null) Modifier else Modifier.clip(MaterialTheme.shapes.small).tappable(onClick = onTitleClick)),
+				) {
 					Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 						Text(
 							title.annotated, Modifier.weight(1f, fill = false), style = Type.titleLarge,

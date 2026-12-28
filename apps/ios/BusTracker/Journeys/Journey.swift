@@ -30,6 +30,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 		let type: VehicleType?
 		let designation: String?
 		@Lossy var airConditioning: AirConditioning?
+		let usbPorts: Bool?
 	}
 
 	let id: String

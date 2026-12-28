@@ -85,9 +85,7 @@ final class AppModel {
 		// Interrompue avant sa fin, la présentation reviendra au prochain lancement.
 		isOnboarding = false
 		switch SiteLink(url) {
-		case .data(let route):
-			tab = .data
-			if let route { dataPath = [route] }
+		case .data(let route): showData(route)
 		case .map(let viewport, let route, let filter):
 			showMap()
 			if let viewport { map.center(on: viewport, animated: false) }
@@ -103,6 +101,12 @@ final class AppModel {
 			}
 		case nil: break
 		}
+	}
+
+	/// Sans écran précis, l'onglet reste là où on l'avait laissé.
+	func showData(_ route: Route?) {
+		tab = .data
+		if let route { dataPath = [route] }
 	}
 
 	// MARK: Feuilles

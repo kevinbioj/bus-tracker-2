@@ -27,7 +27,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.app.AppTab
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
@@ -60,17 +62,21 @@ fun JourneyView(id: String) {
 	val line = model.catalog.line(journey?.lineId)
 	val attributions = rememberAttributions(listOfNotNull(journey?.networkId))
 	var explainsPosition by remember { mutableStateOf(false) }
+	var showsVehicle by remember { mutableStateOf(false) }
 	val now by rememberNow()
 	val vehicle = journey?.vehicle
 	val mission = mission(journey?.missionCode)
+	// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
+	val title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else mission
 	// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte, et sa position dans la liste.
 	val list = key(journey?.date) { rememberLazyListState() }
 	val past = journey?.pastCalls(rememberScheduledCalls(journey)).orEmpty()
 	val fling = rememberCallsHook(past.size, list, model.navigator.isFollowing)
 
 	Screen(
-		// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
-		title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else mission,
+		title = title,
+		// Sans identifiant, le véhicule n'est pas suivi : rien de plus à en dire.
+		onTitleClick = vehicle?.id?.let { { showsVehicle = true } },
 		titleBadge = journey?.voitureNumber?.takeIf { model.settings.showVoitureNumber }?.let { { VoitureChip(it) } },
 		subtitle = vehicle?.let {
 			buildAnnotatedString {
@@ -121,6 +127,14 @@ fun JourneyView(id: String) {
 		attributions(attributions)
 	}
 	ModalSheet(explainsPosition, { explainsPosition = false }) { PositionHelpView() }
+	ModalSheet(showsVehicle, { showsVehicle = false }) {
+		if (vehicle != null) {
+			JourneyVehicleView(title, vehicle) { id ->
+				showsVehicle = false
+				model.navigator.open(AppTab.DATA, Route.Vehicle(id))
+			}
+		}
+	}
 }
 
 /** Desserte théorique entière de la course, vide tant qu'on ne la connaît pas. */

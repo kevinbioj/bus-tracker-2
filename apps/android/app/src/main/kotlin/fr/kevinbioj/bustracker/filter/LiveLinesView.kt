@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.mergeAlerts
+import fr.kevinbioj.bustracker.app.AppTab
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
@@ -109,7 +110,9 @@ private fun LiveVehicles(filter: MapFilter) {
 		}
 		if (entries.isEmpty()) message("Aucun véhicule identifiable ne circule sur la ligne.")
 		plainRows(entries, { it.id }) { entry ->
-			val history = entry.vehicleId?.let { id -> SwipeAction("Historique", Symbols.history, Branding) { navigate(Route.Vehicle(id)) } }
+			val history = entry.vehicleId?.let { id ->
+				SwipeAction("Historique", Symbols.history, Branding) { model.navigator.open(AppTab.DATA, Route.Vehicle(id)) }
+			}
 			SwipeRow(trailing = history) {
 				ListRow(onClick = { navigate(Route.Journey(entry.id)) }) {
 					if (lines.size > 1) LineBadge(entry.line, 28.dp, 60.dp)

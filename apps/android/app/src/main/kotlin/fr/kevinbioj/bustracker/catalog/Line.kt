@@ -48,6 +48,10 @@ data class Line(
 	}
 }
 
-/** La SNCF ne type pas ses véhicules : c'est alors la ligne qui dit qu'il s'agit d'un train. */
+/** Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne. */
 fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
-	if (type == VehicleType.RAIL || line?.type == VehicleType.RAIL) "Train $number" else "Véhicule n°$number"
+	when (val known = listOfNotNull(type, line?.type).firstOrNull { it != VehicleType.UNKNOWN }) {
+		VehicleType.RAIL -> "Train $number"
+		null -> "Véhicule n°$number"
+		else -> "${known.label} n°$number"
+	}
