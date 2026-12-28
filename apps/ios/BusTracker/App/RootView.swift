@@ -21,12 +21,15 @@ struct RootView: View {
 		.tabBarMinimizeBehavior(.onScrollDown)
 		.tabViewBottomAccessory(isEnabled: model.filter != nil && model.sheet.root == nil) { FilterAccessory() }
 		.sheet(item: $model.modal) { modal in
-			switch modal {
-			case .onboarding: OnboardingView()
-			case .details: DetailSheetView()
-			case .tool(.filter): FilterPicker()
-			case .tool(.displayOptions): DisplayOptionsView()
+			Group {
+				switch modal {
+				case .onboarding: OnboardingView()
+				case .details: DetailSheetView()
+				case .tool(.filter): FilterPicker()
+				case .tool(.displayOptions): DisplayOptionsView()
+				}
 			}
+			.environment(model)
 		}
 	}
 }
