@@ -16,6 +16,8 @@ final class FrameClock: NSObject {
 		self.step = step
 		startedAt = CACurrentMediaTime()
 		let link = CADisplayLink(target: self, selector: #selector(tick))
+		// Sans demande explicite, iOS plafonne un `CADisplayLink` à 60 images par seconde.
+		link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
 		link.add(to: .main, forMode: .common)
 		self.link = link
 	}

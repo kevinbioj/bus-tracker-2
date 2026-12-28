@@ -21,7 +21,7 @@ struct GirouetteView: View {
 	}
 
 	var body: some View {
-		TimelineView(.animation(minimumInterval: scrolls ? 1 / 60 : 0.25)) { timeline in
+		TimelineView(.animation(minimumInterval: scrolls ? 1 / 120 : 0.25)) { timeline in
 			Canvas { context, size in
 				context.withCGContext { context in
 					context.scaleBy(x: size.width / width, y: size.width / width)
