@@ -3,6 +3,7 @@ import SwiftUI
 struct CallState {
 	let call: Call
 	let isAdded: Bool
+	var isJourneyCanceled = false
 	let isCurrent: Bool
 	let isLast: Bool
 	var isBoarding = false
@@ -32,10 +33,8 @@ struct CallState {
 
 	private static func minutes(from start: Date, to end: Date) -> Int { Int(end.timeIntervalSince(start) / 60) }
 
-	fileprivate func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
-
 	fileprivate func label(_ format: TimeFormat) -> String {
-		if kind == .skipped, !isAbsolute(format) { return String(localized: "Supprimé") }
+		if kind == .skipped { return time.aimed.localTime }
 		let label = time.best.label(format, now: now)
 		return label.isImminent ? String(localized: "Imminent") : label.text
 	}
@@ -47,7 +46,7 @@ struct CallState {
 			return minutes < 1 ? String(localized: "À quai, départ imminent") : String(localized: "À quai, départ dans \(minutes) minutes")
 		}
 		return switch kind {
-		case .skipped: String(localized: "Arrêt non desservi")
+		case .skipped: isJourneyCanceled ? nil : String(localized: "Arrêt non desservi")
 		case .extra: String(localized: "Desserte supplémentaire")
 		case .regular: upcomingDwell
 		}
@@ -81,8 +80,8 @@ struct CallTime: View {
 
 	var body: some View {
 		TimeMark(
-			text: state.label(format), isRealtime: state.call.departure.expected != nil,
-			isStruck: state.kind == .skipped && state.isAbsolute(format))
+			text: state.label(format), isRealtime: state.kind != .skipped && state.call.departure.expected != nil,
+			isStruck: state.kind == .skipped)
 			.foregroundStyle(state.accent)
 	}
 }

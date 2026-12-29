@@ -5,9 +5,11 @@ import androidx.compose.ui.graphics.Color
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.journeys.OnDemand
+import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.Timestamp
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.palette
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,7 +32,6 @@ data class Departure(
 	val temporary: Boolean = false,
 	val relocated: Boolean = false,
 	val onDemand: OnDemand? = null,
-	val realtime: Boolean = false,
 	private val tracked: Boolean,
 	private val journeyId: String? = null,
 	/** Course théorique, livrée seulement si personne ne la suit. */
@@ -45,14 +46,18 @@ data class Departure(
 ) {
 	val trackedJourneyId: String? get() = journeyId.takeIf { tracked }
 
-	val time: Timestamp get() = expectedTime ?: aimedTime
+	val time: Timestamp get() = if (isSkipped) aimedTime else expectedTime ?: aimedTime
 
 	val headsign: String get() = destination ?: stopName
 }
 
 val Departure.isSkipped: Boolean get() = callStatus == CallStatus.SKIPPED
 private val Departure.isDoubtful: Boolean get() = !isSkipped && potentiallyCanceled
-val Departure.isRealtime: Boolean get() = expectedTime != null || isSkipped && realtime
+val Departure.isRealtime: Boolean get() = !isSkipped && expectedTime != null
+
+fun Departure.timeLabel(format: TimeFormat, now: Instant): String =
+	time.label(if (isSkipped) TimeFormat.ABSOLUTE else format, now, imminent = "< 1 min")
+
 val Departure.accent: Color @Composable get() = if (isDoubtful) palette.doubtful else callStatus.color(isRealtime)
 
 /** [onPlatform] : le lecteur regarde déjà le quai concerné. */

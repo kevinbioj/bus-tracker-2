@@ -70,7 +70,7 @@ private struct PassageCard: View {
 				LinePill(line: passage.line, height: 24, maxWidth: 76)
 				if let onDemand = departure.onDemand { OnDemandMark(onDemand: onDemand) }
 				Spacer(minLength: 0)
-				TimeMark(text: departure.time.label(.auto, now: now).text, isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
+				TimeMark(text: departure.timeLabel(.auto, now: now).text, isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
 					.font(.achemine(.headline, bold: true))
 					.fixedSize()
 					.foregroundStyle(departure.accent)

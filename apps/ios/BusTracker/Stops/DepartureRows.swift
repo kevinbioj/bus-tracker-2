@@ -57,7 +57,7 @@ private struct DepartureRow: View {
 			VStack(alignment: .trailing, spacing: 1) {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
 					TimeMark(
-						text: departure.time.label(settings.timeFormat, now: timeline.date).text, isRealtime: departure.isRealtime,
+						text: departure.timeLabel(settings.timeFormat, now: timeline.date).text, isRealtime: departure.isRealtime,
 						isStruck: departure.isSkipped)
 						.font(.achemine(.subheadline, bold: true))
 				}

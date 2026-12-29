@@ -3,6 +3,7 @@ import SwiftUI
 struct CallRows<RowBackground: View>: View {
 	let calls: [Call]
 	let isAdded: Bool
+	var isJourneyCanceled = false
 	/// Nombre d'arrêts déjà desservis. Rien si personne ne suit la course : seule l'heure dit alors ceux qui le sont.
 	var passedCount: Int?
 	var boardingOrder: Int?
@@ -23,8 +24,8 @@ struct CallRows<RowBackground: View>: View {
 						let hasPassed = passedCount.map { index < $0 } ?? call.departure.best.hasPassed(at: timeline.date)
 						CallRow(
 							state: .init(
-								call: call, isAdded: isAdded, isCurrent: index == passedCount ?? 0, isLast: index == calls.count - 1,
-								isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
+								call: call, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled, isCurrent: index == passedCount ?? 0,
+								isLast: index == calls.count - 1, isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
 							isFirst: index == 0, hasPrevious: index > 0 || hasEarlierCalls, color: color,
 							format: hasPassed ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: next))
 							.background { rowBackground(index) }
@@ -40,8 +41,10 @@ struct CallRows<RowBackground: View>: View {
 }
 
 extension CallRows where RowBackground == EmptyView {
-	init(calls: [Call], isAdded: Bool, boardingOrder: Int?, line: Line?, networkIds: [Int]) {
-		self.init(calls: calls, isAdded: isAdded, boardingOrder: boardingOrder, line: line, networkIds: networkIds) { _ in }
+	init(calls: [Call], isAdded: Bool, isJourneyCanceled: Bool, boardingOrder: Int?, line: Line?, networkIds: [Int]) {
+		self.init(
+			calls: calls, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled, boardingOrder: boardingOrder, line: line,
+			networkIds: networkIds) { _ in }
 	}
 }
 

@@ -22,7 +22,6 @@ nonisolated struct Departure: Decodable, Equatable, Sendable {
 	@Defaulted var temporary: Bool
 	@Defaulted var relocated: Bool
 	@Lossy var onDemand: OnDemand?
-	@Defaulted var realtime: Bool
 	private let tracked: Bool
 	let journeyId: String?
 	/// Course théorique, livrée seulement si personne ne la suit.
@@ -51,10 +50,12 @@ nonisolated extension Endpoint {
 
 nonisolated extension Departure {
 	var isSkipped: Bool { callStatus == .skipped }
-	var isRealtime: Bool { expectedTime != nil || (isSkipped && realtime) }
+	var isRealtime: Bool { !isSkipped && expectedTime != nil }
 	fileprivate var isDoubtful: Bool { !isSkipped && potentiallyCanceled }
 
-	var time: Timestamp { expectedTime ?? aimedTime }
+	var time: Timestamp { isSkipped ? aimedTime : expectedTime ?? aimedTime }
+
+	func timeLabel(_ format: TimeFormat, now: Date) -> TimeText { time.label(isSkipped ? .absolute : format, now: now) }
 
 	var headsign: String { destination ?? stopName }
 	var distanceLabel: String? { distance.map(\.distanceLabel) }

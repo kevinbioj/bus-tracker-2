@@ -143,7 +143,7 @@ fun CallRow(
 		Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
 			TimeMark(
 				state.label(format), state.accent, Type.bodyLarge,
-				isRealtime = call.departure.expected != null, isStruck = state.isSkipped && state.isAbsolute(format),
+				isRealtime = state.isRealtime, isStruck = state.isSkipped,
 			)
 			state.delay?.let { delay ->
 				Text(

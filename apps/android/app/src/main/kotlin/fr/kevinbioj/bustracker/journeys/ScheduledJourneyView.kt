@@ -93,7 +93,10 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
 			val isPast = call.departure.best.instant < now.minusSeconds(60)
 			CallRow(
-				CallState(call, isAdded = false, isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, now = now),
+				CallState(
+					call, isAdded = false, isJourneyCanceled = departure.canceled, isCurrent = index == 0, isLast = index == calls.lastIndex,
+					isBoarding = call.stopOrder == boardingOrder, now = now,
+				),
 				line, isFirst = index == 0, hasPrevious = index > 0,
 				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
 				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,

@@ -90,7 +90,7 @@ struct TimeLabel: View {
 	let date: Date
 	let isRealtime: Bool
 
-	static func label(_ departure: Departure, at date: Date) -> TimeText { departure.time.label(WidgetSettings.current.timeFormat, now: date) }
+	static func label(_ departure: Departure, at date: Date) -> TimeText { departure.timeLabel(WidgetSettings.current.timeFormat, now: date) }
 
 	var body: some View {
 		let label = Self.label(departure, at: date)

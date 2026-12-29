@@ -4468,22 +4468,6 @@
         }
       }
     },
-    "Supprimé" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entfällt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancelled"
-          }
-        }
-      }
-    },
     "Temps réel" : {
       "localizations" : {
         "de" : {

@@ -4,6 +4,7 @@ import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.json
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,6 +66,18 @@ class JourneyTest {
 		assertEquals("À quai, départ dans 3 minutes", state(dwelling).note)
 		assertEquals("À quai, départ dans 1 minute", state("2026-12-23T14:10:30Z").note)
 		assertEquals("À quai, départ imminent", state("2026-12-23T14:11:30Z").note)
+	}
+
+	@Test
+	fun `un arrêt supprimé garde son heure théorique, quel que soit le format`() {
+		fun state(isJourneyCanceled: Boolean) = CallState(
+			decode(call("SKIPPED", realtime)).calls.single(), isAdded = false, isJourneyCanceled = isJourneyCanceled, isCurrent = true, isLast = false,
+			now = Instant.parse("2026-12-23T14:00:00Z"),
+		)
+		assertEquals(List(3) { "14:10" }, TimeFormat.entries.map(state(isJourneyCanceled = false)::label))
+		assertFalse(state(isJourneyCanceled = false).isRealtime)
+		assertEquals("Arrêt non desservi", state(isJourneyCanceled = false).note)
+		assertNull(state(isJourneyCanceled = true).note)
 	}
 
 	@Test

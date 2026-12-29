@@ -88,7 +88,9 @@ struct ScheduledJourneyView: View {
 		let calls = journey.announced(by: departure, boardingOrder: boardingOrder)
 		return ScrollViewReader { reader in
 			ScrollView {
-				CallRows(calls: calls, isAdded: journey.isAdded, boardingOrder: boardingOrder, line: line, networkIds: networkIds)
+				CallRows(
+					calls: calls, isAdded: journey.isAdded, isJourneyCanceled: departure.canceled, boardingOrder: boardingOrder, line: line,
+					networkIds: networkIds)
 			}
 			.onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
 			// La feuille change encore de hauteur en s'ouvrant : l'arrêt reste en tête tant qu'on n'a pas fait défiler la liste.

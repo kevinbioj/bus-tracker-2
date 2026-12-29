@@ -15,6 +15,7 @@ import java.time.Instant
 class CallState(
 	val call: Call,
 	private val isAdded: Boolean,
+	private val isJourneyCanceled: Boolean = false,
 	/** Prochain arrêt de la course, ou celui où elle stationne. */
 	val isCurrent: Boolean,
 	val isLast: Boolean,
@@ -51,17 +52,17 @@ class CallState(
 	/** Rien en deçà d'une minute. */
 	private fun minutes(start: Instant, end: Instant): Int? = minutesBetween(start, end).toInt().takeIf { it >= 1 }
 
-	fun isAbsolute(format: TimeFormat): Boolean = format.isAbsolute(time.best.instant, now)
+	val isRealtime: Boolean get() = !isSkipped && call.departure.expected != null
 
 	fun label(format: TimeFormat): String =
-		if (isSkipped && !isAbsolute(format)) string(R.string.cancelled) else time.best.label(format, now, imminent = string(R.string.due))
+		if (isSkipped) time.aimed.localTime else time.best.label(format, now, imminent = string(R.string.due))
 
 	val note: String?
 		get() = when {
 			isDwelling && !call.hasPlannedDwell -> string(R.string.at_stop)
 			isDwelling -> minutes(now, call.departure.best.instant)?.let { plural(R.plurals.at_stop_departing_in, it) }
 				?: string(R.string.at_stop_departing_now)
-			isSkipped -> string(R.string.stop_not_served)
+			isSkipped -> if (isJourneyCanceled) null else string(R.string.stop_not_served)
 			status == CallStatus.UNSCHEDULED -> string(R.string.additional_stop)
 			else -> upcomingDwell
 		}

@@ -103,7 +103,7 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 		departure.platformName?.let { PlatformBadge(it) }
 		Column(horizontalAlignment = Alignment.End) {
 			TimeMark(
-				departure.time.label(settings.timeFormat, now, imminent = "< 1 min"), accent, Type.bodyMedium,
+				departure.timeLabel(settings.timeFormat, now), accent, Type.bodyMedium,
 				isRealtime = departure.isRealtime, isStruck = departure.isSkipped,
 			)
 			if (note != null) {
