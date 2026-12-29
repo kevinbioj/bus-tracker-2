@@ -32,7 +32,7 @@ struct JourneyView: View {
 				let subtitle = subtitle(state.details.value)
 				let color = hasGirouette ? Color.white : .primary
 				let isRoot = model.sheet.path.isEmpty
-				BarLayout(offset: isRoot ? Self.barButtonWidth / 2 : 0) {
+				BarLayout(offset: isRoot ? max(Self.barButtonWidth, model.sheetTrailingInset) / 2 : 0) {
 					ZStack {
 						if let network = model.catalog.network(state.details.value?.networkId) {
 							// La barre noire de la girouette appelle le logo pour fond sombre, même en apparence claire.

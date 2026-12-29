@@ -25,6 +25,8 @@ final class AppModel {
 	/// La fenêtre est assez large pour montrer la fiche à côté de la carte, et non dans une feuille.
 	var isDocked = false
 	var windowHeight: CGFloat = 0
+	/// Ce qu'une barre verticale réserve à droite de la feuille, sur l'iPhone Duo fermé.
+	var sheetTrailingInset: CGFloat = 0
 	var tool: MapTool?
 	var isOnboarding = false
 

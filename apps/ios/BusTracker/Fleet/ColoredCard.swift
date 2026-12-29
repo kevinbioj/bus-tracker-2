@@ -27,8 +27,9 @@ struct ColoredCard<Content: View>: View {
 }
 
 extension View {
+	/// Les marges des côtés restent celles de la liste, pour s'aligner sur ses titres : à côté d'une barre verticale, elle n'en a pas.
 	func cardRow(gap: CGFloat = 6) -> some View {
-		listRowInsets(.init(top: gap / 2, leading: 16, bottom: gap / 2, trailing: 16)).listRowSeparator(.hidden).listRowBackground(Color.clear)
+		listRowInsets(.vertical, gap / 2).listRowSeparator(.hidden).listRowBackground(Color.clear)
 	}
 
 	/// Lien de navigation sans le chevron, qui sortirait de la carte colorée.

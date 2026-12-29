@@ -8,6 +8,9 @@ struct DetailSheetView: View {
 	/// Ancrée à côté de la carte, la fiche ne change pas de hauteur.
 	private var minimumStackHeight: CGFloat { model.isDocked ? 0 : model.windowHeight }
 
+	/// La barre verticale est au-dessus de la feuille, sauf déployée en grand : la caméra et l'heure masqueraient alors la destination.
+	private var girouetteOverhang: CGFloat { model.sheet.detent == .large ? 0 : model.sheetTrailingInset }
+
 	var body: some View {
 		@Bindable var model = model
 		let girouette = model.girouette(for: model.sheet.top)
@@ -15,6 +18,8 @@ struct DetailSheetView: View {
 		SheetLayout(minimumStackHeight: minimumStackHeight) {
 			if let girouette {
 				JourneyGirouette(content: girouette)
+					.padding(.trailing, -girouetteOverhang)
+					.animation(.smooth(duration: 0.25), value: girouetteOverhang)
 					.onGeometryChange(for: CGFloat.self, of: \.size.height) { girouetteHeight = $0 }
 					.zIndex(1)
 					// La barre perd son noir dès qu'un autre écran arrive : un fondu laisserait la girouette seule par-dessus lui.
@@ -37,6 +42,7 @@ struct DetailSheetView: View {
 			}
 		}
 		.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+		.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.trailing) { model.sheetTrailingInset = $0 }
 		.ignoresSafeArea(.container, edges: .bottom)
 		.animation(.smooth(duration: 0.25), value: girouette?.journeyId)
 		.animation(.smooth(duration: 0.25), value: model.sheet.stackId)
