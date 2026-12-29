@@ -32,8 +32,6 @@ type CallRow = {
 	aimed: string;
 	expected?: string;
 	label: string;
-	/** Temps d'arrêt, ou départ attendu d'un véhicule à quai. */
-	note?: string;
 };
 
 const effectiveTime = ({ aimed, expected }: CallTime) => expected ?? aimed;
@@ -60,29 +58,25 @@ function formatCallLabel(
 	call: VehicleJourneyCall,
 	time: CallTime,
 	displayMode: NextCallsDisplayMode,
+	dwelling: boolean,
 	now: dayjs.Dayjs,
 ) {
-	if (displayMode === "absolute") return formatLocalTime(effectiveTime(time));
+	if (displayMode === "absolute") {
+		const localTime = formatLocalTime(effectiveTime(time));
+		return dwelling ? m.stop_call_dwelling_departure_at({ time: localTime }) : localTime;
+	}
 	if (call.callStatus === "SKIPPED") return m.stop_call_cancelled();
 
 	const minutes = dayjs(effectiveTime(time)).diff(now, "minutes");
-	return minutes < 1 ? m.stop_call_imminent() : formatCountdown(minutes);
+	if (minutes < 1) return dwelling ? m.stop_call_dwelling_imminent() : m.stop_call_imminent();
+
+	const countdown = formatCountdown(minutes);
+	return dwelling ? m.stop_call_dwelling_departure({ time: countdown }) : countdown;
 }
 
-function formatCallNote(call: VehicleJourneyCall, arrival: CallTime | undefined, isCurrent: boolean, now: dayjs.Dayjs) {
-	if (arrival === undefined || call.callStatus === "SKIPPED") return undefined;
-	const departure = dayjs(effectiveTime(getDeparture(call)));
-
-	if (now.isBefore(effectiveTime(arrival))) {
-		if (!hasPlannedDwell(call)) return undefined;
-		const minutes = departure.diff(effectiveTime(arrival), "minutes");
-		return minutes < 1 ? undefined : m.stop_call_dwell({ count: minutes });
-	}
-
-	if (!isCurrent || now.isAfter(departure)) return undefined;
-	if (!hasPlannedDwell(call)) return m.stop_call_dwelling();
-	const minutes = departure.diff(now, "minutes");
-	return minutes < 1 ? m.stop_call_dwelling_imminent() : m.stop_call_dwelling_departure({ count: minutes });
+function isDwelling(call: VehicleJourneyCall, arrival: CallTime | undefined, now: dayjs.Dayjs) {
+	if (arrival === undefined || call.callStatus === "SKIPPED") return false;
+	return !now.isBefore(effectiveTime(arrival)) && !now.isAfter(effectiveTime(getDeparture(call)));
 }
 
 /**
@@ -100,8 +94,7 @@ function toCallRow(
 	const time = showsArrival ? arrival : getDeparture(call);
 	return {
 		...time,
-		label: formatCallLabel(call, time, displayMode, now),
-		note: formatCallNote(call, arrival, isCurrent, now),
+		label: formatCallLabel(call, time, displayMode, isCurrent && isDwelling(call, arrival, now), now),
 	};
 }
 
@@ -114,7 +107,6 @@ const NextStopRow = memo(function NextStopRow({
 	aimed,
 	expected,
 	label,
-	note,
 	onDemand,
 }: Readonly<NextStopRowProps>) {
 	// Une course que le GTFS ne connaît pas n'a aucun horaire théorique : ses arrêts ne sont pas des
@@ -198,6 +190,7 @@ const NextStopRow = memo(function NextStopRow({
 			{showRealtimeIcon ? <Rss className={clsx("-rotate-90 mr-[0.5px]", accentColor)} size={8} /> : null}
 			<span
 				className={clsx(
+					// `whitespace-nowrap` : à quai, le libellé s'allonge (deux heures, ou « À quai - … »).
 					"select-none whitespace-nowrap hover:cursor-default",
 					call.callStatus === "SKIPPED" && displayMode === "absolute" && "line-through",
 				)}
@@ -208,12 +201,11 @@ const NextStopRow = memo(function NextStopRow({
 	);
 
 	return (
-		<li>
+		<li className="flex gap-1">
 			<span className="sr-only">
 				{[
 					call.stopName,
 					label,
-					note,
 					tooltipProps?.content,
 					call.platformName !== undefined ? m.stop_call_platform({ platform: call.platformName }) : undefined,
 					pickupOnly ? m.stop_call_pickup_only() : undefined,
@@ -223,54 +215,47 @@ const NextStopRow = memo(function NextStopRow({
 					.filter(Boolean)
 					.join(", ")}
 			</span>
-			<div className="flex gap-1">
-				<div
-					aria-hidden="true"
-					className={clsx("font-bold overflow-hidden text-ellipsis whitespace-nowrap", !hasExtra && "flex-1")}
-					title={call.stopName}
-				>
-					{call.stopName}
-				</div>
-				{hasExtra && (
-					// Quai et pictogramme restent sur une ligne : c'est le nom de l'arrêt qui cède la place.
-					<div aria-hidden="true" className="flex-1 whitespace-nowrap">
-						{call.platformName !== undefined && (
-							<span className="inline-block ml-px bg-foreground/80 dark:bg-foreground text-background font-bold px-1 min-w-4 text-center rounded-xs">
-								{call.platformName}
-							</span>
-						)}
-						{pickupOnly && (
-							<span title={m.stop_call_pickup_only_title()}>
-								<ArrowUpRight className="inline size-4 text-slate-500 dark:text-slate-400" />
-							</span>
-						)}
-						{dropOffOnly && (
-							<span title={m.stop_call_drop_off_only_title()}>
-								<ArrowDownRight className="inline size-4 text-slate-500 dark:text-slate-400" />
-							</span>
-						)}
-						{onDemand !== undefined && (
-							<span title={onDemandLabels[onDemand]()}>
-								<OnDemandIcon className="inline ml-0.5 size-3.5 text-slate-500 dark:text-slate-400" kind={onDemand} />
-							</span>
-						)}
-					</div>
-				)}
-				<div aria-hidden="true" className="flex">
-					{tooltipProps ? (
-						<CustomTooltip {...tooltipProps} place="left" spacing={8}>
-							{children}
-						</CustomTooltip>
-					) : (
-						children
+			<div
+				aria-hidden="true"
+				className={clsx("font-bold overflow-hidden text-ellipsis whitespace-nowrap", !hasExtra && "flex-1")}
+				title={call.stopName}
+			>
+				{call.stopName}
+			</div>
+			{hasExtra && (
+				// Quai et pictogramme restent sur une ligne : c'est le nom de l'arrêt qui cède la place.
+				<div aria-hidden="true" className="flex-1 whitespace-nowrap">
+					{call.platformName !== undefined && (
+						<span className="inline-block ml-px bg-foreground/80 dark:bg-foreground text-background font-bold px-1 min-w-4 text-center rounded-xs">
+							{call.platformName}
+						</span>
+					)}
+					{pickupOnly && (
+						<span title={m.stop_call_pickup_only_title()}>
+							<ArrowUpRight className="inline size-4 text-slate-500 dark:text-slate-400" />
+						</span>
+					)}
+					{dropOffOnly && (
+						<span title={m.stop_call_drop_off_only_title()}>
+							<ArrowDownRight className="inline size-4 text-slate-500 dark:text-slate-400" />
+						</span>
+					)}
+					{onDemand !== undefined && (
+						<span title={onDemandLabels[onDemand]()}>
+							<OnDemandIcon className="inline ml-0.5 size-3.5 text-slate-500 dark:text-slate-400" kind={onDemand} />
+						</span>
 					)}
 				</div>
-			</div>
-			{note !== undefined && (
-				<div aria-hidden="true" className="text-xs text-muted-foreground">
-					{note}
-				</div>
 			)}
+			<div aria-hidden="true" className="flex">
+				{tooltipProps ? (
+					<CustomTooltip {...tooltipProps} place="left" spacing={8}>
+						{children}
+					</CustomTooltip>
+				) : (
+					children
+				)}
+			</div>
 		</li>
 	);
 });

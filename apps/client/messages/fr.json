@@ -345,28 +345,9 @@
 	"stop_call_in_minutes": "{count} min",
 	"stop_call_under_a_minute": "< 1 min",
 	"stop_call_in_hours": "{hours}h{minutes}",
-	"stop_call_dwell": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "Arrêt de {count} minute",
-				"countPlural=other": "Arrêt de {count} minutes"
-			}
-		}
-	],
-	"stop_call_dwelling": "À quai",
-	"stop_call_dwelling_departure": [
-		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
-			"match": {
-				"countPlural=one": "À quai, départ dans {count} minute",
-				"countPlural=other": "À quai, départ dans {count} minutes"
-			}
-		}
-	],
-	"stop_call_dwelling_imminent": "À quai, départ imminent",
+	"stop_call_dwelling_departure": "À quai - Départ {time}",
+	"stop_call_dwelling_departure_at": "À quai - Départ à {time}",
+	"stop_call_dwelling_imminent": "À quai - Départ imminent",
 	"stop_departures_loading": "Chargement des prochains départs…",
 	"stop_departures_empty": "Aucun passage dans les deux prochaines heures.",
 	"stop_departures_error": "Les prochains départs de cet arrêt sont indisponibles.",
