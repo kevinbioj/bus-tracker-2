@@ -11,7 +11,9 @@ struct RootView: View {
 			Tab("Carte", systemImage: "map.fill", value: AppTab.map) { MapScreen() }
 			Tab("Données", systemImage: "list.bullet.rectangle.portrait.fill", value: AppTab.data) {
 				NavigationStack(path: $model.dataPath) {
-					NetworksView().readableWidth().navigationDestination(for: Route.self) { RouteView(route: $0) }
+					NetworksView().readableWidth().navigationDestination(for: Route.self) { route in
+						RouteView(route: route).id(route)
+					}
 				}
 			}
 			Tab("Réglages", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView().readableWidth() }
