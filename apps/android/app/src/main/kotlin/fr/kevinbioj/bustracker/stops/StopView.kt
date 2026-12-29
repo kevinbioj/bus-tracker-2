@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.catalog.Favorite
-import fr.kevinbioj.bustracker.catalog.FavoriteBarButton
+import fr.kevinbioj.bustracker.app.LocalNavigate
+import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.attributions
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
@@ -42,8 +42,7 @@ fun StopView(ref: String) {
 	Screen(
 		title = known?.name.orEmpty(),
 		subtitle = code,
-		// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
-		actions = known?.stop?.ref?.let { station -> { FavoriteBarButton(Favorite.Stop(station)) } },
+		actions = known?.let { { StopFavoriteButton(it) } },
 		titleBadge = known?.stopPoint?.platformCode?.let { { PlatformBadge(it) } },
 	) {
 		item(key = "header") { StopHeader(key, known) }
@@ -68,14 +67,17 @@ private fun StopHeader(key: BoardKey, board: StopBoard?) {
 	val alerts = model.live.stopAlerts[key.ref].orEmpty()
 	val notes = rememberNotes(board?.stop?.networkIds.orEmpty())
 	val showsWheelchair = model.settings.showWheelchair && board != null
+	val navigate = LocalNavigate.current
+	val station = board?.takeIf { it.stopPoint != null && it.stop.stopPoints.size > 1 }?.stop?.ref
 	Column(Modifier.padding(horizontal = 16.dp)) {
-		if (!notes.isEmpty || alerts.isNotEmpty() || showsWheelchair) {
+		if (!notes.isEmpty || alerts.isNotEmpty() || showsWheelchair || station != null) {
 			FlowRow(
 				Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
 			) {
 				if (showsWheelchair) WheelchairChip(board.shared { it.wheelchairBoarding })
 				AlertsButton("Perturbations à l'arrêt", alerts)
 				NotesButton(notes)
+				if (station != null) Chip("Toute la station", Symbols.signpost) { navigate(Route.Stop(station)) }
 			}
 		}
 		if (board?.stop?.arrivals == true) {

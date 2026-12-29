@@ -3,6 +3,7 @@ import SwiftUI
 struct StopView: View {
 	let ref: String
 	@Environment(AppModel.self) private var model
+	@State private var platforms: [StopResult] = []
 
 	var body: some View {
 		let key = model.boardKey(for: ref)
@@ -27,6 +28,9 @@ struct StopView: View {
 		.environment(\.defaultMinListRowHeight, 0)
 		.loadingNotes(of: known?.stop.networkIds ?? [])
 		.loadingDataSources(of: known?.stop.networkIds ?? [])
+		.task(id: known?.stop.ref) {
+			if let station = known?.stop { platforms = await model.loadPlatforms(of: station) }
+		}
 		.navigationTitle(known?.name ?? "")
 		.toolbar {
 			ToolbarItem(placement: .principal) {
@@ -39,11 +43,8 @@ struct StopView: View {
 					if let platform = known?.stopPoint?.platformCode { PlatformBadge(code: platform).fixedSize() }
 				}
 			}
-			if let station = known?.stop.ref {
-				ToolbarItem(placement: .topBarLeading) {
-					FavoriteButton(favorite: .stop(station), markedSymbol: "star.fill")
-						.sensoryFeedback(.selection, trigger: model.isFavorite(.stop(station)))
-				}
+			if let known {
+				ToolbarItem(placement: .topBarLeading) { StopFavoriteButton(board: known, platforms: platforms) }
 			}
 		}
 	}
@@ -55,13 +56,18 @@ struct StopView: View {
 		let accessible = model.settings.showWheelchair ? board : nil
 		let networkIds = board?.stop.networkIds ?? []
 		let hasNotes = !model.catalog.annotated(networkIds).isEmpty
+		let station = board.flatMap { $0.stopPoint != nil && $0.stop.stopPoints.count > 1 ? $0.stop.ref : nil }
 		return Group {
 			// Une ligne vide laisserait un trou sous le titre.
-			if hasNotes || !alerts.isEmpty || accessible != nil {
+			if hasNotes || !alerts.isEmpty || accessible != nil || station != nil {
 				FlowLayout(spacing: 8) {
 					if let accessible { wheelchair(accessible.wheelchairBoarding) }
 					AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
 					NotesButton(networkIds: networkIds)
+					if let station {
+						Button { model.push(.stop(station)) } label: { Chip(symbol: "signpost.right.and.left", text: "Toute la station") }
+							.buttonStyle(.plain)
+					}
 				}
 			}
 			if board?.stop.arrivals == true {

@@ -1,4 +1,4 @@
-import type { StopAreaMode } from "@bus-tracker/contracts";
+import { isRefOf, type StopAreaMode, type StopPoint } from "@bus-tracker/contracts";
 import { and, inArray } from "drizzle-orm";
 
 import type { Coordinates } from "../../utils/geo.js";
@@ -7,7 +7,7 @@ import { database } from "../database/database.js";
 import { type LineEntity, linesTable, networksTable } from "../database/schema.js";
 import { activeLineCondition, compareLines } from "../lines.js";
 import { resolveLineRefs } from "./ref-service.js";
-import { findStopAreas, type StopArea } from "./stop-area-service.js";
+import { findStopAreas, resolveStop, type StopArea } from "./stop-area-service.js";
 import { searchStopAreas } from "./stop-search-service.js";
 
 export const MIN_STOP_QUERY_LENGTH = 2;
@@ -35,9 +35,17 @@ const lineColumns = {
 
 export type StopLine = Pick<LineEntity, keyof typeof lineColumns>;
 
+type LineDirection = Omit<NonNullable<StopPoint["lineDestinations"]>[number], "lineRef">;
+
+export type ServedLine = StopLine & { directions?: LineDirection[] };
+
 export type StopResult = {
 	ref: string;
+	stationRef?: string;
 	name: string;
+	platformCode?: string;
+	code?: string;
+	temporary?: boolean;
 	latitude: number;
 	longitude: number;
 	mode: StopAreaMode;
@@ -45,13 +53,13 @@ export type StopResult = {
 	 * Réseaux qui desservent la station, chacun avec ses lignes en service : le principal d'abord, ou dans
 	 * l'ordre de leur première ligne s'ils partagent la même échelle.
 	 */
-	networks: { id: number; lines: StopLine[] }[];
+	networks: { id: number; lines: ServedLine[] }[];
 };
 
 /** Un réseau sans ligne connue n'apprend rien ; le principal reste, faute d'autre, pour situer la station. */
 export function groupLinesByNetwork(
 	{ providerId, networkId, networkIds }: Pick<StopArea, "providerId" | "networkId" | "networkIds">,
-	lines: StopLine[],
+	lines: ServedLine[],
 ) {
 	const networks = [...new Set([networkId, ...networkIds])]
 		.map((id) => ({ id, lines: lines.filter((line) => line.networkId === id).toSorted(compareLines) }))
@@ -75,9 +83,73 @@ function findNetworksOfCountries(countryCodes: string[]) {
 	});
 }
 
-/** Stations déjà connues de l'utilisateur, ses favorites. Celles qui n'existent plus sont omises. */
+/** Stations et quais déjà connus de l'utilisateur, ses favoris. Ceux qui n'existent plus sont omis. */
 export async function describeStops(refs: string[]) {
-	return withLines(await findStopAreas([...new Set(refs)]));
+	const uniqueRefs = [...new Set(refs)];
+	const [stopAreas, platforms] = await Promise.all([
+		findStopAreas(uniqueRefs.filter((ref) => isRefOf(ref, "StopArea"))),
+		Promise.all(uniqueRefs.filter((ref) => isRefOf(ref, "StopPoint")).map(findPlatform)),
+	]);
+	return withLines([...stopAreas, ...platforms.filter((platform) => platform !== undefined)]);
+}
+
+export async function describePlatforms(ref: string): Promise<StopResult[] | undefined> {
+	const stop = await resolveStop(ref);
+	if (stop === undefined) return undefined;
+	const { stopArea } = stop;
+	const [station, ...platforms] = await withLines([
+		stopArea,
+		...(stopArea.stopPoints ?? []).map((stopPoint) => toPlatform(stopArea, stopPoint, stopPoint.ref)),
+	]);
+	const stationLineIds = station!.networks.flatMap(({ lines }) => lines.map(({ id }) => id));
+	return platforms
+		.flatMap((platform) => {
+			const line = platform.networks[0]?.lines[0];
+			if (line === undefined) return [];
+			return [{ platform, lineRank: stationLineIds.indexOf(line.id), directionRank: rankOf(line.directions?.[0]) }];
+		})
+		.toSorted(
+			(a, b) =>
+				a.lineRank - b.lineRank ||
+				a.directionRank - b.directionRank ||
+				Number(a.platform.temporary ?? false) - Number(b.platform.temporary ?? false),
+		)
+		.map(({ platform }) => platform);
+}
+
+const rankOf = (direction: LineDirection | undefined) => (direction?.direction === "INBOUND" ? 1 : 0);
+
+async function findPlatform(ref: string) {
+	const stop = await resolveStop(ref);
+	return stop?.stopPoint !== undefined ? toPlatform(stop.stopArea, stop.stopPoint, ref) : undefined;
+}
+
+function toPlatform(stopArea: StopArea, stopPoint: StopPoint, ref: string): DescribedStop {
+	const { lineDestinations } = stopPoint;
+	return {
+		...stopArea,
+		ref,
+		stationRef: stopArea.ref,
+		name: stopPoint.name ?? stopArea.name,
+		latitude: stopPoint.latitude,
+		longitude: stopPoint.longitude,
+		mode: stopPoint.mode ?? stopArea.mode,
+		platformCode: stopPoint.platformCode,
+		code: stopPoint.code,
+		temporary: stopPoint.temporary,
+		lineRefs: lineDestinations?.map(({ lineRef }) => lineRef) ?? stopPoint.lineRefs ?? stopArea.lineRefs,
+		lineDestinations,
+	};
+}
+
+function mergeDirections(announced: LineDirection[]): LineDirection[] {
+	const destinations = Map.groupBy(announced, ({ direction }) => direction);
+	return [...destinations]
+		.map(([direction, group]) => ({
+			direction,
+			destinations: [...new Set(group.flatMap(({ destinations }) => destinations))],
+		}))
+		.toSorted((a, b) => rankOf(a) - rankOf(b));
 }
 
 /** Stations dont le nom correspond. Rien si l'inventaire est indisponible. */
@@ -95,13 +167,15 @@ export async function searchStops({
 	return stopAreas !== undefined ? withLines(stopAreas) : undefined;
 }
 
-type DescribedStopArea = Pick<
+type DescribedStop = Pick<
 	StopArea,
-	"ref" | "providerId" | "name" | "latitude" | "longitude" | "mode" | "networkId" | "networkIds" | "lineRefs"
->;
+	"ref" | "providerId" | "name" | "code" | "latitude" | "longitude" | "mode" | "networkId" | "networkIds" | "lineRefs"
+> &
+	Pick<StopResult, "stationRef"> &
+	Pick<StopPoint, "platformCode" | "lineDestinations" | "temporary">;
 
-async function withLines(stopAreas: DescribedStopArea[]): Promise<StopResult[]> {
-	const resolved = await resolveLineRefs(stopAreas.flatMap((stopArea) => stopArea.lineRefs));
+async function withLines(stops: DescribedStop[]): Promise<StopResult[]> {
+	const resolved = await resolveLineRefs(stops.flatMap((stop) => stop.lineRefs));
 	const lineIds = [...new Set([...resolved.values()].map(({ id }) => id))];
 	const lines =
 		lineIds.length > 0
@@ -111,11 +185,28 @@ async function withLines(stopAreas: DescribedStopArea[]): Promise<StopResult[]> 
 					.where(and(inArray(linesTable.id, lineIds), activeLineCondition()))
 			: [];
 
-	return stopAreas.map((stopArea) => {
-		const { ref, name, latitude, longitude, mode, lineRefs } = stopArea;
+	return stops.map((stop) => {
+		const { ref, stationRef, name, platformCode, code, temporary, latitude, longitude, mode } = stop;
+		const { lineRefs, lineDestinations } = stop;
 		// Plusieurs références peuvent désigner la même ligne.
 		const servedIds = new Set(lineRefs.map((lineRef) => resolved.get(lineRef)?.id));
-		const served = lines.filter((line) => servedIds.has(line.id));
-		return { ref, name, latitude, longitude, mode, networks: groupLinesByNetwork(stopArea, served) };
+		const served = lines
+			.filter((line) => servedIds.has(line.id))
+			.map((line) => {
+				const announced = lineDestinations?.filter(({ lineRef }) => resolved.get(lineRef)?.id === line.id);
+				return announced !== undefined ? { ...line, directions: mergeDirections(announced) } : line;
+			});
+		return {
+			ref,
+			stationRef,
+			name,
+			platformCode,
+			code,
+			temporary,
+			latitude,
+			longitude,
+			mode,
+			networks: groupLinesByNetwork(stop, served),
+		};
 	});
 }

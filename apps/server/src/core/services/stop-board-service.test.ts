@@ -104,6 +104,33 @@ describe("buildStopDepartures", () => {
 		});
 	});
 
+	it("ne transporte ni les lignes ni les destinations des quais", async () => {
+		vi.mocked(resolveStop).mockResolvedValueOnce({
+			stopArea: {
+				...stopArea,
+				stopPoints: [
+					{
+						ref: "NET:StopPoint:S1",
+						latitude: 0,
+						longitude: 0,
+						lineRefs: ["NET:Line:1"],
+						lineDestinations: [{ lineRef: "NET:Line:1", destinations: ["T"] }],
+					},
+				],
+			},
+			stopPoint: undefined,
+			stopPointRef: undefined,
+			stopRefs: new Set(stopArea.stopRefs),
+		});
+		vi.mocked(requestStopDepartures).mockResolvedValue({
+			departures: [],
+			excludedJourneys: [],
+			passedCallDetection: "SCHEDULE",
+		});
+		const { payload } = await buildStopDepartures(stopArea.ref, "departures");
+		expect(payload?.stop.stopPoints).toEqual([{ ref: "NET:StopPoint:S1", latitude: 0, longitude: 0 }]);
+	});
+
 	it("donne le sens du passage, que le provider l'annonce ou non", async () => {
 		const [scheduled] = await departuresWith(
 			providerDeparture({ journeyRef: "NET:ServiceJourney:T2", direction: "INBOUND" }),
@@ -148,6 +175,7 @@ describe("buildStopDepartures", () => {
 		const boardOf = (stopPointRef: string | undefined, departure: StopDeparture) => {
 			vi.mocked(resolveStop).mockResolvedValueOnce({
 				stopArea: station,
+				stopPoint: undefined,
 				stopPointRef,
 				stopRefs: new Set(stopPointRef !== undefined ? [stopPointRef] : station.stopRefs),
 			});

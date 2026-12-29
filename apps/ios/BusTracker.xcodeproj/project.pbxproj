@@ -123,6 +123,7 @@
 				Shared/WidgetSettings.swift,
 				Stops/Departure.swift,
 				Stops/StopResult.swift,
+				Stops/Terminus.swift,
 			);
 			target = B10000000000000000000054 /* BusTrackerWidget */;
 		};

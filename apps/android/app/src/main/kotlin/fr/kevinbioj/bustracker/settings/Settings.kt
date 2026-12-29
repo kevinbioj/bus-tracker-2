@@ -10,6 +10,7 @@ import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.Viewpoint
+import fr.kevinbioj.bustracker.support.json
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -52,6 +53,11 @@ class Settings(context: Context) {
 			putStringSet(key, value.map { it.toString() }.toSet())
 		}
 
+	private fun map(key: String): Stored<Map<String, String>> {
+		val saved = preferences.getString(key, null)?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
+		return Stored(saved.orEmpty()) { putString(key, json.encodeToString(it)) }
+	}
+
 	var mapTheme by choice("map-theme", MapTheme.AUTO)
 	var mapBackground by choice("map-background", MapBackground.STANDARD)
 	var geolocateOnStart by flag("geolocate-on-start", true)
@@ -76,6 +82,8 @@ class Settings(context: Context) {
 
 	/** Références de stations. */
 	var favoriteStops by set("favorite-stops", emptySet()) { it }
+	var favoritePlatforms by map("favorite-platforms")
+	val favoriteStations: Set<String> get() = favoriteStops + favoritePlatforms.values
 	var readAnnouncements by set("read-announcements", emptySet()) { it.toIntOrNull() }
 	var hasSeenOnboarding by flag("onboarding-seen", false)
 

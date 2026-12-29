@@ -7,7 +7,12 @@ import { buildNearbyDepartures } from "../core/services/nearby-departures-servic
 import { resolveStop } from "../core/services/stop-area-service.js";
 import { buildStopAlerts, buildStopDepartures } from "../core/services/stop-board-service.js";
 import { findStopMarkers } from "../core/services/stop-markers-service.js";
-import { describeStops, MIN_STOP_QUERY_LENGTH, searchStops } from "../core/services/stop-results-service.js";
+import {
+	describePlatforms,
+	describeStops,
+	MIN_STOP_QUERY_LENGTH,
+	searchStops,
+} from "../core/services/stop-results-service.js";
 import { httpError, orNotFound } from "../utils/http-errors.js";
 import {
 	BOUNDS_ERROR,
@@ -41,11 +46,13 @@ const getNearbyDeparturesQuery = z.object({
 	longitude: z.coerce.number().min(-180).max(180),
 });
 
-const stopAreaRefSchema = z.string().refine((ref) => isRefOf(ref, "StopArea"), { message: "Not a stop area ref." });
+const stopRefSchema = z
+	.string()
+	.refine((ref) => isRefOf(ref, "StopArea") || isRefOf(ref, "StopPoint"), { message: "Not a stop ref." });
 
 const getStopsQuery = z.object({
 	ref: z
-		.union([stopAreaRefSchema, z.array(stopAreaRefSchema).max(MAX_STOP_REFS)])
+		.union([stopRefSchema, z.array(stopRefSchema).max(MAX_STOP_REFS)])
 		.transform((refs) => (typeof refs === "string" ? [refs] : refs)),
 });
 
@@ -133,6 +140,10 @@ export const stopRoutes = new Hono()
 			});
 		},
 	)
+	.get("/stops/:ref/platforms", createParamValidator(getStopParams), async (c) => {
+		const { ref } = c.req.valid("param");
+		return c.json({ items: orNotFound(await describePlatforms(ref), `No stop area was found for ref "${ref}".`) });
+	})
 	.get("/stops/:ref/alerts", createParamValidator(getStopParams), async (c) => {
 		const { ref } = c.req.valid("param");
 		const items = orNotFound(await buildStopAlerts(ref), `No stop area was found for ref "${ref}".`);

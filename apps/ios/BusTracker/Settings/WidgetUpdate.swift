@@ -4,16 +4,16 @@ extension AppModel {
 	/// iOS ne rafraîchit de lui-même un widget que quelques fois par heure.
 	func updateWidgets() {
 		WidgetSettings(
-			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStops
+			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStations
 		).save()
 		WidgetCenter.shared.reloadAllTimelines()
 	}
 
 	@discardableResult
 	func keepFavoriteStopsForWidgets() async -> [StopResult] {
-		if settings.favoriteStops.isEmpty { return [] }
+		if settings.favoriteStations.isEmpty { return [] }
 		async let networks = API.fetchOrRecall(.networks)
-		let stops = await API.fetchOrRecall(.stops(settings.favoriteStops))?.items ?? []
+		let stops = await API.fetchOrRecall(.stops(settings.favoriteStations))?.items ?? []
 		_ = await networks
 		return stops
 	}

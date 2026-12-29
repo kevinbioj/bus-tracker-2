@@ -18,19 +18,30 @@ sealed interface Favorite {
 
 	/** [ref] : celle d'une station. */
 	data class Stop(val ref: String) : Favorite
+	data class Platform(val ref: String, val station: String) : Favorite
 }
 
 fun Settings.isFavorite(favorite: Favorite): Boolean = when (favorite) {
 	is Favorite.Network -> favorite.id in favoriteNetworks
 	is Favorite.Line -> favorite.id in favoriteLines
 	is Favorite.Stop -> favorite.ref in favoriteStops
+	is Favorite.Platform -> favorite.ref in favoritePlatforms
 }
 
 fun Settings.toggle(favorite: Favorite) {
 	when (favorite) {
 		is Favorite.Network -> favoriteNetworks = favoriteNetworks.toggling(favorite.id)
 		is Favorite.Line -> favoriteLines = favoriteLines.toggling(favorite.id)
-		is Favorite.Stop -> favoriteStops = favoriteStops.toggling(favorite.ref)
+		is Favorite.Stop -> {
+			favoriteStops = favoriteStops.toggling(favorite.ref)
+			favoritePlatforms = favoritePlatforms.filterValues { it != favorite.ref }
+		}
+		is Favorite.Platform -> if (isFavorite(favorite)) {
+			favoritePlatforms -= favorite.ref
+		} else {
+			favoritePlatforms += favorite.ref to favorite.station
+			favoriteStops -= favorite.station
+		}
 	}
 }
 

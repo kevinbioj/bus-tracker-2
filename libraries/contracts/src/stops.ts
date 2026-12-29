@@ -73,6 +73,12 @@ export const stopPointSchema = type({
 	 * seuls ses quais sont montrés. Absent : celles de la station, faute de mieux.
 	 */
 	"lineRefs?": "string[]",
+	"lineDestinations?": type({
+		lineRef: "string",
+		"direction?": "'OUTBOUND'|'INBOUND'",
+		destinations: "string[]",
+	}).array(),
+	"temporary?": "boolean",
 });
 
 export type StopPoint = typeof stopPointSchema.infer;

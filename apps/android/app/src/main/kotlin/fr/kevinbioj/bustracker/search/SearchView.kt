@@ -16,8 +16,10 @@ import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkRow
+import fr.kevinbioj.bustracker.catalog.isFavorite
 import fr.kevinbioj.bustracker.catalog.networks
 import fr.kevinbioj.bustracker.fleet.LineCard
+import fr.kevinbioj.bustracker.stops.FavoriteStop
 import fr.kevinbioj.bustracker.stops.StopResult
 import fr.kevinbioj.bustracker.stops.StopResultRow
 import fr.kevinbioj.bustracker.stops.StopSearch
@@ -74,10 +76,10 @@ fun SearchView() {
 	var query by remember { mutableStateOf("") }
 	var places by remember { mutableStateOf(emptyList<PlaceSearch.Place>()) }
 	var stops by remember { mutableStateOf(emptyList<StopResult>()) }
-	val favoriteRefs = model.settings.favoriteStops
-	var favoriteStops by remember { mutableStateOf(emptyList<StopResult>()) }
-	ActiveEffect(favoriteRefs) {
-		favoriteStops = retry(seconds = 5) { StopSearch.describe(favoriteRefs) }
+	val (stations, platforms) = model.settings.run { favoriteStops to favoritePlatforms }
+	var favoriteStops by remember { mutableStateOf(emptyList<FavoriteStop>()) }
+	ActiveEffect(stations, platforms) {
+		favoriteStops = retry(seconds = 5) { StopSearch.favorites(stations, platforms) }
 	}
 	val searched = (model.settings.favoriteNetworks + listOfNotNull(model.filter?.networkId)).sorted()
 	ActiveEffect(searched) { model.catalog.ensureNetworks(searched.toSet()) }
@@ -96,7 +98,7 @@ fun SearchView() {
 
 	val networks = model.networksInCountries
 	val favoriteNetworks = networks.filter { it.id in model.settings.favoriteNetworks }
-	val hasSuggestions = favoriteRefs.isNotEmpty() || favoriteNetworks.isNotEmpty()
+	val hasSuggestions = model.settings.favoriteStations.isNotEmpty() || favoriteNetworks.isNotEmpty()
 	Screen(
 		title = null,
 		isGrouped = query.isNotEmpty() || hasSuggestions,
@@ -108,7 +110,9 @@ fun SearchView() {
 		},
 	) {
 		if (query.isEmpty()) {
-			section("Arrêts favoris", items = favoriteStops.filter { it.ref in favoriteRefs }, key = { it.ref }) { StopResultRow(it) }
+			section("Arrêts favoris", items = favoriteStops.filter { model.settings.isFavorite(it.favorite) }, key = { it.favorite.toString() }) {
+				StopResultRow(it.stop, it.favorite)
+			}
 			networks("Réseaux favoris", favoriteNetworks) { FoundNetworkRow(it) }
 			return@Screen
 		}

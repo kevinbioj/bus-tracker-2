@@ -254,7 +254,8 @@ async function resolveVehicleTypes(departures: ResolvedDeparture[]) {
 }
 
 /** Quais tels que servis au client : leurs lignes n'ont servi qu'au filtre. */
-const publicStopPoints = (stopPoints: StopPoint[]) => stopPoints.map(({ lineRefs, ...stopPoint }) => stopPoint);
+const publicStopPoints = (stopPoints: StopPoint[]) =>
+	stopPoints.map(({ lineRefs, lineDestinations, ...stopPoint }) => stopPoint);
 
 /**
  * Le client sonde le tableau toutes les 5 s : le cache, plus court, ne fait que mutualiser les

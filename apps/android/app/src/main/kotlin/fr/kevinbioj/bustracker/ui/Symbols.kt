@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Signpost
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -137,6 +138,7 @@ object Symbols {
 	val source get() = Icons.Filled.Storage
 	val discussion get() = Icons.Filled.Forum
 	val archive get() = Icons.Outlined.Archive
+	val signpost get() = Icons.Outlined.Signpost
 	val star get() = Icons.Filled.Star
 	val starOutline get() = Icons.Filled.StarBorder
 	val number get() = Icons.Filled.Tag

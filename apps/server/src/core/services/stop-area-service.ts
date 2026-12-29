@@ -5,6 +5,7 @@ import {
 	STOP_AREAS_INVALIDATION_CHANNEL,
 	type StopAreaManifest,
 	type StopAreaMode,
+	type StopPoint,
 	stopAreaKey,
 	stopPointAreaKey,
 } from "@bus-tracker/contracts";
@@ -164,12 +165,16 @@ export async function findStopCodes(stopRefs: string[]): Promise<Map<string, str
 	const manifestsByRef = new Map(manifests.map((manifest) => [manifest.ref, manifest]));
 
 	refs.forEach((ref, index) => {
-		const stopId = localIdOf(ref, "StopPoint");
-		const stopPoints = manifestsByRef.get(stopAreaRefs[index] ?? "")?.stopPoints ?? [];
-		const code = stopPoints.find((stopPoint) => localIdOf(stopPoint.ref, "StopPoint") === stopId)?.code;
-		if (stopId !== undefined && code !== undefined) codes.set(ref, code);
+		const code = findStopPoint(manifestsByRef.get(stopAreaRefs[index] ?? ""), ref)?.code;
+		if (code !== undefined) codes.set(ref, code);
 	});
 	return codes;
+}
+
+function findStopPoint(manifest: StopAreaManifest | undefined, stopPointRef: string): StopPoint | undefined {
+	const stopId = localIdOf(stopPointRef, "StopPoint");
+	if (stopId === undefined) return undefined;
+	return manifest?.stopPoints?.find((stopPoint) => localIdOf(stopPoint.ref, "StopPoint") === stopId);
 }
 
 /**
@@ -189,19 +194,26 @@ const resolvedStopAreasCache = useCache<StopArea | null>(300_000, 4_096);
 /**
  * Station désignée par `ref`, et le quai sur lequel se restreindre si `ref` en désigne un : le client
  * n'a ainsi qu'une référence à porter, quelle que soit la sélection. `stopRefs` sont les références des
- * quais concernés, sous tous les réseaux de la station.
+ * quais concernés, sous tous les réseaux de la station. `stopPointRef` est celle sous laquelle la station publie le
+ * quai, qui peut différer de `ref`.
  */
 export async function resolveStop(ref: string) {
-	const stopPointRef = isRefOf(ref, "StopPoint") ? ref : undefined;
-	if (stopPointRef === undefined && !isRefOf(ref, "StopArea")) return undefined;
+	const isStopPoint = isRefOf(ref, "StopPoint");
+	if (!isStopPoint && !isRefOf(ref, "StopArea")) return undefined;
 
 	const stopArea = await resolvedStopAreasCache.getOrLoad(
 		ref,
-		async () => (await (stopPointRef !== undefined ? findStopAreaOfStopPoint(ref) : findStopArea(ref))) ?? null,
+		async () => (await (isStopPoint ? findStopAreaOfStopPoint(ref) : findStopArea(ref))) ?? null,
 	);
 	if (stopArea === null) return undefined;
 
-	return { stopArea, stopPointRef, stopRefs: stopRefsOf(stopArea, stopPointRef) };
+	const stopPoint = isStopPoint ? findStopPoint(stopArea, ref) : undefined;
+	return {
+		stopArea,
+		stopPoint,
+		stopPointRef: isStopPoint ? (stopPoint?.ref ?? ref) : undefined,
+		stopRefs: stopRefsOf(stopArea, isStopPoint ? ref : undefined),
+	};
 }
 
 const isFromSource = (stopArea: StopAreaSource, source: StopAreaSource) =>

@@ -1,8 +1,9 @@
 import SwiftUI
 
-enum Favorite {
+enum Favorite: Hashable {
 	case network(Int), line(Int)
 	case stop(String)
+	case platform(String, station: String)
 }
 
 extension AppModel {
@@ -11,6 +12,7 @@ extension AppModel {
 		case .network(let id): settings.favoriteNetworks.contains(id)
 		case .line(let id): settings.favoriteLines.contains(id)
 		case .stop(let ref): settings.favoriteStops.contains(ref)
+		case .platform(let ref, _): settings.favoritePlatforms[ref] != nil
 		}
 	}
 
@@ -18,7 +20,16 @@ extension AppModel {
 		switch favorite {
 		case .network(let id): settings.favoriteNetworks.formSymmetricDifference([id])
 		case .line(let id): settings.favoriteLines.formSymmetricDifference([id])
-		case .stop(let ref): settings.favoriteStops.formSymmetricDifference([ref])
+		case .stop(let ref):
+			settings.favoriteStops.formSymmetricDifference([ref])
+			settings.favoritePlatforms = settings.favoritePlatforms.filter { $0.value != ref }
+		case .platform(let ref, let station):
+			if isFavorite(favorite) {
+				settings.favoritePlatforms[ref] = nil
+			} else {
+				settings.favoritePlatforms[ref] = station
+				settings.favoriteStops.remove(station)
+			}
 		}
 	}
 }

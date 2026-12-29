@@ -2,19 +2,68 @@ import CoreLocation
 
 /// Station trouvée par son nom. Un quai n'y figure que faute de station à laquelle le rattacher.
 nonisolated struct StopResult: Decodable, Identifiable, Sendable {
+	struct LineDestinations: Decodable, Sendable {
+		@Lossy var direction: JourneyDirection?
+		fileprivate let destinations: [String]
+
+		var label: String {
+			let names = Terminus.names(of: destinations)
+			return destinations.compactMap { names[$0] }.uniqued(by: \.self).joined(separator: " / ")
+		}
+	}
+
+	struct Service: Identifiable, Sendable {
+		let networkId: Int
+		let line: Line
+		let announced: LineDestinations?
+
+		var id: String { "\(line.id)|\(announced?.direction?.rawValue ?? "")" }
+		var destination: String { announced?.label ?? "" }
+		var directionRank: Int { announced?.direction?.rank ?? 0 }
+	}
+
 	struct ServingNetwork: Decodable, Identifiable, Sendable {
+		private enum CodingKeys: CodingKey { case id, lines }
+
+		private struct Announced: Decodable {
+			let id: Int
+			@Defaulted var directions: [LineDestinations]
+		}
+
 		let id: Int
 		let lines: [Line]
+		fileprivate let directions: [Int: [LineDestinations]]
+
+		init(from decoder: any Decoder) throws {
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			id = try container.decode(Int.self, forKey: .id)
+			lines = try container.decode([Line].self, forKey: .lines)
+			let announced = try container.decode([Announced].self, forKey: .lines)
+			directions = Dictionary(announced.map { ($0.id, $0.directions) }) { first, _ in first }
+		}
 	}
 
 	let ref: String
 	let name: String
 	let latitude: Double
 	let longitude: Double
+	let platformCode: String?
+	@Defaulted var temporary: Bool
 	let networks: [ServingNetwork]
 
 	var id: String { ref }
 	var lines: [Line] { networks.flatMap(\.lines).inNetworkOrder() }
+	var hasDestinations: Bool { networks.contains { $0.directions.values.contains { !$0.isEmpty } } }
+
+	var services: [Service] {
+		networks.flatMap { network in
+			network.lines.flatMap { line -> [Service] in
+				let directions = network.directions[line.id] ?? []
+				let announced = directions.isEmpty ? [nil] : directions.map(Optional.some)
+				return announced.map { .init(networkId: network.id, line: line, announced: $0) }
+			}
+		}
+	}
 }
 
 nonisolated struct StopResults: Decodable, Sendable {
@@ -35,6 +84,8 @@ nonisolated extension Endpoint {
 	static func stops(_ refs: some Sequence<String>) -> Endpoint<StopResults> {
 		.init("stops", query: refs.sorted().prefix(100).map { URLQueryItem("ref", $0) })
 	}
+
+	static func platforms(of station: String) -> Endpoint<StopResults> { .init("stops", station, "platforms") }
 
 	static func stops(named name: StopName, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<StopResults> {
 		var parameters = [URLQueryItem("query", name.text), .init("countryCodes", countries.sorted().joined(separator: ","))]

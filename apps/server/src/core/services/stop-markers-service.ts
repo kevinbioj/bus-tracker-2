@@ -17,7 +17,7 @@ export type StopMarker = {
 	mode: StopAreaMode;
 	/** Réseau principal : il distingue sur la carte deux stations homonymes de réseaux différents. */
 	networkId: number;
-	stopPoints?: (Omit<StopPoint, "lineRefs"> & { lines: ResolvedLine[] })[];
+	stopPoints?: (Omit<StopPoint, "lineRefs" | "lineDestinations"> & { lines: ResolvedLine[] })[];
 };
 
 export type StopMarkersFilter = Bounds & {
@@ -27,7 +27,7 @@ export type StopMarkersFilter = Bounds & {
 };
 
 const markerStopPoints = (stopPoints: StopPoint[], areaLineRefs: string[], lines: Map<string, ResolvedLine>) =>
-	stopPoints.map(({ lineRefs = areaLineRefs, ...stopPoint }) => ({
+	stopPoints.map(({ lineRefs = areaLineRefs, lineDestinations, ...stopPoint }) => ({
 		...stopPoint,
 		lines: lineRefs.flatMap((lineRef) => lines.get(lineRef) ?? []),
 	}));

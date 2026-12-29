@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use indexmap::IndexMap;
 use redis::aio::ConnectionManager;
@@ -6,6 +6,9 @@ use serde::Serialize;
 
 use std::sync::Arc;
 
+use crate::config::JourneyView;
+use crate::journeys::journey::{Call, CallModification, CallStatus, Journey};
+use crate::journeys::published::direction_of;
 use crate::source::{Source, network_resolver};
 use crate::static_gtfs::stop_time_store::NO_PICKUP;
 use crate::static_gtfs::{RouteType, StaticGtfs, StopArea};
@@ -18,6 +21,7 @@ const CHUNK_SIZE: usize = 500;
 const REFRESH_MS: i64 = 3_600_000;
 const STOP_AREA_TTL_SECONDS: u64 = 172_800;
 const STOP_AREAS_GEO_KEY: &str = "stop-areas:geo";
+const MIN_DESTINATION_SHARE: f64 = 0.1;
 const STOP_AREA_MODES: [&str; 5] = ["RAIL", "SUBWAY", "TRAMWAY", "BUS", "FUNICULAR"];
 
 fn mode_of(route_type: RouteType) -> &'static str {
@@ -31,6 +35,15 @@ fn rank(mode: &str) -> usize {
 
 fn heaviest(a: &'static str, b: &'static str) -> &'static str {
     if rank(a) <= rank(b) { a } else { b }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LineDestinations {
+    line_ref: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    direction: Option<&'static str>,
+    destinations: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -50,11 +63,15 @@ struct StopPoint {
     #[serde(skip_serializing_if = "Option::is_none")]
     wheelchair_boarding: Option<bool>,
     line_refs: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    line_destinations: Option<Vec<LineDestinations>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    temporary: Option<bool>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct StopAreaManifest {
+pub(crate) struct StopAreaManifest {
     #[serde(rename = "ref")]
     reference: String,
     name: String,
@@ -81,13 +98,32 @@ struct AreaService {
     mode: &'static str,
 }
 
-struct ServedCall {
+pub(crate) struct ServedCall {
     area: Arc<str>,
     stop: u32,
     route: u32,
     network_ref: Option<String>,
+    direction: u8,
+    destination: Option<String>,
     imminent: bool,
 }
+
+#[derive(PartialEq, Eq, Hash)]
+struct TripGroup {
+    pattern: u32,
+    route: u32,
+    direction: u8,
+    headsign: Option<Arc<str>>,
+    network_ref: String,
+}
+
+struct GroupedTrips {
+    sample: u32,
+    count: usize,
+}
+
+type TripsByDirection = [usize; 2];
+type DestinationCounts = BTreeMap<String, HashMap<String, TripsByDirection>>;
 
 const REALTIME_LINE_HORIZON_MS: i64 = 24 * 3600 * 1000;
 
@@ -170,7 +206,11 @@ pub fn realtime_area_key(st: &StaticGtfs, realtime: &IndexMap<Arc<str>, StopArea
     st.area_of(stop)
 }
 
-fn realtime_served_calls(source: &Source, state: &mut crate::source::SourceState, now: i64) -> Vec<ServedCall> {
+pub(crate) fn realtime_served_calls(
+    source: &Source,
+    state: &mut crate::source::SourceState,
+    now: i64,
+) -> Vec<ServedCall> {
     let keys: Vec<_> = state.modified_journey_keys.iter().copied().collect();
     let state_areas = state.realtime_stop_areas.clone();
     let Some(gtfs) = state.gtfs.as_mut() else {
@@ -182,23 +222,40 @@ fn realtime_served_calls(source: &Source, state: &mut crate::source::SourceState
         let Some(journey) = gtfs.journeys.get_mut(&key) else {
             continue;
         };
+        let is_added =
+            |call: &Call| call.modification == Some(CallModification::Added) && call.status != CallStatus::Skipped;
+        if !journey.calls(&st).iter().any(is_added) {
+            continue;
+        }
         let network_ref = source.journey_network_ref(&st, journey);
-        let route = st.trip(journey.trip).route;
-        for call in journey.calls(&st).iter() {
-            if call.modification != Some(crate::journeys::journey::CallModification::Added)
-                || call.status == crate::journeys::journey::CallStatus::Skipped
-            {
+        let trip = st.trip(journey.trip);
+        let view = JourneyView { gtfs: &st, journey };
+        let announced = source.options.get_destination.as_ref().and_then(|hook| hook(Some(&view), None));
+        let calls = view.calls();
+        let terminus = calls.iter().rposition(|call| call.status != CallStatus::Skipped);
+        for (index, call) in calls.iter().enumerate() {
+            if !is_added(call) {
                 continue;
             }
             let Some(area) = realtime_area_id(&st, &state_areas, call.stop) else {
                 continue;
             };
             let delay = call.departure_ms() - now;
+            let can_board = Some(index) != terminus && call.flags & NO_PICKUP == 0;
+            let destination = can_board.then(|| {
+                announced
+                    .clone()
+                    .or_else(|| call.headsign.as_deref().filter(|headsign| !headsign.is_empty()).map(str::to_owned))
+                    .or_else(|| trip.headsign.as_deref().map(str::to_owned))
+                    .or_else(|| terminus.map(|terminus| st.stop(calls[terminus].stop).name.to_string()))
+            });
             served.push(ServedCall {
                 area,
                 stop: call.stop,
-                route,
+                route: trip.route,
                 network_ref: network_ref.clone(),
+                direction: trip.direction,
+                destination: destination.flatten(),
                 imminent: (0..=REALTIME_LINE_HORIZON_MS).contains(&delay),
             });
         }
@@ -231,6 +288,85 @@ fn fingerprint(st: &StaticGtfs, realtime_areas: &IndexMap<Arc<str>, StopArea>, s
     entries.into_iter().collect::<Vec<_>>().join("|")
 }
 
+fn count_destinations(
+    source: &Source,
+    st: &StaticGtfs,
+    groups: &HashMap<TripGroup, GroupedTrips>,
+    now: i64,
+) -> HashMap<u32, DestinationCounts> {
+    let mut counts: HashMap<u32, DestinationCounts> = HashMap::new();
+    for (group, trips) in groups {
+        let trip = trips.sample;
+        let start = st.stop_time_start(trip);
+        let Some(last) = (start + st.stop_time_count(trip)).checked_sub(1).filter(|last| *last >= start) else {
+            continue;
+        };
+        let line_ref = source.line_ref_of(&group.network_ref, &st.routes[group.route as usize].id);
+        let journey = Journey::scheduled(st, trip, local_day(st.time_zone_of(st.trip(trip)), now), true).unwrap();
+        let view = JourneyView { gtfs: st, journey: &journey };
+        let announced = source.options.get_destination.as_ref().and_then(|hook| hook(Some(&view), None));
+        for index in start..=last {
+            let stop = st.store.stop_index(index, trip);
+            let destinations = counts.entry(stop).or_default();
+            if index == last || st.store.flags(index, trip) & NO_PICKUP != 0 {
+                continue;
+            }
+            let destination = announced
+                .clone()
+                .or_else(|| st.store.stop_headsign(index, trip).map(|headsign| headsign.to_string()))
+                .or_else(|| group.headsign.as_deref().map(str::to_owned))
+                .unwrap_or_else(|| st.stop(st.store.stop_index(last, trip)).name.to_string());
+            let counts = destinations.entry(line_ref.clone()).or_default().entry(destination).or_default();
+            counts[usize::from(group.direction == 1)] += trips.count;
+        }
+    }
+    counts
+}
+
+fn main_destinations(line_ref: &str, counts: HashMap<String, TripsByDirection>) -> Vec<LineDestinations> {
+    let mut destinations: Vec<(String, usize, usize)> = counts
+        .into_iter()
+        .filter(|(name, _)| !name.is_empty())
+        .map(|(name, [outbound, inbound])| (name, usize::from(inbound > outbound), outbound + inbound))
+        .collect();
+    let highest = destinations.iter().map(|(_, _, count)| *count).max().unwrap_or(0);
+    destinations.retain(|(_, _, count)| *count as f64 >= highest as f64 * MIN_DESTINATION_SHARE);
+    destinations.sort_by(|(a, _, count_a), (b, _, count_b)| count_b.cmp(count_a).then_with(|| locale_compare(a, b)));
+    [0, 1]
+        .into_iter()
+        .map(|direction| LineDestinations {
+            line_ref: line_ref.to_owned(),
+            direction: direction_of(Some(direction as u32)),
+            destinations: destinations
+                .iter()
+                .filter(|(_, main_direction, _)| *main_direction == direction)
+                .map(|(name, _, _)| name.clone())
+                .collect(),
+        })
+        .filter(|line| !line.destinations.is_empty())
+        .collect()
+}
+
+fn line_destinations_of(
+    members: &[u32],
+    stop_destinations: &HashMap<u32, DestinationCounts>,
+) -> Option<Vec<LineDestinations>> {
+    let mut merged: Option<DestinationCounts> = None;
+    for counts in members.iter().filter_map(|stop| stop_destinations.get(stop)) {
+        let merged = merged.get_or_insert_default();
+        for (line_ref, destinations) in counts {
+            let line = merged.entry(line_ref.clone()).or_default();
+            for (destination, trips) in destinations {
+                let merged_trips = line.entry(destination.clone()).or_default();
+                merged_trips[0] += trips[0];
+                merged_trips[1] += trips[1];
+            }
+        }
+    }
+    Some(merged?.into_iter().flat_map(|(line_ref, counts)| main_destinations(&line_ref, counts)).collect())
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_stop_points(
     source: &Source,
     st: &StaticGtfs,
@@ -240,6 +376,8 @@ fn build_stop_points(
     stop_modes: &HashMap<u32, &'static str>,
     area_mode: &'static str,
     stop_line_refs: &HashMap<u32, BTreeSet<String>>,
+    stop_destinations: &HashMap<u32, DestinationCounts>,
+    temporary_stops: &HashSet<u32>,
 ) -> Vec<StopPoint> {
     let mut by_ref: IndexMap<String, Vec<u32>> = IndexMap::new();
     for &stop in stops {
@@ -281,12 +419,14 @@ fn build_stop_points(
                 mode,
                 wheelchair_boarding: wheelchair,
                 line_refs: line_refs.into_iter().collect(),
+                line_destinations: line_destinations_of(&members, stop_destinations),
+                temporary: members.iter().all(|stop| temporary_stops.contains(stop)).then_some(true),
             }
         })
         .collect()
 }
 
-fn build_manifests(
+pub(crate) fn build_manifests(
     source: &Source,
     st: &StaticGtfs,
     realtime_areas: &IndexMap<Arc<str>, StopArea>,
@@ -308,6 +448,7 @@ fn build_manifests(
     let mut services: HashMap<String, AreaService> = HashMap::new();
     let mut stop_modes: HashMap<u32, &'static str> = HashMap::new();
     let mut stop_line_refs: HashMap<u32, BTreeSet<String>> = HashMap::new();
+    let mut trip_groups: HashMap<TripGroup, GroupedTrips> = HashMap::new();
 
     for trip in 0..st.trips.len() as u32 {
         if !st.trip_valid[trip as usize] {
@@ -329,7 +470,19 @@ fn build_manifests(
                 refs.insert(line_ref.clone());
             }
         }
+        if ongoing {
+            let record = st.trip(trip);
+            let group = TripGroup {
+                pattern: st.store.trip_pattern[trip as usize],
+                route: record.route,
+                direction: record.direction,
+                headsign: record.headsign.clone(),
+                network_ref,
+            };
+            trip_groups.entry(group).or_insert(GroupedTrips { sample: trip, count: 0 }).count += 1;
+        }
     }
+    let mut stop_destinations = count_destinations(source, st, &trip_groups, updated_at_ms);
 
     let mut departing: HashSet<String> = HashSet::new();
     let mut arriving: HashSet<String> = HashSet::new();
@@ -370,6 +523,8 @@ fn build_manifests(
         }
     }
 
+    let temporary_stops: HashSet<u32> =
+        served_calls.iter().map(|call| call.stop).filter(|stop| !stop_destinations.contains_key(stop)).collect();
     for call in served_calls {
         let Some(network_ref) = &call.network_ref else {
             continue;
@@ -391,6 +546,13 @@ fn build_manifests(
         let refs = stop_line_refs.entry(call.stop).or_default();
         if call.imminent {
             refs.insert(source.line_ref_of(network_ref, &route.id));
+        }
+        if temporary_stops.contains(&call.stop) {
+            let destinations = stop_destinations.entry(call.stop).or_default();
+            if let (true, Some(destination)) = (call.imminent, &call.destination) {
+                let line = destinations.entry(source.line_ref_of(network_ref, &route.id)).or_default();
+                line.entry(destination.clone()).or_default()[usize::from(call.direction == 1)] += 1;
+            }
         }
         departing.insert(area_id.to_string());
         if source.options.stop_arrivals {
@@ -442,6 +604,8 @@ fn build_manifests(
                 &stop_modes,
                 service.mode,
                 &stop_line_refs,
+                &stop_destinations,
+                &temporary_stops,
             ),
             network_ref,
             network_refs,

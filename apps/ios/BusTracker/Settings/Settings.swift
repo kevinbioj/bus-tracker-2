@@ -33,6 +33,9 @@ final class Settings: Observable {
 	@Stored("favorite-networks") var favoriteNetworks: Set<Int> = []
 	@Stored("favorite-lines") var favoriteLines: Set<Int> = []
 	@Stored("favorite-stops") var favoriteStops: Set<String> = []
+	@Stored("favorite-platforms") var favoritePlatforms: [String: String] = [:]
 	@Stored("read-announcements") var readAnnouncements: Set<Int> = []
 	@Stored("onboarding-seen") var hasSeenOnboarding = false
+
+	var favoriteStations: Set<String> { favoriteStops.union(favoritePlatforms.values) }
 }

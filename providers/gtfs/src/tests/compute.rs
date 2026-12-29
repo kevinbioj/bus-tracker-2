@@ -223,7 +223,7 @@ fn removes_a_journey_no_position_designates_anymore() {
     assert_eq!(journey_count(&source), 0);
 }
 
-fn detour(shape_id: Option<&str>) -> (String, TripModifications) {
+pub(super) fn detour(shape_id: Option<&str>) -> (String, TripModifications) {
     (
         "detour:1".to_owned(),
         TripModifications {

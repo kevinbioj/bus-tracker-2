@@ -36,6 +36,15 @@ extension Set: Storable where Element: Storable {
 	var stored: Any { map(\.stored) }
 }
 
+extension Dictionary: Storable where Key == String, Value: Storable {
+	init?(stored: Any) {
+		guard let values = stored as? [String: Any] else { return nil }
+		self = values.compactMapValues(Value.init(stored:))
+	}
+
+	var stored: Any { mapValues(\.stored) }
+}
+
 @propertyWrapper
 @Observable
 final class Stored<Value: Storable> {

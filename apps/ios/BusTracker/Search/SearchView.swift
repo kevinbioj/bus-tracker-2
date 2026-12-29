@@ -8,7 +8,7 @@ struct SearchView: View {
 	@State private var query = ""
 	@State private var places = PlaceSearch()
 	@State private var stops: [StopResult] = []
-	@State private var favoriteStops: [StopResult] = []
+	@State private var favoriteStops: [FavoriteStop] = []
 
 	private var searchedNetworks: [Int] {
 		Array(model.settings.favoriteNetworks.union([model.filter?.networkId].compactMap { $0 })).sorted()
@@ -41,15 +41,19 @@ struct SearchView: View {
 		let suggested = networks.filter { model.isFavorite(.network($0.id)) }
 		List {
 			if query.isEmpty {
-				let stops = favoriteStops.filter { model.isFavorite(.stop($0.ref)) }
-				if !stops.isEmpty { Section(title: "Arrêts favoris") { ForEach(stops) { StopResultRow(stop: $0) } } }
+				let stops = favoriteStops.filter { model.isFavorite($0.favorite) }
+				if !stops.isEmpty {
+					Section(title: "Arrêts favoris") {
+						ForEach(stops, id: \.favorite) { StopResultRow($0.stop, favorite: $0.favorite) }
+					}
+				}
 				if !suggested.isEmpty { Section(title: "Réseaux favoris") { ForEach(suggested, content: row) } }
 			} else {
 				let matching = networks.filter { $0.matches(query) }
 				if !matching.isEmpty { Section(title: "Réseaux") { ForEach(matching.prefix(8), content: row) } }
 				let lines = matchingLines
 				if !lines.isEmpty { Section(title: "Lignes") { ForEach(lines.prefix(12), content: row) } }
-				if !stops.isEmpty { Section(title: "Arrêts") { ForEach(stops) { StopResultRow(stop: $0) } } }
+				if !stops.isEmpty { Section(title: "Arrêts") { ForEach(stops) { StopResultRow($0) } } }
 				if !places.results.isEmpty {
 					Section(title: "Lieux") {
 						ForEach(places.results, id: \.self) { result in
@@ -68,7 +72,7 @@ struct SearchView: View {
 			}
 		}
 		.overlay {
-			if query.isEmpty, suggested.isEmpty, model.settings.favoriteStops.isEmpty {
+			if query.isEmpty, suggested.isEmpty, model.settings.favoriteStations.isEmpty {
 				ContentUnavailableView(
 					"Rechercher", systemImage: "magnifyingglass",
 					description: Text("Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 »."))
@@ -83,7 +87,7 @@ struct SearchView: View {
 			let found = await model.searchStops(query)
 			if !Task.isCancelled { stops = found }
 		}
-		.task(id: model.settings.favoriteStops) {
+		.task(id: [model.settings.favoriteStops, Set(model.settings.favoritePlatforms.keys)]) {
 			if let loaded = await retry(every: 5, model.loadFavoriteStops) { favoriteStops = loaded }
 		}
 		.task { model.catalog.ensureNetworks(searchedNetworks) }

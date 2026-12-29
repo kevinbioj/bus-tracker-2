@@ -35,7 +35,7 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 
 	func matches(_ query: String) -> Bool { number.matches(query) }
 
-	fileprivate func precedes(_ other: Line) -> Bool {
+	func precedes(_ other: Line) -> Bool {
 		let (rank, otherRank) = (sortOrder ?? .max, other.sortOrder ?? .max)
 		return rank == otherRank ? number.isOrdered(before: other.number) : rank < otherRank
 	}
