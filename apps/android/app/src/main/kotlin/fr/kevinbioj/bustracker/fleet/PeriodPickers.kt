@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.dayNumber
 import fr.kevinbioj.bustracker.support.monthLabel
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.support.weekday
 import fr.kevinbioj.bustracker.ui.Menu
@@ -52,7 +54,7 @@ fun MonthPicker(months: List<String>, selection: String?, onSelect: (String) -> 
 	val index = months.indexOf(selection)
 	var isOpen by remember { mutableStateOf(false) }
 	Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-		Step(Symbols.previous, "Mois précédent", months.getOrNull(index - 1), onSelect)
+		Step(Symbols.previous, string(R.string.previous_month), months.getOrNull(index - 1), onSelect)
 		Box {
 			TextButton({ isOpen = true }) {
 				Text(selection?.let(::monthLabel).orEmpty(), style = Type.titleMedium)
@@ -64,7 +66,7 @@ fun MonthPicker(months: List<String>, selection: String?, onSelect: (String) -> 
 				}
 			}
 		}
-		Step(Symbols.next, "Mois suivant", months.getOrNull(index + 1).takeIf { index >= 0 }, onSelect)
+		Step(Symbols.next, string(R.string.next_month), months.getOrNull(index + 1).takeIf { index >= 0 }, onSelect)
 	}
 }
 

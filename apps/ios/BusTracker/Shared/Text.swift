@@ -47,15 +47,10 @@ nonisolated extension String {
 	}
 }
 
-/// « 1 véhicule », « 3 véhicules » : en français, zéro est au singulier.
-nonisolated func counted(_ count: Int, _ singular: String, _ plural: String) -> String {
-	"\(count) \(count < 2 ? singular : plural)"
-}
-
 nonisolated extension Double {
 	var distanceLabel: String {
 		let rounded = Int((self / 10).rounded() * 10)
-		return rounded < 1000 ? "\(rounded) m" : String(format: "%.1f km", locale: .current, self / 1000)
+		return rounded < 1000 ? "\(rounded) m" : String(format: "%.1f km", locale: .interface, self / 1000)
 	}
 }
 

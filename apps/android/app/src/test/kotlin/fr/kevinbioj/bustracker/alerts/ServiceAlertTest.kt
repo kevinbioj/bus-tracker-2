@@ -1,12 +1,17 @@
 package fr.kevinbioj.bustracker.alerts
 
+import fr.kevinbioj.bustracker.support.InterfaceLanguage
 import fr.kevinbioj.bustracker.support.json
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 
 class ServiceAlertTest {
+	@get:Rule
+	val language = InterfaceLanguage()
+
 	private fun alert(extra: String) = json.decodeFromString<ServiceAlert>(
 		"""{ "id": "1", "informedEntities": [], "header": [{ "text": "Travaux" }],
 			"description": [{ "text": "<p>Plan : <img src='https://exemple.fr/a.png'></p>", "language": "fr" }] $extra }""",

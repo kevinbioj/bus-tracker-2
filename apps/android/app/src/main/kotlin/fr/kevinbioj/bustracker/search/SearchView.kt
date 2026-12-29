@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
@@ -27,6 +28,7 @@ import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.support.searchWords
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.RowSymbol
@@ -102,26 +104,26 @@ fun SearchView() {
 	Screen(
 		title = null,
 		isGrouped = query.isNotEmpty() || hasSuggestions,
-		search = Search(query, "Réseau, ligne, arrêt ou lieu") { query = it },
+		search = Search(query, string(R.string.network_line_stop_or_place)) { query = it },
 		overlay = if (query.isEmpty() && !hasSuggestions) {
-			{ Unavailable("Rechercher", Symbols.search, "Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 ».") }
+			{ Unavailable(string(R.string.search_prompt), Symbols.search, string(R.string.search_hint)) }
 		} else {
 			null
 		},
 	) {
 		if (query.isEmpty()) {
-			section("Arrêts favoris", items = favoriteStops.filter { model.settings.isFavorite(it.favorite) }, key = { it.favorite.toString() }) {
+			section(string(R.string.favorite_stops), items = favoriteStops.filter { model.settings.isFavorite(it.favorite) }, key = { it.favorite.toString() }) {
 				StopResultRow(it.stop, it.favorite)
 			}
-			networks("Réseaux favoris", favoriteNetworks) { FoundNetworkRow(it) }
+			networks(string(R.string.favorite_networks), favoriteNetworks) { FoundNetworkRow(it) }
 			return@Screen
 		}
-		networks("Réseaux", networks.filter { it.matches(query) }.take(8)) { FoundNetworkRow(it) }
+		networks(string(R.string.networks), networks.filter { it.matches(query) }.take(8)) { FoundNetworkRow(it) }
 		val lines = model.catalog.linesMatching(networks.namedIn(query) + searched.map { it to query }).take(12)
-		if (lines.isNotEmpty()) item { SectionHeader("Lignes") }
+		if (lines.isNotEmpty()) item { SectionHeader(string(R.string.lines)) }
 		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }, showsNetwork = true) }
-		section("Arrêts", items = stops, key = { it.ref }) { StopResultRow(it) }
-		section("Lieux", items = places, key = null) { place ->
+		section(string(R.string.stops), items = stops, key = { it.ref }) { StopResultRow(it) }
+		section(string(R.string.places), items = places, key = null) { place ->
 			ListRow(onClick = { model.showOnMap(place.coordinate) }) {
 				RowSymbol(Symbols.place)
 				Column(Modifier.weight(1f)) {

@@ -2,9 +2,11 @@ package fr.kevinbioj.bustracker.stops
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.journeys.OnDemand
 import fr.kevinbioj.bustracker.support.Timestamp
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.palette
 import kotlinx.serialization.Serializable
 
@@ -55,9 +57,9 @@ val Departure.accent: Color @Composable get() = if (isDoubtful) palette.doubtful
 
 /** [onPlatform] : le lecteur regarde déjà le quai concerné. */
 fun Departure.note(onPlatform: Boolean = false): String? = when {
-	isSkipped -> if (canceled) "Course supprimée" else "Arrêt non desservi"
-	isDoubtful -> "Potentiellement supprimée"
-	temporary -> if (relocated && !onPlatform) "Arrêt déplacé" else "Arrêt provisoire"
+	isSkipped -> if (canceled) string(R.string.trip_cancelled) else string(R.string.stop_not_served)
+	isDoubtful -> string(R.string.possibly_cancelled)
+	temporary -> if (relocated && !onPlatform) string(R.string.stop_moved) else string(R.string.temporary_stop)
 	else -> null
 }
 

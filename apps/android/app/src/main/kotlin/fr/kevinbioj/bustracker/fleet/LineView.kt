@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
@@ -23,6 +24,7 @@ import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.naturalOrder
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.ActiveEffect
@@ -71,7 +73,7 @@ fun LineView(id: Int) {
 		if (line.isActive) {
 			item(key = "map") {
 				Box(Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
-					ActionButton("Voir sur la carte", Symbols.mapOutline, Modifier.fillMaxWidth()) { model.showOnMap(line) }
+					ActionButton(string(R.string.view_on_the_map), Symbols.mapOutline, Modifier.fillMaxWidth()) { model.showOnMap(line) }
 				}
 			}
 		}
@@ -79,7 +81,7 @@ fun LineView(id: Int) {
 			DayStrip(line.activeMonths, assignments?.activeDays.orEmpty(), date) { chosenDate = it }
 		}
 		if (assignments == null) return@Screen
-		if (assignments.vehicles.isEmpty()) message("Aucun véhicule n'a été observé sur cette ligne à cette date.")
+		if (assignments.vehicles.isEmpty()) message(string(R.string.no_vehicle_was_seen_on_this_line_on))
 		plainRows(assignments.vehicles, { it.id }) { assignment ->
 			ListRow({ navigate(Route.Vehicle(assignment.id)) }, minHeight = 64.dp) {
 				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.titleMedium.digits)
@@ -87,7 +89,7 @@ fun LineView(id: Int) {
 					assignment.designation?.let { Text(it, style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 					val ranges = assignment.activities.joinToString(", ") { range ->
 						val start = range.startedAt.time(zone)
-						range.endedAt?.let { "$start → ${it.time(zone)}" } ?: "depuis $start"
+						range.endedAt?.let { "$start → ${it.time(zone)}" } ?: string(R.string.since_time, start)
 					}
 					Text(ranges, color = scheme.onSurfaceVariant, style = Type.bodySmall.digits)
 				}

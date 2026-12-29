@@ -12,7 +12,7 @@ nonisolated struct DirectionEntity: AppEntity {
 	private var title: String {
 		let names = Terminus.names(of: direction.destinations)
 		return names.isEmpty
-			? "Toutes directions" : Set(names.values).sorted { $0.isOrdered(before: $1) }.joined(separator: " / ")
+			? String(localized: "Toutes directions") : Set(names.values).sorted { $0.isOrdered(before: $1) }.joined(separator: " / ")
 	}
 
 	var displayRepresentation: DisplayRepresentation {

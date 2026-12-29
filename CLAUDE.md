@@ -86,7 +86,7 @@ La CI ne lance que Biome et SonarQube : ni tests, ni `cargo fmt`. Les exécuter 
 - `journey_activity` est partitionnée par mois, ce que `schema.ts` ne montre pas.
 - Un réseau créé automatiquement a sa référence pour nom et `hasVehiclesFeature` à faux (pas de parc ni d'historique). Aucune route de l'API ne modifie nom, couleurs, région ou `activityLevel` : Kevin les renseigne à la main en base. Après l'ajout d'un réseau, rappeler cette étape.
 - Fonctionnalités sous drapeau PostHog : `air-conditioning`, `journey-activities`. Sans clé PostHog, le client les active toutes et le serveur aucune.
-- Textes de l'interface : `apps/client/messages/{fr,en,de}.json` (Paraglide), à compléter dans les trois langues. Le serveur les utilise aussi.
+- Textes de l'interface : `apps/client/messages/{fr,en,de}.json` (Paraglide), à compléter dans les trois langues. Le serveur les utilise aussi. Les apps mobiles ont les leurs, dans les trois langues également : `apps/ios/BusTracker/Resources/Localizable.xcstrings` et `apps/android/app/src/main/res/values{,-en,-de}/strings.xml`.
 - Ne pas éditer les fichiers générés : `src/paraglide/`, `routeTree.gen.ts`.
 - Dates : `Temporal` côté serveur, `dayjs` côté client, `jiff` en Rust.
 

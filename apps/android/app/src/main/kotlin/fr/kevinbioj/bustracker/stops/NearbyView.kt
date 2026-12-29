@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.Remote
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Loading
@@ -33,22 +35,22 @@ fun NearbyView() {
 	ActiveEffect(model.navigator.coveredHeight) { model.nearby.recenter() }
 
 	Screen(
-		title = "Départs à proximité",
+		title = string(R.string.nearby_departures),
 		actions = {
 			val isAroundUser = state?.isAroundUser != false
-			BarButton("Autour de moi", if (isAroundUser) Symbols.locationFilled else Symbols.location, onClick = model.nearby::start)
+			BarButton(string(R.string.around_me), if (isAroundUser) Symbols.locationFilled else Symbols.location, onClick = model.nearby::start)
 		},
 	) {
 		when (val departures = state?.departures ?: Remote.Loading) {
 			is Remote.Loaded -> {
-				if (departures.value.isEmpty()) message("Aucun départ atteignable à pied dans les deux prochaines heures.")
+				if (departures.value.isEmpty()) message(string(R.string.no_departure_within_walking_reach_in_the_next))
 				departures(departures.value, model.catalog, now)
 			}
-			Remote.Unavailable -> message("Les départs à proximité sont indisponibles.")
+			Remote.Unavailable -> message(string(R.string.nearby_departures_are_unavailable))
 			Remote.Loading -> item {
 				Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
 					Loading()
-					Text("Recherche des départs à proximité…", color = scheme.onSurfaceVariant, style = Type.bodyMedium)
+					Text(string(R.string.looking_for_nearby_departures), color = scheme.onSurfaceVariant, style = Type.bodyMedium)
 				}
 			}
 		}

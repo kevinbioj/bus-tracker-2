@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.scheme
@@ -31,10 +33,10 @@ fun VoitureChip(number: String) {
 	Row(
 		Modifier.clip(RoundedCornerShape(6.dp)).tappable { isExpanded = !isExpanded }.height(20.dp)
 			.background(scheme.onSurface.copy(alpha = 0.18f)).padding(horizontal = 6.dp)
-			.clearAndSetSemantics { contentDescription = "Voiture $number" },
+			.clearAndSetSemantics { contentDescription = string(R.string.voiture_number, number) },
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		AnimatedVisibility(isExpanded) { Text("Voiture", Modifier.padding(end = 4.dp), color = scheme.onSurface, style = Type.bodySmall.bold, maxLines = 1) }
+		AnimatedVisibility(isExpanded) { Text(string(R.string.voiture), Modifier.padding(end = 4.dp), color = scheme.onSurface, style = Type.bodySmall.bold, maxLines = 1) }
 		Text(number, color = scheme.onSurface, style = Type.bodySmall.bold.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
 	}
 }

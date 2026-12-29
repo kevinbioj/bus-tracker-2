@@ -5,8 +5,6 @@ import android.icu.text.RuleBasedCollator
 import java.text.Normalizer
 import java.util.Locale
 
-fun counted(count: Int, singular: String, plural: String): String = "$count ${if (count < 2) singular else plural}"
-
 /** Ordre naturel : « 2 » avant « 10 ». */
 val naturalOrder: Comparator<String> by lazy {
 	val collator = Collator.getInstance(Locale.FRANCE)

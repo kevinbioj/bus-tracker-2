@@ -54,7 +54,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 	let bikesAllowed: Bool?
 	@Lossy private var girouette: Girouette?
 
-	var headsign: String { destination ?? calls.last?.stopName ?? "Destination inconnue" }
+	var headsign: String { destination ?? calls.last?.stopName ?? String(localized: "Destination inconnue") }
 
 	var date: JourneyDate? { isAdded ? nil : .init(journeyRef, on: serviceDate) }
 

@@ -3,8 +3,11 @@ package fr.kevinbioj.bustracker.journeys
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.minutesBetween
+import fr.kevinbioj.bustracker.support.plural
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Symbols
 import java.time.Instant
 
@@ -42,26 +45,24 @@ class CallState(
 	private val upcomingDwell: String?
 		get() {
 			val arrival = call.arrival?.best?.instant?.takeIf { call.hasPlannedDwell && now < it } ?: return null
-			return minutes(arrival, call.departure.best.instant)?.let { "Arrêt de $it" }
+			return minutes(arrival, call.departure.best.instant)?.let { plural(R.plurals.dwell_minutes, it) }
 		}
 
 	/** Rien en deçà d'une minute. */
-	private fun minutes(start: Instant, end: Instant): String? {
-		val minutes = minutesBetween(start, end)
-		return if (minutes < 1) null else if (minutes == 1L) "1 minute" else "$minutes minutes"
-	}
+	private fun minutes(start: Instant, end: Instant): Int? = minutesBetween(start, end).toInt().takeIf { it >= 1 }
 
 	fun isAbsolute(format: TimeFormat): Boolean = format.isAbsolute(time.best.instant, now)
 
 	fun label(format: TimeFormat): String =
-		if (isSkipped && !isAbsolute(format)) "Supprimé" else time.best.label(format, now, imminent = "Imminent")
+		if (isSkipped && !isAbsolute(format)) string(R.string.cancelled) else time.best.label(format, now, imminent = string(R.string.due))
 
 	val note: String?
 		get() = when {
-			isDwelling && !call.hasPlannedDwell -> "À quai"
-			isDwelling -> "À quai, départ " + (minutes(now, call.departure.best.instant)?.let { "dans $it" } ?: "imminent")
-			isSkipped -> "Arrêt non desservi"
-			status == CallStatus.UNSCHEDULED -> "Desserte supplémentaire"
+			isDwelling && !call.hasPlannedDwell -> string(R.string.at_stop)
+			isDwelling -> minutes(now, call.departure.best.instant)?.let { plural(R.plurals.at_stop_departing_in, it) }
+				?: string(R.string.at_stop_departing_now)
+			isSkipped -> string(R.string.stop_not_served)
+			status == CallStatus.UNSCHEDULED -> string(R.string.additional_stop)
 			else -> upcomingDwell
 		}
 
@@ -80,8 +81,8 @@ class CallState(
 			val onDemand = call.onDemand.takeUnless { isLast }
 			return when {
 				onDemand != null -> onDemand.symbol to onDemand.label
-				call.isPickupOnly -> Symbols.pickupOnly to "Montée uniquement"
-				call.isDropOffOnly -> Symbols.dropOffOnly to "Descente uniquement"
+				call.isPickupOnly -> Symbols.pickupOnly to string(R.string.pickup_only)
+				call.isDropOffOnly -> Symbols.dropOffOnly to string(R.string.drop_off_only)
 				else -> null
 			}
 		}

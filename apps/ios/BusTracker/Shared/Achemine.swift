@@ -29,13 +29,13 @@ extension Font {
 
 /// `Section(_:content:)` n'offre pas de choisir la police de son titre.
 extension Section where Parent == Text, Content: View, Footer == EmptyView {
-	init(title: String, @ViewBuilder content: () -> Content) {
+	init(title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
 		self.init(content: content, header: { Text(title).sectionTitle() })
 	}
 }
 
 extension Section where Parent == Text, Content: View, Footer == Text {
-	init(title: String, footer: String, @ViewBuilder content: () -> Content) {
+	init(title: LocalizedStringKey, footer: LocalizedStringKey, @ViewBuilder content: () -> Content) {
 		self.init(content: content, header: { Text(title).sectionTitle() }, footer: { Text(footer).font(.achemine(.footnote)) })
 	}
 }

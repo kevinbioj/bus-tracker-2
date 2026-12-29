@@ -26,30 +26,29 @@ struct CallState {
 
 	private var upcomingDwell: String? {
 		guard call.hasPlannedDwell, let arrival = call.arrival?.best.date, now < arrival else { return nil }
-		return Self.minutes(from: arrival, to: call.departure.best.date).map { "Arrêt de \($0)" }
+		let minutes = Self.minutes(from: arrival, to: call.departure.best.date)
+		return minutes < 1 ? nil : String(localized: "Arrêt de \(minutes) minutes")
 	}
 
-	private static func minutes(from start: Date, to end: Date) -> String? {
-		let minutes = Int(end.timeIntervalSince(start) / 60)
-		return minutes < 1 ? nil : minutes == 1 ? "1 minute" : "\(minutes) minutes"
-	}
+	private static func minutes(from start: Date, to end: Date) -> Int { Int(end.timeIntervalSince(start) / 60) }
 
 	fileprivate func isAbsolute(_ format: TimeFormat) -> Bool { format.isAbsolute(time.best.date, at: now) }
 
 	fileprivate func label(_ format: TimeFormat) -> String {
-		if kind == .skipped, !isAbsolute(format) { return "Supprimé" }
+		if kind == .skipped, !isAbsolute(format) { return String(localized: "Supprimé") }
 		let label = time.best.label(format, now: now)
-		return label.isImminent ? "Imminent" : label.text
+		return label.isImminent ? String(localized: "Imminent") : label.text
 	}
 
 	var status: String? {
 		if isDwelling {
-			guard call.hasPlannedDwell else { return "À quai" }
-			return "À quai, départ " + (Self.minutes(from: now, to: call.departure.best.date).map { "dans \($0)" } ?? "imminent")
+			guard call.hasPlannedDwell else { return String(localized: "À quai") }
+			let minutes = Self.minutes(from: now, to: call.departure.best.date)
+			return minutes < 1 ? String(localized: "À quai, départ imminent") : String(localized: "À quai, départ dans \(minutes) minutes")
 		}
 		return switch kind {
-		case .skipped: "Arrêt non desservi"
-		case .extra: "Desserte supplémentaire"
+		case .skipped: String(localized: "Arrêt non desservi")
+		case .extra: String(localized: "Desserte supplémentaire")
 		case .regular: upcomingDwell
 		}
 	}
@@ -70,8 +69,8 @@ struct CallState {
 
 	var flag: (symbol: String, label: String)? {
 		if !isLast, let onDemand = call.onDemand { return (onDemand.symbol, onDemand.label) }
-		if call.isPickupOnly { return ("arrow.up.right", "Montée uniquement") }
-		if call.isDropOffOnly { return ("arrow.down.right", "Descente uniquement") }
+		if call.isPickupOnly { return ("arrow.up.right", String(localized: "Montée uniquement")) }
+		if call.isDropOffOnly { return ("arrow.down.right", String(localized: "Descente uniquement")) }
 		return nil
 	}
 }

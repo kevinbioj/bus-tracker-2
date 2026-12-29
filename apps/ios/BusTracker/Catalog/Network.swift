@@ -1,9 +1,14 @@
 import Foundation
 
 nonisolated struct Region: Decodable, Identifiable, Equatable, Sendable {
+	private enum CodingKeys: String, CodingKey { case id, sortOrder, localizedNames, defaultName = "name" }
+
 	let id: Int
-	let name: String
 	let sortOrder: Int
+	private let defaultName: String
+	private let localizedNames: [String: String]?
+
+	var name: String { localizedNames?[Locale.interfaceLanguage] ?? defaultName }
 }
 
 nonisolated struct Network: Decodable, Identifiable, Equatable, Sendable {

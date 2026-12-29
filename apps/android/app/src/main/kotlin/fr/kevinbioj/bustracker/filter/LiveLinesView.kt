@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.mergeAlerts
 import fr.kevinbioj.bustracker.app.AppTab
@@ -27,6 +28,7 @@ import fr.kevinbioj.bustracker.journeys.query
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Timestamp
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
@@ -58,7 +60,7 @@ fun LiveLinesView() {
 @Composable
 private fun ChangeFilterButton() {
 	val navigator = LocalModel.current.navigator
-	BarButton("Changer de ligne", Symbols.filter) {
+	BarButton(string(R.string.change_line), Symbols.filter) {
 		navigator.closeSheet()
 		navigator.isPickingFilter = true
 	}
@@ -70,7 +72,7 @@ private fun RunningLines(filter: MapFilter) {
 	val network = model.catalog.network(filter.networkId)
 	// Le nombre de véhicules de chaque ligne arrive avec son réseau.
 	ActiveEffect(filter.networkId) { poll(20) { model.catalog.loadNetwork(filter.networkId, force = true) } }
-	Screen("Lignes en service", network?.name, actions = { ChangeFilterButton() }) {
+	Screen(string(R.string.lines_in_service), network?.name, actions = { ChangeFilterButton() }) {
 		val running = network?.lines.orEmpty().filter { it.onlineMarkerCount > 0 }.sortedWith(Line.order)
 		plainRows(running, { it.id }) { line ->
 			ListRow(onClick = { model.filterBy(line) }) {
@@ -96,22 +98,22 @@ private fun LiveVehicles(filter: MapFilter) {
 	}.value
 
 	Screen(
-		title = "Véhicules en ligne",
+		title = string(R.string.online_vehicles),
 		subtitle = lines.singleOrNull()?.label ?: network?.name,
 		actions = { ChangeFilterButton() },
 	) {
 		val alerts = mergeAlerts(lines.map { model.live.lineAlerts[it.id].orEmpty() })
 		if (alerts.isNotEmpty()) {
-			item { Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { AlertsButton("Perturbations sur la ligne", alerts) } }
+			item { Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { AlertsButton(string(R.string.disruptions_on_this_line), alerts) } }
 		}
 		if (entries == null) {
 			item { Loading() }
 			return@Screen
 		}
-		if (entries.isEmpty()) message("Aucun véhicule identifiable ne circule sur la ligne.")
+		if (entries.isEmpty()) message(string(R.string.no_identifiable_vehicle_is_running_on_this_line))
 		plainRows(entries, { it.id }) { entry ->
 			val history = entry.vehicleId?.let { id ->
-				SwipeAction("Historique", Symbols.history, Branding) { model.navigator.open(AppTab.DATA, Route.Vehicle(id)) }
+				SwipeAction(string(R.string.history), Symbols.history, Branding) { model.navigator.open(AppTab.DATA, Route.Vehicle(id)) }
 			}
 			SwipeRow(trailing = history) {
 				ListRow(onClick = { navigate(Route.Journey(entry.id)) }) {
@@ -142,14 +144,14 @@ private suspend fun loadEntries(line: Line, zone: ZoneId, kinds: Set<PositionKin
 
 private suspend fun trains(line: Line, zone: ZoneId, kinds: Set<PositionKind>): List<LiveEntry> =
 	API.fetch(Endpoint.of<List<OnlineJourney>>("lines", line.id, "online-journeys", query = kinds.query())).orEmpty().map { train ->
-		val next = train.monitoredStop?.let { " · $it à ${train.departureTime.time(zone)}" }.orEmpty()
-		LiveEntry(train.id, train.number ?: "Train", "→ ${train.destination ?: "—"}$next", line, vehicleId = null)
+		val next = train.monitoredStop?.let { " · " + string(R.string.stop_at_time, it, train.departureTime.time(zone)) }.orEmpty()
+		LiveEntry(train.id, train.number ?: string(R.string.vehicle_type_train), "→ ${train.destination ?: "—"}$next", line, vehicleId = null)
 	}
 
 private suspend fun vehicles(line: Line, zone: ZoneId): List<LiveEntry> =
 	API.fetch(FleetEndpoints.onlineVehicles(line.id)).orEmpty()
 		.filter { it.isOnline }.sortedWith(Vehicle.order).mapNotNull { vehicle ->
 			val markerId = vehicle.activity.markerId ?: return@mapNotNull null
-			val since = "depuis ${vehicle.activity.since.time(zone)}"
-			LiveEntry(markerId, "n°${vehicle.number}", listOfNotNull(vehicle.designation, since).joinToString(" · "), line, vehicle.id)
+			val since = string(R.string.since_time, vehicle.activity.since.time(zone))
+			LiveEntry(markerId, string(R.string.vehicle_number_short, vehicle.number), listOfNotNull(vehicle.designation, since).joinToString(" · "), line, vehicle.id)
 		}

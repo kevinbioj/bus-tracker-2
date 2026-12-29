@@ -1,10 +1,15 @@
 package fr.kevinbioj.bustracker.catalog
 
+import fr.kevinbioj.bustracker.support.InterfaceLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 /** Ce que dit la mention des licences, selon ce que déclarent les sources. */
 class DataAttributionTest {
+	@get:Rule
+	val language = InterfaceLanguage()
+
 	private val odbl = DataSource(DataSource.License("ODbL"))
 	private val open = DataSource(DataSource.License("Licence Ouverte 2.0"))
 	private val undeclared = DataSource()

@@ -1,8 +1,11 @@
 package fr.kevinbioj.bustracker.journeys
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.scheme
@@ -18,10 +21,11 @@ enum class CallStatus {
 	}
 }
 
-enum class OnDemand(val label: String, private val drawing: () -> ImageVector) {
-	PHONE("Montée sur réservation", { Symbols.phone }),
-	DRIVER("Montée sur signe au conducteur", { Symbols.hand }),
+enum class OnDemand(@StringRes private val labelId: Int, private val drawing: () -> ImageVector) {
+	PHONE(R.string.boarding_by_reservation_only, { Symbols.phone }),
+	DRIVER(R.string.signal_the_driver_to_board, { Symbols.hand }),
 	;
 
+	val label: String get() = string(labelId)
 	val symbol: ImageVector get() = drawing()
 }

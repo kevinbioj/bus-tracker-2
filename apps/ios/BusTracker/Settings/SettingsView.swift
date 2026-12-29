@@ -83,7 +83,7 @@ struct SettingsView: View {
 }
 
 private struct TimeFormatPicker: View {
-	let title: String
+	let title: LocalizedStringKey
 	@Binding var selection: TimeFormat
 
 	var body: some View {
@@ -107,7 +107,7 @@ private struct CountriesView: View {
 	var body: some View {
 		@Bindable var settings = model.settings
 		let codes = Set(model.catalog.networks.map(\.country))
-		let names = codes.map { ($0, Locale.french.localizedString(forRegionCode: $0) ?? $0) }.sorted { $0.1 < $1.1 }
+		let names = codes.map { ($0, Locale.interface.localizedString(forRegionCode: $0) ?? $0) }.sorted { $0.1 < $1.1 }
 		List(names, id: \.0) { code, name in
 			Toggle("\(code.flag)  \(name)", isOn: $settings.countries.contains(code))
 				.disabled(settings.countries == [code])

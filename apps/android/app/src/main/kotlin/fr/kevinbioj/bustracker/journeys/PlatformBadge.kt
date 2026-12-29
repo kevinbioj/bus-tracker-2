@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.scheme
@@ -20,7 +22,7 @@ import fr.kevinbioj.bustracker.ui.scheme
 fun PlatformBadge(code: String) {
 	Box(
 		Modifier.defaultMinSize(18.dp, 18.dp).background(scheme.onSurface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-			.padding(horizontal = 5.dp).semantics { contentDescription = "Quai $code" },
+			.padding(horizontal = 5.dp).semantics { contentDescription = string(R.string.platform_code, code) },
 		Alignment.Center,
 	) { Text(code, color = scheme.surface, style = Type.bodySmall.bold) }
 }

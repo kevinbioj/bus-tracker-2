@@ -68,6 +68,15 @@ La clé se place dans `Config/PostHog.xcconfig`, hors du dépôt. **Sans ce fich
 POSTHOG_KEY[config=Release] = phc_…
 ```
 
+## Langues
+
+Français, anglais et allemand, selon les réglages d'iOS, où l'on peut aussi choisir une langue pour l'app seule. Toute autre langue donne le français.
+
+- `Resources/Localizable.xcstrings` sert à l'app, à la montre et aux widgets. La clé est le texte français : le modifier dans le code perd ses traductions tant que le catalogue ne suit pas.
+- Un texte passé à SwiftUI est traduit de lui-même ; ailleurs, `String(localized:)`. Une phrase s'écrit entière, paramètres compris : l'ordre des mots change d'une langue à l'autre.
+- Le vocabulaire est celui du site (`apps/client/messages`), et doit rester le même dans l'app Android.
+- Dates et noms de pays suivent `Locale.interface`, et non la région de l'appareil.
+
 ## Police et contrats
 
 La police est Achemine, comme sur la version web : `Resources/Fonts/` contient les `.woff2` de `apps/client/src/fonts` convertis en TTF. Tout texte passe par `.font(.achemine(…))` (`Shared/Achemine.swift`) ; seuls les codes (mission, voiture, arrêt) restent en chasse fixe.

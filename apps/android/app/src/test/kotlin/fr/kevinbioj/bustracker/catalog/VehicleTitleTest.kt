@@ -1,9 +1,14 @@
 package fr.kevinbioj.bustracker.catalog
 
+import fr.kevinbioj.bustracker.support.InterfaceLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
 
 class VehicleTitleTest {
+	@get:Rule
+	val language = InterfaceLanguage()
+
 	private fun line(type: VehicleType?) = Line(id = 1, number = "1", type = type)
 
 	@Test

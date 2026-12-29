@@ -48,7 +48,7 @@ struct OnboardingView: View {
 	}
 
 	/// Le gras de Markdown ne suivrait pas à coup sûr la police de l'app.
-	private func strong(_ text: String) -> Text { Text(text).font(.achemine(.body, bold: true)) }
+	private func strong(_ text: LocalizedStringKey) -> Text { Text(text).font(.achemine(.body, bold: true)) }
 
 	@ViewBuilder
 	private func content(_ page: Page) -> some View {
@@ -105,7 +105,7 @@ struct OnboardingView: View {
 
 private struct OnboardingPage<Content: View>: View {
 	let symbol: String
-	let title: String
+	let title: LocalizedStringKey
 	@ViewBuilder let content: Content
 
 	var body: some View {
@@ -121,9 +121,9 @@ private struct OnboardingPage<Content: View>: View {
 extension PositionKind {
 	fileprivate var summary: String {
 		switch self {
-		case .gps: "Transmise par le véhicule."
-		case .estimated: "Approximation calculée avec les horaires temps réel."
-		case .scheduled: "Approximation calculée avec les horaires prévus, sans tenir compte des retards."
+		case .gps: String(localized: "Transmise par le véhicule.")
+		case .estimated: String(localized: "Approximation calculée avec les horaires temps réel.")
+		case .scheduled: String(localized: "Approximation calculée avec les horaires prévus, sans tenir compte des retards.")
 		}
 	}
 }

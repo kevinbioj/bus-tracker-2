@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.bold
@@ -20,7 +22,7 @@ import fr.kevinbioj.bustracker.ui.digits
 fun TimeMark(text: String, color: Color, style: TextStyle, isRealtime: Boolean, isStruck: Boolean) {
 	Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
 		// Les ondes partent de l'heure, à droite, comme sur la version web.
-		if (isRealtime) Symbol(Symbols.realtime, 11.dp, color, Modifier.scale(-1f, 1f), "Temps réel")
+		if (isRealtime) Symbol(Symbols.realtime, 11.dp, color, Modifier.scale(-1f, 1f), string(R.string.real_time))
 		Text(text, color = color, style = style.bold.digits, textDecoration = TextDecoration.LineThrough.takeIf { isStruck })
 	}
 }

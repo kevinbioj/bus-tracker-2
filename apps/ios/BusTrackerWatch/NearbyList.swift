@@ -120,7 +120,7 @@ private struct PassageCard: View {
 
 struct Message: View {
 	let symbol: String
-	let text: String
+	let text: LocalizedStringKey
 
 	var body: some View {
 		VStack(spacing: 8) {

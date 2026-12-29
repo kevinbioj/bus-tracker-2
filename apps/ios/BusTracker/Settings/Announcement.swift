@@ -42,10 +42,10 @@ struct AnnouncementsView: View {
 		let announcements = model.announcements.items
 		List(announcements) { announcement in
 			VStack(alignment: .leading, spacing: 6) {
-				Chip(text: announcement.isOutage ? "Incident" : "Information", tone: announcement.isOutage ? .red : .sky)
+				Chip(text: announcement.isOutage ? String(localized: "Incident") : String(localized: "Information"), tone: announcement.isOutage ? .red : .sky)
 				Text(announcement.title).font(.achemine(.headline, bold: true))
 				if let content = announcement.content { RichText(html: content) }
-				Text("Publiée le \(announcement.date.date.formatted("d MMMM yyyy"))").font(.achemine(.caption)).foregroundStyle(.secondary)
+				Text("Publiée le \(announcement.date.date.formatted(Date.longDayPattern))").font(.achemine(.caption)).foregroundStyle(.secondary)
 			}
 			.padding(.vertical, 4)
 		}

@@ -33,7 +33,7 @@ private struct RunningLinesList: View {
 			}
 			.buttonStyle(.plain)
 		}
-		.navigationTitle("Lignes en service", subtitle: model.filteredNetwork?.name)
+		.navigationTitle(String(localized: "Lignes en service"), subtitle: model.filteredNetwork?.name)
 		.task(id: model.filter?.networkId) {
 			guard let networkId = model.filter?.networkId else { return }
 			await poll(every: 20) { await model.catalog.loadNetwork(networkId, force: true) }
@@ -74,7 +74,7 @@ private struct LiveVehiclesList: View {
 			case .loading: LoadingRow()
 			}
 		}
-		.navigationTitle("Véhicules en ligne", subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name)
+		.navigationTitle(String(localized: "Véhicules en ligne"), subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name)
 		.task(id: lines.map(\.id)) {
 			entries = .loading
 			guard !lines.isEmpty else { return }
@@ -114,8 +114,8 @@ private struct LiveVehiclesList: View {
 	private func trains(on line: Line, _ timeZone: TimeZone) async -> [Entry]? {
 		let trains = await API.fetch(.onlineJourneys(ofLine: line.id, kinds: model.settings.positionKinds))
 		return trains?.map { train in
-			let next = train.monitoredStop.map { " · \($0) à \(train.departureTime.time(in: timeZone))" } ?? ""
-			return .init(id: train.id, title: train.number ?? "Train", subtitle: "→ \(train.destination ?? "—")\(next)", line: line, vehicleId: nil)
+			let next = train.monitoredStop.map { " · " + String(localized: "\($0) à \(train.departureTime.time(in: timeZone))") } ?? ""
+			return .init(id: train.id, title: train.number ?? String(localized: "Train"), subtitle: "→ \(train.destination ?? "—")\(next)", line: line, vehicleId: nil)
 		}
 	}
 
@@ -123,9 +123,9 @@ private struct LiveVehiclesList: View {
 		let vehicles = await API.fetch(.onlineVehicles(ofLine: line.id))
 		return vehicles?.sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
 			vehicle.activity.markerId.map { markerId in
-				let since = "depuis \(vehicle.activity.since.time(in: timeZone))"
+				let since = String(localized: "depuis \(vehicle.activity.since.time(in: timeZone))")
 				return .init(
-					id: markerId, title: "n°\(vehicle.number)",
+					id: markerId, title: String(localized: "n°\(vehicle.number)"),
 					subtitle: [vehicle.designation, since].compactMap { $0 }.joined(separator: " · "), line: line, vehicleId: vehicle.id)
 			}
 		}

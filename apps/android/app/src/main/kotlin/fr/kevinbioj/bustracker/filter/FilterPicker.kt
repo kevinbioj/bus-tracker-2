@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Favorite
 import fr.kevinbioj.bustracker.catalog.FavoriteMark
@@ -24,8 +25,9 @@ import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.NetworkRow
 import fr.kevinbioj.bustracker.catalog.networks
 import fr.kevinbioj.bustracker.catalog.regions
-import fr.kevinbioj.bustracker.support.counted
 import fr.kevinbioj.bustracker.support.matches
+import fr.kevinbioj.bustracker.support.plural
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.LocalDismiss
@@ -68,19 +70,19 @@ private fun NetworkPicker(open: (FilterStep) -> Unit) {
 	val favorites = model.settings.favoriteLines
 	LaunchedEffect(favorites) { model.catalog.ensureLines(favorites) }
 	Screen(
-		title = "Filtrer la carte",
-		search = Search(query, "Rechercher un réseau ou une ville") { query = it },
+		title = string(R.string.filter_the_map),
+		search = Search(query, string(R.string.search_for_a_network_or_city)) { query = it },
 	) {
 		if (query.isEmpty()) {
 			val (regions, others) = model.catalog.byRegion(networks)
 			val byNetwork = favorites.mapNotNull(model.catalog::line).filter { it.isActive }.groupBy { it.networkId }
 			val lines = networks.flatMap { byNetwork[it.id].orEmpty().sortedWith(Line.order) }
-			section("Lignes favorites", items = lines, key = { it.id }) { FavoriteLineRow(it) }
-			pickableNetworks("Réseaux favoris", networks.filter { it.id in model.settings.favoriteNetworks }, open)
+			section(string(R.string.favorite_lines), items = lines, key = { it.id }) { FavoriteLineRow(it) }
+			pickableNetworks(string(R.string.favorite_networks), networks.filter { it.id in model.settings.favoriteNetworks }, open)
 			regions(regions) { region -> open(FilterStep.Region(region.id)) }
-			pickableNetworks("Autres réseaux", others, open)
+			pickableNetworks(string(R.string.other_networks), others, open)
 		} else {
-			pickableNetworks("Résultats", networks.filter { it.matches(query) }, open)
+			pickableNetworks(string(R.string.results), networks.filter { it.matches(query) }, open)
 		}
 	}
 }
@@ -125,12 +127,12 @@ private fun LinePicker(networkId: Int) {
 	val (running, idle) = others.partition { it.onlineMarkerCount > 0 }
 	Screen(
 		title = network?.name.orEmpty(),
-		search = Search(query, "Rechercher une ligne") { query = it },
+		search = Search(query, string(R.string.search_for_a_line)) { query = it },
 		footer = {
 			val title = when (selection.size) {
-				0 -> "Voir tout le réseau"
-				1 -> "Voir la ligne"
-				else -> "Voir les ${selection.size} lignes"
+				0 -> string(R.string.view_the_whole_network)
+				1 -> string(R.string.view_line)
+				else -> string(R.string.view_lines, selection.size)
 			}
 			PrimaryButton(title, Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()) {
 				model.filterBy(MapFilter(networkId, selection))
@@ -152,14 +154,14 @@ private fun LinePicker(networkId: Int) {
 					ticks = true,
 					role = Role.Checkbox,
 				) {
-					LineLabel(line, counted(count, "véhicule", "véhicules").takeIf { count > 0 })
+					LineLabel(line, plural(R.plurals.vehicles_count, count).takeIf { count > 0 })
 					FavoriteMark(favorite)
 					Checkbox(isSelected, onCheckedChange = null)
 				}
 			}
 		}
-		section("Lignes favorites", items = favorites, key = { it.id }, row = row)
-		section("Lignes en service", items = running, key = { it.id }, row = row)
-		section("Aucun véhicule ne circule sur ces lignes", items = idle, key = { it.id }, row = row)
+		section(string(R.string.favorite_lines), items = favorites, key = { it.id }, row = row)
+		section(string(R.string.lines_in_service), items = running, key = { it.id }, row = row)
+		section(string(R.string.no_vehicle_is_running_on_these_lines), items = idle, key = { it.id }, row = row)
 	}
 }

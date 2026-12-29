@@ -222,7 +222,7 @@ private final class VehicleAnnotationView: LabeledAnnotationView {
 		rank = isSelected ? .selectedVehicle : .vehicle(marker.rank)
 		labelMinimumZoom = annotation.appearance.style.labelMinimumZoom
 
-		let text = [marker.lineNumber, annotation.appearance.style.showsNumbers ? marker.vehicleNumber.map { "n°\($0)" } : nil]
+		let text = [marker.lineNumber, annotation.appearance.style.showsNumbers ? marker.vehicleNumber.map { String(localized: "n°\($0)") } : nil]
 			.compactMap { $0 }.joined(separator: " | ")
 		let label = text.isEmpty ? nil : TagDrawing(text: text, colors: marker.colors, opacity: 0.8).image
 		setLabel(label, at: .init(x: bounds.midX - (label?.size.width ?? 0) / 2, y: isSelected ? 36 : 34))

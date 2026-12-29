@@ -36,14 +36,14 @@ nonisolated struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 	/// Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne.
 	static func title(number: String, type: VehicleType?, line: Line?) -> String {
 		switch [type, line?.type].compactMap(\.self).first(where: { $0 != .unknown }) {
-		case .rail: "Train \(number)"
-		case let type?: "\(type.label) n°\(number)"
-		case nil: "Véhicule n°\(number)"
+		case .rail: String(localized: "Train \(number)")
+		case let type?: String(localized: "\(type.label) n°\(number)")
+		case nil: String(localized: "Véhicule n°\(number)")
 		}
 	}
 
 	func archivedLabel(in timeZone: TimeZone) -> String? {
-		archivedAt.map { "Archivé le \($0.date.formatted(Date.dayPattern, in: timeZone))" }
+		archivedAt.map { String(localized: "Archivé le \($0.date.formatted(Date.dayPattern, in: timeZone))") }
 	}
 }
 

@@ -49,7 +49,7 @@ struct StopView: View {
 		}
 	}
 
-	private func message(_ text: String) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }
+	private func message(_ text: LocalizedStringKey) -> some View { EmptyRow(text).font(.achemine(.subheadline)) }
 
 	private func header(_ board: StopBoard?, _ direction: BoardDirection) -> some View {
 		let alerts = model.live.stopAlerts[ref] ?? []
@@ -65,7 +65,7 @@ struct StopView: View {
 					AlertsButton(title: "Perturbations à l'arrêt", alerts: alerts)
 					NotesButton(networkIds: networkIds)
 					if let station {
-						Button { model.push(.stop(station)) } label: { Chip(symbol: "signpost.right.and.left", text: "Toute la station") }
+						Button { model.push(.stop(station)) } label: { Chip(symbol: "signpost.right.and.left", text: String(localized: "Toute la station")) }
 							.buttonStyle(.plain)
 					}
 				}
@@ -85,7 +85,7 @@ struct StopView: View {
 
 	private func wheelchair(_ isAccessible: Bool?) -> some View {
 		Chip(
-			symbol: Symbol.wheelchair, text: isAccessible.map { $0 ? "Accessible" : "Non accessible" } ?? "Inconnu",
+			symbol: Symbol.wheelchair, text: isAccessible.map { $0 ? String(localized: "Accessible") : String(localized: "Non accessible") } ?? String(localized: "Inconnu"),
 			tone: .init(availability: isAccessible))
 	}
 }

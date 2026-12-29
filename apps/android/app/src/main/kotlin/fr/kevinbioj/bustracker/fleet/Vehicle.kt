@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.fleet
 
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.catalog.Operator
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.journeys.CallStatus
@@ -8,6 +9,7 @@ import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Timestamp
 import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.naturalOrder
+import fr.kevinbioj.bustracker.support.string
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -45,7 +47,7 @@ data class Vehicle(
 	val isOnline: Boolean get() = activity.status == "online"
 	val isArchived: Boolean get() = archivedAt != null
 
-	fun archivedLabel(zone: ZoneId): String? = archivedAt?.let { "Archivé le ${it.instant.day(zone)}" }
+	fun archivedLabel(zone: ZoneId): String? = archivedAt?.let { string(R.string.vehicle_archived_on, it.instant.day(zone)) }
 
 	companion object {
 		val order: Comparator<Vehicle> = compareBy(naturalOrder) { it.number }

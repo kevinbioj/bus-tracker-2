@@ -41,6 +41,7 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.API
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.PrimaryButton
@@ -82,8 +83,8 @@ fun OnboardingView() {
 				}
 			}
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-				if (!isLast) TextButton(model::finishOnboarding) { Text("Passer") }
-				PrimaryButton(if (isLast) "C'est parti !" else "Suivant") {
+				if (!isLast) TextButton(model::finishOnboarding) { Text(string(R.string.skip)) }
+				PrimaryButton(if (isLast) string(R.string.lets_go) else string(R.string.next)) {
 					if (isLast) model.finishOnboarding() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
 				}
 			}
@@ -96,25 +97,23 @@ private fun Welcome() = Column(
 	Modifier.fillMaxWidth().padding(top = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally,
 ) {
 	Image(painterResource(R.drawable.logo), null, Modifier.size(112.dp).clip(RoundedCornerShape(26.dp)))
-	Text("Bienvenue sur Bus Tracker !", Modifier.semantics { heading() }, style = Type.headlineMedium, textAlign = TextAlign.Center)
-	Text("Vos trains, bus, tramways, métros et bateaux, en direct sur la carte.", style = Type.bodyLarge, textAlign = TextAlign.Center)
+	Text(string(R.string.welcome_to_bus_tracker), Modifier.semantics { heading() }, style = Type.headlineMedium, textAlign = TextAlign.Center)
+	Text(string(R.string.onboarding_welcome), style = Type.bodyLarge, textAlign = TextAlign.Center)
 	Text(
-		"Touchez un véhicule pour voir sa destination et ses prochains arrêts. Zoomez, puis touchez un arrêt pour voir ses " +
-			"prochains passages.",
+		string(R.string.onboarding_gestures),
 		style = Type.bodyLarge, textAlign = TextAlign.Center,
 	)
 	Text(
-		"Avant de vous lancer, voici quelques points à connaître.",
+		string(R.string.onboarding_before_starting),
 		color = scheme.onSurfaceVariant, style = Type.bodyLarge, textAlign = TextAlign.Center,
 	)
 }
 
 @Composable
 private fun Positions() {
-	Header(Symbols.antenna, "Une position peut être approximative")
+	Header(Symbols.antenna, string(R.string.a_position_may_be_approximate))
 	Paragraph(
-		"Quand un véhicule ne transmet pas sa position, elle est calculée. **C'est valable aussi pour les trains** : celui que vous " +
-			"voyez sur la carte n'est pas forcément à cet endroit précis.",
+		string(R.string.onboarding_calculated_positions),
 	)
 	Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceBright) {
 		Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(16.dp)) {
@@ -126,31 +125,30 @@ private fun Positions() {
 			}
 		}
 	}
-	Paragraph("Pour savoir à quoi vous fier, touchez un véhicule : sa fiche porte l'une de ces pastilles.")
-	Paragraph("Vous préférez vous passer des approximations ? Masquez-les dans **Réglages**, à la rubrique **Véhicules à afficher**.")
+	Paragraph(string(R.string.onboarding_badges))
+	Paragraph(string(R.string.onboarding_hide_positions))
 }
 
 @Composable
 private fun Sources() {
-	Header(Symbols.source, "Les données viennent des opérateurs")
-	Paragraph("Positions, horaires, destinations : Bus Tracker affiche ce que publient les opérateurs de transport.")
-	Paragraph("Un véhicule absent ou mal placé, un horaire farfelu ? Bien souvent, l'erreur provient de la source et non de l'appli.")
+	Header(Symbols.source, string(R.string.the_data_comes_from_the_operators))
+	Paragraph(string(R.string.onboarding_published_data))
+	Paragraph(string(R.string.onboarding_source_errors))
 	Paragraph(
-		"**Mauvaises données à la source, mauvais résultat à l'écran** : l'application ne peut pas faire mieux que ce qu'elle reçoit.",
+		string(R.string.onboarding_bad_data),
 	)
 }
 
 @Composable
 private fun Help() {
 	val context = LocalContext.current
-	Header(Symbols.discussion, "Besoin d'aide ?")
-	Paragraph("Une question, un bug, une idée ? Rejoignez-nous sur Discord.")
-	ActionButton("Rejoindre le Discord", Symbols.discussion) { context.browse(API.DISCORD) }
-	Paragraph("Le lien et cette présentation restent accessibles dans **Réglages**, à la page **À propos**.")
-	Text("Et hors de France ?", Modifier.padding(top = 16.dp).semantics { heading() }, style = Type.titleLarge)
+	Header(Symbols.discussion, string(R.string.need_help))
+	Paragraph(string(R.string.onboarding_discord))
+	ActionButton(string(R.string.join_the_discord), Symbols.discussion) { context.browse(API.DISCORD) }
+	Paragraph(string(R.string.onboarding_still_available))
+	Text(string(R.string.what_about_outside_france), Modifier.padding(top = 16.dp).semantics { heading() }, style = Type.titleLarge)
 	Paragraph(
-		"Bus Tracker couvre aussi d'autres pays, masqués au départ. Activez ceux qui vous intéressent dans **Réglages**, à la ligne " +
-			"**Pays à afficher**.",
+		string(R.string.onboarding_other_countries),
 	)
 }
 
@@ -173,7 +171,7 @@ private fun Paragraph(text: String) = Text(
 
 private val PositionKind.summary: String
 	get() = when (this) {
-		PositionKind.GPS -> "Transmise par le véhicule."
-		PositionKind.ESTIMATED -> "Approximation calculée avec les horaires temps réel."
-		PositionKind.SCHEDULED -> "Approximation calculée avec les horaires prévus, sans tenir compte des retards."
+		PositionKind.GPS -> string(R.string.position_gps_summary)
+		PositionKind.ESTIMATED -> string(R.string.position_estimated_summary)
+		PositionKind.SCHEDULED -> string(R.string.position_scheduled_summary)
 	}

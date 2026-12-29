@@ -2,13 +2,22 @@ package fr.kevinbioj.bustracker.catalog
 
 import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Viewpoint
+import fr.kevinbioj.bustracker.support.interfaceLocale
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.support.searchWords
 import java.time.ZoneId
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Region(val id: Int, val name: String, val sortOrder: Int)
+data class Region(
+	val id: Int,
+	@SerialName("name") private val defaultName: String,
+	val sortOrder: Int,
+	private val localizedNames: Map<String, String> = emptyMap(),
+) {
+	val name: String get() = localizedNames[interfaceLocale.language] ?: defaultName
+}
 
 data class RegionNetworks(val region: Region, val networks: List<Network>)
 

@@ -8,11 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.PathGlide
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
+import fr.kevinbioj.bustracker.support.string
 import kotlin.math.IEEErem
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -200,7 +202,8 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		}
 		do {
 			// Un déplacement reste sous le dp d'une étape à l'autre : inutile de suivre l'affichage.
-			canvas.show(MARKERS, displayed.values.map { feature(it, input) })
+			val numberTemplate = if (input.showsNumbers) string(R.string.vehicle_number_short) else null
+			canvas.show(MARKERS, displayed.values.map { feature(it, input, numberTemplate) })
 			val isGliding = accompany(displayed[input.selectedId])
 			delay(if (isGliding) GLIDE_FRAME else FRAME)
 		} while (displayed.values.any { it.isMoving(System.currentTimeMillis() - FRAME) })
@@ -215,10 +218,10 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		return isGliding
 	}
 
-	private fun feature(vehicle: Displayed, input: Input): MapCanvas.FeatureBuilder {
+	private fun feature(vehicle: Displayed, input: Input, numberTemplate: String?): MapCanvas.FeatureBuilder {
 		val marker = vehicle.marker
 		val isSelected = marker.id == input.selectedId
-		val text = listOfNotNull(marker.lineNumber, marker.vehicleNumber?.takeIf { input.showsNumbers }?.let { "n°$it" }).joinToString(" | ")
+		val text = listOfNotNull(marker.lineNumber, marker.vehicleNumber?.let { numberTemplate?.replace("%s", it) }).joinToString(" | ")
 		val now = System.currentTimeMillis()
 		return point(vehicle.position(now)) {
 			set("selected", isSelected)

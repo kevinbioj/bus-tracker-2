@@ -7,22 +7,28 @@ nonisolated enum PositionKind: String, CaseIterable, Sendable, Encodable {
 
 	var label: String {
 		switch self {
-		case .gps: "GPS"
-		case .estimated: "Estimée"
-		case .scheduled: "Théorique"
+		case .gps: String(localized: "GPS")
+		case .estimated: String(localized: "Estimée")
+		case .scheduled: String(localized: "Théorique")
 		}
 	}
 
-	var title: String { self == .gps ? "Position GPS" : "Position \(label.lowercased())" }
+	var title: String {
+		switch self {
+		case .gps: String(localized: "Position GPS")
+		case .estimated: String(localized: "Position estimée")
+		case .scheduled: String(localized: "Position théorique")
+		}
+	}
 
 	var explanation: String {
 		switch self {
 		case .gps:
-			"L'opérateur de transport transmet directement la position du véhicule captée à l'aide d'une balise GPS ou d'un odomètre."
+			String(localized: "L'opérateur de transport transmet directement la position du véhicule captée à l'aide d'une balise GPS ou d'un odomètre.")
 		case .estimated:
-			"La position est déterminée grâce à la réunion des horaires temps réel et du tracé de la course. La pertinence de la position dépend fortement de la qualité des horaires temps réel ainsi que de la véracité du tracé fourni."
+			String(localized: "La position est déterminée grâce à la réunion des horaires temps réel et du tracé de la course. La pertinence de la position dépend fortement de la qualité des horaires temps réel ainsi que de la véracité du tracé fourni.")
 		case .scheduled:
-			"Identique à la position estimée mais en l'absence d'horaires temps réel : la position est purement théorique et ne tient pas compte d'une éventuelle avance ou retard de la course."
+			String(localized: "Identique à la position estimée mais en l'absence d'horaires temps réel : la position est purement théorique et ne tient pas compte d'une éventuelle avance ou retard de la course.")
 		}
 	}
 }

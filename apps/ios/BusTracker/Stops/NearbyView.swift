@@ -19,7 +19,7 @@ struct NearbyView: View {
 		}
 		.listStyle(.plain)
 		// Après une course, dont la girouette teinte la barre, un titre ordinaire reprendrait la police du système.
-		.navigationTitle("Départs à proximité", subtitle: nil)
+		.navigationTitle(String(localized: "Départs à proximité"), subtitle: nil)
 		.toolbar {
 			ToolbarItem(placement: .topBarLeading) {
 				Button("Autour de moi", systemImage: model.sheet.nearbyOrigin?.followsMap == true ? "location" : "location.fill") {

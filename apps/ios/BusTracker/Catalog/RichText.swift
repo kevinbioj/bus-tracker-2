@@ -204,8 +204,8 @@ struct RichText: View {
 
 	private func name(of embed: Embed) -> String {
 		switch embed {
-		case .network(let id): model.catalog.network(id)?.name ?? "du réseau"
-		case .line(let id): model.catalog.line(id)?.number ?? "de la ligne"
+		case .network(let id): model.catalog.network(id)?.name ?? String(localized: "du réseau")
+		case .line(let id): model.catalog.line(id)?.number ?? String(localized: "de la ligne")
 		}
 	}
 

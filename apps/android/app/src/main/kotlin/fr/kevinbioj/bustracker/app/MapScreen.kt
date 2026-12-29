@@ -49,12 +49,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.filter.FilterPicker
 import fr.kevinbioj.bustracker.map.MapAppearance
 import fr.kevinbioj.bustracker.map.MapCamera
 import fr.kevinbioj.bustracker.realtime.RealtimeClient
 import fr.kevinbioj.bustracker.settings.DisplayOptionsView
 import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.LocalBottomBarHeight
@@ -124,9 +126,9 @@ private fun Controls(modifier: Modifier, openDisplayOptions: () -> Unit) {
 	val opacity by animateFloatAsState(if (isVisible) 1f else 0f, label = "controls")
 	if (opacity == 0f) return
 	Column(modifier.alpha(opacity), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-		MapButton("Affichage", Symbols.layers) { openDisplayOptions() }
-		MapButton("Filtrer", Symbols.filter) { navigator.isPickingFilter = true }
-		MapButton("Départs à proximité", Symbols.nearby) { model.openSheet(Route.Nearby) }
+		MapButton(string(R.string.display), Symbols.layers) { openDisplayOptions() }
+		MapButton(string(R.string.filter), Symbols.filter) { navigator.isPickingFilter = true }
+		MapButton(string(R.string.nearby_departures), Symbols.nearby) { model.openSheet(Route.Nearby) }
 		val symbol = when (model.map.camera.target) {
 			MapCamera.Target.USER -> Symbols.locationFilled
 			MapCamera.Target.USER_HEADING -> Symbols.heading
@@ -139,7 +141,7 @@ private fun Controls(modifier: Modifier, openDisplayOptions: () -> Unit) {
 				model.locate()
 			},
 			modifier = Modifier.padding(top = 8.dp),
-		) { AnimatedContent(symbol, label = "locate") { Symbol(it, 24.dp, description = "Ma position") } }
+		) { AnimatedContent(symbol, label = "locate") { Symbol(it, 24.dp, description = string(R.string.my_location)) } }
 	}
 }
 
@@ -158,7 +160,7 @@ private fun Compass(modifier: Modifier) {
 	AnimatedVisibility(isTurned, modifier, enter = fadeIn(), exit = fadeOut()) {
 		Surface(
 			onClick = camera::resetNorth,
-			modifier = Modifier.size(40.dp).semantics { contentDescription = "Remettre le nord en haut" },
+			modifier = Modifier.size(40.dp).semantics { contentDescription = string(R.string.point_north_up) },
 			enabled = !model.navigator.isFollowing,
 			shape = CircleShape,
 			color = scheme.surfaceContainerHigh,
@@ -199,7 +201,7 @@ private fun ConnectionBanner(modifier: Modifier) {
 		Surface(shape = MaterialTheme.shapes.small, color = scheme.inverseSurface, shadowElevation = 3.dp) {
 			Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
 				Symbol(Symbols.disconnected, 18.dp)
-				Text(if (status == RealtimeClient.Status.INCOMPATIBLE) "Mettez l'app à jour" else "Reconnexion…", style = Type.bodyMedium)
+				Text(if (status == RealtimeClient.Status.INCOMPATIBLE) string(R.string.update_the_app) else string(R.string.reconnecting), style = Type.bodyMedium)
 			}
 		}
 	}

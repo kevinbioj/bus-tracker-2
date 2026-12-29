@@ -114,7 +114,7 @@ private struct DismissButton: ViewModifier {
 }
 
 struct HalfSheet<Content: View>: View {
-	let title: String
+	let title: LocalizedStringKey
 	@ViewBuilder let content: Content
 
 	var body: some View {
@@ -144,15 +144,15 @@ struct LoadingRow: View {
 }
 
 struct EmptyRow: View {
-	let text: String
+	let text: LocalizedStringKey
 
-	init(_ text: String) { self.text = text }
+	init(_ text: LocalizedStringKey) { self.text = text }
 
 	var body: some View { Text(text).foregroundStyle(.secondary).listRowSeparator(.hidden) }
 }
 
 struct BottomButton: View {
-	let title: String
+	let title: LocalizedStringKey
 	let action: () -> Void
 
 	var body: some View {
@@ -165,13 +165,13 @@ struct BottomButton: View {
 }
 
 struct WideLabel: View {
-	let title: String
+	let title: LocalizedStringKey
 
 	var body: some View { Text(title).font(.achemine(.headline, bold: true)).frame(maxWidth: .infinity, minHeight: 34) }
 }
 
 struct ActionButton: View {
-	let title: String
+	let title: LocalizedStringKey
 	let symbol: String
 	var isOn = false
 	let action: () -> Void

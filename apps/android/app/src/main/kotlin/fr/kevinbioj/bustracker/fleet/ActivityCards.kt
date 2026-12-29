@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.LineBadge
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -34,7 +36,7 @@ fun LineActivityCard(activity: LineActivity, zone: ZoneId) {
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 			val start = activity.startedAt.time(zone)
 			if (activity.isOngoing) {
-				Text("depuis", style = Type.bodyLarge)
+				Text(string(R.string.since), style = Type.bodyLarge)
 				Text(start, style = Type.bodyLarge.bold.digits)
 			} else {
 				Text(start, style = Type.bodyLarge.bold.digits)
@@ -55,20 +57,20 @@ fun JourneyActivityCard(journey: JourneyActivity, zone: ZoneId, hasDetails: Bool
 	) {
 		Column(Modifier.widthIn(min = 48.dp), Arrangement.spacedBy(1.dp), Alignment.CenterHorizontally) {
 			LineBadge(line, 28.dp, 70.dp)
-			journey.direction?.let { Text(if (it == "OUTBOUND") "Aller" else "Retour", style = Type.labelSmall) }
+			journey.direction?.let { Text(if (it == "OUTBOUND") string(R.string.direction_outbound) else string(R.string.direction_inbound), style = Type.labelSmall) }
 		}
 		Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
 			for (endpoint in listOf(journey.origin, journey.terminus)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 					Text(endpoint.aimedTime.time(zone), style = Type.bodyMedium.bold.digits)
-					Text(endpoint.name ?: "Arrêt inconnu", style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+					Text(endpoint.name ?: string(R.string.unknown_stop), style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			}
 			Row(Modifier.alpha(0.85f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
 				Symbol(Symbols.eye, 14.dp)
 				val start = journey.startedAt.time(zone)
-				val seen = if (journey.ongoing) "Vu depuis $start" else "Vu de $start à ${journey.updatedAt.time(zone)}"
-				Text(seen + journey.voitureNumber?.let { " · voiture $it" }.orEmpty(), style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				val seen = if (journey.ongoing) string(R.string.seen_since, start) else string(R.string.seen_from_to, start, journey.updatedAt.time(zone))
+				Text(seen + journey.voitureNumber?.let { " " + string(R.string.voiture_suffix, it) }.orEmpty(), style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
 			}
 		}
 	}

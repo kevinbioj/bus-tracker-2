@@ -4,16 +4,16 @@ nonisolated enum VehicleType: String, OpenEnum, CaseIterable, Sendable {
 
 	var label: String {
 		switch self {
-		case .tramway: "Tramway"
-		case .subway: "Métro"
-		case .rail: "Train"
-		case .trolley: "Trolleybus"
-		case .funicular: "Funiculaire"
-		case .gondola: "Télécabine"
-		case .bus: "Bus"
-		case .ferry: "Ferry"
-		case .coach: "Car"
-		case .unknown: "Autre"
+		case .tramway: String(localized: "Tramway")
+		case .subway: String(localized: "Métro")
+		case .rail: String(localized: "Train")
+		case .trolley: String(localized: "Trolleybus")
+		case .funicular: String(localized: "Funiculaire")
+		case .gondola: String(localized: "Télécabine")
+		case .bus: String(localized: "Bus")
+		case .ferry: String(localized: "Ferry")
+		case .coach: String(localized: "Car")
+		case .unknown: String(localized: "Autre")
 		}
 	}
 

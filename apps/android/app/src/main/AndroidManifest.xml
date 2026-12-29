@@ -17,7 +17,7 @@
 		android:theme="@style/Theme.BusTracker">
 		<activity
 			android:name=".MainActivity"
-			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
 			android:exported="true"
 			android:launchMode="singleTask"
 			android:screenOrientation="portrait"

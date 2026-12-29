@@ -5,9 +5,13 @@ import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class TimestampTest {
+	@get:Rule
+	val language = InterfaceLanguage()
+
 	private val paris = ZoneId.of("Europe/Paris")
 
 	@Test

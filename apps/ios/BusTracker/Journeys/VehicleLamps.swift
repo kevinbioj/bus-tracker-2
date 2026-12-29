@@ -59,24 +59,24 @@ struct VehicleLamps: View {
 	private var lamps: [Lamp] {
 		var lamps: [Lamp] = []
 		switch journey.vehicle?.airConditioning {
-		case .present: lamps.append(.init(id: "air", symbol: "snowflake", label: "Climatisé", tone: .sky))
-		case .outOfService: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation hors-service", tone: .orange))
-		case .absent: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: "Climatisation absente", tone: .neutral))
+		case .present: lamps.append(.init(id: "air", symbol: "snowflake", label: String(localized: "Climatisé"), tone: .sky))
+		case .outOfService: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: String(localized: "Climatisation hors-service"), tone: .orange))
+		case .absent: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: String(localized: "Climatisation absente"), tone: .neutral))
 		case nil: break
 		}
 		switch journey.occupancy {
-		case .low: lamps.append(.init(id: "occupancy", symbol: "person.fill", label: "Faible affluence", tone: .green))
-		case .medium: lamps.append(.init(id: "occupancy", symbol: "person.2.fill", label: "Affluence moyenne", tone: .orange))
-		case .high: lamps.append(.init(id: "occupancy", symbol: "person.3.fill", label: "Forte affluence", tone: .red))
-		case .noPassengers: lamps.append(.init(id: "occupancy", symbol: "nosign", label: "Ne prend pas de voyageur", tone: .red))
+		case .low: lamps.append(.init(id: "occupancy", symbol: "person.fill", label: String(localized: "Faible affluence"), tone: .green))
+		case .medium: lamps.append(.init(id: "occupancy", symbol: "person.2.fill", label: String(localized: "Affluence moyenne"), tone: .orange))
+		case .high: lamps.append(.init(id: "occupancy", symbol: "person.3.fill", label: String(localized: "Forte affluence"), tone: .red))
+		case .noPassengers: lamps.append(.init(id: "occupancy", symbol: "nosign", label: String(localized: "Ne prend pas de voyageur"), tone: .red))
 		case nil: break
 		}
 		if model.settings.showWheelchair {
-			let label = journey.wheelchairAccessible.map { $0 ? "Accessible PMR" : "Non accessible PMR" } ?? "Accès PMR inconnu"
+			let label = journey.wheelchairAccessible.map { $0 ? String(localized: "Accessible PMR") : String(localized: "Non accessible PMR") } ?? String(localized: "Accès PMR inconnu")
 			lamps.append(.init(id: "wheelchair", symbol: Symbol.wheelchair, label: label, tone: .init(availability: journey.wheelchairAccessible)))
 		}
 		if model.settings.showBikes {
-			let label = journey.bikesAllowed.map { $0 ? "Vélos acceptés" : "Vélos non acceptés" } ?? "Vélos : inconnu"
+			let label = journey.bikesAllowed.map { $0 ? String(localized: "Vélos acceptés") : String(localized: "Vélos non acceptés") } ?? String(localized: "Vélos : inconnu")
 			lamps.append(.init(id: "bikes", symbol: "bicycle", label: label, tone: .init(availability: journey.bikesAllowed)))
 		}
 		return lamps
@@ -109,7 +109,7 @@ private struct PositionLamp: View {
 				.lamp(kind.tone, isStretched: !isCompact)
 			}
 			.buttonStyle(.plain)
-			.accessibilityLabel("Position \(kind.label), relevée \(isAbsolute ? "à" : "il y a") \(age)")
+			.accessibilityLabel(isAbsolute ? "\(kind.title), relevée à \(age)" : "\(kind.title), relevée il y a \(age)")
 		}
 	}
 

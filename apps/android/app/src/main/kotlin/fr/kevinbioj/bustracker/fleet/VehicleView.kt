@@ -50,6 +50,7 @@ import fr.kevinbioj.bustracker.map.mapPreview
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
@@ -119,7 +120,7 @@ fun VehicleView(id: Int) {
 			item(key = "live") { LivePreview(position.coordinate, catalog.line(vehicle.activity.lineId)) { model.showOnMap(Route.Journey(markerId)) } }
 		}
 		when (period) {
-			null -> message("Ce véhicule n'a aucune activité enregistrée.")
+			null -> message(string(R.string.this_vehicle_has_no_recorded_activity))
 			is Period.Month -> {
 				stickyHeader(key = "period") {
 					Box(Modifier.fillMaxWidth().background(scheme.surface)) {
@@ -158,7 +159,7 @@ private fun LazyListScope.dayActivities(day: VehicleDay, zone: ZoneId, hasCalls:
 	items(day.journeys, { it.id }) { JourneyActivityCard(it, zone, hasDetails = hasCalls && it.hasCalls) }
 	if (day.journeys.isNotEmpty()) return
 	items(day.lineActivities) { LineActivityCard(it, zone) }
-	if (day.lineActivities.isEmpty()) message("Aucune activité n'a été enregistrée ce jour.")
+	if (day.lineActivities.isEmpty()) message(string(R.string.no_activity_was_recorded_on_this_day))
 }
 
 @Composable
@@ -172,12 +173,12 @@ private fun VehicleHeader(vehicle: Vehicle, zone: ZoneId) {
 		Box(Modifier.size(48.dp).background(scheme.surfaceContainerHigh, MaterialTheme.shapes.medium), Alignment.Center) { Symbol(vehicle.type.symbol, 28.dp) }
 		Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
 			Text(vehicle.designation ?: vehicle.type.label, style = Type.titleMedium)
-			vehicle.operator?.let { Text("Opéré par ${it.name}", color = scheme.onSurfaceVariant, style = Type.bodyMedium) }
+			vehicle.operator?.let { Text(string(R.string.operated_by, it.name), color = scheme.onSurfaceVariant, style = Type.bodyMedium) }
 			vehicle.archivedLabel(zone)?.let { Text(it, color = scheme.onSurfaceVariant, style = Type.bodyMedium) }
 		}
 		vehicle.tcId?.let { tcId ->
 			Image(
-				painterResource(R.drawable.tc_infos), "Voir sur TC-Infos",
+				painterResource(R.drawable.tc_infos), string(R.string.view_on_tc_infos),
 				Modifier.size(40.dp).tappable { context.browse("https://tc-infos.fr/vehicule/$tcId") },
 			)
 		}
@@ -211,7 +212,7 @@ private fun LivePreview(center: Coordinate, line: Line?, onClick: () -> Unit) {
 			Alignment.CenterVertically,
 		) {
 			Symbol(Symbols.antenna, 16.dp)
-			Text("Voir en direct", style = Type.labelLarge.semibold)
+			Text(string(R.string.view_live), style = Type.labelLarge.semibold)
 		}
 	}
 }

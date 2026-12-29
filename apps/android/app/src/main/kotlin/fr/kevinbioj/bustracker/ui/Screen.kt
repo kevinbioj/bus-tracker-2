@@ -56,6 +56,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 import kotlinx.coroutines.launch
 
 val LocalBottomBarHeight = compositionLocalOf { 0.dp }
@@ -196,10 +198,10 @@ private fun Bar(
 	val insets = if (LocalSheet.current == null) TopAppBarDefaults.windowInsets else WindowInsets(0)
 	// C'est l'écran qui teinte la barre, avec ce qu'il y accroche.
 	val colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
-	val navigationIcon = @Composable { if (back != null) BarButton("Retour", Symbols.back, back) }
+	val navigationIcon = @Composable { if (back != null) BarButton(string(R.string.back), Symbols.back, back) }
 	val allActions: @Composable RowScope.() -> Unit = {
 		actions?.invoke(this)
-		if (dismiss != null) BarButton("Fermer", Symbols.close, dismiss)
+		if (dismiss != null) BarButton(string(R.string.close), Symbols.close, dismiss)
 	}
 	if (collapse != null) {
 		LargeTopAppBar(

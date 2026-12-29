@@ -15,6 +15,12 @@ Les liens sont ceux de l'app iOS : `?marker-id=`, `?line-id=`, `?network-id=`, `
 
 `./gradlew :app:assembleRelease` signe avec la clé décrite par `~/.android/bus-tracker/release.properties` (`storeFile`, `storePassword`, `keyAlias`), ou à défaut avec la clé de développement. Seul un APK signé avec la première est à distribuer, et `versionCode` doit augmenter à chaque diffusion. Cette clé est irremplaçable : sans elle, plus aucune mise à jour ne s'installe par-dessus l'app existante.
 
+## Langues
+
+Les mêmes que l'[app iOS](../ios/README.md#langues), avec les mêmes textes : `res/values` (français), `values-en` et `values-de`. À partir d'Android 13, la langue de l'app se choisit aussi dans les réglages du système.
+
+`string()` et `plural()` (`support/Strings.kt`) se lisent partout, y compris hors de Compose : l'activité est recréée quand la langue change. Dates et nombres suivent `interfaceLocale`. `TranslationsTest` vérifie qu'aucun texte ne manque dans une langue.
+
 ## Mesure d'usage
 
 `app/Analytics.kt` envoie à PostHog les événements décrits dans le [README iOS](../ios/README.md#mesure-dusage), sous les mêmes noms. La clé se place dans `local.properties`, hors du dépôt : `posthog.key=phc_…`. **Sans elle, l'app se compile mais ne mesure rien** ; en Debug non plus.

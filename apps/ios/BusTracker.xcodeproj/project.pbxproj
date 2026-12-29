@@ -82,6 +82,7 @@
 				Journeys/JourneyDirection.swift,
 				Resources/Fonts/achemine_bold.ttf,
 				Resources/Fonts/achemine_regular.ttf,
+				Resources/Localizable.xcstrings,
 				Shared/Achemine.swift,
 				Shared/API.swift,
 				Shared/AppGroup.swift,
@@ -109,6 +110,7 @@
 				Map/MarkerImage.swift,
 				Resources/Fonts/achemine_bold.ttf,
 				Resources/Fonts/achemine_regular.ttf,
+				Resources/Localizable.xcstrings,
 				Shared/Achemine.swift,
 				Shared/API.swift,
 				Shared/AppGroup.swift,
@@ -297,6 +299,8 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				fr,
+				en,
+				de,
 				Base,
 			);
 			mainGroup = B10000000000000000000005;

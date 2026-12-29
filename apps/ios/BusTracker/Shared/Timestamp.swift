@@ -86,16 +86,23 @@ nonisolated extension Timestamp? {
 }
 
 nonisolated extension Locale {
-	static let french = Locale(identifier: "fr_FR")
+	static let interfaceLanguage = Bundle.main.preferredLocalizations.first ?? "fr"
+	static let interface = Locale(identifier: interfaceLanguage == "en" ? "en_GB" : interfaceLanguage)
 }
 
 nonisolated extension Date {
-	static let dayPattern = "dd/MM/yyyy"
+	static let dayPattern = localizedPattern("ddMMyyyy")
+	static let dayMonthPattern = localizedPattern("ddMM")
+	static let longDayPattern = localizedPattern("dMMMMyyyy")
 	static let isoDayPattern = "yyyy-MM-dd"
+
+	private static func localizedPattern(_ template: String) -> String {
+		DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: .interface) ?? template
+	}
 
 	func formatted(_ pattern: String, in timeZone: TimeZone = .current) -> String {
 		let formatter = DateFormatter()
-		formatter.locale = .french
+		formatter.locale = .interface
 		formatter.timeZone = timeZone
 		formatter.dateFormat = pattern
 		return formatter.string(from: self)

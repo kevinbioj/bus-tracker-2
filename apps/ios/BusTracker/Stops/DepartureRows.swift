@@ -84,7 +84,7 @@ private struct DepartureRow: View {
 	private var subtitle: String? {
 		let parts = [
 			departure.stopAreaName, departure.distanceLabel, departure.journeyNumber,
-			settings.showVehicleNumber ? departure.vehicleNumber.map { "n°\($0)" } : nil,
+			settings.showVehicleNumber ? departure.vehicleNumber.map { String(localized: "n°\($0)") } : nil,
 			settings.showVoitureNumber ? departure.voitureNumber : nil,
 		].compactMap { $0 }
 		return parts.isEmpty ? nil : parts.joined(separator: " · ")

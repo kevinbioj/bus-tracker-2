@@ -32,8 +32,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.decodingEntities
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.browse
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
@@ -210,11 +212,11 @@ private fun Paragraph(parts: List<RichTextPart>, style: TextStyle, modifier: Mod
 				}
 				is RichTextPart.LineEmbed -> {
 					val line = catalog.line(part.id)
-					cite(line?.number ?: "de la ligne", line?.let { linePicture(it, height) })
+					cite(line?.number ?: string(R.string.embed_line), line?.let { linePicture(it, height) })
 				}
 				is RichTextPart.NetworkEmbed -> {
 					val network = catalog.network(part.id)
-					cite(network?.name ?: "du réseau", network?.let { networkPicture(it, height) })
+					cite(network?.name ?: string(R.string.embed_network), network?.let { networkPicture(it, height) })
 				}
 			}
 		}

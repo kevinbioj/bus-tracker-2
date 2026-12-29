@@ -61,7 +61,7 @@ nonisolated protocol Localizable {
 
 nonisolated extension Array where Element: Localizable {
 	var preferred: Element? {
-		first { $0.language?.lowercased().hasPrefix("fr") == true } ?? first { $0.language == nil } ?? first
+		first { $0.language?.lowercased().split(whereSeparator: { "-_".contains($0) }).first.map(String.init) == Locale.interfaceLanguage } ?? first { $0.language == nil } ?? first
 	}
 }
 

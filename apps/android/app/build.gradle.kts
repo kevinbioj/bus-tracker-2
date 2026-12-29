@@ -61,6 +61,11 @@ android {
 		compose = true
 	}
 
+	androidResources {
+		localeFilters += listOf("fr", "en", "de")
+		generateLocaleConfig = true
+	}
+
 	testOptions.unitTests.isReturnDefaultValues = true
 
 	// Styles de carte et polices de girouette sont ceux de la version web.

@@ -1,9 +1,11 @@
 package fr.kevinbioj.bustracker.catalog
 
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.LineColors
 import fr.kevinbioj.bustracker.support.Timestamp
 import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.naturalOrder
+import fr.kevinbioj.bustracker.support.string
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,12 +35,12 @@ data class Line(
 	/** Une ligne dont l'archivage est à venir circule encore. */
 	val isActive: Boolean get() = archivedAt == null || archivedAt.instant > Instant.now()
 
-	fun archivedLabel(zone: ZoneId): String? = archivedAt?.takeUnless { isActive }?.let { "Archivée le ${it.instant.day(zone)}" }
+	fun archivedLabel(zone: ZoneId): String? = archivedAt?.takeUnless { isActive }?.let { string(R.string.line_archived_on, it.instant.day(zone)) }
 
 	val shortNumber: String get() = girouetteNumber ?: number
 
 	/** Un numéro de girouette signale un nom propre (« Métro ») : « Ligne Métro » n'aurait pas de sens. */
-	val label: String get() = if (girouetteNumber != null) number else "Ligne $number"
+	val label: String get() = if (girouetteNumber != null) number else string(R.string.line_label, number)
 
 	companion object {
 		val order: Comparator<Line> = compareBy<Line> { it.sortOrder ?: Int.MAX_VALUE }.thenBy(naturalOrder) { it.number }
@@ -51,7 +53,7 @@ data class Line(
 /** Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne. */
 fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
 	when (val known = listOfNotNull(type, line?.type).firstOrNull { it != VehicleType.UNKNOWN }) {
-		VehicleType.RAIL -> "Train $number"
-		null -> "Véhicule n°$number"
-		else -> "${known.label} n°$number"
+		VehicleType.RAIL -> string(R.string.vehicle_title_train, number)
+		null -> string(R.string.vehicle_title_untyped, number)
+		else -> string(R.string.vehicle_title, known.label, number)
 	}

@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.plainText
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.ModalSheet
@@ -45,7 +47,7 @@ import java.time.Instant
 fun AlertsButton(
 	title: String,
 	alerts: List<ServiceAlert>,
-	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip("Info trafic (${alerts.size})", Symbols.warning, Tone.AMBER, open) },
+	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip(string(R.string.service_alerts_count, alerts.size), Symbols.warning, Tone.AMBER, open) },
 ) {
 	if (alerts.isEmpty()) return
 	var isPresented by remember { mutableStateOf(false) }
@@ -88,7 +90,7 @@ private fun AlertRow(alert: ServiceAlert, isExpanded: Boolean, toggle: () -> Uni
 				alert.url.localized?.takeIf { it.startsWith("http") }?.let { href ->
 					val context = LocalContext.current
 					// Un `TextButton` réserverait 48 dp de haut, même entouré de vide.
-					Text("En savoir plus", Modifier.tappable { context.browse(href) }, scheme.primary, style = Type.labelLarge)
+					Text(string(R.string.learn_more), Modifier.tappable { context.browse(href) }, scheme.primary, style = Type.labelLarge)
 				}
 			}
 		}
@@ -99,36 +101,36 @@ private fun AlertRow(alert: ServiceAlert, isExpanded: Boolean, toggle: () -> Uni
 private fun AlertImage(href: String, label: String?) {
 	when (val image = rememberRemoteImage(href)) {
 		is Remote.Loaded -> Image(
-			image.value, label ?: "Illustration",
+			image.value, label ?: string(R.string.illustration),
 			// Un pixel par point au plus, comme sur le site : agrandie, une petite image serait floue.
 			Modifier.widthIn(max = image.value.width.dp).fillMaxWidth().aspectRatio(image.value.width.toFloat() / image.value.height)
 				.clip(RoundedCornerShape(6.dp)),
 		)
-		Remote.Unavailable -> Text("Image indisponible", color = scheme.onSurfaceVariant, style = Type.bodySmall)
+		Remote.Unavailable -> Text(string(R.string.image_unavailable), color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		Remote.Loading -> Loading()
 	}
 }
 
 private fun effect(alert: ServiceAlert): Pair<String, Tone> = when (alert.effect) {
-	"NO_SERVICE" -> "Service interrompu" to Tone.RED
-	"REDUCED_SERVICE" -> "Service réduit" to Tone.ORANGE
-	"SIGNIFICANT_DELAYS" -> "Retards importants" to Tone.ORANGE
-	"DETOUR" -> "Déviation" to Tone.ORANGE
-	"STOP_MOVED" -> "Arrêt déplacé" to Tone.AMBER
-	"MODIFIED_SERVICE" -> "Service modifié" to Tone.AMBER
-	"ADDITIONAL_SERVICE" -> "Service renforcé" to Tone.SKY
-	"ACCESSIBILITY_ISSUE" -> "Accessibilité" to Tone.SKY
-	"NO_EFFECT" -> "Information" to Tone.NEUTRAL
-	else -> "Perturbation" to Tone.NEUTRAL
+	"NO_SERVICE" -> string(R.string.no_service) to Tone.RED
+	"REDUCED_SERVICE" -> string(R.string.reduced_service) to Tone.ORANGE
+	"SIGNIFICANT_DELAYS" -> string(R.string.significant_delays) to Tone.ORANGE
+	"DETOUR" -> string(R.string.detour) to Tone.ORANGE
+	"STOP_MOVED" -> string(R.string.stop_moved) to Tone.AMBER
+	"MODIFIED_SERVICE" -> string(R.string.modified_service) to Tone.AMBER
+	"ADDITIONAL_SERVICE" -> string(R.string.additional_service) to Tone.SKY
+	"ACCESSIBILITY_ISSUE" -> string(R.string.accessibility) to Tone.SKY
+	"NO_EFFECT" -> string(R.string.information) to Tone.NEUTRAL
+	else -> string(R.string.disruption) to Tone.NEUTRAL
 }
 
 private fun label(period: ServiceAlert.Period, now: Instant): String? {
 	val start = period.start?.instant
 	val end = period.end?.instant
 	return when {
-		start != null && end != null -> "Du ${start.day()} au ${end.day()}"
-		start != null -> "${if (start > now) "À partir du" else "Depuis le"} ${start.day()}"
-		end != null -> "Jusqu'au ${end.day()}"
+		start != null && end != null -> string(R.string.from_date_to_date, start.day(), end.day())
+		start != null -> string(if (start > now) R.string.starting_date else R.string.since_date, start.day())
+		end != null -> string(R.string.until_date, end.day())
 		else -> null
 	}
 }

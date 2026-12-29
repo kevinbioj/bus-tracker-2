@@ -112,7 +112,7 @@ private struct Hint: View {
 	}
 
 	private var text: String {
-		if case .unconfigured(let hint) = entry.content { hint } else { "Départs indisponibles pour le moment." }
+		if case .unconfigured(let hint) = entry.content { hint } else { String(localized: "Départs indisponibles pour le moment.") }
 	}
 }
 

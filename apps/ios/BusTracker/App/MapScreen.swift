@@ -55,7 +55,7 @@ struct MapScreen: View {
 private struct MapButton: View {
 	static let size: CGFloat = 46
 
-	let title: String
+	let title: LocalizedStringKey
 	let symbol: String
 	let action: () -> Void
 

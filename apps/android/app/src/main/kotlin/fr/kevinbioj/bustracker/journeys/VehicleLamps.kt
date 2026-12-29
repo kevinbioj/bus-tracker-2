@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
@@ -42,6 +43,7 @@ import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -78,15 +80,15 @@ fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: 
 		for (lamp in lamps(journey, model.settings.showWheelchair, model.settings.showBikes)) {
 			key(lamp.id) { LampView(lamp, expanded == lamp.id) { expanded = if (expanded == lamp.id) null else lamp.id } }
 		}
-		AlertsButton("Perturbations sur la course", alerts) { open ->
+		AlertsButton(string(R.string.disruptions_on_this_trip), alerts) { open ->
 			val count = alerts.size
-			LampBox(Tone.AMBER, "Info trafic ($count)", padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
+			LampBox(Tone.AMBER, string(R.string.service_alerts_count, count), padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
 				Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
 				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.labelLarge.bold)
 			}
 		}
 		NotesButton(rememberNotes(listOf(journey.networkId))) { open ->
-			LampBox(Tone.BRANDING, "Notes du réseau", padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
+			LampBox(Tone.BRANDING, string(R.string.network_notes), padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
 		}
 	}
 }
@@ -114,29 +116,29 @@ private fun LampView(lamp: Lamp, isExpanded: Boolean, onClick: () -> Unit) {
 
 private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolean): List<Lamp> = buildList {
 	when (journey.vehicle?.airConditioning) {
-		"PRESENT" -> add(Lamp("air", Symbols.snowflake, "Climatisé", Tone.SKY))
-		"OUT_OF_SERVICE" -> add(Lamp("air", Symbols.snowflakeSlash, "Climatisation hors-service", Tone.ORANGE))
-		"ABSENT" -> add(Lamp("air", Symbols.snowflakeSlash, "Climatisation absente", Tone.NEUTRAL))
+		"PRESENT" -> add(Lamp("air", Symbols.snowflake, string(R.string.air_conditioned), Tone.SKY))
+		"OUT_OF_SERVICE" -> add(Lamp("air", Symbols.snowflakeSlash, string(R.string.air_conditioning_out_of_service), Tone.ORANGE))
+		"ABSENT" -> add(Lamp("air", Symbols.snowflakeSlash, string(R.string.no_air_conditioning), Tone.NEUTRAL))
 	}
 	when (journey.occupancy) {
-		"LOW" -> add(Lamp("occupancy", Symbols.person, "Faible affluence", Tone.GREEN))
-		"MEDIUM" -> add(Lamp("occupancy", Symbols.people, "Affluence moyenne", Tone.ORANGE))
-		"HIGH" -> add(Lamp("occupancy", Symbols.crowd, "Forte affluence", Tone.RED))
-		"NO_PASSENGERS" -> add(Lamp("occupancy", Symbols.forbidden, "Ne prend pas de voyageur", Tone.RED))
+		"LOW" -> add(Lamp("occupancy", Symbols.person, string(R.string.low_occupancy), Tone.GREEN))
+		"MEDIUM" -> add(Lamp("occupancy", Symbols.people, string(R.string.medium_occupancy), Tone.ORANGE))
+		"HIGH" -> add(Lamp("occupancy", Symbols.crowd, string(R.string.high_occupancy), Tone.RED))
+		"NO_PASSENGERS" -> add(Lamp("occupancy", Symbols.forbidden, string(R.string.not_taking_passengers), Tone.RED))
 	}
 	if (showsWheelchair) {
 		val label = when (journey.wheelchairAccessible) {
-			true -> "Accessible PMR"
-			false -> "Non accessible PMR"
-			null -> "Accès PMR inconnu"
+			true -> string(R.string.wheelchair_accessible)
+			false -> string(R.string.not_wheelchair_accessible)
+			null -> string(R.string.wheelchair_access_unknown)
 		}
 		add(Lamp("wheelchair", Symbols.wheelchair, label, Tone.of(journey.wheelchairAccessible)))
 	}
 	if (showsBikes) {
 		val label = when (journey.bikesAllowed) {
-			true -> "Vélos acceptés"
-			false -> "Vélos non acceptés"
-			null -> "Vélos : inconnu"
+			true -> string(R.string.bikes_allowed)
+			false -> string(R.string.bikes_not_allowed)
+			null -> string(R.string.bikes_unknown)
 		}
 		add(Lamp("bikes", Symbols.bike, label, Tone.of(journey.bikesAllowed)))
 	}
@@ -167,7 +169,7 @@ private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolea
 		)
 	}
 	LampBox(
-		kind.tone, "${kind.title}, relevée ${if (isAbsolute) "à" else "il y a"} $age", padding = if (isCompact) 0.dp else 10.dp,
+		kind.tone, string(if (isAbsolute) R.string.position_recorded_at else R.string.position_recorded_ago, kind.title, age), padding = if (isCompact) 0.dp else 10.dp,
 		spacing = 5.dp, onClick = onClick,
 	) {
 		Symbol(Symbols.antenna, 16.dp, kind.tone.content, Modifier.scale(bounce.value))

@@ -63,7 +63,7 @@ struct JourneyActivityCard: View {
 	private func endpoint(_ endpoint: JourneyActivity.Endpoint, _ timeZone: TimeZone) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 8) {
 			Text(endpoint.aimedTime.time(in: timeZone)).font(.achemine(.subheadline, bold: true))
-			Text(endpoint.name ?? "Arrêt inconnu").font(.achemine(.subheadline)).lineLimit(1)
+			Text(endpoint.name ?? String(localized: "Arrêt inconnu")).font(.achemine(.subheadline)).lineLimit(1)
 		}
 	}
 }

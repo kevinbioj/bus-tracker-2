@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.AppTab
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.Route
@@ -40,6 +41,7 @@ import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.retry
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Banner
 import fr.kevinbioj.bustracker.ui.Loading
@@ -92,7 +94,7 @@ fun JourneyView(id: String) {
 		},
 		emblem = model.catalog.network(journey?.networkId)?.let { network -> { NetworkButton(network) { model.showNetworkOnMap(network.id) } } },
 		overlay = when {
-			isMissing -> ({ Unavailable("Entrée introuvable", Symbols.busOutline, "Cette course n'est plus d'actualité.") })
+			isMissing -> ({ Unavailable(string(R.string.entry_not_found), Symbols.busOutline, string(R.string.this_trip_is_no_longer_current)) })
 			journey == null -> ({ Loading() })
 			else -> null
 		},
@@ -157,7 +159,7 @@ internal fun mission(code: String?): AnnotatedString = buildAnnotatedString {
 
 @Composable
 private fun NetworkButton(network: Network, onClick: () -> Unit) {
-	Box(Modifier.height(44.dp).tappable("Affiche tout le réseau sur la carte", onClick = onClick), Alignment.CenterStart) {
+	Box(Modifier.height(44.dp).tappable(string(R.string.shows_the_whole_network_on_the_map), onClick = onClick), Alignment.CenterStart) {
 		if (network.logoHref != null) NetworkLogo(network, Modifier.size(76.dp, 32.dp), Alignment.CenterStart)
 		else Text(network.name, Modifier.widthIn(max = 76.dp), style = Type.bodySmall.bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
 	}
@@ -169,9 +171,9 @@ private fun Actions(line: Line?) {
 	val isFollowing = model.navigator.isFollowing
 	Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
 		ActionButton(
-			if (isFollowing) "Suivi" else "Suivre", if (isFollowing) Symbols.following else Symbols.follow,
+			if (isFollowing) string(R.string.following) else string(R.string.follow), if (isFollowing) Symbols.following else Symbols.follow,
 			Modifier.weight(1f), isFollowing, onClick = model::toggleFollow,
 		)
-		if (line != null) ActionButton("Voir la ligne", Symbols.line, Modifier.weight(1f)) { model.showOnMap(line) }
+		if (line != null) ActionButton(string(R.string.view_line), Symbols.line, Modifier.weight(1f)) { model.showOnMap(line) }
 	}
 }

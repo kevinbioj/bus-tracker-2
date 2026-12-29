@@ -17,6 +17,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.attributions
@@ -27,6 +28,7 @@ import fr.kevinbioj.bustracker.stops.journeyNote
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.TimeFormat
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.updated
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Loading
@@ -83,7 +85,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		emblem = { Box(Modifier.padding(vertical = 8.dp)) { LineBadge(line, 28.dp, 64.dp) } },
 		overlay = when (loaded) {
 			Remote.Loading -> ({ Loading() })
-			Remote.Unavailable -> ({ Unavailable("Desserte indisponible", Symbols.busOutline, "Les arrêts de cette course ne sont pas connus.") })
+			Remote.Unavailable -> ({ Unavailable(string(R.string.stops_unavailable), Symbols.busOutline, string(R.string.the_stops_of_this_trip_are_not_known)) })
 			else -> null
 		},
 		state = state,

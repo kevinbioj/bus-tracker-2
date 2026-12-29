@@ -2,6 +2,7 @@ package fr.kevinbioj.bustracker.alerts
 
 import fr.kevinbioj.bustracker.support.Lossy
 import fr.kevinbioj.bustracker.support.Timestamp
+import fr.kevinbioj.bustracker.support.interfaceLocale
 import java.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -58,6 +59,9 @@ private object ProducerDate : Lossy<Timestamp>(Timestamp.serializer())
 private val insecureScheme = Regex("^http:", RegexOption.IGNORE_CASE)
 
 private val <T : ServiceAlert.Localizable> List<T>.preferred: T?
-	get() = firstOrNull { it.language?.lowercase()?.startsWith("fr") == true } ?: firstOrNull { it.language == null } ?: firstOrNull()
+	get() {
+		val language = interfaceLocale.language
+		return firstOrNull { it.language?.lowercase()?.split('-', '_')?.first() == language } ?: firstOrNull { it.language == null } ?: firstOrNull()
+	}
 
 val List<ServiceAlert.Translation>.localized: String? get() = preferred?.text

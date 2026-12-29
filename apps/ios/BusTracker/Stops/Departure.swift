@@ -60,9 +60,9 @@ nonisolated extension Departure {
 	var distanceLabel: String? { distance.map(\.distanceLabel) }
 
 	func note(onPlatform: Bool = false) -> String? {
-		if isSkipped { return canceled ? "Course supprimée" : "Arrêt non desservi" }
-		if isDoubtful { return "Potentiellement supprimée" }
-		if temporary { return relocated && !onPlatform ? "Arrêt déplacé" : "Arrêt provisoire" }
+		if isSkipped { return canceled ? String(localized: "Course supprimée") : String(localized: "Arrêt non desservi") }
+		if isDoubtful { return String(localized: "Potentiellement supprimée") }
+		if temporary { return relocated && !onPlatform ? String(localized: "Arrêt déplacé") : String(localized: "Arrêt provisoire") }
 		return nil
 	}
 

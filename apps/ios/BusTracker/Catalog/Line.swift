@@ -20,7 +20,7 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 
 	var isActive: Bool { archivedAt.map { $0.date > .now } ?? true }
 	func archivedLabel(in timeZone: TimeZone) -> String? {
-		isActive ? nil : archivedAt.map { "Archivée le \($0.date.formatted(Date.dayPattern, in: timeZone))" }
+		isActive ? nil : archivedAt.map { String(localized: "Archivée le \($0.date.formatted(Date.dayPattern, in: timeZone))") }
 	}
 
 	fileprivate func archiveDay(in timeZone: TimeZone) -> String { archivedAt?.date.formatted(Date.isoDayPattern, in: timeZone) ?? "" }
@@ -31,7 +31,7 @@ nonisolated struct Line: Decodable, Identifiable, Equatable, Sendable {
 
 	var shortNumber: String { girouetteNumber ?? number }
 	/// Un numéro de girouette signale un nom propre (« Métro ») : « Ligne Métro » n'aurait pas de sens.
-	var label: String { girouetteNumber != nil ? number : "Ligne \(number)" }
+	var label: String { girouetteNumber != nil ? number : String(localized: "Ligne \(number)") }
 
 	func matches(_ query: String) -> Bool { number.matches(query) }
 
@@ -94,6 +94,6 @@ struct LinePill: View {
 			.foregroundStyle(Color(colors.foreground))
 			.background(Color(colors.background), in: shape.inset(by: outline))
 			.background(isOnLineColor ? Color(colors.background) : .white, in: shape)
-			.accessibilityLabel(line?.label ?? "Ligne inconnue")
+			.accessibilityLabel(line?.label ?? String(localized: "Ligne inconnue"))
 	}
 }

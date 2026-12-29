@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
@@ -33,6 +34,8 @@ import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.matches
+import fr.kevinbioj.bustracker.support.plural
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.BarMenu
@@ -87,25 +90,25 @@ fun NetworkView(id: Int) {
 		subtitle = network?.authority,
 		emblem = { NetworkLogo(network, Modifier.size(56.dp, 36.dp)) },
 		actions = {
-			BarMenu("Options", Symbols.filter) {
+			BarMenu(string(R.string.options), Symbols.filter) {
 				if (current == Section.VEHICLES) {
-					MenuItem("Trier par numéro", Symbols.number, sort == Sort.NUMBER) { sort = Sort.NUMBER }
-					MenuItem("Trier par activité", Symbols.clock, sort == Sort.ACTIVITY) { sort = Sort.ACTIVITY }
+					MenuItem(string(R.string.sort_by_number), Symbols.number, sort == Sort.NUMBER) { sort = Sort.NUMBER }
+					MenuItem(string(R.string.sort_by_activity), Symbols.clock, sort == Sort.ACTIVITY) { sort = Sort.ACTIVITY }
 					val types = vehicles.orEmpty().map { it.type }.distinct().sorted()
-					Choices("Type", "Tous les types", types.map { it to it.label }, type) { type = it }
-					Choices("Opérateur", "Tous les opérateurs", network?.operators.orEmpty().map { it.id to it.name }, operatorId) { operatorId = it }
+					Choices(string(R.string.type), string(R.string.all_types), types.map { it to it.label }, type) { type = it }
+					Choices(string(R.string.operator_filter), string(R.string.all_operators), network?.operators.orEmpty().map { it.id to it.name }, operatorId) { operatorId = it }
 					MenuDivider()
 				}
-				MenuItem(if (current == Section.VEHICLES) "Véhicules archivés" else "Lignes archivées", Symbols.archive, showsArchived) {
+				MenuItem(if (current == Section.VEHICLES) string(R.string.archived_vehicles) else string(R.string.archived_lines), Symbols.archive, showsArchived) {
 					showsArchived = !showsArchived
 				}
 			}
-			BarButton("Voir sur la carte", Symbols.mapOutline) { model.showNetworkOnMap(id) }
+			BarButton(string(R.string.view_on_the_map), Symbols.mapOutline) { model.showNetworkOnMap(id) }
 		},
-		search = Search(query, if (current == Section.VEHICLES) "Numéro ou désignation" else "Rechercher une ligne") { query = it },
+		search = Search(query, if (current == Section.VEHICLES) string(R.string.number_or_designation) else string(R.string.search_for_a_line)) { query = it },
 		header = {
 			Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-				if (hasVehicles) Segmented(listOf(Section.VEHICLES to "Véhicules", Section.LINES to "Lignes"), current) { section = it }
+				if (hasVehicles) Segmented(listOf(Section.VEHICLES to string(R.string.vehicles), Section.LINES to string(R.string.lines)), current) { section = it }
 				Row(Modifier.defaultMinSize(minHeight = 28.dp), verticalAlignment = Alignment.CenterVertically) {
 					if (current == Section.VEHICLES) FleetCount(vehicles.orEmpty())
 					Spacer(Modifier.weight(1f))
@@ -127,7 +130,7 @@ fun NetworkView(id: Int) {
 				it.isArchived == showsArchived && (type == null || it.type == type) && (operatorId == null || it.operatorId == operatorId) &&
 					"${it.number} ${it.designation.orEmpty()}".matches(query)
 			}.sortedWith(if (sort == Sort.NUMBER) Vehicle.order else Vehicle.activityOrder)
-			if (displayed.isEmpty()) message("Aucun véhicule ne correspond à ces critères.")
+			if (displayed.isEmpty()) message(string(R.string.no_vehicle_matches_these_criteria))
 			items(displayed, { it.id }) { VehicleRow(it, network.zoneOrDefault) }
 		} else {
 			val lines = network?.lines
@@ -137,7 +140,7 @@ fun NetworkView(id: Int) {
 			}
 			val displayed = lines.filter { it.isActive != showsArchived && it.number.matches(query) }
 				.sortedWith(if (showsArchived) Line.archiveOrder(network.zoneOrDefault) else Line.order)
-			if (displayed.isEmpty()) message("Aucune ligne ne correspond à cette recherche.")
+			if (displayed.isEmpty()) message(string(R.string.no_line_matches_this_search))
 			items(displayed, { it.id }) { LineRow(it) }
 		}
 	}
@@ -155,7 +158,7 @@ private fun <T> Choices(title: String, none: String, options: List<Pair<T, Strin
 @Composable
 private fun FleetCount(vehicles: List<Vehicle>) {
 	val active = vehicles.filterNot { it.isArchived }
-	Text("${active.count { it.isOnline }}/${active.size} véhicules en circulation", color = scheme.onSurfaceVariant, style = Type.bodyMedium)
+	Text(plural(R.plurals.vehicles_in_service, active.size, active.count { it.isOnline }, active.size), color = scheme.onSurfaceVariant, style = Type.bodyMedium)
 }
 
 @Composable
@@ -164,7 +167,7 @@ private fun VehicleRow(vehicle: Vehicle, zone: ZoneId) {
 	val navigate = LocalNavigate.current
 	val line = if (vehicle.isOnline) model.catalog.line(vehicle.activity.lineId) else null
 	val locate = vehicle.activity.markerId?.let { id ->
-		SwipeAction("Localiser", Symbols.locationFilled, Branding) { model.showOnMap(Route.Journey(id)) }
+		SwipeAction(string(R.string.locate), Symbols.locationFilled, Branding) { model.showOnMap(Route.Journey(id)) }
 	}
 	SwipeRow(trailing = locate) {
 		ColoredCard(line, spacing = 10.dp, onClick = { navigate(Route.Vehicle(vehicle.id)) }) {
@@ -182,8 +185,9 @@ private fun VehicleRow(vehicle: Vehicle, zone: ZoneId) {
 
 private fun status(vehicle: Vehicle, zone: ZoneId): String {
 	vehicle.archivedLabel(zone)?.let { return it }
-	val since = vehicle.activity.since?.instant ?: return if (vehicle.isOnline) "En circulation" else "Hors-ligne"
-	if (vehicle.isOnline) return "En circulation depuis ${since.format("HH:mm", zone)}"
+	val since = vehicle.activity.since?.instant ?: return if (vehicle.isOnline) string(R.string.in_service) else string(R.string.offline)
+	if (vehicle.isOnline) return string(R.string.in_service_since, since.format("HH:mm", zone))
 	val isOld = Duration.between(since, Instant.now()).toDays() > 365
-	return "Hors-ligne depuis le ${if (isOld) since.day(zone) else since.format("dd/MM 'à' HH:mm", zone)}"
+	if (isOld) return string(R.string.offline_since_date, since.day(zone))
+	return string(R.string.offline_since_date_time, since.format(string(R.string.day_month_pattern), zone), since.format("HH:mm", zone))
 }

@@ -1,8 +1,10 @@
 package fr.kevinbioj.bustracker.journeys
 
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Timestamp
+import fr.kevinbioj.bustracker.support.string
 import java.time.Duration
 import java.time.Instant
 import kotlinx.serialization.Serializable
@@ -131,7 +133,7 @@ data class Journey(
 		return (passedCalls + scheduled).distinctBy { it.stopOrder }.filter { it.stopOrder < next.stopOrder }.sortedBy { it.stopOrder }
 	}
 
-	val headsign: String get() = destination ?: calls.lastOrNull()?.stopName ?: "Destination inconnue"
+	val headsign: String get() = destination ?: calls.lastOrNull()?.stopName ?: string(R.string.unknown_destination)
 
 	/** Même règle que `getVehicleJourneyPositionType` dans `libraries/contracts`. */
 	val positionKind: PositionKind

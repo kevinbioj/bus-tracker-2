@@ -128,7 +128,7 @@ private struct LinePicker: View {
 			if isSelected { selection.remove(line.id) } else if selection.count < MapFilter.maximumLines { selection.insert(line.id) }
 		} label: {
 			HStack(spacing: 12) {
-				LineLabel(line: line, subtitle: line.markerCount > 0 ? counted(line.markerCount, "véhicule", "véhicules") : nil)
+				LineLabel(line: line, subtitle: line.markerCount > 0 ? String(localized: "\(line.markerCount) véhicules") : nil)
 				FavoriteMark(favorite: .line(line.id))
 				Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(isSelected ? Color.accentColor : .secondary)
 			}

@@ -2,6 +2,7 @@ package fr.kevinbioj.bustracker.fleet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.AppModel
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
@@ -9,6 +10,7 @@ import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.networks
 import fr.kevinbioj.bustracker.catalog.regions
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.BarMenu
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.MenuItem
@@ -31,12 +33,12 @@ fun NetworksView() {
 	val (regions, others) = model.catalog.byRegion(networks)
 
 	Screen(
-		title = "Données",
+		title = string(R.string.data),
 		isLarge = true,
 		isGrouped = true,
 		actions = {
-			BarMenu("Réseaux à afficher", Symbols.filter) {
-				for ((value, label) in listOf(true to "Réseaux avec historique", false to "Tous les réseaux")) {
+			BarMenu(string(R.string.networks_to_show), Symbols.filter) {
+				for ((value, label) in listOf(true to string(R.string.networks_with_history), false to string(R.string.all_networks))) {
 					MenuItem(label, isChecked = settings.onlyNetworksWithHistory == value) { settings.onlyNetworksWithHistory = value }
 				}
 			}
@@ -44,19 +46,19 @@ fun NetworksView() {
 		onRefresh = model::load,
 		overlay = when {
 			model.catalog.failed -> ({
-				Unavailable("Données indisponibles", Symbols.offline) { PrimaryButton("Réessayer") { scope.launch { model.load() } } }
+				Unavailable(string(R.string.data_unavailable), Symbols.offline) { PrimaryButton(string(R.string.try_again)) { scope.launch { model.load() } } }
 			})
 			model.catalog.networks.isEmpty() -> ({ Loading() })
 			else -> null
 		},
 	) {
-		networks("Réseaux favoris", networks.filter { it.id in settings.favoriteNetworks }) { BrowsedNetworkRow(it) }
+		networks(string(R.string.favorite_networks), networks.filter { it.id in settings.favoriteNetworks }) { BrowsedNetworkRow(it) }
 		regions(
 			regions,
-			if (settings.onlyNetworksWithHistory) "Seuls les réseaux avec historique des véhicules sont affichés."
-			else "Les réseaux sans historique des véhicules apparaissent en grisé.",
+			if (settings.onlyNetworksWithHistory) string(R.string.networks_with_history_only)
+			else string(R.string.networks_without_history_greyed),
 		) { region -> navigate(Route.Region(region.id)) }
-		networks("Autres réseaux", others) { BrowsedNetworkRow(it) }
+		networks(string(R.string.other_networks), others) { BrowsedNetworkRow(it) }
 	}
 }
 

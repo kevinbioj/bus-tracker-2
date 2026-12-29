@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import fr.kevinbioj.bustracker.support.counted
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.plural
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.SwipeAction
 import fr.kevinbioj.bustracker.ui.Type
@@ -47,7 +49,7 @@ fun NetworkRow(
 }
 
 fun LazyListScope.regions(regions: List<RegionNetworks>, footer: String? = null, open: (Region) -> Unit) =
-	section("Régions", footer, regions, key = { it.region.id }) { (region, networks) -> RegionRow(region, networks) { open(region) } }
+	section(string(R.string.regions), footer, regions, key = { it.region.id }) { (region, networks) -> RegionRow(region, networks) { open(region) } }
 
 @Composable
 private fun RegionRow(region: Region, networks: List<Network>, onClick: () -> Unit) {
@@ -55,7 +57,7 @@ private fun RegionRow(region: Region, networks: List<Network>, onClick: () -> Un
 		Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
 			// Android ne coupe pas aux traits d'union sans qu'on l'y invite.
 			Text(region.name.replace("-", "-\u200B"), style = Type.titleMedium)
-			Text(counted(networks.size, "réseau", "réseaux"), color = scheme.onSurfaceVariant, style = Type.bodySmall)
+			Text(plural(R.plurals.networks_count, networks.size), color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		}
 		for (network in networks.filter { it.logoHref != null }.distinctBy { it.logoHref }.take(3)) NetworkLogo(network, Modifier.size(38.dp, 26.dp))
 	}

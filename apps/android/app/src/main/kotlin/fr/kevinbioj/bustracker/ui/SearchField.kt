@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.support.string
 
 class Search(val query: String, val prompt: String, val onChange: (String) -> Unit)
 
@@ -28,7 +30,7 @@ fun SearchField(search: Search, container: Color, modifier: Modifier = Modifier)
 		textStyle = Type.bodyLarge,
 		placeholder = { Text(search.prompt, maxLines = 1, overflow = TextOverflow.Ellipsis) },
 		leadingIcon = { Symbol(Symbols.search, 24.dp) },
-		trailingIcon = if (search.query.isEmpty()) null else ({ BarButton("Effacer", Symbols.close) { search.onChange("") } }),
+		trailingIcon = if (search.query.isEmpty()) null else ({ BarButton(string(R.string.clear), Symbols.close) { search.onChange("") } }),
 		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
 		keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
 		singleLine = true,

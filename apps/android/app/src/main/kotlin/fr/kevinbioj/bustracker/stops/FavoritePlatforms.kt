@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.Favorite
 import fr.kevinbioj.bustracker.catalog.FavoriteBarButton
@@ -35,6 +36,7 @@ import fr.kevinbioj.bustracker.catalog.isFavorite
 import fr.kevinbioj.bustracker.catalog.lineBadgeWidth
 import fr.kevinbioj.bustracker.catalog.toggle
 import fr.kevinbioj.bustracker.journeys.PlatformBadge
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.ListRow
@@ -69,22 +71,22 @@ private fun PlatformsButton(station: StopBoard.Stop, platforms: List<StopResult>
 	var isPresented by remember { mutableStateOf(false) }
 	val isMarked = settings.isFavorite(Favorite.Stop(station.ref)) ||
 		platforms.any { settings.isFavorite(Favorite.Platform(it.ref, station.ref)) }
-	if (isMarked) BarButton("Modifier les favoris", Symbols.star) { isPresented = true }
-	else BarButton("Mettre en favori", Symbols.starOutline) { isPresented = true }
+	if (isMarked) BarButton(string(R.string.edit_favorites), Symbols.star) { isPresented = true }
+	else BarButton(string(R.string.add_to_favorites), Symbols.starOutline) { isPresented = true }
 	ModalSheet(isPresented, { isPresented = false }) { PlatformsScreen(station, platforms) }
 }
 
 @Composable
 private fun PlatformsScreen(station: StopBoard.Stop, platforms: List<StopResult>) {
 	val servesSeveralNetworks = platforms.flatMap { it.networks }.distinctBy { it.id }.size > 1
-	Screen("Mettre en favori") {
+	Screen(string(R.string.add_to_favorites)) {
 		section(station.name, items = listOf(null) + platforms, key = { it?.ref ?: station.ref }) { platform ->
 			if (platform == null) {
-				ChoiceRow(Favorite.Stop(station.ref)) { Text("Toute la station", style = Type.bodyLarge) }
+				ChoiceRow(Favorite.Stop(station.ref)) { Text(string(R.string.whole_station), style = Type.bodyLarge) }
 			} else {
 				ChoiceRow(Favorite.Platform(platform.ref, station.ref)) {
 					platform.platformCode?.let { PlatformBadge(it) }
-					if (platform.temporary) Text("Arrêt provisoire", color = palette.extraCall, style = Type.labelMedium)
+					if (platform.temporary) Text(string(R.string.temporary_stop), color = palette.extraCall, style = Type.labelMedium)
 					PlatformLines(platform, showsLogos = servesSeveralNetworks)
 				}
 			}
@@ -127,7 +129,7 @@ private fun ServiceRows(services: List<Service>, hiddenCount: Int) {
 					overflow = TextOverflow.Ellipsis,
 				)
 				if (hiddenCount > 0 && index == services.lastIndex) {
-					val description = if (hiddenCount == 1) "et une autre ligne" else "et $hiddenCount autres lignes"
+					val description = if (hiddenCount == 1) string(R.string.and_one_more_line) else string(R.string.and_more_lines, hiddenCount)
 					Text(
 						"+ $hiddenCount", Modifier.semantics { contentDescription = description }, scheme.onSurfaceVariant,
 						style = Type.bodyMedium.semibold,

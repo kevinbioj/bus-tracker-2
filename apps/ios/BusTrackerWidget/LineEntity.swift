@@ -20,7 +20,7 @@ nonisolated struct LineQuery: EntityQuery {
 	func entities(for ids: [Int]) async -> [LineEntity] {
 		let known = await Line.load(ids, with: API.fetchOrRecall)
 		let icons = await LinePictures.icons(for: Array(known.values))
-		return ids.map { .init(id: $0, label: known[$0]?.label ?? "Ligne", icon: icons[$0]) }
+		return ids.map { .init(id: $0, label: known[$0]?.label ?? String(localized: "Ligne"), icon: icons[$0]) }
 	}
 
 	func suggestedEntities() async -> [LineEntity] {

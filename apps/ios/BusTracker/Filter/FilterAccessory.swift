@@ -16,11 +16,11 @@ struct FilterAccessory: View {
 						ForEach(lines.prefix(3)) { LineBadge(line: $0, height: 26, maxWidth: 64) }
 					}
 					VStack(alignment: .leading, spacing: 0) {
-						Text(lines.count > 1 ? "\(lines.count) lignes" : network?.name ?? "")
+						Text(lines.count > 1 ? String(localized: "\(lines.count) lignes") : network?.name ?? "")
 							.font(.achemine(.subheadline, bold: true))
 							.lineLimit(1)
 						if let count = model.filterCount {
-							Text(counted(count, "véhicule affiché", "véhicules affichés"))
+							Text("\(count) véhicules affichés")
 								.font(.achemine(.caption))
 								.foregroundStyle(.secondary)
 								.lineLimit(1)

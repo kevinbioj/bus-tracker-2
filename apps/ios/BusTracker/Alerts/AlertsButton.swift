@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AlertsButton<Content: View>: View {
-	let title: String
+	let title: LocalizedStringKey
 	let alerts: [ServiceAlert]
 	@ViewBuilder let label: Content
 	@Environment(\.infoSheet) private var infoSheet
@@ -16,9 +16,9 @@ struct AlertsButton<Content: View>: View {
 }
 
 extension AlertsButton where Content == Chip {
-	init(title: String, alerts: [ServiceAlert]) {
+	init(title: LocalizedStringKey, alerts: [ServiceAlert]) {
 		self.init(title: title, alerts: alerts) {
-			Chip(symbol: ServiceAlert.symbol, text: "Info trafic (\(alerts.count))", tone: .amber)
+			Chip(symbol: ServiceAlert.symbol, text: String(localized: "Info trafic (\(alerts.count))"), tone: .amber)
 		}
 	}
 }
@@ -34,7 +34,7 @@ private struct AlertImage: View {
 				Image(uiImage: image).resizable().scaledToFit()
 					.frame(maxWidth: image.size.width * image.scale)
 					.clipShape(.rect(cornerRadius: 6))
-					.accessibilityLabel(label ?? "Illustration")
+					.accessibilityLabel(label ?? String(localized: "Illustration"))
 			case .unavailable: Text("Image indisponible").font(.achemine(.caption)).foregroundStyle(.secondary)
 			case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 120)
 			}
@@ -43,11 +43,11 @@ private struct AlertImage: View {
 }
 
 private struct AlertsView: View {
-	let title: String
+	let title: LocalizedStringKey
 	let alerts: [ServiceAlert]
 	@State private var expanded: Set<String>
 
-	init(title: String, alerts: [ServiceAlert]) {
+	init(title: LocalizedStringKey, alerts: [ServiceAlert]) {
 		self.title = title
 		self.alerts = alerts
 		_expanded = State(initialValue: alerts.count == 1 ? [alerts[0].id] : [])
@@ -105,25 +105,26 @@ private struct AlertsView: View {
 
 	private func effect(_ alert: ServiceAlert) -> (label: String, tone: Chip.Tone) {
 		switch alert.effect {
-		case .noService: ("Service interrompu", .red)
-		case .reducedService: ("Service réduit", .orange)
-		case .significantDelays: ("Retards importants", .orange)
-		case .detour: ("Déviation", .orange)
-		case .stopMoved: ("Arrêt déplacé", .amber)
-		case .modifiedService: ("Service modifié", .amber)
-		case .additionalService: ("Service renforcé", .sky)
-		case .accessibilityIssue: ("Accessibilité", .sky)
-		case .noEffect: ("Information", .neutral)
-		case nil: ("Perturbation", .neutral)
+		case .noService: (String(localized: "Service interrompu"), .red)
+		case .reducedService: (String(localized: "Service réduit"), .orange)
+		case .significantDelays: (String(localized: "Retards importants"), .orange)
+		case .detour: (String(localized: "Déviation"), .orange)
+		case .stopMoved: (String(localized: "Arrêt déplacé"), .amber)
+		case .modifiedService: (String(localized: "Service modifié"), .amber)
+		case .additionalService: (String(localized: "Service renforcé"), .sky)
+		case .accessibilityIssue: (String(localized: "Accessibilité"), .sky)
+		case .noEffect: (String(localized: "Information"), .neutral)
+		case nil: (String(localized: "Perturbation"), .neutral)
 		}
 	}
 
 	private func label(_ period: ServiceAlert.Period) -> String? {
 		let (start, end) = (period.start?.date, period.end?.date)
 		return switch (start, end) {
-		case (let start?, let end?): "Du \(start.formatted(Date.dayPattern)) au \(end.formatted(Date.dayPattern))"
-		case (let start?, nil): "\(start > .now ? "À partir du" : "Depuis le") \(start.formatted(Date.dayPattern))"
-		case (nil, let end?): "Jusqu'au \(end.formatted(Date.dayPattern))"
+		case (let start?, let end?): String(localized: "Du \(start.formatted(Date.dayPattern)) au \(end.formatted(Date.dayPattern))")
+		case (let start?, nil) where start > .now: String(localized: "À partir du \(start.formatted(Date.dayPattern))")
+		case (let start?, nil): String(localized: "Depuis le \(start.formatted(Date.dayPattern))")
+		case (nil, let end?): String(localized: "Jusqu'au \(end.formatted(Date.dayPattern))")
 		case (nil, nil): nil
 		}
 	}

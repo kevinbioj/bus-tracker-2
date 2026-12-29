@@ -66,7 +66,7 @@ struct LineView: View {
 				if let designation = assignment.designation { Text(designation).font(.achemine(.subheadline)).lineLimit(1) }
 				Text(assignment.activities.map { range in
 					let start = range.startedAt.time(in: timeZone)
-					return range.endedAt.map { "\(start) → \($0.time(in: timeZone))" } ?? "depuis \(start)"
+					return range.endedAt.map { "\(start) → \($0.time(in: timeZone))" } ?? String(localized: "depuis \(start)")
 				}.joined(separator: ", "))
 				.font(.achemine(.caption)).foregroundStyle(.secondary)
 			}

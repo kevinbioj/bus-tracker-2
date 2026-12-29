@@ -32,7 +32,7 @@ struct NotesButton<Content: View>: View {
 
 extension NotesButton where Content == Chip {
 	init(networkIds: [Int]) {
-		self.init(networkIds: networkIds) { Chip(symbol: "info.circle", text: "Notes", tone: .branding) }
+		self.init(networkIds: networkIds) { Chip(symbol: "info.circle", text: String(localized: "Notes"), tone: .branding) }
 	}
 }
 
@@ -55,7 +55,7 @@ private struct NotesView: View {
 		HalfSheet(title: "Notes du réseau") {
 			List(annotated, id: \.self) { id in
 				if annotated.count > 1 {
-					Section(title: model.catalog.network(id)?.name ?? "") { rows(of: id) }
+					Section(title: "\(model.catalog.network(id)?.name ?? "")") { rows(of: id) }
 				} else {
 					rows(of: id)
 				}

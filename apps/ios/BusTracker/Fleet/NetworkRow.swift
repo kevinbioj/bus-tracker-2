@@ -47,13 +47,13 @@ struct LineCard: View {
 	private var status: String {
 		if showsNetwork, let network = model.catalog.network(line.networkId) { return network.name }
 		return line.archivedLabel(in: model.catalog.timeZone(ofNetwork: line.networkId))
-			?? counted(line.vehicleCount, "véhicule en ligne", "véhicules en ligne")
+			?? String(localized: "\(line.vehicleCount) véhicules en ligne")
 	}
 }
 
 extension View {
 	fileprivate func mapActions(
-		_ title: String, show: @escaping () -> Void, @ViewBuilder others: () -> some View
+		_ title: LocalizedStringKey, show: @escaping () -> Void, @ViewBuilder others: () -> some View
 	) -> some View {
 		let others = others()
 		return swipeActions(edge: .trailing) { Button("Carte", systemImage: "map", action: show).tint(.branding) }

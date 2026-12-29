@@ -12,7 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.ModalSheet
@@ -39,7 +41,7 @@ fun rememberNotes(networkIds: List<Int>): NetworkNotes {
 @Composable
 fun NotesButton(
 	notes: NetworkNotes,
-	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip("Notes", Symbols.info, Tone.BRANDING, open) },
+	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip(string(R.string.notes), Symbols.info, Tone.BRANDING, open) },
 ) {
 	var isPresented by remember { mutableStateOf(false) }
 	if (notes.isEmpty) return
@@ -50,7 +52,7 @@ fun NotesButton(
 @Composable
 private fun NotesScreen(notes: NetworkNotes) {
 	val catalog = LocalModel.current.catalog
-	Screen("Notes du réseau") {
+	Screen(string(R.string.network_notes)) {
 		for ((networkId, items) in notes.byNetwork) {
 			// À un arrêt desservi par plusieurs réseaux, il faut dire duquel on parle.
 			section(catalog.network(networkId)?.name?.takeIf { notes.byNetwork.size > 1 }, items = items, key = { it.id }) { note ->

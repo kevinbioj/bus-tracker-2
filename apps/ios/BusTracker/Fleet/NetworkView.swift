@@ -168,9 +168,10 @@ private struct VehicleRow: View {
 	private var status: String {
 		let timeZone = model.catalog.timeZone(ofNetwork: vehicle.networkId)
 		if let archived = vehicle.archivedLabel(in: timeZone) { return archived }
-		guard let since = vehicle.activity.since else { return vehicle.isOnline ? "En circulation" : "Hors-ligne" }
-		if vehicle.isOnline { return "En circulation depuis \(since.time(in: timeZone))" }
+		guard let since = vehicle.activity.since else { return vehicle.isOnline ? String(localized: "En circulation") : String(localized: "Hors-ligne") }
+		if vehicle.isOnline { return String(localized: "En circulation depuis \(since.time(in: timeZone))") }
 		let isOld = since.date.timeIntervalSinceNow < -365 * 86_400
-		return "Hors-ligne depuis le \(since.date.formatted(isOld ? Date.dayPattern : "dd/MM 'à' HH:mm", in: timeZone))"
+		if isOld { return String(localized: "Hors-ligne depuis le \(since.date.formatted(Date.dayPattern, in: timeZone))") }
+		return String(localized: "Hors-ligne depuis le \(since.date.formatted(Date.dayMonthPattern, in: timeZone)) à \(since.time(in: timeZone))")
 	}
 }

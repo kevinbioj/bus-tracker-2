@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.support
 
+import fr.kevinbioj.bustracker.R
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -69,7 +70,7 @@ fun minutesBetween(start: Instant, end: Instant): Long = Duration.between(start,
 
 fun Instant.format(pattern: String, zone: ZoneId = ZoneId.systemDefault()): String = formatter(pattern).format(atZone(zone))
 
-fun Instant.day(zone: ZoneId = ZoneId.systemDefault()): String = format("dd/MM/yyyy", zone)
+fun Instant.day(zone: ZoneId = ZoneId.systemDefault()): String = format(string(R.string.day_pattern), zone)
 
 // Jours (`2026-12-23`) et mois (`2026-12`), que l'API échange comme des identifiants.
 
@@ -79,6 +80,9 @@ fun weekday(day: String): String = formatter("EEE").format(LocalDate.parse(day))
 
 fun dayNumber(day: String): String = formatter("d").format(LocalDate.parse(day))
 
-private val formatters = ConcurrentHashMap<String, DateTimeFormatter>()
+private val formatters = ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
 
-private fun formatter(pattern: String) = formatters.getOrPut(pattern) { DateTimeFormatter.ofPattern(pattern, Locale.FRANCE) }
+private fun formatter(pattern: String): DateTimeFormatter {
+	val locale = interfaceLocale
+	return formatters.getOrPut(pattern to locale) { DateTimeFormatter.ofPattern(pattern, locale) }
+}

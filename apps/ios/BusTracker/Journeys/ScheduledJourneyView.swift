@@ -111,7 +111,7 @@ private struct BarLineBadge: View {
 
 	var body: some View {
 		if line?.cartridgeHref == nil, let pill {
-			Image(uiImage: pill).accessibilityLabel(line?.label ?? "Ligne inconnue")
+			Image(uiImage: pill).accessibilityLabel(line?.label ?? String(localized: "Ligne inconnue"))
 		} else {
 			LineBadge(line: line, height: height, maxWidth: maxWidth)
 		}

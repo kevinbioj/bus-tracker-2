@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.app
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,7 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.stops.Departure
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Detent
 import fr.kevinbioj.bustracker.ui.SheetState
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -36,11 +39,14 @@ sealed interface Route {
 }
 
 /** [symbol] : celui de l'onglet courant ; les autres montrent [outline]. */
-enum class AppTab(val title: String, val symbol: ImageVector, val outline: ImageVector, val root: Route) {
-	MAP("Carte", Symbols.map, Symbols.mapOutline, Route.Map),
-	DATA("Données", Symbols.data, Symbols.dataOutline, Route.Data),
-	SETTINGS("Réglages", Symbols.settings, Symbols.settingsOutline, Route.Settings),
-	SEARCH("Recherche", Symbols.search, Symbols.search, Route.Search),
+enum class AppTab(@StringRes private val titleId: Int, val symbol: ImageVector, val outline: ImageVector, val root: Route) {
+	MAP(R.string.map, Symbols.map, Symbols.mapOutline, Route.Map),
+	DATA(R.string.data, Symbols.data, Symbols.dataOutline, Route.Data),
+	SETTINGS(R.string.settings, Symbols.settings, Symbols.settingsOutline, Route.Settings),
+	SEARCH(R.string.search_title, Symbols.search, Symbols.search, Route.Search),
+	;
+
+	val title: String get() = string(titleId)
 }
 
 class Navigator {

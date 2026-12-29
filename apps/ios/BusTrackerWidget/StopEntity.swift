@@ -35,7 +35,7 @@ nonisolated struct StopQuery: EntityStringQuery {
 	/// moment à l'appel, l'omettre effacerait le choix de l'utilisateur.
 	func entities(for refs: [String]) async -> [StopEntity] {
 		let found = await Self.describe(API.fetchOrRecall(.stops(refs))?.items ?? [])
-		return refs.map { ref in found.first { $0.id == ref } ?? .init(id: ref, name: "Arrêt") }
+		return refs.map { ref in found.first { $0.id == ref } ?? .init(id: ref, name: String(localized: "Arrêt")) }
 	}
 
 	func entities(matching query: String) async -> [StopEntity] {

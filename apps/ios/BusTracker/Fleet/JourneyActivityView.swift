@@ -17,7 +17,7 @@ struct JourneyActivityView: View {
 							Text(call.stopName).font(.achemine(.subheadline)).strikethrough(isSkipped)
 							Spacer()
 							Text(call.aimedTime.time(in: timeZone)).font(.achemine(.subheadline)).foregroundStyle(.secondary)
-							Text(isSkipped ? "Supp." : call.realTime.time(in: timeZone))
+							Text(isSkipped ? String(localized: "Supp.") : call.realTime.time(in: timeZone))
 								.font(.achemine(.subheadline, bold: true))
 								.foregroundStyle(isSkipped ? Color.cancelled : call.realTime == nil ? .secondary : .onTime)
 								.frame(width: 52, alignment: .trailing)
@@ -35,7 +35,7 @@ struct JourneyActivityView: View {
 		}
 		.listStyle(.plain)
 		.overlay { if journey == nil { ProgressView() } }
-		.navigationTitle(journey?.terminus.name ?? "Course", subtitle: line?.label)
+		.navigationTitle(journey?.terminus.name ?? String(localized: "Course"), subtitle: line?.label)
 		.navigationBarTitleDisplayMode(.inline)
 		.task {
 			await poll(every: Fleet.refreshInterval) {

@@ -48,7 +48,7 @@ private struct FavoritePlatformsView: View {
 	var body: some View {
 		HalfSheet(title: "Mettre en favori") {
 			List {
-				Section(title: station.name) {
+				Section(title: "\(station.name)") {
 					row(.stop(station.ref)) { Text("Toute la station").font(.achemine(.body, bold: true)) }
 					ForEach(platforms) { platform in
 						row(.platform(platform.ref, station: station.ref)) {

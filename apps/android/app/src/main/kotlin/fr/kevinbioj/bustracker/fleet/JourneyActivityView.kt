@@ -11,10 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.support.API
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Loading
@@ -38,16 +40,16 @@ fun JourneyActivityView(id: Int) {
 	val zone = catalog.network(line?.networkId).zoneOrDefault
 
 	Screen(
-		title = journey?.terminus?.name ?: "Course",
+		title = journey?.terminus?.name ?: string(R.string.trip),
 		subtitle = line?.label,
 		overlay = if (journey == null) ({ Loading() }) else null,
 	) {
 		if (journey == null) return@Screen
 		stickyHeader {
 			Row(Modifier.fillMaxWidth().background(scheme.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
-				Text("Arrêt", Modifier.weight(1f), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
-				Text("Prévu", color = scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
-				Text("Réel", Modifier.width(60.dp), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold, textAlign = TextAlign.End)
+				Text(string(R.string.stop), Modifier.weight(1f), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
+				Text(string(R.string.time_scheduled), color = scheme.onSurfaceVariant, style = Type.bodyMedium.semibold)
+				Text(string(R.string.time_actual), Modifier.width(60.dp), scheme.onSurfaceVariant, style = Type.bodyMedium.semibold, textAlign = TextAlign.End)
 			}
 		}
 		plainRows(journey.calls, { it.order }) { call ->
@@ -59,7 +61,7 @@ fun JourneyActivityView(id: Int) {
 				)
 				Text(call.aimedTime.time(zone), color = scheme.onSurfaceVariant, style = Type.bodyMedium.digits)
 				Text(
-					if (isSkipped) "Supp." else call.realTime.time(zone), Modifier.width(52.dp),
+					if (isSkipped) string(R.string.cancelled_short) else call.realTime.time(zone), Modifier.width(52.dp),
 					if (isSkipped) palette.cancelled else if (call.realTime == null) scheme.onSurfaceVariant else palette.onTime,
 					style = Type.bodyMedium.bold.digits, textAlign = TextAlign.End,
 				)

@@ -20,7 +20,7 @@ struct MonthPicker: View {
 		.sensoryFeedback(.selection, trigger: selection)
 	}
 
-	private func step(_ symbol: String, _ title: String, _ target: String?) -> some View {
+	private func step(_ symbol: String, _ title: LocalizedStringKey, _ target: String?) -> some View {
 		Button(title, systemImage: symbol) { if let target { selection = target } }
 			.labelStyle(.iconOnly).font(.achemine(.headline, bold: true)).frame(width: 40, height: 36).disabled(target == nil)
 	}

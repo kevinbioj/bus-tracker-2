@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
@@ -27,6 +28,8 @@ import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.journeys.PlatformBadge
 import fr.kevinbioj.bustracker.journeys.TimeMark
 import fr.kevinbioj.bustracker.journeys.scheduledCalls
+import fr.kevinbioj.bustracker.support.interfaceLocale
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
@@ -37,7 +40,6 @@ import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Instant
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** [onPlatform] : ce sont ceux d'un seul quai, et non de toute la station. */
@@ -51,7 +53,7 @@ fun LazyListScope.departures(
 	items(rows) { (departure, line) ->
 		val navigate = LocalNavigate.current
 		val route = departure.route(stopRef ?: departure.stopAreaRef ?: departure.stopRef)
-		val description = if (route is Route.Journey) "Localise le véhicule sur la carte" else "Affiche la desserte"
+		val description = if (route is Route.Journey) string(R.string.locates_the_vehicle_on_the_map) else string(R.string.shows_the_stops_served)
 		Box(Modifier.tappable(description, onClick = route?.let { { navigate(it) } })) { DepartureRow(departure, line, route, now, isArrivals, onPlatform) }
 	}
 }
@@ -70,7 +72,7 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 		departure.stopAreaName,
 		departure.distance?.let(::distanceLabel),
 		departure.journeyNumber,
-		departure.vehicleNumber?.takeIf { settings.showVehicleNumber }?.let { "n°$it" },
+		departure.vehicleNumber?.takeIf { settings.showVehicleNumber }?.let { string(R.string.vehicle_number_short, it) },
 		departure.voitureNumber.takeIf { settings.showVoitureNumber },
 	).joinToString(" · ")
 
@@ -115,4 +117,4 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 }
 
 private fun distanceLabel(meters: Double): String =
-	if (meters >= 1000) String.format(Locale.US, "%.1f km", meters / 1000) else "${(meters / 10).roundToInt() * 10} m"
+	if (meters >= 1000) String.format(interfaceLocale, "%.1f km", meters / 1000) else "${(meters / 10).roundToInt() * 10} m"

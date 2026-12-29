@@ -14,8 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.API
+import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
@@ -34,7 +36,7 @@ data class Attribution(val networks: List<String>, val licenses: String?) {
 	val text: String
 		get() {
 			val names = networks.joinToString(", ")
-			return if (licenses == null) "Sources des données $names" else "Données $names · $licenses"
+			return if (licenses == null) string(R.string.data_sources, names) else string(R.string.data_licenses, names, licenses)
 		}
 }
 
@@ -45,7 +47,8 @@ data class Attribution(val networks: List<String>, val licenses: String?) {
 private val List<DataSource>.licenses: String?
 	get() {
 		val names = mapNotNull { it.license?.name }.distinct().sorted().ifEmpty { return null }
-		return names.joinToString(", ") + if (any { it.license == null }) " et autres sources" else ""
+		val all = names.joinToString(", ")
+		return if (any { it.license == null }) string(R.string.and_other_sources, all) else all
 	}
 
 /** Un réseau sans source connue n'y figure pas : la page des attributions ne le connaît pas non plus. */
@@ -68,7 +71,7 @@ fun LazyListScope.attributions(attributions: List<Attribution>) = items(attribut
 	Box(
 		// Détachée de la liste, et au plus près du bas, où s'ajoute déjà la marge de l'écran.
 		Modifier.padding(top = 28.dp).fillMaxWidth()
-			.tappable("Ouvrir les attributions des sources sur le site") { context.browse(attribution.page) }
+			.tappable(string(R.string.open_the_source_attributions_on_the_website)) { context.browse(attribution.page) }
 			.padding(horizontal = 16.dp, vertical = 4.dp),
 		Alignment.Center,
 	) {

@@ -15,7 +15,8 @@ nonisolated extension [DataSource] {
 	fileprivate var licenses: String? {
 		let names = Set(compactMap { $0.license?.name }).sorted()
 		guard !names.isEmpty else { return nil }
-		return names.joined(separator: ", ") + (contains { $0.license == nil } ? " et autres sources" : "")
+		let all = names.joined(separator: ", ")
+		return contains { $0.license == nil } ? String(localized: "\(all) et autres sources") : all
 	}
 }
 
@@ -27,7 +28,7 @@ struct Attribution: Identifiable {
 
 	var text: String {
 		let networks = networks.joined(separator: ", ")
-		return licenses.map { "Données \(networks) · \($0)" } ?? "Sources des données \(networks)"
+		return licenses.map { String(localized: "Données \(networks) · \($0)") } ?? String(localized: "Sources des données \(networks)")
 	}
 
 	/// La page ne sait chercher qu'un réseau à la fois.
