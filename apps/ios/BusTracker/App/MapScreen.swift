@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MapScreen: View {
+	private static let controlMargin: CGFloat = 14
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -13,18 +14,19 @@ struct MapScreen: View {
 			.overlay(alignment: .bottom) {
 				if model.isDocked, model.filter != nil {
 					FilterAccessory()
-						.frame(maxWidth: 420, minHeight: 50)
+						.frame(maxWidth: 420, minHeight: DetailSheet.dockedFilterHeight)
 						.glassEffect(.regular, in: .capsule)
 						.padding(.leading, model.covered(of: .zero).left)
-						.padding(.bottom, 14)
+						.padding(.trailing, MapButton.size + 2 * Self.controlMargin)
+						.padding(.bottom, DetailSheet.dockedFilterMargin)
 						.transition(.opacity)
 				}
 			}
 			.overlay(alignment: .top) { ConnectionBanner().padding(.top, 6) }
 			.overlay(alignment: .bottomTrailing) {
 				controls
-					.padding(.trailing, 14)
-					.padding(.bottom, isSheetOpen ? DetailSheet.compactHeight + 12 : 14)
+					.padding(.trailing, Self.controlMargin)
+					.padding(.bottom, isSheetOpen ? DetailSheet.compactHeight + 12 : Self.controlMargin)
 					.opacity((!isSheetOpen || model.sheet.isCompact) && !model.sheet.isFollowing ? 1 : 0)
 					.animation(.smooth, value: isSheetOpen)
 					.animation(.smooth, value: model.sheet.detent)
@@ -55,6 +57,8 @@ struct MapScreen: View {
 }
 
 private struct MapButton: View {
+	static let size: CGFloat = 46
+
 	let title: String
 	let symbol: String
 	let action: () -> Void
@@ -64,7 +68,7 @@ private struct MapButton: View {
 			.labelStyle(.iconOnly)
 			.font(.system(size: 18, weight: .medium))
 			.contentTransition(.symbolEffect(.replace))
-			.frame(width: 46, height: 46)
+			.frame(width: Self.size, height: Self.size)
 			.contentShape(.circle)
 			.glassEffect(.regular.interactive(), in: .circle)
 			.buttonStyle(.plain)

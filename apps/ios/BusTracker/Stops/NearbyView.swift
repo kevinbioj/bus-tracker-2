@@ -18,7 +18,8 @@ struct NearbyView: View {
 			}
 		}
 		.listStyle(.plain)
-		.navigationTitle("Départs à proximité")
+		// Après une course, dont la girouette teinte la barre, un titre ordinaire reprendrait la police du système.
+		.navigationTitle("Départs à proximité", subtitle: "")
 		.toolbar {
 			ToolbarItem(placement: .topBarLeading) {
 				Button("Autour de moi", systemImage: model.sheet.nearbyOrigin?.followsMap == true ? "location" : "location.fill") {
@@ -43,7 +44,8 @@ struct NearbyMark: View {
 				.frame(width: 6, height: 6)
 				.position(geometry.size.middle(within: model.covered(of: geometry.size)))
 		}
-		.ignoresSafeArea()
+		// Une barre verticale décale aussi le milieu de la carte.
+		.ignoresSafeArea(edges: .vertical)
 		.animation(.smooth, value: model.sheet.isCompact)
 		.allowsHitTesting(false)
 		.accessibilityHidden(true)

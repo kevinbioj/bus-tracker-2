@@ -39,6 +39,7 @@ final class AppModel {
 		map.onFollowedZoom = { [unowned self] in sheet.following?.zoom = $0 }
 		map.onSettle = { [unowned self] in moveNearbyToMapCenter() }
 		map.coveredInsets = { [unowned self] in covered(of: $0) }
+		map.onResize = { [unowned self] in keepSheetSubjectVisible() }
 		keepMapInSync()
 	}
 

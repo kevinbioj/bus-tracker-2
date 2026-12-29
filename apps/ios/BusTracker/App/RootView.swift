@@ -16,7 +16,7 @@ struct RootView: View {
 					}
 				}
 			}
-			Tab("Réglages", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView().readableWidth() }
+			Tab("Réglages", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView() }
 				.badge(model.unreadAnnouncementCount)
 			Tab(value: AppTab.search, role: .search) {
 				NavigationStack { SearchView().readableWidth() }
@@ -50,6 +50,7 @@ struct RootView: View {
 /// Hors de l'onglet, dont la barre du haut repousserait le titre de la fiche sous ses boutons.
 private struct DockedDetails: View {
 	private static let tabBarHeight: CGFloat = 56
+	@Environment(\.hasVerticalBar) private var hasVerticalBar
 
 	var body: some View {
 		DetailSheetView()
@@ -58,7 +59,7 @@ private struct DockedDetails: View {
 			.clipShape(.rect(cornerRadius: 24))
 			.shadow(color: .black.opacity(0.18), radius: 12, y: 4)
 			.padding(DetailSheet.dockedMargin)
-			.padding(.top, Self.tabBarHeight)
+			.padding(.top, hasVerticalBar ? 0 : Self.tabBarHeight)
 	}
 }
 

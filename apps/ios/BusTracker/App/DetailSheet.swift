@@ -6,6 +6,9 @@ struct DetailSheet {
 	static let compact = PresentationDetent.height(compactHeight)
 	static let dockedWidth: CGFloat = 380
 	static let dockedMargin: CGFloat = 12
+	/// Filtre actif, posé au bas de la carte quand la fiche est ancrée.
+	static let dockedFilterHeight: CGFloat = 50
+	static let dockedFilterMargin: CGFloat = 14
 	/// Largeur de fenêtre à partir de laquelle la fiche s'ancre à côté de la carte, au lieu de la recouvrir.
 	static let dockingWidth: CGFloat = 740
 

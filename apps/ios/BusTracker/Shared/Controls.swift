@@ -118,8 +118,6 @@ struct HalfSheet<Content: View>: View {
 				.listStyle(.insetGrouped)
 				// Sous un titre déjà détaché, la marge d'une liste groupée laisserait un trou.
 				.contentMargins(.top, 8, for: .scrollContent)
-				// Ni la marge de l'écran qui l'ouvre, prévue pour toute la fenêtre.
-				.contentMargins(.horizontal, nil, for: .scrollContent)
 				.navigationTitle(title)
 				.navigationBarTitleDisplayMode(.inline)
 				.dismissButton()

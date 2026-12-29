@@ -21,6 +21,7 @@ final class MapController: NSObject {
 	])
 	/// Barre d'onglets, surmontée du filtre actif.
 	private static let tabBarHeight: CGFloat = 130
+	private static let edgeMargin: CGFloat = 8
 	/// Portée d'un toucher, en points.
 	private static let reach = 24.0
 	/// Avance, en points, de ce qui prime à distance comparable.
@@ -49,6 +50,11 @@ final class MapController: NSObject {
 	@ObservationIgnored var onSettle: () -> Void = {}
 	/// Ce que la fiche recouvre d'une carte de la taille donnée : la carte se centre dans ce qui reste visible.
 	@ObservationIgnored var coveredInsets: (CGSize) -> UIEdgeInsets = { _ in .zero }
+	/// La carte a changé de taille : fenêtre redimensionnée, appareil tourné, plié ou déplié.
+	@ObservationIgnored var onResize: () -> Void = {}
+	/// Ce que l'app pose au bord de la carte, en plus de la zone sûre.
+	@ObservationIgnored var ownMargins = UIEdgeInsets.zero { didSet { updateMargins() } }
+	@ObservationIgnored private var largestSafeArea = UIEdgeInsets.zero
 
 	/// En suivi, la carte ne montre que la course, et n'accepte plus que le zoom, autour d'elle.
 	@ObservationIgnored var isReservedToJourney = false {
@@ -67,11 +73,18 @@ final class MapController: NSObject {
 
 	var zoom: Double { mapView.zoom }
 	var region: MKCoordinateRegion { mapView.region }
-	private var covered: UIEdgeInsets { coveredInsets(mapView.bounds.size) }
+	private var covered: UIEdgeInsets {
+		var covered = coveredInsets(mapView.bounds.size)
+		// Une barre verticale n'occupe qu'un des deux côtés.
+		covered.left += canvas.safeAreaInsets.left
+		covered.right += canvas.safeAreaInsets.right
+		return covered
+	}
 	private var visibleMiddle: CGPoint { mapView.bounds.size.middle(within: covered) }
 
 	@ObservationIgnored @Stored("current-location") private var lastViewport = Viewport.france
 	@ObservationIgnored private var settling: Task<Void, Never>?
+	@ObservationIgnored private var resizing: Task<Void, Never>?
 
 	override init() {
 		labels = LabelLayout(mapView: mapView)
@@ -100,20 +113,37 @@ final class MapController: NSObject {
 			canvas.addSubview(view)
 		}
 		mapView.insetsLayoutMarginsFromSafeArea = false
-		canvas.onSafeAreaChange = { [unowned self] in keepLargestMargins($0) }
+		canvas.onSafeAreaChange = { [unowned self] in updateMargins() }
+		canvas.onResize = { [unowned self] in canvasResized() }
 		mapView.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { [weak self] (_: MKMapView, _) in self?.appearanceChanged() }
 	}
 
 	/// Une fiche ouverte masque la barre d'onglets. En suivant l'utilisateur, MapKit le recentre entre ses marges : la carte
 	/// sauterait à chaque ouverture et fermeture si elles suivaient la zone sûre.
-	private func keepLargestMargins(_ safeArea: UIEdgeInsets) {
-		let margins = mapView.layoutMargins
+	///
+	/// Sans ce que l'app pose elle-même au bord, MapKit garderait l'utilisateur derrière la fiche ancrée. `fit` en profite aussi.
+	private func updateMargins() {
+		let safeArea = canvas.safeAreaInsets
+		// En se dépliant, l'iPhone Duo annonce un instant une zone sûre vide, dont la marge basse prend tout l'écran.
+		if resizing != nil { largestSafeArea = .zero }
+		largestSafeArea.top = max(largestSafeArea.top, safeArea.top)
+		largestSafeArea.bottom = max(largestSafeArea.bottom, safeArea.bottom)
 		mapView.layoutMargins = .init(
-			top: max(margins.top, safeArea.top), left: margins.left, bottom: max(margins.bottom, safeArea.bottom), right: margins.right)
+			top: max(Self.edgeMargin, largestSafeArea.top) + ownMargins.top, left: safeArea.left + ownMargins.left,
+			bottom: max(Self.edgeMargin, largestSafeArea.bottom) + ownMargins.bottom, right: safeArea.right + Self.edgeMargin + ownMargins.right)
 	}
 
-	/// En suivant l'utilisateur, MapKit le garderait sinon derrière la fiche ancrée. `fit` en profite aussi.
-	func setLeadingMargin(_ margin: CGFloat) { mapView.layoutMargins.left = margin }
+	private func canvasResized() {
+		resizing?.cancel()
+		resizing = Task { [weak self] in
+			try? await Task.sleep(for: .milliseconds(300))
+			guard !Task.isCancelled, let self else { return }
+			resizing = nil
+			onResize()
+		}
+		// Les barres ont pu changer de côté : les marges de l'ancienne taille ne valent plus.
+		updateMargins()
+	}
 
 	private func appearanceChanged() {
 		isDark = mapView.isDark
@@ -189,7 +219,7 @@ final class MapController: NSObject {
 	}
 
 	func reveal(_ coordinate: CLLocationCoordinate2D) {
-		let visible = mapView.bounds.inset(by: .init(top: 110, left: covered.left + 40, bottom: covered.bottom + 40, right: 40))
+		let visible = mapView.bounds.inset(by: .init(top: 110, left: covered.left + 40, bottom: covered.bottom + 40, right: covered.right + 40))
 		if !visible.contains(mapView.point(for: coordinate)) {
 			center(on: .init(center: coordinate, zoom: zoom))
 		}
@@ -328,11 +358,20 @@ extension MapController: MKMapViewDelegate {
 }
 
 private final class MapCanvasView: UIView {
-	var onSafeAreaChange: (UIEdgeInsets) -> Void = { _ in }
+	var onSafeAreaChange: () -> Void = {}
+	var onResize: () -> Void = {}
+	private var laidOutSize = CGSize.zero
 
 	override func safeAreaInsetsDidChange() {
 		super.safeAreaInsetsDidChange()
-		onSafeAreaChange(safeAreaInsets)
+		onSafeAreaChange()
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		guard bounds.size != laidOutSize else { return }
+		defer { laidOutSize = bounds.size }
+		if laidOutSize != .zero { onResize() }
 	}
 }
 

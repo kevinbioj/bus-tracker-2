@@ -4,6 +4,8 @@ Prototype d'application native (SwiftUI, MapKit), branché sur l'API et le WebSo
 
 Elle tourne aussi sur les Mac à puce Apple, dans une fenêtre redimensionnable (« Designed for iPad »). C'est la raison de `TARGETED_DEVICE_FAMILY = 1,2` : macOS fige la fenêtre d'une app réservée à l'iPhone. À partir de 740 points de large, la fiche s'ancre à gauche de la carte (`AppModel.isDocked`) au lieu de s'ouvrir en feuille. Sur Mac, une feuille n'hérite pas toujours de l'environnement : lui redonner `.environment(model)`.
 
+L'iPhone Duo passe d'une disposition à l'autre selon qu'il est fermé ou ouvert en paysage. Le système y range l'heure et la barre d'onglets sur le côté droit (`hasVerticalBar`) : la zone sûre n'est donc pas la même à gauche et à droite, et une marge doit s'y ajouter, jamais la remplacer.
+
 ```sh
 ./build.sh                                # compile, installe et lance sur l'iPhone branché
 ./build.sh "bustracker://?network-id=1"   # même chose, en ouvrant un lien

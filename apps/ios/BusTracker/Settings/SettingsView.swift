@@ -52,14 +52,14 @@ struct SettingsView: View {
 		NavigationStack {
 			Form {
 				Section {
-					NavigationLink { AnnouncementsView() } label: { Label("Actualités", systemImage: "megaphone") }
+					NavigationLink { AnnouncementsView().readableWidth() } label: { Label("Actualités", systemImage: "megaphone") }
 						.badge(model.unreadAnnouncementCount)
-					NavigationLink { AboutView() } label: { Label("À propos", systemImage: "info.circle") }
+					NavigationLink { AboutView().readableWidth() } label: { Label("À propos", systemImage: "info.circle") }
 				}
 				Section {
 					Toggle("Géolocalisation automatique", isOn: $settings.geolocateOnStart)
 					NavigationLink {
-						CountriesView()
+						CountriesView().readableWidth()
 					} label: {
 						LabeledContent("Pays à afficher", value: settings.countries.sorted().map(\.flag).joined(separator: " "))
 					}
@@ -80,6 +80,7 @@ struct SettingsView: View {
 					Toggle("Prise en charge des vélos", isOn: $settings.showBikes)
 				}
 			}
+			.readableWidth()
 			.navigationTitle("Réglages")
 		}
 	}

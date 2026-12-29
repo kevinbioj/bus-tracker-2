@@ -2,6 +2,7 @@ import SwiftUI
 
 extension View {
 	/// Dans une grande fenêtre, garde les listes à une largeur lisible, au milieu.
+	/// À poser sur chaque écran : la marge ne traverse pas un `NavigationStack`.
 	func readableWidth() -> some View { modifier(ReadableWidth()) }
 
 	/// À poser sur le contenu d'une feuille. Sur Mac, UIKit y désactive le geste qui la tire : seul un clic sur sa poignée
@@ -11,14 +12,20 @@ extension View {
 	}
 }
 
+extension EnvironmentValues {
+	/// Vrai quand le système range ses barres sur un côté de l'écran, comme sur l'iPhone Duo.
+	var hasVerticalBar: Bool { if #available(iOS 27.1, *) { toolbarVerticalEdge != nil } else { false } }
+}
+
 private struct ReadableWidth: ViewModifier {
-	private static let maximum: CGFloat = 760
+	/// Marges propres aux listes comprises. macOS réduit l'app à 77 % : la largeur de l'iPad y paraîtrait étriquée.
+	private static let maximum: CGFloat = ProcessInfo.processInfo.isiOSAppOnMac ? 1240 : 800
 	@State private var margin: CGFloat = 0
 
 	func body(content: Content) -> some View {
 		content
-			// Une marge nulle retirerait aussi celle que les listes ont d'elles-mêmes.
-			.contentMargins(.horizontal, margin > 0 ? margin : nil, for: .scrollContent)
+			// `contentMargins` remplacerait la zone sûre, et la liste passerait sous une barre d'onglets verticale.
+			.safeAreaPadding(.horizontal, margin)
 			.onGeometryChange(for: CGFloat.self) { max(0, ($0.size.width - Self.maximum) / 2) } action: { margin = $0 }
 	}
 }

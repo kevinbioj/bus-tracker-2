@@ -32,7 +32,7 @@ extension AppModel {
 			model.map.center(on: .init(center: viewport.center, zoom: max(model.map.zoom, viewport.zoom)))
 			model.sheet.awaitingCenter = nil
 		}
-		keep(\.dockedInset) { $0.map.setLeadingMargin($1) }
+		keep(\.dockedMargins) { $0.map.ownMargins = $1 }
 		keep(\.sheet.isFollowing) { $0.map.isReservedToJourney = $1 }
 		keep(\.followedVehicle) { model, vehicle in
 			guard let vehicle else { return model.map.stopFollowing() }
@@ -220,12 +220,31 @@ extension AppModel {
 
 	// MARK: Caméra
 
-	private var dockedInset: CGFloat { isDocked ? covered(of: .zero).left : 0 }
+	private var dockedMargins: UIEdgeInsets {
+		guard isDocked else { return .zero }
+		let filterHeight = filter == nil ? 0 : DetailSheet.dockedFilterHeight + DetailSheet.dockedFilterMargin
+		return .init(top: 0, left: covered(of: .zero).left, bottom: filterHeight, right: 0)
+	}
+
+	/// Plier ou déplier un iPhone Duo change la place de la fiche, qui pourrait recouvrir ce dont elle parle.
+	func keepSheetSubjectVisible() {
+		if let vehicle = followedVehicle {
+			map.follow(vehicle.position.coordinate, zoom: vehicle.zoom, heading: vehicle.position.bearing)
+		} else if sheet.top == .nearby {
+			recenterNearby()
+		} else if map.tracking == .none, let center = viewport(of: sheet.top)?.center {
+			map.reveal(center)
+		}
+	}
 
 	private var awaitedViewport: Viewport? {
 		// Refermé avant d'avoir répondu, un arrêt n'a plus à attirer la carte.
 		guard sheet.awaitingCenter == sheet.top else { return nil }
-		return switch sheet.awaitingCenter {
+		return viewport(of: sheet.awaitingCenter)
+	}
+
+	private func viewport(of route: Route?) -> Viewport? {
+		switch route {
 		case .journey(let id):
 			live.journeys[id]?.details.value.map { .init(center: $0.position.coordinate, zoom: 14) }
 		case .stop(let ref):
