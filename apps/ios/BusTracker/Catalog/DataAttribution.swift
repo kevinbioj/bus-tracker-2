@@ -11,8 +11,7 @@ nonisolated extension Endpoint {
 }
 
 nonisolated extension [DataSource] {
-	/// Une course ne dit pas de quelle source elle vient : toutes les licences du réseau sont citées, et rien n'est supposé de
-	/// celles qui manquent. Rien si aucune n'est connue.
+	/// Une course ne dit pas de quelle source elle vient : toutes les licences du réseau sont citées.
 	fileprivate var licenses: String? {
 		let names = Set(compactMap { $0.license?.name }).sorted()
 		guard !names.isEmpty else { return nil }
@@ -20,7 +19,6 @@ nonisolated extension [DataSource] {
 	}
 }
 
-/// Réseaux dont les données sont publiées sous les mêmes licences.
 struct Attribution: Identifiable {
 	fileprivate(set) var networks: [String]
 	fileprivate let licenses: String?
@@ -40,7 +38,7 @@ struct Attribution: Identifiable {
 }
 
 extension Catalog {
-	/// Celles déjà chargées. Un réseau sans source connue n'y figure pas : la page des attributions ne le connaît pas non plus.
+	/// Un réseau sans source connue n'y figure pas : la page des attributions ne le connaît pas non plus.
 	func attributions(of networkIds: [Int]) -> [Attribution] {
 		networkIds.reduce(into: []) { attributions, id in
 			guard let name = network(id)?.name, let sources = dataSources[id], !sources.isEmpty else { return }
@@ -54,7 +52,7 @@ extension Catalog {
 	}
 }
 
-/// Mention des licences, au bout d'une liste. L'écran qui la montre charge les sources avec `loadingDataSources`.
+/// L'écran qui la montre charge les sources avec `loadingDataSources`.
 struct DataAttribution: View {
 	let networkIds: [Int]
 	@Environment(AppModel.self) private var model
@@ -68,7 +66,6 @@ struct DataAttribution: View {
 					.foregroundStyle(.secondary)
 					.multilineTextAlignment(.center)
 					.frame(maxWidth: .infinity)
-					// Détachée de la liste, et au plus près du bas, où s'ajoute déjà la marge de l'écran.
 					.padding(.top, 24)
 					.padding(.bottom, 4)
 					.contentShape(.rect)
@@ -81,16 +78,7 @@ struct DataAttribution: View {
 }
 
 extension View {
-	func loadingDataSources(of networkIds: [Int]) -> some View { modifier(DataSourcesLoading(networkIds: networkIds)) }
-}
-
-private struct DataSourcesLoading: ViewModifier {
-	let networkIds: [Int]
-	@Environment(AppModel.self) private var model
-
-	func body(content: Content) -> some View {
-		content.task(id: networkIds) {
-			for id in networkIds { await model.catalog.loadDataSources(ofNetwork: id) }
-		}
+	func loadingDataSources(of networkIds: [Int]) -> some View {
+		modifier(CatalogLoading(networkIds: networkIds) { await $0.loadDataSources(ofNetwork: $1) })
 	}
 }

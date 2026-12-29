@@ -29,10 +29,9 @@ final class Settings: Observable {
 	@Stored("show-wheelchair") var showWheelchair = false
 	@Stored("show-bikes") var showBikes = false
 	@Stored("only-networks-with-history") var onlyNetworksWithHistory = true
-	@Stored("displayed-countries") var countries: Set<String> = ["FR"]
+	@Stored("displayed-countries") var countries = WidgetSettings.defaultCountries
 	@Stored("favorite-networks") var favoriteNetworks: Set<Int> = []
 	@Stored("favorite-lines") var favoriteLines: Set<Int> = []
-	/// Références de stations.
 	@Stored("favorite-stops") var favoriteStops: Set<String> = []
 	@Stored("read-announcements") var readAnnouncements: Set<Int> = []
 	@Stored("onboarding-seen") var hasSeenOnboarding = false

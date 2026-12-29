@@ -11,6 +11,9 @@ enum MapModal: Hashable, Identifiable {
 
 @Observable
 final class AppModel {
+	/// Surmontée du filtre actif.
+	private static let tabBarHeight: CGFloat = 130
+
 	let settings = Settings()
 	let catalog = Catalog()
 	let announcements = Announcements()
@@ -22,7 +25,6 @@ final class AppModel {
 	var tab = AppTab.map
 	var dataPath: [Route] = []
 	var sheet = DetailSheet()
-	/// La fenêtre est assez large pour montrer la fiche à côté de la carte, et non dans une feuille.
 	var isDocked = false
 	var windowHeight: CGFloat = 0
 	/// Ce qu'une barre verticale réserve à droite de la feuille, sur l'iPhone Duo fermé.
@@ -53,7 +55,6 @@ final class AppModel {
 
 	// MARK: Ouverture
 
-	/// Un lien donne déjà une destination à l'app, qui n'a alors ni question à poser ni à se recentrer.
 	func start(openedByLink: Bool) async {
 		map.restoreViewport()
 		async let references: Void = loadReferences()
@@ -72,8 +73,9 @@ final class AppModel {
 	}
 
 	private func loadReferences() async {
+		async let news: Void = announcements.ensureLoaded()
 		await catalog.ensureLoaded()
-		await announcements.load()
+		await news
 	}
 
 	func locate() async {
@@ -106,7 +108,6 @@ final class AppModel {
 		}
 	}
 
-	/// Sans écran précis, l'onglet reste là où on l'avait laissé.
 	func showData(_ route: Route?) {
 		tab = .data
 		if let route { dataPath = [route] }
@@ -118,7 +119,7 @@ final class AppModel {
 		get {
 			if isOnboarding { return .onboarding }
 			guard tab == .map else { return nil }
-			return tool.map(MapModal.tool) ?? (sheet.root == nil || isDocked ? nil : .details)
+			return tool.map(MapModal.tool) ?? (isDetailSheetOpen ? .details : nil)
 		}
 		set {
 			// SwiftUI n'écrit ici que pour fermer la feuille affichée.
@@ -131,7 +132,14 @@ final class AppModel {
 		}
 	}
 
-	func covered(of mapSize: CGSize) -> UIEdgeInsets { sheet.covered(of: mapSize, isDocked: isDocked) }
+	var isDetailSheetOpen: Bool { sheet.root != nil && !isDocked }
+
+	/// Largeur de carte que recouvre la fiche ancrée.
+	var dockedWidth: CGFloat { isDocked && sheet.root != nil ? DetailSheet.dockedWidth + 2 * DetailSheet.dockedMargin : 0 }
+
+	func covered(of mapSize: CGSize) -> UIEdgeInsets {
+		.init(top: 0, left: dockedWidth, bottom: isDetailSheetOpen ? sheet.height(in: mapSize) : 0, right: 0)
+	}
 
 	private func showMap() {
 		tab = .map
@@ -148,13 +156,12 @@ final class AppModel {
 		if !isAlreadyShown, case .stop(let ref) = route { trackStop(ref) }
 	}
 
-	/// Écrans empilés, que SwiftUI raccourcit de lui-même au retour : la carte revient alors, elle aussi, à ce que montre la feuille.
+	/// SwiftUI les dépile de lui-même au retour.
 	var sheetPath: [Route] {
 		get { sheet.path }
 		set {
 			let isReturning = newValue.count < sheet.path.count
 			sheet.path = newValue
-			// Un véhicule suivi ramène déjà la carte à lui.
 			if isReturning, sheet.top != sheet.following.map({ .journey($0.journeyId) }) { sheet.awaitingCenter = sheet.top }
 		}
 	}
@@ -231,7 +238,6 @@ final class AppModel {
 		_ = await count(filter)
 	}
 
-	/// Une réponse à d'autres types de position ne compte plus, mais suffit encore à cadrer la carte.
 	private func count(_ filter: MapFilter) async -> [VehicleMarker]? {
 		let kinds = settings.positionKinds
 		guard let markers = await API.fetch(.markers(filter, kinds: kinds))?.items, self.filter == filter else { return nil }
@@ -245,7 +251,7 @@ final class AppModel {
 		let coordinates = (await pathBounds?.corners ?? []) + markers.filter(\.isLocated).map(\.coordinate)
 		guard self.filter == filter, !sheet.isFollowing else { return }
 		if !coordinates.isEmpty {
-			map.fit(coordinates)
+			map.fit(coordinates, clearingBottom: Self.tabBarHeight)
 		} else if let viewport = catalog.network(filter.networkId)?.embedMapCenter.flatMap(Viewport.init(longitudeLatitudeZoom:)) {
 			map.center(on: viewport)
 		}

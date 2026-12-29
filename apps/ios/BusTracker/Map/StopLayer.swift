@@ -13,37 +13,33 @@ nonisolated struct StopMark: Equatable, Sendable {
 	let name: String
 	let mode: VehicleType
 	var badges: [Badge] = []
+	let labelMinimumZoom: Double
 	let isSelected: Bool
 }
 
 final class StopLayer {
 	private let mapView: MKMapView
 	private let labels: LabelLayout
-	private var stops: [String: StopAnnotation] = [:]
+	private let stops: AnnotationSet<StopAnnotation>
 
 	init(mapView: MKMapView, labels: LabelLayout) {
 		self.mapView = mapView
 		self.labels = labels
+		stops = .init(mapView: mapView)
 		mapView.register(StopAnnotationView.self)
 	}
 
 	func show(_ marks: [StopMark]) {
-		let wanted = Dictionary(marks.map { ($0.ref, $0) }) { $1 }
-		let obsolete = stops.filter { wanted[$0.key] != $0.value.mark }
-		for ref in obsolete.keys { stops[ref] = nil }
-		let added = wanted.values.filter { stops[$0.ref] == nil }.map { StopAnnotation($0) }
-		for annotation in added { stops[annotation.mark.ref] = annotation }
-		mapView.removeAnnotations(Array(obsolete.values))
-		mapView.addAnnotations(added)
+		stops.show(Dictionary(marks.map { ($0.ref, $0) }) { $1 }, replacing: { $0.mark != $1 }, make: { StopAnnotation($0) })
 		labels.schedule()
 	}
 
 	func mapAppearanceChanged() {
-		for stop in stops.values { (mapView.view(for: stop) as? StopAnnotationView)?.configure(stop.mark, isDark: mapView.isDark) }
+		for stop in stops.all { (mapView.view(for: stop) as? StopAnnotationView)?.configure(stop.mark, isDark: mapView.isDark) }
 	}
 
 	func nearest(to point: CGPoint) -> (mark: StopMark, distance: Double)? {
-		stops.values
+		stops.all
 			.map { stop in
 				let tip = mapView.point(for: stop.coordinate)
 				let plate = StopSign.plateFromTip
@@ -85,7 +81,7 @@ private final class StopAnnotationView: LabeledAnnotationView {
 		signLayer.contents = StopDrawing.sign(mark.mode, isSelected: mark.isSelected).image.cgImage
 		signLayer.transform = CATransform3DMakeScale(scale, scale, 1)
 		rank = mark.isSelected ? .selectedStop : .stop
-		labelMinimumZoom = mark.isSelected ? 0 : 15
+		labelMinimumZoom = mark.labelMinimumZoom
 
 		let label = StopDrawing.name(mark.name, badges: mark.badges, isDark: isDark).image
 		let nameHeight = label.size.height - label.alignmentRectInsets.bottom

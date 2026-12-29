@@ -45,7 +45,11 @@ extension PositionKind {
 	}
 }
 
-struct PositionHelpView: View {
+extension InfoSheet {
+	static var positionHelp: InfoSheet { .init { PositionHelpView() } }
+}
+
+private struct PositionHelpView: View {
 	var body: some View {
 		HalfSheet(title: "Comment est déterminée la position ?") {
 			List(PositionKind.allCases, id: \.self) { kind in

@@ -11,11 +11,10 @@ nonisolated extension Endpoint {
 }
 
 extension Catalog {
-	/// Ceux de ces réseaux qui ont des notes, parmi celles déjà chargées.
 	func annotated(_ networkIds: [Int]) -> [Int] { networkIds.filter { notes[$0]?.isEmpty == false } }
 }
 
-/// L'écran qui le montre charge les notes avec `loadingNotes` et présente la feuille avec `presentingInfoSheets`.
+/// L'écran qui le montre charge les notes avec `loadingNotes`.
 struct NotesButton<Content: View>: View {
 	let networkIds: [Int]
 	@ViewBuilder let label: Content
@@ -24,7 +23,7 @@ struct NotesButton<Content: View>: View {
 
 	var body: some View {
 		if !model.catalog.annotated(networkIds).isEmpty {
-			Button { infoSheet.wrappedValue = .notes(networkIds: networkIds) } label: { label }
+			Button { infoSheet.wrappedValue = .notes(of: networkIds) } label: { label }
 				.buttonStyle(.plain)
 				.accessibilityLabel("Notes du réseau")
 		}
@@ -38,21 +37,16 @@ extension NotesButton where Content == Chip {
 }
 
 extension View {
-	func loadingNotes(of networkIds: [Int]) -> some View { modifier(NotesLoading(networkIds: networkIds)) }
-}
-
-private struct NotesLoading: ViewModifier {
-	let networkIds: [Int]
-	@Environment(AppModel.self) private var model
-
-	func body(content: Content) -> some View {
-		content.task(id: networkIds) {
-			for id in networkIds { await model.catalog.loadNotes(ofNetwork: id) }
-		}
+	func loadingNotes(of networkIds: [Int]) -> some View {
+		modifier(CatalogLoading(networkIds: networkIds) { await $0.loadNotes(ofNetwork: $1) })
 	}
 }
 
-struct NotesView: View {
+extension InfoSheet {
+	static func notes(of networkIds: [Int]) -> InfoSheet { .init { NotesView(networkIds: networkIds) } }
+}
+
+private struct NotesView: View {
 	let networkIds: [Int]
 	@Environment(AppModel.self) private var model
 
@@ -60,7 +54,6 @@ struct NotesView: View {
 		let annotated = model.catalog.annotated(networkIds)
 		HalfSheet(title: "Notes du réseau") {
 			List(annotated, id: \.self) { id in
-				// À un arrêt desservi par plusieurs réseaux, il faut dire duquel on parle.
 				if annotated.count > 1 {
 					Section(title: model.catalog.network(id)?.name ?? "") { rows(of: id) }
 				} else {

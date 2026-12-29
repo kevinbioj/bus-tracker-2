@@ -24,7 +24,7 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 		case low = "LOW", medium = "MEDIUM", high = "HIGH", noPassengers = "NO_PASSENGERS"
 	}
 
-	struct Vehicle: Decodable, Equatable, Sendable {
+	struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 		let id: Int?
 		let number: String
 		let type: VehicleType?
@@ -56,11 +56,9 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 
 	var headsign: String { destination ?? calls.last?.stopName ?? "Destination inconnue" }
 
-	/// Rien pour une course ajoutée, que l'horaire théorique ignore.
 	var date: JourneyDate? { isAdded ? nil : .init(journeyRef, on: serviceDate) }
 
-	/// Tous les arrêts déjà desservis : l'horaire théorique entier, `scheduled`, complète ce qu'en sait le serveur. Rien tant
-	/// qu'il manque, pour ne pas montrer une desserte à trous ; une course ajoutée n'en a pas.
+	/// Rien tant que l'horaire théorique manque, pour ne pas montrer une desserte à trous ; une course ajoutée n'en a pas.
 	func pastCalls(scheduled: [Call]) -> [Call] {
 		guard let next = calls.first?.stopOrder, isAdded || !scheduled.isEmpty else { return [] }
 		let known = Set(passedCalls.map(\.stopOrder))

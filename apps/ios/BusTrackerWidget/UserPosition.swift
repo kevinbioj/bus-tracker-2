@@ -1,6 +1,5 @@
 import CoreLocation
 
-/// Position de l'utilisateur, pour classer les arrêts que proposent les réglages d'un widget.
 @MainActor
 final class UserPosition: NSObject {
 	private static let shared = UserPosition()

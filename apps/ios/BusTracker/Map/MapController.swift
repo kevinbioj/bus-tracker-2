@@ -6,7 +6,6 @@ final class MapController: NSObject {
 	enum Target {
 		case vehicle(VehicleMarker)
 		case stop(ref: String, CLLocationCoordinate2D)
-		/// Arrêt de la course affichée.
 		case call(stopRef: String, CLLocationCoordinate2D)
 	}
 
@@ -19,15 +18,10 @@ final class MapController: NSObject {
 	private static let landmarks = MKPointOfInterestFilter(including: [
 		.airport, .hospital, .university, .stadium, .museum, .park, .nationalPark, .beach, .zoo,
 	])
-	/// Barre d'onglets, surmontée du filtre actif.
-	private static let tabBarHeight: CGFloat = 130
 	private static let edgeMargin: CGFloat = 8
-	/// Portée d'un toucher, en points.
 	private static let reach = 24.0
-	/// Avance, en points, de ce qui prime à distance comparable.
 	private static let advantage = 6.0
 	private static let followedZooms = 10.0...19.0
-	/// En mètres. Au-delà, la carte saute à destination : l'animation traverserait le pays.
 	private static let longestAnimatedMove = 10_000.0
 
 	@ObservationIgnored fileprivate let canvas = MapCanvasView()
@@ -48,15 +42,11 @@ final class MapController: NSObject {
 	@ObservationIgnored var onTap: (Target?) -> Void = { _ in }
 	@ObservationIgnored var onUserPan: () -> Void = {}
 	@ObservationIgnored var onSettle: () -> Void = {}
-	/// Ce que la fiche recouvre d'une carte de la taille donnée : la carte se centre dans ce qui reste visible.
 	@ObservationIgnored var coveredInsets: (CGSize) -> UIEdgeInsets = { _ in .zero }
-	/// La carte a changé de taille : fenêtre redimensionnée, appareil tourné, plié ou déplié.
 	@ObservationIgnored var onResize: () -> Void = {}
-	/// Ce que l'app pose au bord de la carte, en plus de la zone sûre.
 	@ObservationIgnored var ownMargins = UIEdgeInsets.zero { didSet { updateMargins() } }
 	@ObservationIgnored private var largestSafeArea = UIEdgeInsets.zero
 
-	/// En suivi, la carte ne montre que la course, et n'accepte plus que le zoom, autour d'elle.
 	@ObservationIgnored var isReservedToJourney = false {
 		didSet {
 			veil.isHidden = !isReservedToJourney
@@ -141,7 +131,6 @@ final class MapController: NSObject {
 			resizing = nil
 			onResize()
 		}
-		// Les barres ont pu changer de côté : les marges de l'ancienne taille ne valent plus.
 		updateMargins()
 	}
 
@@ -172,7 +161,6 @@ final class MapController: NSObject {
 
 	func restoreViewport() { center(on: lastViewport, animated: false) }
 
-	/// Sans cap donné, la carte garde le sien.
 	func center(on viewport: Viewport, heading: Double? = nil, animated: Bool = true) {
 		guard mapView.bounds.width > 0 else { return }
 		// Un suivi en cours ramènerait aussitôt la carte sur l'utilisateur.
@@ -201,11 +189,8 @@ final class MapController: NSObject {
 		MKMapPoint(mapView.centerCoordinate).distance(to: MKMapPoint(coordinate)) <= Self.longestAnimatedMove
 	}
 
-	/// Accompagne un véhicule au zoom donné, jusqu'à `stopFollowing`. Sans cap connu, la carte garde le sien.
 	func follow(_ coordinate: CLLocationCoordinate2D, zoom: Double, heading: Double?) {
-		// Le zoom en cours de réglage prime sur celui d'avant.
 		if pinched == nil { followedZoom = zoom }
-		// Pendant un glissement, la carte avance déjà avec le véhicule, image par image.
 		if !vehicles.isGliding, pinched == nil { center(on: .init(center: coordinate, zoom: zoom), heading: heading) }
 	}
 
@@ -225,13 +210,13 @@ final class MapController: NSObject {
 		}
 	}
 
-	func fit(_ coordinates: [CLLocationCoordinate2D]) {
+	func fit(_ coordinates: [CLLocationCoordinate2D], clearingBottom margin: CGFloat) {
 		let rect = coordinates.map(MKMapPoint.init).reduce(MKMapRect.null) {
 			$0.union(.init(origin: $1, size: .init(width: 1, height: 1)))
 		}
 		let minimum = Double(mapView.bounds.width) * Viewport.mapPointsPerPoint(atZoom: 15)
 		let padded = rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2))
-		let bottom = max(Self.tabBarHeight, covered.bottom)
+		let bottom = max(margin, covered.bottom)
 		let center = MKMapPoint(x: padded.midX, y: padded.midY).coordinate
 		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: isNear(center))
 	}
@@ -261,7 +246,6 @@ final class MapController: NSObject {
 			let zoom = (pinched.zoom + log2(recognizer.scale)).clamped(to: Self.followedZooms)
 			let isFollowing = followedZoom != nil
 			if isFollowing { followedZoom = zoom }
-			// Un glissement en cours applique déjà ce zoom à chaque image.
 			if isFollowing, vehicles.isGliding { return }
 			let center = isFollowing ? vehicles.selectedCoordinate : nil
 			self.center(on: .init(center: center ?? pinched.center, zoom: zoom), animated: false)
@@ -285,13 +269,11 @@ final class MapController: NSObject {
 			lineStops.nearest(to: point).map { (target: Target.stop(ref: $0.mark.ref, $0.mark.coordinate), distance: $0.distance) },
 		]
 		let stop = nearby.compactMap(\.self).filter { $0.distance < Self.reach }.min { $0.distance < $1.distance }
-		// Les arrêts de la course affichée passent en premier. Parmi des points, il y a toujours un véhicule plus près du
-		// doigt : ils l'emportent alors dès qu'ils sont à portée.
+		// Parmi des points, il y a toujours un véhicule plus près du doigt qu'un arrêt de la course.
 		if let call = calls.nearest(to: point), call.distance < Self.reach {
 			let closest = min(vehicle?.distance ?? .infinity, stop?.distance ?? .infinity)
 			if vehicles.showsDots || call.distance <= closest + Self.advantage { return .call(stopRef: call.mark.ref, call.mark.coordinate) }
 		}
-		// À distance comparable, le véhicule l'emporte sur les autres arrêts : il est dessiné par-dessus.
 		if let vehicle, vehicle.distance <= (stop?.distance ?? .infinity) + Self.advantage { return .vehicle(vehicle.marker) }
 		return stop?.target
 	}

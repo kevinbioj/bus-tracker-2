@@ -13,9 +13,26 @@ nonisolated enum TimeFormat: String, Codable, Sendable {
 	}
 }
 
-nonisolated struct Timestamp: Decodable, Hashable, Sendable {
-	static let minuteUnit = " min"
+nonisolated enum TimeText: Sendable {
+	case clock(String), minutes(Int)
 
+	var isImminent: Bool { if case .minutes(let minutes) = self { minutes < 1 } else { false } }
+	var isInMinutes: Bool { if case .minutes(let minutes) = self { minutes < 60 } else { false } }
+
+	/// Sans l'unité des minutes, qu'un widget n'a pas la place de répéter.
+	var value: String {
+		switch self {
+		case .clock(let time): time
+		case .minutes(let minutes) where minutes < 1: "< 1"
+		case .minutes(let minutes) where minutes < 60: "\(minutes)"
+		case .minutes(let minutes): "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"
+		}
+	}
+
+	var text: String { isInMinutes ? "\(value) min" : value }
+}
+
+nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 	let date: Date
 	/// Heure locale de l'arrêt, telle qu'écrite : la convertir donnerait celle du visiteur.
 	let localTime: String
@@ -59,14 +76,8 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 	/// À l'heure dite, un véhicule est encore là : il a une minute pour partir.
 	func hasPassed(at now: Date) -> Bool { date < now.addingTimeInterval(-60) }
 
-	func label(_ format: TimeFormat, now: Date, imminent: String) -> String {
-		if format.isAbsolute(date, at: now) { return localTime }
-		let minutes = Int(date.timeIntervalSince(now) / 60)
-		return minutes < 1 ? imminent : Self.duration(minutes: minutes)
-	}
-
-	static func duration(minutes: Int) -> String {
-		minutes < 60 ? "\(minutes)\(minuteUnit)" : "\(minutes / 60)h\(String(format: "%02d", minutes % 60))"
+	func label(_ format: TimeFormat, now: Date) -> TimeText {
+		format.isAbsolute(date, at: now) ? .clock(localTime) : .minutes(Int(date.timeIntervalSince(now) / 60))
 	}
 }
 
@@ -91,7 +102,6 @@ nonisolated extension Date {
 	}
 }
 
-/// Jours (`2026-12-23`) et mois (`2026-12`), que l'API échange comme des identifiants.
 nonisolated enum CalendarLabel {
 	static var today: String { Date.now.formatted(Date.isoDayPattern) }
 

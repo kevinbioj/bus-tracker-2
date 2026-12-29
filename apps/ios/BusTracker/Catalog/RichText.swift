@@ -11,9 +11,7 @@ private enum RichTextPart {
 	case embed(Embed)
 }
 
-/// Paragraphe ou élément de liste.
 private struct RichTextBlock {
-	/// Puce ou numéro, sur le premier paragraphe d'un élément de liste.
 	let marker: String?
 	let depth: Int
 	let parts: [RichTextPart]
@@ -117,7 +115,6 @@ private struct RichTextParser {
 	}
 }
 
-/// Texte d'un contributeur, où logos de réseaux et pictogrammes de lignes prennent la place de leurs citations.
 struct RichText: View {
 	private struct Subject: Equatable {
 		var networks: [Network] = []
@@ -221,21 +218,15 @@ struct RichText: View {
 					guard await ImageStore.shared.image(href) != nil else { return }
 					let logo = NetworkLogo(network: network)
 						.frame(maxWidth: 88).frame(height: subject.height).fixedSize(horizontal: true, vertical: false)
-					pictures[.network(network.id)] = render(logo.environment(\.colorScheme, subject.colorScheme))
+					pictures[.network(network.id)] = logo.environment(\.colorScheme, subject.colorScheme).rasterized(scale: displayScale)
 				}
 			}
 			for line in subject.lines {
 				group.addTask { @MainActor in
 					if let href = line.cartridgeHref { _ = await ImageStore.shared.image(href) }
-					pictures[.line(line.id)] = render(LineBadge(line: line, height: subject.height))
+					pictures[.line(line.id)] = LineBadge(line: line, height: subject.height).rasterized(scale: displayScale)
 				}
 			}
 		}
-	}
-
-	private func render(_ view: some View) -> UIImage? {
-		let renderer = ImageRenderer(content: view)
-		renderer.scale = displayScale
-		return renderer.uiImage
 	}
 }

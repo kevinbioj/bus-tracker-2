@@ -32,7 +32,6 @@ nonisolated struct Girouette: Decodable, Equatable, Sendable {
 		var spacing: Double?
 	}
 
-	/// Une page est une ligne, une liste de lignes ou un dessin.
 	enum Page: Decodable, Equatable, Sendable {
 		case lines([TextLine])
 		case bitmap(Bitmap, flash: Bool)
@@ -63,7 +62,7 @@ nonisolated struct Girouette: Decodable, Equatable, Sendable {
 }
 
 nonisolated extension Girouette {
-	/// Girouette par défaut d'une course sans girouette personnalisée, d'après `vehicle-girouette.tsx`.
+	/// D'après `vehicle-girouette.tsx`.
 	static func automatic(line: Line?, destination: String) -> Girouette {
 		let routeNumber = line.map { line in
 			let number = line.shortNumber

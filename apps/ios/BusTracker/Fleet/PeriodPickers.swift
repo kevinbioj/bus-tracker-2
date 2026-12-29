@@ -57,7 +57,6 @@ struct DayStrip: View {
 				}
 				.scrollIndicators(.hidden)
 				.onChange(of: activeDays, initial: true) {
-					// Au changement de mois, le premier n'est pas forcément un jour actif.
 					if !activeDays.isEmpty, !activeDays.contains(selection), let last = activeDays.last { selection = last }
 					proxy.scrollTo(selection, anchor: .center)
 				}

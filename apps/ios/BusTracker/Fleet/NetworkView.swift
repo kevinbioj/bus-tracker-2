@@ -6,9 +6,9 @@ struct NetworkView: View {
 
 	let id: Int
 	@Environment(AppModel.self) private var model
+	@Environment(\.infoSheet) private var infoSheet
 	@State private var section: Content?
 	@State private var vehicles: [Vehicle]?
-	@State private var showsNotes = false
 	@State private var query = ""
 	@State private var sort = Sort.number
 	@State private var type: VehicleType?
@@ -53,7 +53,7 @@ struct NetworkView: View {
 		.navigationTitle(network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
-			if !model.catalog.annotated([id]).isEmpty { Button("Notes", systemImage: "info.circle") { showsNotes = true } }
+			if !model.catalog.annotated([id]).isEmpty { Button("Notes", systemImage: "info.circle") { infoSheet.wrappedValue = .notes(of: [id]) } }
 			Menu("Options", systemImage: "line.3.horizontal.decrease") {
 				if current == .vehicles { vehicleOptions(network) }
 				Toggle(current == .vehicles ? "Véhicules archivés" : "Lignes archivées", systemImage: "archivebox", isOn: $showsArchived)
@@ -61,7 +61,6 @@ struct NetworkView: View {
 			Button("Voir sur la carte", systemImage: "map") { model.showAlone(networkId: id) }
 		}
 		.loadingNotes(of: [id])
-		.sheet(isPresented: $showsNotes) { NotesView(networkIds: [id]).environment(model) }
 		.refreshable {
 			await model.catalog.loadNetwork(id, force: true)
 			await loadVehicles()

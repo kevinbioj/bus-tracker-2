@@ -1,48 +1,42 @@
 import MapKit
 
-/// Arrêt posé sur un tracé : point de la couleur de texte de la ligne, cerclé de sa couleur de fond.
 nonisolated struct PathStopMark: Equatable, Sendable {
 	let id: String
-	/// À ouvrir au toucher : la station d'une ligne, le quai d'une course.
 	let ref: String
 	let name: String
 	var coordinate: CLLocationCoordinate2D
-	/// D'un bord à l'autre du faisceau de lignes que l'arrêt dessert, en points de la carte : le point s'étire en pilule.
+	/// D'un bord à l'autre du faisceau de lignes, en points de la carte.
 	var span = SIMD2<Double>.zero
-	/// Celles du nom, et du point à défaut de `dotColors`.
 	let colors: LineColors
 	var dotColors: LineColors?
 	var kind = CallKind.regular
-	/// Rang dans la desserte, ou de la ligne parmi celles filtrées : à l'étroit, les premiers gardent leur nom.
 	var order = 0
 	let labelMinimumZoom: Double
-	/// À l'étroit entre les lignes d'un tronc commun.
 	var isNarrow = false
 	let isSelected: Bool
 }
 
 final class PathStopLayer {
 	enum Style {
-		/// Desserte d'une course : ses noms passent avant tout le reste.
 		case journey
-		/// Lignes filtrées : les noms de leurs arrêts cèdent la place aux véhicules.
 		case lines
 	}
 
 	fileprivate struct Context {
 		let style: Style
 		let zoom: Double
-		/// Cap de la carte, en degrés.
 		let heading: Double
 
-		/// Longueur à l'écran.
 		func length(of span: SIMD2<Double>) -> Double { span.length / Viewport.mapPointsPerPoint(atZoom: zoom) }
 	}
 
 	private let mapView: MKMapView
 	private let labels: LabelLayout
 	private let style: Style
-	private var stops: [String: [PathStopAnnotation]] = [:]
+	private let dots: AnnotationSet<PathStopAnnotation>
+	/// À part des points : dans une desserte, les véhicules passent entre les deux.
+	private let names: AnnotationSet<PathStopAnnotation>
+	private var annotations: [PathStopAnnotation] { Array(dots.all) + names.all }
 	private var drawn: Context?
 	private var context: Context { .init(style: style, zoom: mapView.zoom, heading: mapView.camera.heading) }
 
@@ -50,32 +44,23 @@ final class PathStopLayer {
 		self.mapView = mapView
 		self.labels = labels
 		self.style = style
+		dots = .init(mapView: mapView)
+		names = .init(mapView: mapView)
 		mapView.register(PathStopView.self)
 		mapView.register(PathStopNameView.self)
 	}
 
 	func show(_ marks: [PathStopMark]) {
 		let wanted = Dictionary(marks.map { ($0.id, $0) }) { $1 }
-		let obsolete = stops.filter { wanted[$0.key] == nil }
-		for id in obsolete.keys { stops[id] = nil }
-		mapView.removeAnnotations(obsolete.values.flatMap(\.self))
-
+		dots.show(wanted) { PathStopAnnotation($0, self) }
+		names.show(wanted) { PathStopNameAnnotation($0, self) }
 		let context = context
-		var added: [PathStopAnnotation] = []
-		for mark in wanted.values {
-			guard let annotations = stops[mark.id] else {
-				let annotations = [PathStopAnnotation(mark, self), PathStopNameAnnotation(mark, self)]
-				stops[mark.id] = annotations
-				added += annotations
-				continue
-			}
-			for annotation in annotations where annotation.mark != mark {
-				if annotation.coordinate != mark.coordinate { annotation.coordinate = mark.coordinate }
-				annotation.mark = mark
-				view(for: annotation)?.configure(mark, context)
-			}
+		for annotation in annotations {
+			guard let mark = wanted[annotation.mark.id], annotation.mark != mark else { continue }
+			if annotation.coordinate != mark.coordinate { annotation.coordinate = mark.coordinate }
+			annotation.mark = mark
+			view(for: annotation)?.configure(mark, context)
 		}
-		mapView.addAnnotations(added)
 		labels.schedule()
 	}
 
@@ -83,11 +68,11 @@ final class PathStopLayer {
 		let context = context
 		if let drawn, abs(context.zoom - drawn.zoom) < 0.05, abs(context.heading - drawn.heading) < 0.5 { return }
 		drawn = context
-		for annotation in stops.values.joined() { (view(for: annotation) as? PathStopView)?.resize(annotation.mark, context) }
+		for annotation in dots.all { (view(for: annotation) as? PathStopView)?.resize(annotation.mark, context) }
 	}
 
 	func nearest(to point: CGPoint) -> (mark: PathStopMark, distance: Double)? {
-		stops.values.compactMap(\.first)
+		dots.all
 			.map { ($0.mark, mapView.point(for: $0.coordinate).distance(to: point)) }
 			.min { $0.1 < $1.1 }
 	}
@@ -121,7 +106,6 @@ private class PathStopAnnotation: NSObject, DrawnAnnotation {
 	func makeView(in _: MKMapView) -> MKAnnotationView { layer.makeView(PathStopView.self, for: self) }
 }
 
-/// À part du point : dans une desserte, les véhicules passent entre les deux.
 private final class PathStopNameAnnotation: PathStopAnnotation {
 	override func makeView(in _: MKMapView) -> MKAnnotationView { layer.makeView(PathStopNameView.self, for: self) }
 }
@@ -133,12 +117,13 @@ private final class PathStopNameView: LabeledAnnotationView, PathStopDrawnView {
 	}
 
 	func configure(_ mark: PathStopMark, _ context: PathStopLayer.Context) {
-		labelMinimumZoom = mark.isSelected ? 0 : mark.labelMinimumZoom
+		labelMinimumZoom = mark.labelMinimumZoom
 		let x = (mark.isSelected ? 20 : 17) + context.length(of: mark.span) / 2
 		rank =
 			switch context.style {
-			case .journey: .callName(order: mark.isSelected ? -1 : mark.order)
-			case .lines: mark.isSelected ? .callName(order: mark.order - MapFilter.maximumLines) : .lineStopName(order: mark.order)
+			case _ where mark.isSelected: .selectedStopName(order: mark.order)
+			case .journey: .callName(order: mark.order)
+			case .lines: .lineStopName(order: mark.order)
 			}
 		setLabel(TagDrawing(text: mark.name, colors: mark.colors, isMuted: mark.kind == .skipped).image, at: .init(x: x, y: -1))
 	}
@@ -164,12 +149,10 @@ private final class PathStopView: LabeledAnnotationView, PathStopDrawnView {
 		resize(mark, context)
 	}
 
-	/// Vus de loin, les arrêts d'une ligne se toucheraient à leur taille normale.
 	fileprivate func resize(_ mark: PathStopMark, _ context: PathStopLayer.Context) {
 		let share = ((context.zoom - 10) / 4).clamped(to: 0...1)
 		let length = context.length(of: mark.span)
 		var scale = mark.isSelected ? 1.5 : (0.5 + 0.5 * share) * (mark.isNarrow ? 0.7 : 1)
-		// Une pilule couvre toute la largeur du faisceau, liserés compris.
 		if length > 0 { scale = max(scale, 0.65) }
 		dotLayer.bounds.size = .init(width: Self.size.width + length / scale, height: Self.size.height)
 		let angle = atan2(mark.span.y, mark.span.x) - context.heading * .pi / 180

@@ -6,14 +6,10 @@ nonisolated struct StopEntity: AppEntity {
 	static let defaultQuery = StopQuery()
 	private static let maximumNetworksLength = 36
 
-	/// Référence de la station.
 	let id: String
 	let name: String
-	/// Les homonymes sont nombreux d'un réseau à l'autre. Le principal d'abord.
 	var networks: [String] = []
-	/// Numéros des lignes, tous réseaux mêlés.
 	var lines: [String] = []
-	/// En mètres, depuis l'utilisateur. Seulement parmi les arrêts proposés, et si sa position est connue.
 	var distance: Double?
 
 	/// Châtelet en a onze. iOS coupe le sous-titre à deux rangées : les citer tous chasserait la distance et les lignes.
@@ -51,7 +47,6 @@ nonisolated struct StopQuery: EntityStringQuery {
 		return await Self.describe((found?.items ?? []).filter { !$0.lines.isEmpty }, from: position)
 	}
 
-	/// Les favoris de l'app, par ordre alphabétique si la position est inconnue.
 	func suggestedEntities() async -> [StopEntity] {
 		let refs = WidgetSettings.current.favoriteStops
 		if refs.isEmpty { return [] }
@@ -63,7 +58,7 @@ nonisolated struct StopQuery: EntityStringQuery {
 		return await Self.describe(found.items.sorted { $0.name.isOrdered(before: $1.name) }, from: position)
 	}
 
-	/// Du plus proche au plus lointain. L'API, elle, fait passer la ressemblance du nom avant la distance.
+	/// L'API fait passer la ressemblance du nom avant la distance.
 	private static func describe(_ stops: [StopResult], from position: CLLocation?) async -> [StopEntity] {
 		let entities = await describe(stops)
 		guard let position else { return entities }
@@ -104,7 +99,6 @@ actor FoundStops {
 	}
 }
 
-/// Demandés à chaque lettre tapée, alors qu'ils ne changent presque jamais.
 actor NetworkNames {
 	static let shared = NetworkNames()
 	private var loading: Task<[Int: String], Never>?

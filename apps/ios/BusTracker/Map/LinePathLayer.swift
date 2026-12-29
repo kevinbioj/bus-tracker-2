@@ -6,26 +6,22 @@ nonisolated struct LineTrace: Equatable, Sendable {
 	let segments: [[CLLocationCoordinate2D]]
 }
 
-/// Station d'une ligne, à placer sur son tracé.
 nonisolated struct LineStop: Equatable, Sendable {
 	let lineId: Int
 	let ref: String
 	let name: String
 	let colors: LineColors
-	/// Quais où passe la ligne.
 	let platforms: [CLLocationCoordinate2D]
 	let labelMinimumZoom: Double
 	let isSelected: Bool
 }
 
-/// Où une station se place sur les tracés, et les lignes qui s'y côtoient, dans l'ordre du réseau.
 private struct StopAnchor {
 	let point: SIMD2<Double>
 	var stops: [LineStop]
 }
 
 extension LineColors {
-	/// Des lignes différentes n'ont que leur couleur de texte en commun, quand elles l'ont.
 	fileprivate static func shared(by colors: [LineColors]) -> LineColors {
 		guard colors.count > 1, let first = colors.first else { return colors.first ?? .init() }
 		let text = colors.allSatisfy { $0.foreground == first.foreground } ? first.text ?? "FFFFFF" : "FFFFFF"
@@ -37,19 +33,15 @@ final class LinePathLayer {
 	private let mapView: MKMapView
 	private var bundle: [BundledLine] = []
 	private var overlays: [LineOverlay] = []
-	/// Points de la carte par point de l'écran, au moment du dernier dessin.
 	private var scale = 1.0
 	private var bundling: Task<Void, Never>?
 	private var stops: [LineStop] = []
-	/// Points des stations sur l'axe de la rue, avant l'écart du faisceau.
 	private var anchors: [String: [StopAnchor]] = [:]
 	private let stopLayer: PathStopLayer
 
 	/// Les deux quais d'un arrêt n'y font qu'un point, sauf si la ligne change de rue d'un sens à l'autre.
 	private static let platformDistance = 100.0
-	/// Écart, en mètres, entre les tracés de lignes qui passent par la même rue.
 	private static let sharedPathDistance = 25.0
-	/// Au-delà, en mètres, la ligne passe ailleurs que sur le tracé connu.
 	private static let stopDistance = 150.0
 
 	init(mapView: MKMapView, stopLayer: PathStopLayer) {
@@ -83,7 +75,6 @@ final class LinePathLayer {
 		let axes = Dictionary(bundle.map { ($0.lineId, $0.paths.map { $0.vertices.map(\.point.vector) }) }) { $1 }
 		var anchors: [String: [StopAnchor]] = [:]
 		for stop in stops {
-			// Avant le tracé, un point flotterait dans le vide.
 			guard let axis = axes[stop.lineId], let latitude = stop.platforms.first?.latitude else { continue }
 			let meter = MKMapPointsPerMeterAtLatitude(latitude)
 			for point in Self.points(of: stop, on: axis, meter: meter) {
@@ -116,7 +107,6 @@ final class LinePathLayer {
 		return groups.map { $0.reduce(.zero, +) / Double($0.count) }
 	}
 
-	/// Sur le trait tel qu'il est dessiné : dans un faisceau, il s'écarte de l'axe selon l'échelle.
 	private func drawStops() {
 		let lines = Dictionary(bundle.enumerated().map { ($1.lineId, (order: $0, line: $1)) }) { $1 }
 		let paths = lines.mapValues { $0.line.points(scale: scale).map { $0.map(\.vector) } }
@@ -124,7 +114,6 @@ final class LinePathLayer {
 			anchors.enumerated().compactMap { index, anchor -> PathStopMark? in
 				guard let stop = anchor.stops.first, let (order, line) = lines[stop.lineId] else { return nil }
 				let points = anchor.stops.map { anchor.point.snapped(to: paths[$0.lineId] ?? [], within: .infinity) ?? anchor.point }
-				// Les deux traits les plus éloignés du faisceau, que la pilule relie.
 				var ends = (points[0], points[0])
 				for a in points { for b in points where (b - a).length > (ends.1 - ends.0).length { ends = (a, b) } }
 				return .init(
@@ -153,12 +142,7 @@ final class LinePathLayer {
 		overlays = LineOverlay.overlays(for: bundle, scale: scale)
 		mapView.addOverlays(overlays, level: .aboveRoads)
 		drawStops()
-		guard !overlays.isEmpty else { return mapView.removeOverlays(previous) }
-		// Le temps que les nouveaux tracés s'affichent : retirés aussitôt, les anciens laisseraient la carte clignoter.
-		Task {
-			try? await Task.sleep(for: .milliseconds(150))
-			mapView.removeOverlays(previous)
-		}
+		if overlays.isEmpty { mapView.removeOverlays(previous) } else { mapView.removeOverlaysOnceReplaced(previous) }
 	}
 }
 
@@ -186,7 +170,6 @@ private final class LineOverlay: MKMultiPolyline, DrawnOverlay {
 	private var color = UIColor.ink
 	private var lineWidth = 0.0
 
-	/// Tous les liserés passent sous tous les traits : sur un tronc commun, celui d'une ligne recouvrirait sa voisine.
 	static func overlays(for lines: [BundledLine], scale: Double) -> [LineOverlay] {
 		let drawn = lines.map { line in
 			let polylines = line.points(scale: scale).map { MKPolyline(points: $0, count: $0.count) }

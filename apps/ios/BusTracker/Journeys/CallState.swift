@@ -3,10 +3,8 @@ import SwiftUI
 struct CallState {
 	let call: Call
 	let isAdded: Bool
-	/// Prochain arrêt de la course, ou celui où elle stationne.
 	let isCurrent: Bool
 	let isLast: Bool
-	/// Arrêt où l'on monte : seule l'heure de départ y compte.
 	var isBoarding = false
 	let now: Date
 
@@ -26,13 +24,11 @@ struct CallState {
 		return arrival < departure && arrival <= now && now <= departure
 	}
 
-	/// Temps d'arrêt prévu à l'horaire, tant que le véhicule n'est pas arrivé.
 	private var upcomingDwell: String? {
 		guard call.hasPlannedDwell, let arrival = call.arrival?.best.date, now < arrival else { return nil }
 		return Self.minutes(from: arrival, to: call.departure.best.date).map { "Arrêt de \($0)" }
 	}
 
-	/// Rien en deçà d'une minute.
 	private static func minutes(from start: Date, to end: Date) -> String? {
 		let minutes = Int(end.timeIntervalSince(start) / 60)
 		return minutes < 1 ? nil : minutes == 1 ? "1 minute" : "\(minutes) minutes"
@@ -42,7 +38,8 @@ struct CallState {
 
 	fileprivate func label(_ format: TimeFormat) -> String {
 		if kind == .skipped, !isAbsolute(format) { return "Supprimé" }
-		return time.best.label(format, now: now, imminent: "Imminent")
+		let label = time.best.label(format, now: now)
+		return label.isImminent ? "Imminent" : label.text
 	}
 
 	var status: String? {
@@ -57,7 +54,6 @@ struct CallState {
 		}
 	}
 
-	/// Minutes de retard, négatives en cas d'avance.
 	var delay: Int? {
 		guard kind == .regular, !isAdded, let expected = time.expected else { return nil }
 		let minutes = Int(expected.date.timeIntervalSince(time.aimed.date) / 60)

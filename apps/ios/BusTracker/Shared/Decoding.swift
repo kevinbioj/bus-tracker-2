@@ -47,7 +47,6 @@ nonisolated extension KeyedDecodingContainer {
 	}
 }
 
-/// Valeur facultative dont une forme inattendue ne doit pas invalider l'objet qui la porte.
 @propertyWrapper
 nonisolated struct Lossy<Value: Decodable>: Decodable {
 	let wrappedValue: Value?

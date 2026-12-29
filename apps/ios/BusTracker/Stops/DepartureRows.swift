@@ -2,14 +2,12 @@ import SwiftUI
 
 struct DepartureRows: View {
 	let departures: [Departure]
-	/// Station ou quai du tableau ; sans lui, chaque départ vient de sa propre station.
 	var stopRef: String?
 	var isArrivals = false
 	var onPlatform = false
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		// Sans sa ligne, un passage n'aurait qu'un « ? » pour pictogramme.
 		let rows = departures.enumerated().filter { model.catalog.line($0.element.lineId) != nil }
 		ForEach(Array(rows), id: \.offset) { _, departure in
 			let route = route(to: departure)
@@ -24,8 +22,7 @@ struct DepartureRows: View {
 
 	private func route(to departure: Departure) -> Route? {
 		if let journeyId = departure.trackedJourneyId { return .journey(journeyId) }
-		let origin = stopRef ?? departure.stopAreaRef ?? departure.stopRef
-		return departure.scheduledCalls(from: origin).map { _ in .scheduledJourney(.init(stopRef: origin, departure: departure)) }
+		return ScheduledJourney(departure, from: stopRef ?? departure.stopAreaRef ?? departure.stopRef).map(Route.scheduledJourney)
 	}
 }
 
@@ -60,7 +57,7 @@ private struct DepartureRow: View {
 			VStack(alignment: .trailing, spacing: 1) {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
 					TimeMark(
-						text: departure.timeLabel(settings.timeFormat, now: timeline.date), isRealtime: departure.isRealtime,
+						text: departure.time.label(settings.timeFormat, now: timeline.date).text, isRealtime: departure.isRealtime,
 						isStruck: departure.isSkipped)
 						.font(.achemine(.subheadline, bold: true))
 				}

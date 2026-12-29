@@ -32,7 +32,6 @@ struct TagDrawing: MarkerDrawing {
 	let text: String
 	let colors: LineColors
 	var opacity = 1.0
-	/// Grisée, mais sans rien laisser voir de ce qui passe derrière.
 	var isMuted = false
 	var fontSize = 11.0
 	var margin = 4.0
@@ -63,7 +62,6 @@ extension TagDrawing {
 	/// Dans la proportion du site : 24 pour un texte de 13.
 	private static let lineMinimumWidth = 17.5
 
-	/// Ligne qui dessert un arrêt. Son nom complet peut être très long : au-delà de la largeur donnée, il est coupé.
 	static func line(_ text: String, colors: LineColors, maximumTextWidth: Double) -> TagDrawing {
 		let attributes = [NSAttributedString.Key.font: UIFont.achemine(size: lineFontSize, bold: true)]
 		func fits(_ text: String) -> Bool { (text as NSString).size(withAttributes: attributes).width <= maximumTextWidth }

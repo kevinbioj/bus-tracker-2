@@ -27,15 +27,21 @@ extension Font {
 	}
 }
 
-extension Text {
-	func sectionTitle() -> Text { font(.achemine(.headline, bold: true)) }
-}
-
 /// `Section(_:content:)` n'offre pas de choisir la police de son titre.
 extension Section where Parent == Text, Content: View, Footer == EmptyView {
 	init(title: String, @ViewBuilder content: () -> Content) {
 		self.init(content: content, header: { Text(title).sectionTitle() })
 	}
+}
+
+extension Section where Parent == Text, Content: View, Footer == Text {
+	init(title: String, footer: String, @ViewBuilder content: () -> Content) {
+		self.init(content: content, header: { Text(title).sectionTitle() }, footer: { Text(footer).font(.achemine(.footnote)) })
+	}
+}
+
+extension Text {
+	fileprivate func sectionTitle() -> Text { font(.achemine(.headline, bold: true)) }
 }
 
 extension UIFont {

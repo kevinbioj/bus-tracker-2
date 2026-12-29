@@ -1,6 +1,5 @@
 import MapKit
 
-/// Tracé d'une ligne dont chaque point s'écarte de l'axe de la rue pour laisser voir les lignes qui l'empruntent aussi.
 nonisolated struct BundledPath: Sendable {
 	struct Vertex: Sendable {
 		let point: MKMapPoint
@@ -72,7 +71,6 @@ nonisolated struct LineBundle {
 	private var polylines: [Polyline] = []
 	private var grid: [Cell: [(polyline: Int, step: Int)]] = [:]
 
-	/// Les tracés de chaque ligne ; de gauche à droite, un faisceau suit l'ordre des lignes.
 	static func paths(for lines: [[[CLLocationCoordinate2D]]]) -> [[BundledPath]] {
 		let latitudes = lines.joined().joined().map(\.latitude)
 		guard !latitudes.isEmpty else { return lines.map { _ in [] } }
@@ -138,7 +136,6 @@ nonisolated struct LineBundle {
 		}
 	}
 
-	/// Efface les séparations trop brèves pour se voir, puis les rapprochements trop brefs, comme à un croisement.
 	private static func smoothed(_ flags: [Bool], _ lengths: [Double]) -> [Bool] {
 		var flags = flags
 		for value in [false, true] {
@@ -165,7 +162,6 @@ nonisolated struct LineBundle {
 			let present = companions.filter { $0.isAlongside[start] }
 			let size = present.count + 1
 			let place = present.count { $0.line < polyline.line }
-			// Toutes les lignes du faisceau se rangent selon le sens de la première d'entre elles.
 			var sign = 1.0
 			if let leader = present.min(by: { $0.line < $1.line }), leader.line < polyline.line, leader.directions[steps].reduce(0, +) < 0 {
 				sign = -1
@@ -177,7 +173,6 @@ nonisolated struct LineBundle {
 		return runs
 	}
 
-	/// Place de chaque point. D'un faisceau à l'autre, la ligne se décale peu à peu, là où elles sont le moins nombreuses.
 	private func ranks(of polyline: Polyline) -> [Double] {
 		let runs = runs(of: polyline)
 		var ranks = [Double](repeating: 0, count: polyline.points.count)
@@ -200,8 +195,7 @@ nonisolated struct LineBundle {
 }
 
 nonisolated extension BundledPath {
-	/// Tracé décalé pour une échelle donnée, en points de la carte. Les détails trop fins pour s'y voir sont retirés :
-	/// écartés de l'axe, les virages serrés formeraient des boucles.
+	/// Sans simplification, les virages serrés formeraient des boucles une fois écartés de l'axe.
 	func points(spacing: Double, tolerance: Double) -> [MKMapPoint] {
 		guard isShifted else { return vertices.map(\.point) }
 		let vertices = simplified(spacing: spacing, tolerance: tolerance)

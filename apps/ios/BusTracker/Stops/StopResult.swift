@@ -11,11 +11,9 @@ nonisolated struct StopResult: Decodable, Identifiable, Sendable {
 	let name: String
 	let latitude: Double
 	let longitude: Double
-	/// Dans l'ordre d'affichage.
 	let networks: [ServingNetwork]
 
 	var id: String { ref }
-	/// Tous réseaux mêlés, pour une liste qui ne les sépare pas.
 	var lines: [Line] { networks.flatMap(\.lines).inNetworkOrder() }
 }
 
@@ -23,7 +21,6 @@ nonisolated struct StopResults: Decodable, Sendable {
 	let items: [StopResult]
 }
 
-/// Saisie assez longue pour que l'API y cherche un nom d'arrêt.
 nonisolated struct StopName: Sendable {
 	fileprivate let text: String
 

@@ -40,7 +40,6 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 
 	/// Réunit les alertes de plusieurs lignes, que le serveur ne trie que ligne par ligne.
 	static func merged(_ lists: [[ServiceAlert]]) -> [ServiceAlert] {
-		// Triées d'abord : une alerte commune à plusieurs lignes garde sa meilleure place.
 		lists.joined().sorted { ($0.relevance ?? 0) > ($1.relevance ?? 0) }.uniqued(by: \.id)
 	}
 

@@ -109,16 +109,11 @@ private struct LinePicker: View {
 		.navigationTitle(network?.name ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.safeAreaBar(edge: .bottom) {
-			Button {
+			BottomButton(
+				title: selection.isEmpty ? "Voir tout le réseau" : selection.count == 1 ? "Voir la ligne" : "Voir les \(selection.count) lignes"
+			) {
 				model.setFilter(.init(networkId: networkId, lineIds: Array(selection)))
-			} label: {
-				Text(selection.isEmpty ? "Voir tout le réseau" : selection.count == 1 ? "Voir la ligne" : "Voir les \(selection.count) lignes")
-					.font(.achemine(.headline, bold: true)).frame(maxWidth: .infinity, minHeight: 34)
 			}
-			.buttonStyle(.glassProminent)
-			.tint(.branding)
-			.padding(.horizontal, 20)
-			.padding(.bottom, 8)
 		}
 		.task {
 			if model.filter?.networkId == networkId { selection = Set(model.filter?.lineIds ?? []) }

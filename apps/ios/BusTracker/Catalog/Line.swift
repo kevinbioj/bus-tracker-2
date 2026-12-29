@@ -55,8 +55,19 @@ nonisolated extension Endpoint {
 	static func line(_ id: Int) -> Endpoint<Line> { .init("lines", "\(id)") }
 }
 
+nonisolated extension Line {
+	/// L'API n'en donne qu'une à la fois.
+	static func load(
+		_ ids: some Sequence<Int>, with fetch: @escaping @Sendable (Endpoint<Line>) async -> Line?
+	) async -> [Int: Line] {
+		await withTaskGroup(of: Line?.self) { group in
+			for id in Set(ids) { group.addTask { await fetch(.line(id)) } }
+			return await group.reduce(into: [:]) { lines, line in if let line { lines[line.id] = line } }
+		}
+	}
+}
+
 extension EnvironmentValues {
-	/// Sur un fond déjà à la couleur de la ligne, le liseré encadrerait le numéro au lieu de détacher la pastille.
 	@Entry var isOnLineColor = false
 }
 
@@ -83,5 +94,6 @@ struct LinePill: View {
 			.foregroundStyle(Color(colors.foreground))
 			.background(Color(colors.background), in: shape.inset(by: outline))
 			.background(isOnLineColor ? Color(colors.background) : .white, in: shape)
+			.accessibilityLabel(line?.label ?? "Ligne inconnue")
 	}
 }

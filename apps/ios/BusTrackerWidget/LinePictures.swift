@@ -1,8 +1,6 @@
 import UIKit
 
-/// Pictogrammes de ligne que l'app a déjà convertis.
 nonisolated enum LinePictures {
-	/// Ceux qui manquent sont notés : l'app les convertira à sa prochaine ouverture.
 	static func load(_ lines: some Sequence<Line>, fitting bounds: CGSize) async -> [Int: UIImage] {
 		var pictures: [Int: UIImage] = [:]
 		var missing: Set<String> = []
@@ -20,7 +18,6 @@ nonisolated enum LinePictures {
 		return pictures
 	}
 
-	/// Pour les listes d'iOS, qui ne prennent que des images : à défaut de pictogramme, le numéro sur sa couleur.
 	static func icons(for lines: [Line]) async -> [Int: Data] {
 		// Pas plus grand qu'elles ne les affichent : l'écran de réglage d'iOS s'arrête s'il manque de mémoire.
 		let pictures = await load(lines, fitting: .init(width: 30, height: 30))

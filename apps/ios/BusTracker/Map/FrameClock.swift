@@ -1,6 +1,5 @@
 import UIKit
 
-/// Animation menée image par image, quand ni UIKit ni MapKit ne savent la faire.
 final class FrameClock: NSObject {
 	private var link: CADisplayLink?
 	private var startedAt = 0.0
@@ -9,7 +8,6 @@ final class FrameClock: NSObject {
 
 	var isRunning: Bool { link != nil }
 
-	/// `step` reçoit la part accomplie, de 0 à 1, adoucie au départ et à l'arrivée.
 	func run(for duration: Double, _ step: @escaping (Double) -> Void) {
 		stop()
 		self.duration = duration

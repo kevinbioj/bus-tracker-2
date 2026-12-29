@@ -5,7 +5,6 @@ struct VehicleView: View {
 	let id: Int
 	@Environment(AppModel.self) private var model
 	@State private var vehicle: Vehicle?
-	/// Mois ou jour choisi. Rien : le dernier où le véhicule a circulé.
 	@State private var month: String?
 	@State private var date: String?
 	@State private var timeline: VehicleTimeline?
@@ -42,7 +41,7 @@ struct VehicleView: View {
 		.environment(\.defaultMinListRowHeight, 0)
 		.overlay { if vehicle == nil { ProgressView() } }
 		.loadingDataSources(of: vehicle.map { [$0.networkId] } ?? [])
-		.navigationTitle(vehicle.map(title) ?? "", subtitle: network?.name ?? "")
+		.navigationTitle(vehicle.map(title) ?? "", subtitle: network?.name)
 		.navigationBarTitleDisplayMode(.inline)
 		.refreshable {
 			await loadVehicle()
@@ -122,7 +121,6 @@ struct VehicleView: View {
 
 	@ViewBuilder private func monthActivities(_ vehicle: Vehicle, _ shownMonth: String) -> some View {
 		Section {
-			// Le jour en marge plutôt qu'en titre : un mois tient en deux écrans.
 			ForEach(timeline?.timeline ?? []) { day in
 				ForEach(Array(day.activities.enumerated()), id: \.element) { index, activity in
 					HStack(spacing: 10) {
@@ -165,8 +163,7 @@ struct VehicleView: View {
 	}
 }
 
-/// Les environs d'un point, sans interaction. Le `Map` de SwiftUI imposerait à la barre d'onglets son propre style,
-/// et la police du système avec.
+/// Le `Map` de SwiftUI imposerait à la barre d'onglets son propre style, et la police du système avec.
 private struct LivePreview: UIViewRepresentable {
 	let coordinate: CLLocationCoordinate2D
 

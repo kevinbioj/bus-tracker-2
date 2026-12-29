@@ -16,8 +16,14 @@ nonisolated struct Announcement: Decodable, Sendable, Identifiable {
 final class Announcements {
 	private(set) var items: [Announcement] = []
 
-	func load() async {
-		if let loaded = await API.fetch(.announcements) { items = loaded }
+	func ensureLoaded() async { await retry(every: 5) { await load() } }
+
+	/// Rien en cas d'échec.
+	@discardableResult
+	func load() async -> Void? {
+		guard let loaded = await API.fetch(.announcements) else { return nil }
+		items = loaded
+		return ()
 	}
 }
 

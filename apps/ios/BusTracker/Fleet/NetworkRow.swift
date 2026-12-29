@@ -29,7 +29,6 @@ struct LineRow: View {
 
 struct LineCard: View {
 	let line: Line
-	/// Parmi des lignes de plusieurs réseaux, le sien importe plus que ses véhicules en ligne.
 	var showsNetwork = false
 	@Environment(AppModel.self) private var model
 

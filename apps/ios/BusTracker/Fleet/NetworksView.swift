@@ -19,17 +19,13 @@ struct NetworksView: View {
 				Section(title: "Réseaux favoris") { ForEach(favorites) { NetworkRow(network: $0) } }
 			}
 			if !networks.isEmpty {
-				Section {
+				Section(title: "Régions", footer: settings.onlyNetworksWithHistory
+					? "Seuls les réseaux avec historique des véhicules sont affichés."
+					: "Les réseaux sans historique des véhicules apparaissent en grisé."
+				) {
 					ForEach(regions, id: \.region.id) { region, networks in
 						NavigationLink(value: Route.region(region.id)) { RegionLabel(region: region, networks: networks) }
 					}
-				} header: {
-					Text("Régions").sectionTitle()
-				} footer: {
-					Text(settings.onlyNetworksWithHistory
-						? "Seuls les réseaux avec historique des véhicules sont affichés."
-						: "Les réseaux sans historique des véhicules apparaissent en grisé.")
-						.font(.achemine(.footnote))
 				}
 				if !others.isEmpty {
 					Section(title: "Autres réseaux") { ForEach(others) { NetworkRow(network: $0) } }

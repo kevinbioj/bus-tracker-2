@@ -19,7 +19,7 @@ struct NearbyView: View {
 		}
 		.listStyle(.plain)
 		// Après une course, dont la girouette teinte la barre, un titre ordinaire reprendrait la police du système.
-		.navigationTitle("Départs à proximité", subtitle: "")
+		.navigationTitle("Départs à proximité", subtitle: nil)
 		.toolbar {
 			ToolbarItem(placement: .topBarLeading) {
 				Button("Autour de moi", systemImage: model.sheet.nearbyOrigin?.followsMap == true ? "location" : "location.fill") {
@@ -27,13 +27,11 @@ struct NearbyView: View {
 				}
 			}
 		}
-		// L'écran réapparaît quand on revient d'une course empilée : sa recherche est alors déjà faite.
+		// SwiftUI la relance au retour d'une course empilée.
 		.task { if model.sheet.nearbyOrigin == nil { await model.searchNearby() } else { model.recenterNearby() } }
-		.onChange(of: model.sheet.isCompact) { model.recenterNearby() }
 	}
 }
 
-/// Repère de la version web : l'endroit d'où partent les départs à proximité.
 struct NearbyMark: View {
 	@Environment(AppModel.self) private var model
 

@@ -89,7 +89,6 @@ nonisolated extension MKMapPoint {
 }
 
 nonisolated extension SIMD2<Double> {
-	/// Point le plus proche sur l'un des tracés, ou rien s'ils passent tous plus loin que `reach`.
 	func snapped(to paths: [[Self]], within reach: Double) -> Self? {
 		var best: (point: Self, distance: Double)?
 		for path in paths {
@@ -108,7 +107,6 @@ nonisolated extension SIMD where Scalar == Double {
 
 	func dot(_ other: Self) -> Double { (self * other).sum() }
 
-	/// Part du segment, de 0 à 1, où se trouve son point le plus proche.
 	func ratio(alongSegment a: Self, _ b: Self) -> Double {
 		let vector = b - a
 		let squared = vector.dot(vector)

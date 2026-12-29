@@ -11,12 +11,18 @@ extension MKMapView {
 }
 
 enum MarkerRank {
-	case selectedVehicle, vehicle(Float), selectedStop, call, callName(order: Int), lineStopName(order: Int), stop
+	case selectedVehicle, vehicle(Float), selectedStop, selectedStopName(order: Int), call, callName(order: Int), lineStopName(order: Int), stop
+
+	fileprivate var isSelected: Bool {
+		switch self {
+		case .selectedVehicle, .selectedStop, .selectedStopName: true
+		case .vehicle, .call, .callName, .lineStopName, .stop: false
+		}
+	}
 
 	fileprivate var zPriority: MKAnnotationViewZPriority {
 		switch self {
-		// Le nom d'un arrêt desservi reste lisible quand un véhicule passe derrière, même celui de la course.
-		case .callName: .max
+		case .selectedStopName, .callName: .max
 		case .selectedVehicle: .init(900)
 		case .vehicle(let rank): .init(600 + rank)
 		case .selectedStop: .init(590)
@@ -30,6 +36,7 @@ enum MarkerRank {
 		switch self {
 		case .selectedVehicle: 2000
 		case .selectedStop: 1900
+		case .selectedStopName(let order): 1800 - Float(min(order, 250))
 		case .callName(let order): 1500 - Float(order)
 		case .vehicle(let rank): 1000 + rank
 		case .lineStopName(let order): 100 - Float(order)
@@ -126,7 +133,7 @@ final class LabelLayout {
 		for annotation in mapView.annotations {
 			guard let view = mapView.view(for: annotation) as? LabeledAnnotationView else { continue }
 			let anchor = mapView.point(for: annotation.coordinate)
-			let isEligible = zoom >= view.labelMinimumZoom
+			let isEligible = view.rank.isSelected || zoom >= view.labelMinimumZoom
 			if isEligible, let obstacle = view.obstacle { obstacles.append((view, obstacle.offsetBy(dx: anchor.x, dy: anchor.y))) }
 			if isEligible, let frame = view.labelFrame?.offsetBy(dx: anchor.x, dy: anchor.y), screen.intersects(frame) {
 				candidates.append((view, frame))

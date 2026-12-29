@@ -4,7 +4,9 @@ import CoreLocation
 final class LiveData {
 	struct JourneyState {
 		var details = Remote<Journey>.loading
-		var path: JourneyPath?
+		fileprivate var receivedPath: JourneyPath?
+		/// Un véhicule enchaîne les courses sous le même identifiant : le tracé reçu peut être celui de la précédente.
+		var path: JourneyPath? { receivedPath?.ref == details.value?.pathRef ? receivedPath : nil }
 		var alerts: [ServiceAlert] = []
 	}
 
@@ -18,7 +20,6 @@ final class LiveData {
 
 	@ObservationIgnored private var nearbyPlace: CLLocationCoordinate2D?
 
-	/// Les départs du lieu précédent restent affichés jusqu'à ceux du nouveau, sauf si l'on a cessé de chercher.
 	func expectNearby(at place: CLLocationCoordinate2D?) {
 		nearbyPlace = place
 		if place == nil { nearby = .loading }
@@ -30,11 +31,10 @@ final class LiveData {
 		for update in update.lineAlerts { lineAlerts[update.lineId] = update.items }
 		if let alerts = update.journeyAlerts { journeys[alerts.journeyId, default: .init()].alerts = alerts.items }
 		if let update = update.journeyPaths, let paths = update.paths {
-			journeys[update.journeyId, default: .init()].path = JourneyPath(ref: update.pathRef, encoded: paths)
+			journeys[update.journeyId, default: .init()].receivedPath = JourneyPath(ref: update.pathRef, encoded: paths)
 		}
 		if let update = update.journey {
 			journeys[update.id, default: .init()].details.receive(update.details)
-			if let details = update.details, details.pathRef == nil { journeys[update.id]?.path = nil }
 		}
 		if let alerts = update.stopAlerts { stopAlerts[alerts.ref] = alerts.items }
 		if let update = update.stopDepartures {

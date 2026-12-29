@@ -6,7 +6,6 @@ nonisolated struct LineEntity: AppEntity {
 
 	let id: Int
 	let label: String
-	/// Seulement à une station que plusieurs réseaux desservent, où deux lignes peuvent porter le même numéro.
 	var network: String?
 	var icon: Data?
 
@@ -18,9 +17,8 @@ nonisolated struct LineEntity: AppEntity {
 nonisolated struct LineQuery: EntityQuery {
 	@IntentParameterDependency<LineDeparturesIntent>(\.$stop) var intent
 
-	/// Comme pour l'arrêt : une ligne qu'on ne sait pas décrire reste choisie.
 	func entities(for ids: [Int]) async -> [LineEntity] {
-		let known = await Line.load(ids)
+		let known = await Line.load(ids, with: API.fetchOrRecall)
 		let icons = await LinePictures.icons(for: Array(known.values))
 		return ids.map { .init(id: $0, label: known[$0]?.label ?? "Ligne", icon: icons[$0]) }
 	}
@@ -35,7 +33,6 @@ nonisolated struct LineQuery: EntityQuery {
 
 nonisolated struct ServedLine: Sendable {
 	let line: Line
-	/// Rien si un seul réseau dessert la station.
 	let network: String?
 	let icon: Data?
 
@@ -44,16 +41,5 @@ nonisolated struct ServedLine: Sendable {
 		let names = stop.networks.count > 1 ? await NetworkNames.shared.load() : [:]
 		let icons = await LinePictures.icons(for: stop.lines)
 		return stop.lines.map { .init(line: $0, network: $0.networkId.flatMap { names[$0] }, icon: icons[$0.id]) }
-	}
-}
-
-nonisolated extension Line {
-	static func load(_ ids: some Sequence<Int>) async -> [Int: Line] {
-		await withTaskGroup(of: Line?.self) { group in
-			for id in Set(ids) {
-				group.addTask { await API.fetchOrRecall(.line(id)) }
-			}
-			return await group.reduce(into: [:]) { lines, line in if let line { lines[line.id] = line } }
-		}
 	}
 }

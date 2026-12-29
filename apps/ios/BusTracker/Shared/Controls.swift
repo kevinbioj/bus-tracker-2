@@ -45,10 +45,10 @@ struct Chip: View {
 
 extension View {
 	/// `navigationSubtitle` impose la police du système, au titre comme au sous-titre.
-	func navigationTitle(_ title: String, subtitle: String) -> some View {
+	func navigationTitle(_ title: String, subtitle: String?) -> some View {
 		navigationTitle(title).toolbar {
 			ToolbarItem(placement: .principal) {
-				NavigationHeading(title: Text(title), subtitle: subtitle.isEmpty ? nil : Text(subtitle).foregroundStyle(.secondary)) {}
+				NavigationHeading(title: Text(title), subtitle: subtitle.map { Text($0).foregroundStyle(.secondary) }) {}
 			}
 		}
 	}
@@ -57,7 +57,6 @@ extension View {
 struct NavigationHeading<Badge: View>: View {
 	let title: Text
 	var subtitle: Text?
-	/// Sans sous-titre, le titre prend toute la hauteur de la barre : plus gros, ou sur deux lignes s'il est long.
 	var isAlone = false
 	var alignment = HorizontalAlignment.center
 	@ViewBuilder let badge: Badge
@@ -82,10 +81,17 @@ struct NavigationHeading<Badge: View>: View {
 	}
 
 	private var scalable: some View {
-		// Une pastille dépliée ne doit pas couper le numéro d'un véhicule.
 		title.font(.achemine(.headline, bold: true)).minimumScaleFactor(0.7)
 			// La barre propose trop peu de hauteur, ce qui réduirait le titre même quand la largeur suffit.
 			.fixedSize(horizontal: false, vertical: true)
+	}
+}
+
+extension View {
+	func rasterized(scale: CGFloat) -> UIImage? {
+		let renderer = ImageRenderer(content: self)
+		renderer.scale = scale
+		return renderer.uiImage
 	}
 }
 
@@ -123,7 +129,13 @@ struct HalfSheet<Content: View>: View {
 				.dismissButton()
 		}
 		.presentationDetents([.medium, .large])
-		.draggableSheetOnMac()
+	}
+}
+
+extension View {
+	/// Les marges des côtés restent celles de la liste, pour s'aligner sur ses titres : à côté d'une barre verticale, elle n'en a pas.
+	func cardRow(gap: CGFloat = 6) -> some View {
+		listRowInsets(.vertical, gap / 2).listRowSeparator(.hidden).listRowBackground(Color.clear)
 	}
 }
 
@@ -137,6 +149,25 @@ struct EmptyRow: View {
 	init(_ text: String) { self.text = text }
 
 	var body: some View { Text(text).foregroundStyle(.secondary).listRowSeparator(.hidden) }
+}
+
+struct BottomButton: View {
+	let title: String
+	let action: () -> Void
+
+	var body: some View {
+		Button(action: action) { WideLabel(title: title) }
+			.buttonStyle(.glassProminent)
+			.tint(.branding)
+			.padding(.horizontal, 20)
+			.padding(.bottom, 8)
+	}
+}
+
+struct WideLabel: View {
+	let title: String
+
+	var body: some View { Text(title).font(.achemine(.headline, bold: true)).frame(maxWidth: .infinity, minHeight: 34) }
 }
 
 struct ActionButton: View {

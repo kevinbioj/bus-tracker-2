@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 @Observable
 final class Catalog {
@@ -17,7 +17,6 @@ final class Catalog {
 	@ObservationIgnored private let networkLoads = SharedLoads<Int, Void>()
 	@ObservationIgnored private let lineLoads = SharedLoads<Int, Void>()
 
-	/// Au lancement : un démarrage hors ligne laisserait sinon les écrans vides.
 	func ensureLoaded() async {
 		await retry(every: Self.retryInterval) {
 			await load()
@@ -72,13 +71,11 @@ final class Catalog {
 		if let loaded = await API.fetch(.notes(ofNetwork: id)) { notes[id] = loaded }
 	}
 
-	/// Les licences ne changent presque jamais : une réponse suffit.
 	func loadDataSources(ofNetwork id: Int) async {
 		guard dataSources[id] == nil else { return }
 		if let loaded = await API.fetch(.dataSources(ofNetwork: id)) { dataSources[id] = loaded }
 	}
 
-	/// Sans leurs lignes, les départs de ces réseaux resteraient masqués.
 	func ensureNetworks(_ ids: some Sequence<Int>) {
 		for id in Set(ids) where loadedAt[id] == nil && ensuredNetworks.insert(id).inserted {
 			Task {
@@ -105,9 +102,20 @@ final class Catalog {
 		return lines[id]
 	}
 
-	/// La version livrée avec son réseau, plus complète, l'emporte.
 	func register(_ lines: [Line]) {
 		let missing = lines.filter { self.lines[$0.id] == nil }
 		if !missing.isEmpty { self.lines.merge(missing.map { ($0.id, $0) }) { known, _ in known } }
+	}
+}
+
+struct CatalogLoading: ViewModifier {
+	let networkIds: [Int]
+	let load: (Catalog, Int) async -> Void
+	@Environment(AppModel.self) private var model
+
+	func body(content: Content) -> some View {
+		content.task(id: networkIds) {
+			for id in networkIds { await load(model.catalog, id) }
+		}
 	}
 }

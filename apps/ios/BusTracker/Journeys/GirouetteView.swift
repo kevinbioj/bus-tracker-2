@@ -1,8 +1,7 @@
 import CoreText
 import SwiftUI
 
-/// Afficheur de destination, d'après `girouette.tsx`. Tout se dessine dans l'unité de la matrice (une diode),
-/// et l'état affiché ne dépend que du temps écoulé.
+/// D'après `girouette.tsx`. Tout se dessine dans l'unité de la matrice, une diode.
 struct GirouetteView: View {
 	let girouette: Girouette
 	@State private var start = Date.now

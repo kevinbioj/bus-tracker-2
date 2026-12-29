@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Service du véhicule sur la journée. Son numéro ressemble à d'autres : le toucher dit ce que c'est.
 struct VoitureChip: View {
 	let number: String
 	@State private var isExpanded = false

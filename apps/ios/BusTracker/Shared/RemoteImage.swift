@@ -122,24 +122,20 @@ private final class SVGRasterizer: NSObject, WKNavigationDelegate {
 	}
 }
 
-enum RemoteImagePhase { case loading, loaded(UIImage), failed }
-
 struct RemoteImage<Content: View>: View {
 	let href: String
-	@ViewBuilder let content: (RemoteImagePhase) -> Content
-	@State private var phase = RemoteImagePhase.loading
+	@ViewBuilder let content: (Remote<UIImage>) -> Content
+	@State private var phase = Remote<UIImage>.loading
 
 	var body: some View {
 		Group { content(shownPhase) }
 			.task(id: href) {
 				phase = .loading
-				phase = await ImageStore.shared.image(href).map(RemoteImagePhase.loaded) ?? .failed
+				phase = await ImageStore.shared.image(href).map(Remote.loaded) ?? .unavailable
 			}
 	}
 
-	private var shownPhase: RemoteImagePhase {
-		if case .loaded = phase { phase } else { ImageStore.shared.cached(href).map(RemoteImagePhase.loaded) ?? phase }
-	}
+	private var shownPhase: Remote<UIImage> { phase.value == nil ? ImageStore.shared.cached(href).map(Remote.loaded) ?? phase : phase }
 }
 
 struct RemotePicture<Placeholder: View>: View {
@@ -148,7 +144,7 @@ struct RemotePicture<Placeholder: View>: View {
 
 	var body: some View {
 		RemoteImage(href: href) { phase in
-			if case .loaded(let image) = phase { Image(uiImage: image).resizable().scaledToFit() } else { placeholder }
+			if let image = phase.value { Image(uiImage: image).resizable().scaledToFit() } else { placeholder }
 		}
 	}
 }

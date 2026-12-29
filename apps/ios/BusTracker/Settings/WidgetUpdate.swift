@@ -1,8 +1,7 @@
 import WidgetKit
 
 extension AppModel {
-	/// Quand on quitte l'app, vers un écran où un widget peut attendre : iOS ne le rafraîchit de lui-même que quelques
-	/// fois par heure.
+	/// iOS ne rafraîchit de lui-même un widget que quelques fois par heure.
 	func updateWidgets() {
 		WidgetSettings(
 			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStops
@@ -10,13 +9,9 @@ extension AppModel {
 		WidgetCenter.shared.reloadAllTimelines()
 	}
 
-	/// Ceux qui ont manqué à un widget, et d'avance ceux des arrêts favoris, que propose d'abord son réglage. Les widgets les
-	/// découvriront en quittant l'app.
 	func convertWidgetImages() async {
-		var hrefs = SharedImages.wanted
-		if !settings.favoriteStops.isEmpty, let found = await API.fetch(.stops(settings.favoriteStops)) {
-			hrefs.formUnion(found.items.flatMap(\.networks).flatMap(\.lines).compactMap(\.cartridgeHref))
-		}
+		let favorites = await loadFavoriteStops() ?? []
+		let hrefs = SharedImages.wanted.union(favorites.flatMap(\.lines).compactMap(\.cartridgeHref))
 		for href in hrefs {
 			if !SharedImages.contains(href) { _ = await ImageStore.shared.image(href) }
 			SharedImages.wanted.remove(href)

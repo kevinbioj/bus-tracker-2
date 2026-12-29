@@ -12,7 +12,7 @@ final class VehicleLayer {
 	var style = Style() {
 		didSet {
 			sync()
-			restyle(vehicles.values)
+			restyle(vehicles.all)
 			labels.layout()
 		}
 	}
@@ -40,7 +40,6 @@ final class VehicleLayer {
 	var onGlide: (GlideFrame) -> Void = { _ in }
 	var isGliding: Bool { clock.isRunning }
 	var selectedCoordinate: CLLocationCoordinate2D? { style.selectedId.flatMap { vehicles[$0]?.coordinate } }
-	/// Vrai quand les véhicules, trop nombreux, ne sont plus que des points.
 	var showsDots: Bool { dots.isShown }
 	var onDotsChange: (Bool) -> Void = { _ in }
 	private let clock = FrameClock()
@@ -49,7 +48,7 @@ final class VehicleLayer {
 	private let mapView: MKMapView
 	private let labels: LabelLayout
 	private var markers = Mirror<VehicleMarker>()
-	private var vehicles: [String: VehicleAnnotation] = [:]
+	private let vehicles: AnnotationSet<VehicleAnnotation>
 	private let dots: VehicleDots
 	private var lastSeq: Int?
 	private var camera = Camera()
@@ -59,6 +58,7 @@ final class VehicleLayer {
 	init(mapView: MKMapView, labels: LabelLayout) {
 		self.mapView = mapView
 		self.labels = labels
+		vehicles = .init(mapView: mapView)
 		dots = VehicleDots(mapView: mapView)
 		mapView.register(VehicleAnnotationView.self)
 	}
@@ -75,7 +75,6 @@ final class VehicleLayer {
 			restyle([annotation])
 		}
 		restyle(moved.map(\.annotation))
-		// Les véhicules de la nouvelle emprise, ou du nouveau filtre, n'attendent pas le prochain rafraîchissement.
 		sync(redrawsDots: changes.seq != lastSeq)
 		lastSeq = changes.seq
 
@@ -91,7 +90,6 @@ final class VehicleLayer {
 		labels.schedule()
 	}
 
-	/// Faux si le véhicule ne se déplace pas le long du tracé : il ira alors tout droit, comme les autres.
 	private func glide(_ annotation: VehicleAnnotation, to end: CLLocationCoordinate2D, from bearing: Double?) -> Bool {
 		if clock.isRunning, end == glideEnd { return true }
 		clock.stop()
@@ -132,7 +130,7 @@ final class VehicleLayer {
 		let current = mapView.vehicleCamera
 		guard abs(current.heading - camera.heading) > 0.5 || abs(current.bearingOpacity - camera.bearingOpacity) > 0.05 else { return }
 		camera = current
-		for annotation in vehicles.values { view(for: annotation)?.updateBearing(annotation, camera) }
+		for annotation in vehicles.all { view(for: annotation)?.updateBearing(annotation, camera) }
 	}
 
 	func cameraSettled() { dots.redraw() }
@@ -153,23 +151,16 @@ final class VehicleLayer {
 		let dimsOthers = style.selectedId.map { markers.items[$0] != nil } ?? false
 		if self.dimsOthers != dimsOthers {
 			self.dimsOthers = dimsOthers
-			restyle(vehicles.values)
+			restyle(vehicles.all)
 			dots.opacity = dimsOthers ? VehicleAnnotationView.dimmedOpacity : 1
 		}
-		// L'écart entre les deux seuils évite d'osciller de l'un à l'autre.
 		let showedDots = showsDots
-		// Une course affichée garde plus longtemps son tracé par-dessus les autres véhicules, sans leur coûter leurs libellés.
 		let limit = dimsOthers && mapView.zoom < style.labelMinimumZoom ? (leave: 120, enter: 180) : (leave: 350, enter: 500)
 		let usesDots = !style.showsOnlySelected && markers.items.count > (showedDots ? limit.leave : limit.enter)
 		let wanted = usesDots || style.showsOnlySelected ? markers.items.filter { $0.key == style.selectedId } : markers.items
 
-		let obsolete = vehicles.filter { wanted[$0.key] == nil }
-		for id in obsolete.keys { vehicles[id] = nil }
-		mapView.removeAnnotations(Array(obsolete.values))
-
-		let added = wanted.values.filter { vehicles[$0.id] == nil }.map { VehicleAnnotation($0, appearance) }
-		for annotation in added { vehicles[annotation.marker.id] = annotation }
-		mapView.addAnnotations(added)
+		let appearance = appearance
+		vehicles.show(wanted) { VehicleAnnotation($0, appearance) }
 
 		if usesDots { dots.show(markers.items, immediately: redrawsDots) } else { dots.hide() }
 		if showsDots != showedDots { onDotsChange(showsDots) }
@@ -177,7 +168,6 @@ final class VehicleLayer {
 }
 
 extension MKMapView {
-	/// Vue de loin, la carte n'a pas la place de montrer le cap des véhicules.
 	fileprivate var vehicleCamera: VehicleLayer.Camera { .init(heading: camera.heading, bearingOpacity: min(1, max(0, (zoom - 10) / 2))) }
 }
 
@@ -230,7 +220,7 @@ private final class VehicleAnnotationView: LabeledAnnotationView {
 		let opacity = annotation.isDimmed ? Self.dimmedOpacity : 1
 		if alpha != opacity { UIView.animate(withDuration: 0.25, delay: 0, options: .beginFromCurrentState) { self.alpha = opacity } }
 		rank = isSelected ? .selectedVehicle : .vehicle(marker.rank)
-		labelMinimumZoom = isSelected ? 0 : annotation.appearance.style.labelMinimumZoom
+		labelMinimumZoom = annotation.appearance.style.labelMinimumZoom
 
 		let text = [marker.lineNumber, annotation.appearance.style.showsNumbers ? marker.vehicleNumber.map { "n°\($0)" } : nil]
 			.compactMap { $0 }.joined(separator: " | ")

@@ -9,7 +9,6 @@ nonisolated struct Changes<Item: Decodable & Sendable>: Decodable, Sendable {
 	private enum CodingKeys: CodingKey { case seq, upsert, remove }
 }
 
-/// Copie locale d'une collection que le serveur tient à jour en n'envoyant que les différences.
 nonisolated struct Mirror<Item: Decodable & Identifiable & Sendable>: Sendable where Item.ID == String {
 	private(set) var items: [String: Item] = [:]
 

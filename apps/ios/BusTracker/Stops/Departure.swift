@@ -55,7 +55,6 @@ nonisolated extension Departure {
 	fileprivate var isDoubtful: Bool { !isSkipped && potentiallyCanceled }
 
 	var time: Timestamp { expectedTime ?? aimedTime }
-	func timeLabel(_ format: TimeFormat, now: Date) -> String { time.label(format, now: now, imminent: "< 1\(Timestamp.minuteUnit)") }
 
 	var headsign: String { destination ?? stopName }
 	var distanceLabel: String? { distance.map(\.distanceLabel) }
@@ -67,7 +66,6 @@ nonisolated extension Departure {
 		return nil
 	}
 
-	/// Sous la destination d'une course, un arrêt supprimé ou déplacé semblerait la concerner tout entière.
 	var journeyNote: String? {
 		let concernsStopOnly = isSkipped ? !canceled : relocated && !isDoubtful
 		return concernsStopOnly ? nil : note()

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// L'écran qui le montre présente la feuille avec `presentingInfoSheets`.
 struct AlertsButton<Content: View>: View {
 	let title: String
 	let alerts: [ServiceAlert]
@@ -9,7 +8,7 @@ struct AlertsButton<Content: View>: View {
 
 	var body: some View {
 		if !alerts.isEmpty {
-			Button { infoSheet.wrappedValue = .alerts(title: title, alerts) } label: { label }
+			Button { infoSheet.wrappedValue = .init { AlertsView(title: title, alerts: alerts) } } label: { label }
 				.buttonStyle(.plain)
 				.accessibilityLabel("Info trafic (\(alerts.count))")
 		}
@@ -33,18 +32,17 @@ private struct AlertImage: View {
 			switch phase {
 			case .loaded(let image):
 				Image(uiImage: image).resizable().scaledToFit()
-					// Un pixel par point au plus, comme sur le site : agrandie, une petite image serait floue.
 					.frame(maxWidth: image.size.width * image.scale)
 					.clipShape(.rect(cornerRadius: 6))
 					.accessibilityLabel(label ?? "Illustration")
-			case .failed: Text("Image indisponible").font(.achemine(.caption)).foregroundStyle(.secondary)
+			case .unavailable: Text("Image indisponible").font(.achemine(.caption)).foregroundStyle(.secondary)
 			case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 120)
 			}
 		}
 	}
 }
 
-struct AlertsView: View {
+private struct AlertsView: View {
 	let title: String
 	let alerts: [ServiceAlert]
 	@State private var expanded: Set<String>
@@ -66,7 +64,6 @@ struct AlertsView: View {
 					// Constantes : la liste n'appliquerait un changement qu'une fois l'animation d'ouverture finie.
 					.listRowInsets(.vertical, 8)
 				if isExpanded {
-					// Un filet ne sépare que deux alertes, pas les éléments d'une même alerte.
 					details(alert).listRowInsets(.top, 0).listRowSeparator(.hidden, edges: .top)
 				}
 			}
@@ -97,7 +94,6 @@ struct AlertsView: View {
 		let description = alert.description.localized.flatMap { $0 == alert.header.localized ? nil : $0 }
 		let url = alert.url.localized.flatMap(URL.init(string:)).flatMap { $0.scheme?.hasPrefix("http") == true ? $0 : nil }
 		if description != nil || alert.imageHref != nil || url != nil {
-			// Une seule ligne de liste : les marges de plusieurs écarteraient trop ces éléments.
 			VStack(alignment: .leading, spacing: 12) {
 				if let description { Text(description.plainText).font(.achemine(.callout)) }
 				if let href = alert.imageHref { AlertImage(href: href, label: alert.imageAlternativeText.localized) }

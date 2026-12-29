@@ -1,7 +1,6 @@
 import Foundation
 
 extension Board {
-	/// Ce que montre la galerie, avant tout réglage.
 	static var sample: Board {
 		let now = Date.now
 		let metro = #"{"id":1,"number":"Métro","girouetteNumber":"M","color":"123E8B","textColor":"FFFFFF"}"#
@@ -16,7 +15,6 @@ extension Board {
 			(metro, "Boulingrin", 26, false), (t1, "Mont aux Malades", 29, false), (t2, "Tamarelle", 32, false), (metro, "Technopôle", 34, false),
 		].enumerated().map { index, passage in
 			let (line, destination, minutes, isRealtime) = passage
-			// Une demi-minute de marge : l'aperçu ne doit pas perdre une minute le temps d'apparaître.
 			let time = now.addingTimeInterval(Double(minutes) * 60 + 30).formatted("yyyy-MM-dd'T'HH:mm:ssxxx")
 			let expected = isRealtime ? #""expectedTime":"\#(time)","# : ""
 			let platform = ["Technopôle", "Georges Braque"].contains(destination) ? "2" : "1"

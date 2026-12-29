@@ -11,7 +11,6 @@ nonisolated enum Site {
 	static func page(_ path: String) -> URL { URL(string: "https://\(host)/\(path)")! }
 }
 
-/// Une adresse de l'API et ce qu'elle renvoie. Chaque domaine déclare les siennes à côté de ses modèles.
 nonisolated struct Endpoint<Response: Decodable & Sendable>: Sendable {
 	let url: URL
 
@@ -34,7 +33,7 @@ nonisolated enum API {
 	}()
 
 	@concurrent
-	private static func get<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL? = nil) async throws -> Response {
+	private static func get<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL?) async throws -> Response {
 		let (data, response) = try await session.data(from: endpoint.url)
 		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
 		let decoded = try JSONDecoder().decode(Response.self, from: data)
@@ -42,9 +41,9 @@ nonisolated enum API {
 		return decoded
 	}
 
-	/// Rien en cas d'échec : l'écran garde ce qu'il avait. Seule une réponse illisible, signe d'un contrat qui
-	/// a changé, mérite une trace.
-	static func fetch<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL? = nil) async -> Response? {
+	static func fetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? { await fetch(endpoint, keepingIn: nil) }
+
+	private static func fetch<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL?) async -> Response? {
 		do {
 			return try await get(endpoint, keepingIn: file)
 		} catch {
@@ -53,8 +52,7 @@ nonisolated enum API {
 		}
 	}
 
-	/// En cas d'échec, la dernière réponse reçue ainsi, si ancienne soit-elle. `URLCache` n'écrit sur le disque que lorsqu'il
-	/// le juge bon : une extension est souvent arrêtée avant.
+	/// `URLCache` n'écrit sur le disque que lorsqu'il le juge bon : une extension est souvent arrêtée avant.
 	static func fetchOrRecall<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
 		let file = URL.cachesDirectory.appending(path: "api-\(endpoint.url.absoluteString.digest)")
 		if let response = await fetch(endpoint, keepingIn: file) { return response }
@@ -62,14 +60,13 @@ nonisolated enum API {
 	}
 }
 
-func poll(every seconds: Double, _ body: () async -> Void) async {
+func poll(every seconds: @autoclosure () -> Double, _ body: () async -> Void) async {
 	while !Task.isCancelled {
 		await body()
-		try? await Task.sleep(for: .seconds(seconds))
+		try? await Task.sleep(for: .seconds(seconds()))
 	}
 }
 
-/// Rien si la tâche est annulée avant d'aboutir.
 @discardableResult
 func retry<Value>(every seconds: Double, _ attempt: () async -> Value?) async -> Value? {
 	while !Task.isCancelled {

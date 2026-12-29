@@ -1,6 +1,5 @@
 import Foundation
 
-/// Départs d'une même ligne répartis par direction : le sens 0 du GTFS puis le 1, à défaut par ordre alphabétique.
 nonisolated enum DirectionGroups {
 	static func split<Item>(_ items: [Item], by departure: (Item) -> Departure) -> [[Item]] {
 		let departures = items.map(departure)

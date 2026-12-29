@@ -5,20 +5,16 @@ struct MapScreen: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let isSheetOpen = model.sheet.root != nil && !model.isDocked
+		let isSheetOpen = model.isDetailSheetOpen
 		MapCanvas(controller: model.map)
 			.ignoresSafeArea()
 			.overlay { if model.sheet.isNearbyAroundMap { NearbyMark().transition(.opacity) } }
 			.animation(.smooth(duration: 0.2), value: model.sheet.isNearbyAroundMap)
-			// L'accessoire de la barre d'onglets s'étirerait sur toute la largeur.
 			.overlay(alignment: .bottom) {
 				if model.isDocked, model.filter != nil {
-					FilterAccessory()
-						.frame(maxWidth: 420, minHeight: DetailSheet.dockedFilterHeight)
-						.glassEffect(.regular, in: .capsule)
-						.padding(.leading, model.covered(of: .zero).left)
+					DockedFilter()
+						.padding(.leading, model.dockedWidth)
 						.padding(.trailing, MapButton.size + 2 * Self.controlMargin)
-						.padding(.bottom, DetailSheet.dockedFilterMargin)
 						.transition(.opacity)
 				}
 			}
@@ -75,7 +71,6 @@ private struct MapButton: View {
 	}
 }
 
-/// Ne se montre que si la connexion tarde : une reconnexion rapide n'intéresse personne.
 private struct ConnectionBanner: View {
 	@Environment(AppModel.self) private var model
 	@State private var isVisible = false

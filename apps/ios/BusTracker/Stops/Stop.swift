@@ -48,7 +48,6 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 		let longitude: Double
 		let mode: VehicleType
 		let networkIds: [Int]
-		/// Vrai si la station publie aussi ses arrivées.
 		let arrivals: Bool
 		let stopPoints: [StopPoint]
 	}
@@ -57,12 +56,10 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	private let stopPointRef: String?
 	let departures: [Departure]
 
-	/// Le quai demandé, ou rien si le tableau est celui de toute la station.
 	var stopPoint: StopPoint? { stop.stopPoints.first { $0.ref == stopPointRef } }
 	var name: String { stopPoint?.name ?? stop.name }
 	var coordinate: CLLocationCoordinate2D { stopPoint?.coordinate ?? stop.coordinate }
 
-	/// Celui du quai demandé ou de la station elle-même, dont les quais ont chacun le leur.
 	var code: String? { stopPoint.map(\.code) ?? stop.code }
 
 	var wheelchairBoarding: Bool? {
@@ -71,10 +68,27 @@ nonisolated struct StopBoard: Decodable, Equatable, Sendable {
 	}
 }
 
+/// Station ou quai : seul son tableau, une fois reçu, le dit.
+struct ConsultedStop {
+	let ref: String
+	let board: StopBoard?
+
+	var stationRef: String { board?.stop.ref ?? ref }
+
+	func isStation(_ stop: StopMarker) -> Bool { stationRef == stop.ref }
+
+	func includes(_ point: StopPoint, of stop: StopMarker) -> Bool {
+		point.ref == ref || (board?.stopPoint.map { $0.ref == point.ref } ?? isStation(stop))
+	}
+
+	func isServed(by call: Call) -> Bool { StopPoint.localId(of: ref) == StopPoint.localId(of: call.stopRef) }
+}
+
 extension AppModel {
+	var consultedStop: ConsultedStop? { sheet.stopRef.map { .init(ref: $0, board: board($0)) } }
+
 	func boardKey(for ref: String) -> BoardKey { .init(ref: ref, direction: boardDirections[ref] ?? .departures) }
 
-	/// L'arrêt est le même dans les deux sens : à défaut du tableau demandé, l'autre le décrit aussi bien.
 	func board(_ ref: String) -> StopBoard? {
 		let key = boardKey(for: ref)
 		let other = BoardKey(ref: ref, direction: key.direction == .departures ? .arrivals : .departures)

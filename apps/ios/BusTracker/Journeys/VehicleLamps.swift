@@ -10,13 +10,15 @@ struct VehicleLamps: View {
 
 	let journey: Journey
 	let alerts: [ServiceAlert]
-	let explainPosition: () -> Void
 	@Environment(AppModel.self) private var model
+	@Environment(\.infoSheet) private var infoSheet
 	@State private var expanded: String?
 
 	var body: some View {
 		HStack(spacing: 6) {
-			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: expanded != nil, action: explainPosition)
+			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: expanded != nil) {
+				infoSheet.wrappedValue = .positionHelp
+			}
 			ForEach(lamps) { lamp in
 				Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { view(lamp) }
 					.buttonStyle(.plain)

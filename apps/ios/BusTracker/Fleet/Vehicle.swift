@@ -14,7 +14,6 @@ nonisolated struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 		fileprivate let status: String
 		let since: Timestamp?
 		let lineId: Int?
-		/// Course à retrouver sur la carte.
 		let markerId: String?
 		let position: Position?
 	}

@@ -2,9 +2,7 @@ import MapKit
 
 nonisolated struct PathGlide {
 	fileprivate struct End {
-		/// Longueur du tracé jusqu'à ce point.
 		let length: Double
-		/// Écart entre le point et le tracé.
 		let offset: SIMD2<Double>
 	}
 
@@ -14,10 +12,8 @@ nonisolated struct PathGlide {
 
 	private func length(at share: Double) -> Double { start.length + (end.length - start.length) * share }
 
-	/// Part du tracé parcourue, de 0 à 1.
 	func progress(at share: Double) -> Double { length(at: share) / (path.lengths.last ?? 1) }
 
-	/// L'écart au tracé passe de celui du départ à celui de l'arrivée : ni l'un ni l'autre ne sont déplacés.
 	func coordinate(at share: Double) -> CLLocationCoordinate2D {
 		let point = path.point(atLength: length(at: share))
 		return MKMapPoint(point + start.offset + (end.offset - start.offset) * share).coordinate
@@ -25,12 +21,10 @@ nonisolated struct PathGlide {
 }
 
 nonisolated extension JourneyPath {
-	/// Au-delà, en mètres, un point n'est pas sur le tracé.
 	private static let tolerance = 30.0
 	/// Un trajet plus long ne se déroule pas en une seconde : c'est un retour après une longue absence.
 	private static let longestGlide = 1000.0
 
-	/// Rien si l'un des deux points est hors du tracé, ou si le suivre obligerait à un détour que le véhicule n'a pas fait.
 	func glide(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> PathGlide? {
 		let meter = MKMapPointsPerMeterAtLatitude(b.latitude)
 		let (a, b) = (MKMapPoint(a).vector, MKMapPoint(b).vector)

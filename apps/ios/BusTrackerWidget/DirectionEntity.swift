@@ -6,11 +6,9 @@ nonisolated struct DirectionEntity: AppEntity {
 
 	let id: String
 	let direction: LineDirection
-	/// Seulement à une station que plusieurs réseaux desservent, où deux lignes peuvent porter le même numéro.
 	var network: String?
 	var icon: Data?
 
-	/// Sans la ligne, que dit déjà le pictogramme.
 	private var title: String {
 		let names = Terminus.names(of: direction.destinations)
 		return names.isEmpty
@@ -22,7 +20,6 @@ nonisolated struct DirectionEntity: AppEntity {
 	}
 }
 
-/// Direction d'une ligne, telle que `DirectionGroups` la déduit de ses départs.
 nonisolated struct LineDirection: Codable, Sendable {
 	private static let key = "line-directions"
 	private static let separator: Character = "|"
@@ -40,7 +37,6 @@ nonisolated struct LineDirection: Codable, Sendable {
 		([stop, "\(line)", platforms.first ?? ""] + (direction.map { [$0.rawValue] } ?? [])).joined(separator: String(Self.separator))
 	}
 
-	/// Parmi les départs de ses quais.
 	func includes(_ departure: Departure) -> Bool {
 		guard departure.lineId == line else { return false }
 		return direction == nil || departure.direction == nil || departure.direction == direction
@@ -61,7 +57,6 @@ nonisolated struct LineDirection: Codable, Sendable {
 		AppGroup.defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode([String: LineDirection].self, from: $0) } ?? [:]
 	}
 
-	/// Celles que révèlent les départs des deux prochaines heures.
 	static func load(_ line: Int, at stop: String) async -> [LineDirection] {
 		let departures = await API.fetch(.departures(from: stop, lines: [line]))?.departures ?? []
 		// Un arrêt provisoire ne sera bientôt plus celui de cette direction.
@@ -93,10 +88,9 @@ private nonisolated extension LineDirection {
 nonisolated struct DirectionQuery: EntityQuery {
 	@IntentParameterDependency<DeparturesIntent>(\.$stop) var intent
 
-	/// Comme pour l'arrêt : une ligne qu'on ne sait pas décrire reste choisie.
 	func entities(for ids: [String]) async -> [DirectionEntity] {
 		let directions = LineDirection.recall(ids)
-		let lines = await Line.load(directions.map(\.line))
+		let lines = await Line.load(directions.map(\.line), with: API.fetchOrRecall)
 		let icons = await LinePictures.icons(for: Array(lines.values))
 		return directions.map {
 			.init(id: $0.id, direction: $0, icon: icons[$0.line])

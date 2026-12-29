@@ -33,8 +33,7 @@ private struct RunningLinesList: View {
 			}
 			.buttonStyle(.plain)
 		}
-		.navigationTitle("Lignes en service", subtitle: model.filteredNetwork?.name ?? "")
-		// Le nombre de véhicules de chaque ligne arrive avec son réseau.
+		.navigationTitle("Lignes en service", subtitle: model.filteredNetwork?.name)
 		.task(id: model.filter?.networkId) {
 			guard let networkId = model.filter?.networkId else { return }
 			await poll(every: 20) { await model.catalog.loadNetwork(networkId, force: true) }
@@ -53,13 +52,14 @@ private struct LiveVehiclesList: View {
 
 	let lines: [Line]
 	@Environment(AppModel.self) private var model
-	@State private var entries: [Entry]?
+	@State private var entries = Remote<[Entry]>.loading
 
 	var body: some View {
 		List {
 			let alerts = ServiceAlert.merged(lines.map { model.live.lineAlerts[$0.id] ?? [] })
 			if !alerts.isEmpty { AlertsButton(title: "Perturbations sur la ligne", alerts: alerts).listRowSeparator(.hidden) }
-			if let entries {
+			switch entries {
+			case .loaded(let entries):
 				if entries.isEmpty { EmptyRow("Aucun véhicule identifiable ne circule sur la ligne.").font(.achemine(.subheadline)) }
 				ForEach(entries) { entry in
 					Button { model.push(.journey(entry.id)) } label: { row(entry, showsLine: lines.count > 1) }
@@ -70,15 +70,18 @@ private struct LiveVehiclesList: View {
 							}
 						}
 				}
-			} else {
-				LoadingRow()
+			case .unavailable: EmptyRow("Les véhicules en ligne sont indisponibles.").font(.achemine(.subheadline))
+			case .loading: LoadingRow()
 			}
 		}
-		.navigationTitle("Véhicules en ligne", subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name ?? "")
+		.navigationTitle("Véhicules en ligne", subtitle: lines.count == 1 ? lines[0].label : model.filteredNetwork?.name)
 		.task(id: lines.map(\.id)) {
-			entries = nil
+			entries = .loading
 			guard !lines.isEmpty else { return }
-			await poll(every: 10) { await load() }
+			await poll(every: 10) {
+				let loaded = await load()
+				if !Task.isCancelled { entries.receive(loaded) }
+			}
 		}
 	}
 
@@ -96,27 +99,29 @@ private struct LiveVehiclesList: View {
 		.contentShape(.rect)
 	}
 
-	private func load() async {
+	/// Rien si une ligne manque à l'appel.
+	private func load() async -> [Entry]? {
 		let timeZone = model.catalog.timeZone(ofNetwork: model.filter?.networkId)
 		var loaded: [Entry] = []
 		for line in lines {
 			// Les trains se suivent par leur course, le reste par son véhicule.
-			loaded += line.type == .rail ? await trains(on: line, timeZone) : await vehicles(on: line, timeZone)
+			guard let entries = line.type == .rail ? await trains(on: line, timeZone) : await vehicles(on: line, timeZone) else { return nil }
+			loaded += entries
 		}
-		entries = loaded.uniqued(by: \.id)
+		return loaded.uniqued(by: \.id)
 	}
 
-	private func trains(on line: Line, _ timeZone: TimeZone) async -> [Entry] {
-		let trains = (await API.fetch(.onlineJourneys(ofLine: line.id, kinds: model.settings.positionKinds))) ?? []
-		return trains.map { train in
+	private func trains(on line: Line, _ timeZone: TimeZone) async -> [Entry]? {
+		let trains = await API.fetch(.onlineJourneys(ofLine: line.id, kinds: model.settings.positionKinds))
+		return trains?.map { train in
 			let next = train.monitoredStop.map { " · \($0) à \(train.departureTime.time(in: timeZone))" } ?? ""
 			return .init(id: train.id, title: train.number ?? "Train", subtitle: "→ \(train.destination ?? "—")\(next)", line: line, vehicleId: nil)
 		}
 	}
 
-	private func vehicles(on line: Line, _ timeZone: TimeZone) async -> [Entry] {
-		let vehicles = (await API.fetch(.onlineVehicles(ofLine: line.id))) ?? []
-		return vehicles.sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
+	private func vehicles(on line: Line, _ timeZone: TimeZone) async -> [Entry]? {
+		let vehicles = await API.fetch(.onlineVehicles(ofLine: line.id))
+		return vehicles?.sorted { $0.number.isOrdered(before: $1.number) }.compactMap { vehicle in
 			vehicle.activity.markerId.map { markerId in
 				let since = "depuis \(vehicle.activity.since.time(in: timeZone))"
 				return .init(

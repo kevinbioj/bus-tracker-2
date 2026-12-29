@@ -21,29 +21,25 @@ extension Departure {
 /// là où l'iPhone reçoit ces départs en temps réel.
 @Observable
 final class NearbyModel {
-	/// Déplacement, en mètres, au-delà duquel chercher sans attendre.
 	private static let significantMove = 100.0
 
-	private(set) var passages = Remote<[Passage]>.loading
+	private var loaded = Refreshed<[Passage]>()
+	var passages: Remote<[Passage]> { loaded.state }
 	private(set) var isPositionUnavailable = false
 	private(set) var isPositionApproximate = false
 	private let location = LocationService()
 
 	@ObservationIgnored private var position: CLLocation?
 	@ObservationIgnored private var searchedFrom: CLLocation?
-	@ObservationIgnored private var loadedAt = Date.distantPast
 	@ObservationIgnored private var isSearching = false
 	@ObservationIgnored private var lastPassageId = 0
 	@ObservationIgnored private var lines: [Int: Line] = [:]
 
 	var isLocationDenied: Bool { location.status != .notDetermined && !location.isAuthorized }
-	private var isOutdated: Bool { loadedAt.timeIntervalSinceNow < -Freshness.maximumAge }
 
-	/// Jusqu'à l'annulation de la tâche.
 	func follow() async {
-		if isOutdated {
-			passages = .loading
-			// Celle d'avant la mise en veille peut être à l'autre bout de la ville.
+		if loaded.isOutdated {
+			loaded = .init()
 			position = nil
 		}
 		guard await location.authorize() else { return }
@@ -73,24 +69,17 @@ final class NearbyModel {
 		defer { isSearching = false }
 		searchedFrom = position
 		let found = await passages(around: position.coordinate)
-		guard !Task.isCancelled else { return }
-		if let found {
-			passages = .loaded(found)
-			loadedAt = .now
-		} else if isOutdated {
-			passages = .unavailable
-		}
+		if !Task.isCancelled { loaded.receive(found) }
 	}
 
 	private func passages(around position: CLLocationCoordinate2D) async -> [Passage]? {
 		guard let departures = await API.fetch(.nearbyDepartures(around: position))?.departures else { return nil }
-		await loadLines(departures.compactMap(\.lineId))
+		let unknown = Set(departures.compactMap(\.lineId)).subtracting(lines.keys)
+		lines.merge(await Line.load(unknown, with: API.fetch)) { $1 }
 		let found = identify(departures)
-		// Sans aucune ligne, la liste passerait à tort pour vide.
 		return found.isEmpty && !departures.isEmpty ? nil : found
 	}
 
-	/// Un passage déjà affiché garde son identifiant, sans quoi sa carte sortirait de la liste pour y rentrer aussitôt.
 	private func identify(_ departures: [Departure]) -> [Passage] {
 		var known = passages.value ?? []
 		return departures.compactMap { departure in
@@ -100,13 +89,6 @@ final class NearbyModel {
 			}
 			lastPassageId += 1
 			return Passage(id: lastPassageId, departure: departure, line: line)
-		}
-	}
-
-	private func loadLines(_ ids: [Int]) async {
-		await withTaskGroup(of: Line?.self) { group in
-			for id in Set(ids) where lines[id] == nil { group.addTask { await API.fetch(.line(id)) } }
-			for await line in group { if let line { lines[line.id] = line } }
 		}
 	}
 }

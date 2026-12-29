@@ -35,7 +35,7 @@ struct JourneyActivityView: View {
 		}
 		.listStyle(.plain)
 		.overlay { if journey == nil { ProgressView() } }
-		.navigationTitle(journey?.terminus.name ?? "Course", subtitle: line?.label ?? "")
+		.navigationTitle(journey?.terminus.name ?? "Course", subtitle: line?.label)
 		.navigationBarTitleDisplayMode(.inline)
 		.task {
 			await poll(every: Fleet.refreshInterval) {

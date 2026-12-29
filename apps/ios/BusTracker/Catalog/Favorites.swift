@@ -23,7 +23,6 @@ extension AppModel {
 	}
 }
 
-/// Absente de ce qui n'est pas en favori.
 struct FavoriteMark: View {
 	let favorite: Favorite
 	@Environment(AppModel.self) private var model
@@ -37,7 +36,6 @@ struct FavoriteMark: View {
 
 struct FavoriteButton: View {
 	let favorite: Favorite
-	/// Symbole de ce qui est déjà en favori : l'action proposée ou, dans une barre d'outils, l'état.
 	var markedSymbol = "star.slash"
 	@Environment(AppModel.self) private var model
 

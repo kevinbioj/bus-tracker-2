@@ -32,9 +32,10 @@ nonisolated struct Network: Decodable, Identifiable, Equatable, Sendable {
 	var country: String { countryCode ?? "FR" }
 	var timeZone: TimeZone { timezone.flatMap(TimeZone.init(identifier:)) ?? .current }
 
-	func matches(_ query: String) -> Bool { "\(name) \(authority ?? "")".matches(query) }
+	private var searchedText: String { "\(name) \(authority ?? "")" }
 
-	/// Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau.
+	func matches(_ query: String) -> Bool { searchedText.matches(query) }
+
 	private static let minimumNameWordLength = 3
 
 	/// Trop de réseaux les portent, surtout par leur autorité, pour qu'ils en désignent un.
@@ -46,9 +47,8 @@ nonisolated struct Network: Decodable, Identifiable, Equatable, Sendable {
 	]
 
 	/// Ce que la recherche demande à ce réseau : « 15 » pour « LiA 15 » ou « 15 Le Havre ».
-	/// Rien si elle ne le nomme pas, ou ne dit rien d'autre.
 	func request(in query: String) -> String? {
-		let words = query.searchWords, nameWords = Set("\(name) \(authority ?? "")".searchWords)
+		let words = query.searchWords, nameWords = Set(searchedText.searchWords)
 		let isNamed = words.contains {
 			$0.count >= Self.minimumNameWordLength && nameWords.contains($0) && !Self.genericWords.contains($0)
 		}
@@ -67,7 +67,6 @@ nonisolated extension Endpoint {
 	static var networks: Endpoint<[Network]> { .init("networks") }
 	static var regions: Endpoint<[Region]> { .init("regions") }
 
-	/// Lignes et exploitants compris.
 	static func network(_ id: Int) -> Endpoint<Network> {
 		.init("networks", "\(id)", query: [.init("withDetails", true)])
 	}

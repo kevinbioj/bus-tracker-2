@@ -48,3 +48,17 @@ struct FilterAccessory: View {
 		.presentingInfoSheets()
 	}
 }
+
+/// L'accessoire de la barre d'onglets s'étirerait sur toute la largeur.
+struct DockedFilter: View {
+	private static let height: CGFloat = 50
+	private static let margin: CGFloat = 14
+	static let reservedHeight = height + margin
+
+	var body: some View {
+		FilterAccessory()
+			.frame(maxWidth: 420, minHeight: Self.height)
+			.glassEffect(.regular, in: .capsule)
+			.padding(.bottom, Self.margin)
+	}
+}

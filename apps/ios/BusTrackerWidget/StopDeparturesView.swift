@@ -7,22 +7,10 @@ struct StopDeparturesView: View {
 	@ScaledMetric(relativeTo: .footnote) private var stackedRowHeight = 32.0
 
 	var body: some View {
-		if case .board(let board) = entry.content {
-			VStack(alignment: .leading, spacing: 6) {
-				// Au-dessus des rangs, sur lesquels déborde la zone de toucher du bouton.
-				header(board).zIndex(1)
-				passages(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-			}
-		} else {
-			Hint(entry: entry)
-		}
-	}
-
-	private func header(_ board: Board) -> some View {
-		HStack(spacing: 6) {
+		BoardLayout(entry: entry, isSmall: isSmall, headerSpacing: 6) { board in
 			Text(board.stopName).font(.achemine(isSmall ? .footnote : .headline, bold: true)).lineLimit(1).widgetAccentable()
-			Spacer(minLength: 0)
-			RefreshButton(age: isSmall ? nil : entry.age(of: board), isStale: entry.isStale(board))
+		} rows: { board in
+			passages(board)
 		}
 	}
 
@@ -43,7 +31,6 @@ private struct PassageRow: View {
 	let passage: Passage
 	let date: Date
 	let isRealtime: Bool
-	/// Destination sous la ligne : côte à côte, un petit widget n'aurait de place pour aucune des deux.
 	let isStacked: Bool
 
 	var body: some View {

@@ -1,4 +1,3 @@
-/// Valeur tenue à jour par le serveur, qui peut aussi signaler qu'elle n'existe pas ou plus.
 nonisolated enum Remote<Value: Sendable>: Sendable {
 	case loading, loaded(Value), unavailable
 

@@ -24,7 +24,6 @@ struct StopView: View {
 			}
 		}
 		.listStyle(.plain)
-		// Les pastilles sont moins hautes qu'une ligne ordinaire.
 		.environment(\.defaultMinListRowHeight, 0)
 		.loadingNotes(of: known?.stop.networkIds ?? [])
 		.loadingDataSources(of: known?.stop.networkIds ?? [])
@@ -40,7 +39,6 @@ struct StopView: View {
 					if let platform = known?.stopPoint?.platformCode { PlatformBadge(code: platform).fixedSize() }
 				}
 			}
-			// Depuis un quai aussi, c'est sa station qu'on retrouve en favori.
 			if let station = known?.stop.ref {
 				ToolbarItem(placement: .topBarLeading) {
 					FavoriteButton(favorite: .stop(station), markedSymbol: "star.fill")

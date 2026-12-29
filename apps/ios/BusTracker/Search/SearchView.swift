@@ -2,7 +2,6 @@ import MapKit
 import SwiftUI
 
 struct SearchView: View {
-	/// Un mot courant (« bus ») désigne trop de réseaux pour en charger toutes les lignes.
 	private static let maximumNamedNetworks = 15
 
 	@Environment(AppModel.self) private var model
@@ -15,12 +14,10 @@ struct SearchView: View {
 		Array(model.settings.favoriteNetworks.union([model.filter?.networkId].compactMap { $0 })).sorted()
 	}
 
-	/// Les environs de l'utilisateur ou, à défaut, ce que montre la carte.
 	private var searchedRegion: MKCoordinateRegion {
 		model.location.coordinate.map { .init(center: $0, latitudinalMeters: 60_000, longitudinalMeters: 60_000) } ?? model.map.region
 	}
 
-	/// Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord.
 	private var namedNetworks: [(id: Int, request: String)] {
 		let named = model.displayedNetworks.compactMap { network in
 			network.request(in: query).map { (id: network.id, request: $0) }
@@ -28,7 +25,6 @@ struct SearchView: View {
 		return Array(named.sorted { $0.request.count < $1.request.count }.prefix(Self.maximumNamedNetworks))
 	}
 
-	/// Celles des réseaux nommés, puis des réseaux favoris ; avant tout, celles dont c'est le numéro exact.
 	private var matchingLines: [Line] {
 		let requests = namedNetworks + searchedNetworks.map { (id: $0, request: query) }
 		let matches = requests.flatMap { id, request in
@@ -82,14 +78,12 @@ struct SearchView: View {
 		.navigationTitle("Recherche")
 		.onChange(of: query) { places.search(query, near: searchedRegion) }
 		.task(id: query) {
-			// Une requête par mot saisi suffit, pas une par lettre.
 			guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
 			model.catalog.ensureNetworks(namedNetworks.map(\.id))
 			let found = await model.searchStops(query)
 			if !Task.isCancelled { stops = found }
 		}
 		.task(id: model.settings.favoriteStops) {
-			// Hors ligne, les favoris resteraient masqués.
 			if let loaded = await retry(every: 5, model.loadFavoriteStops) { favoriteStops = loaded }
 		}
 		.task { model.catalog.ensureNetworks(searchedNetworks) }

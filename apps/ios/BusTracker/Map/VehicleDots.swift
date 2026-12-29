@@ -83,7 +83,6 @@ private nonisolated final class DotsOverlay: NSObject, DrawnOverlay, @unchecked 
 	let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
 	let boundingMapRect = MKMapRect.world
 	private let state = Mutex(Drawing())
-	/// Celle du rendu à sa création ; il porte ensuite la sienne.
 	@MainActor var initialOpacity = 1.0
 
 	var drawing: Drawing {

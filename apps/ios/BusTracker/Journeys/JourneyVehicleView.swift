@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// L'essentiel sur le véhicule d'une course, avant d'en consulter tout l'historique.
 struct JourneyVehicleView: View {
 	let title: String
 	let vehicle: Journey.Vehicle

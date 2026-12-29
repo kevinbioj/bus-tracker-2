@@ -58,7 +58,6 @@ enum VehicleDrawing: MarkerDrawing {
 		marker(dotSize, isSelected: true) { glow(colors.background, in: $0) { $0.fillEllipse(in: discArea) } }
 	}
 
-	/// La base de la pointe, contour compris, tient dans le disque du véhicule : ses coins n'en dépassent pas.
 	private static func bearing(_ colors: LineColors, isSelected: Bool) -> UIImage {
 		let path = CGMutablePath()
 		path.addLines(between: [.init(x: 22, y: 4.5), .init(x: 28.5, y: 19.5), .init(x: 15.5, y: 19.5)])

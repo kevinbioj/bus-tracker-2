@@ -32,17 +32,13 @@ struct RootView: View {
 		.onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
 			model.windowHeight = $0
 		}
-		.sheet(item: $model.modal) { modal in
-			Group {
-				switch modal {
-				case .onboarding: OnboardingView()
-				case .details: DetailSheetView()
-				case .tool(.filter): FilterPicker()
-				case .tool(.displayOptions): DisplayOptionsView()
-				}
+		.appSheet(item: $model.modal) { modal in
+			switch modal {
+			case .onboarding: OnboardingView()
+			case .details: DetailSheetView()
+			case .tool(.filter): FilterPicker()
+			case .tool(.displayOptions): DisplayOptionsView()
 			}
-			.environment(model)
-			.draggableSheetOnMac()
 		}
 	}
 }

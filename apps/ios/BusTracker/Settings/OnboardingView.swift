@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Mini-tuto du premier lancement : l'app se découvre d'elle-même, il ne dit que ce qu'on risque de mal comprendre.
 struct OnboardingView: View {
 	private enum Page: CaseIterable { case welcome, positions, sources, help }
 
@@ -34,14 +33,7 @@ struct OnboardingView: View {
 			}
 			.padding(.vertical, 16)
 			.accessibilityHidden(true)
-			Button(action: advance) {
-				Text(isLast ? "C'est parti !" : "Suivant")
-					.font(.achemine(.headline, bold: true)).frame(maxWidth: .infinity, minHeight: 34)
-			}
-			.buttonStyle(.glassProminent)
-			.tint(.branding)
-			.padding(.horizontal, 20)
-			.padding(.bottom, 8)
+			BottomButton(title: isLast ? "C'est parti !" : "Suivant", action: advance)
 		}
 		.presentationDetents([.large])
 		.sensoryFeedback(.selection, trigger: page)
@@ -100,9 +92,7 @@ struct OnboardingView: View {
 		case .help:
 			OnboardingPage(symbol: "bubble.left.and.bubble.right.fill", title: "Besoin d'aide ?") {
 				Text("Une question, un bug, une idée ? Rejoignez-nous sur Discord.")
-				Link(destination: Site.discord) {
-					Text("Rejoindre le Discord").font(.achemine(.headline, bold: true)).frame(maxWidth: .infinity, minHeight: 34)
-				}
+				Link(destination: Site.discord) { WideLabel(title: "Rejoindre le Discord") }
 				.buttonStyle(.bordered)
 				.buttonBorderShape(.capsule)
 				Text("Le lien et cette présentation restent accessibles dans \(strong("Réglages")), à la page \(strong("À propos")).")

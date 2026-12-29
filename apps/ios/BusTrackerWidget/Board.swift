@@ -13,7 +13,6 @@ extension StopDepartures {
 	private static let horizon = 2 * 3600.0
 	private static let limit = 15
 
-	/// Instant à partir duquel ces départs ne disent plus rien des suivants.
 	var end: Date {
 		let horizon = at.date.addingTimeInterval(Self.horizon)
 		return departures.count < Self.limit ? horizon : min(horizon, departures.last?.time.date ?? horizon)
@@ -21,7 +20,7 @@ extension StopDepartures {
 }
 
 nonisolated extension Endpoint {
-	static func departures(from ref: String, lines: [Int] = []) -> Endpoint<StopDepartures> {
+	static func departures(from ref: String, lines: [Int]) -> Endpoint<StopDepartures> {
 		.init("stops", ref, "departures", query: lines.map { .init("lineId", $0) })
 	}
 }
@@ -35,38 +34,36 @@ struct Passage: Identifiable {
 	let id: Int
 	let departure: Departure
 	let line: PicturedLine
+
+	func isUpcoming(at date: Date) -> Bool { departure.time.date >= date }
 }
 
 struct Board {
 	struct Destination: Identifiable {
 		let name: String
-		/// Les deux prochains.
 		let passages: [Passage]
 
 		var id: String { name }
 	}
 
-	/// Ce que demande un tableau : les départs d'une station ou d'un quai, de toutes ses lignes si aucune n'est précisée.
 	private struct Request: Hashable {
 		let ref: String
 		var lines: [Int] = []
 	}
 
 	let stopName: String
-	/// Seulement si le tableau est celui d'une ligne.
 	var line: PicturedLine?
 	let passages: [Passage]
 	let loadedAt: Date
-	/// Instant à partir duquel ce tableau ne dit plus rien des prochains départs.
 	let end: Date
 
-	func upcoming(at date: Date) -> [Passage] { passages.filter { $0.departure.time.date >= date } }
+	func upcoming(at date: Date) -> [Passage] { passages.filter { $0.isUpcoming(at: date) } }
 
 	func destinations(at date: Date) -> [Destination] {
 		DirectionGroups.split(passages) { $0.departure }.flatMap { direction in
 			// Sur tous les passages, même partis : un terminus ne doit pas changer de nom d'une minute à l'autre.
 			let names = Terminus.names(of: direction.map(\.departure.headsign))
-			let upcoming = Dictionary(grouping: direction.filter { $0.departure.time.date >= date }) {
+			let upcoming = Dictionary(grouping: direction.filter { $0.isUpcoming(at: date) }) {
 				names[$0.departure.headsign] ?? $0.departure.headsign
 			}
 			return upcoming.sorted { $0.key.isOrdered(before: $1.key) }.map { name, passages in
@@ -109,7 +106,6 @@ struct Board {
 	private static func load(
 		_ requests: [Request], among served: [Line], where isWanted: (Departure) -> Bool = { _ in true }
 	) async -> Board? {
-		// Sans réseau, les départs relevés plus tôt valent mieux que rien, tant qu'il en reste à venir.
 		let found = await withTaskGroup(of: StopDepartures?.self) { group in
 			for request in requests {
 				group.addTask { await API.fetchOrRecall(.departures(from: request.ref, lines: request.lines)) }
@@ -123,14 +119,13 @@ struct Board {
 
 		var lines = Dictionary(served.map { ($0.id, $0) }) { first, _ in first }
 		let shown = Set(departures.compactMap(\.lineId))
-		lines.merge(await Line.load(shown.subtracting(lines.keys))) { known, _ in known }
+		lines.merge(await Line.load(shown.subtracting(lines.keys), with: API.fetchOrRecall)) { known, _ in known }
 		let pictures = await pictures(of: shown.compactMap { lines[$0] })
 		let passages = departures.enumerated().compactMap { index, departure in
 			departure.lineId.flatMap { lines[$0] }.map { line in
 				Passage(id: index, departure: departure, line: .init(line: line, picture: pictures[line.id]))
 			}
 		}
-		// Sans aucune ligne, le tableau passerait à tort pour vide.
 		if passages.isEmpty, !departures.isEmpty { return nil }
 		return .init(
 			stopName: first.stop.name, passages: passages, loadedAt: found.map(\.at.date).min() ?? first.at.date, end: end)

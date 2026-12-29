@@ -56,17 +56,13 @@ struct SettingsView: View {
 						.badge(model.unreadAnnouncementCount)
 					NavigationLink { AboutView().readableWidth() } label: { Label("À propos", systemImage: "info.circle") }
 				}
-				Section {
+				Section(title: "Général", footer: "Me localiser à l'ouverture de l'application.") {
 					Toggle("Géolocalisation automatique", isOn: $settings.geolocateOnStart)
 					NavigationLink {
 						CountriesView().readableWidth()
 					} label: {
 						LabeledContent("Pays à afficher", value: settings.countries.sorted().map(\.flag).joined(separator: " "))
 					}
-				} header: {
-					Text("Général").sectionTitle()
-				} footer: {
-					Text("Me localiser à l'ouverture de l'application.").font(.achemine(.footnote))
 				}
 				MapSettingsSections()
 				Section(title: "Horaires et fiches") {
@@ -123,7 +119,6 @@ private struct CountriesView: View {
 private struct AboutView: View {
 	@Environment(AppModel.self) private var model
 
-	/// Le numéro de build distingue deux versions de test d'une même version.
 	private let version = {
 		let info = Bundle.main.infoDictionary
 		return "\(info?["CFBundleShortVersionString"] as? String ?? "—") (\(info?["CFBundleVersion"] as? String ?? "—"))"
@@ -147,13 +142,9 @@ private struct AboutView: View {
 			}
 			.frame(maxWidth: .infinity)
 			.listRowBackground(Color.clear)
-			Section {
+			Section(title: "Vos retours", footer: "Un bug, une donnée erronée, une idée ? Dites-le-nous.") {
 				Link("Rejoindre le Discord", destination: Site.discord)
 				Link("Envoyer un e-mail", destination: email)
-			} header: {
-				Text("Vos retours").sectionTitle()
-			} footer: {
-				Text("Un bug, une donnée erronée, une idée ? Dites-le-nous.").font(.achemine(.footnote))
 			}
 			Section { Button("Revoir la présentation") { model.isOnboarding = true } }
 			Section(title: "Liens") {

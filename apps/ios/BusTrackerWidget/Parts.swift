@@ -2,8 +2,32 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+struct BoardLayout<Header: View, Rows: View>: View {
+	let entry: DeparturesEntry
+	let isSmall: Bool
+	let headerSpacing: Double
+	@ViewBuilder let header: (Board) -> Header
+	@ViewBuilder let rows: (Board) -> Rows
+
+	var body: some View {
+		if case .board(let board) = entry.content {
+			VStack(alignment: .leading, spacing: 6) {
+				HStack(spacing: headerSpacing) {
+					header(board)
+					Spacer(minLength: 0)
+					RefreshButton(age: isSmall ? nil : entry.age(of: board), isStale: entry.isStale(board))
+				}
+				// Au-dessus des rangs, sur lesquels déborde la zone de toucher du bouton.
+				.zIndex(1)
+				rows(board).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+			}
+		} else {
+			Hint(entry: entry)
+		}
+	}
+}
+
 struct LineMark: View {
-	/// Celle à laquelle `Board` prépare les pictogrammes.
 	static let maximumSize = CGSize(width: 64, height: 22)
 
 	let line: PicturedLine
@@ -66,22 +90,17 @@ struct TimeLabel: View {
 	let date: Date
 	let isRealtime: Bool
 
-	private var label: String { Self.label(departure, at: date) }
-
-	static func isInMinutes(_ departure: Departure, at date: Date) -> Bool { label(departure, at: date).hasSuffix(Timestamp.minuteUnit) }
-
-	private static func label(_ departure: Departure, at date: Date) -> String {
-		departure.timeLabel(WidgetSettings.current.timeFormat, now: date)
-	}
+	static func label(_ departure: Departure, at date: Date) -> TimeText { departure.time.label(WidgetSettings.current.timeFormat, now: date) }
 
 	var body: some View {
-		TimeMark(text: label.replacing(Timestamp.minuteUnit, with: ""), spokenText: label, isRealtime: isRealtime, isStruck: departure.isSkipped)
+		let label = Self.label(departure, at: date)
+		TimeMark(text: label.value, spokenText: label.text, isRealtime: isRealtime, isStruck: departure.isSkipped)
 			.foregroundStyle(isRealtime || !departure.isRealtime ? departure.accent : .primary)
 			.fixedSize()
 	}
 }
 
-struct Hint: View {
+private struct Hint: View {
 	let entry: DeparturesEntry
 
 	var body: some View {
@@ -97,7 +116,6 @@ struct Hint: View {
 	}
 }
 
-/// Une heure plutôt que « dans les deux prochaines heures » : la portée part du relevé, qui peut dater d'une heure.
 struct NoDeparture: View {
 	let end: Date
 
@@ -128,9 +146,7 @@ struct FittingRows<Item: Identifiable, Row: View>: View {
 	}
 }
 
-/// L'âge du relevé y figure quand la place le permet : un widget n'est jamais tout à fait à jour.
 struct RefreshButton: View {
-	/// Autour du dessin, trop petit pour le doigt. Tient dans la marge du widget.
 	private static let touchMargin = 14.0
 
 	var age: String?

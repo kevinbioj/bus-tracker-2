@@ -1,6 +1,5 @@
 import UIKit
 
-/// Plaque sur sa hampe, dont la pointe marque l'emplacement exact de l'arrêt.
 enum StopSign {
 	static let size = CGSize(width: 24, height: 32)
 	static let plate = CGRect(x: 2, y: 2, width: 20, height: 20)
@@ -11,7 +10,7 @@ enum StopSign {
 /// D'après `stop-icon.ts` et `line-badges.ts`.
 enum StopDrawing: MarkerDrawing {
 	case sign(VehicleType, isSelected: Bool)
-	/// Nom de l'arrêt et lignes qui le desservent. Ses marges d'alignement écartent les indices de ligne.
+	/// Ses marges d'alignement écartent les indices de ligne.
 	case name(String, badges: [StopMark.Badge], isDark: Bool)
 
 	func draw() -> UIImage {

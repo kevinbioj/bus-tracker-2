@@ -3,7 +3,6 @@ import MapKit
 nonisolated struct JourneyTrace: Equatable, Sendable {
 	let path: JourneyPath
 	let colors: LineColors
-	/// Part du tracé déjà parcourue, de 0 à 1.
 	let progress: Double
 }
 
@@ -15,23 +14,17 @@ final class JourneyPathLayer {
 	private var traveled: [PathOverlay] = []
 	private var overlays: [any MKOverlay] { cancelled + (stripes.map { [$0] } ?? []) + traveled }
 
-	/// Par-dessus les points des véhicules, qui le noieraient. Sinon, sous les noms de rues.
 	var isAboveDots = false {
 		didSet {
 			guard isAboveDots != oldValue, let trace else { return }
 			let previous = overlays
 			draw(trace, progress: traveled.first?.progress ?? trace.progress)
-			// Le temps que le nouveau tracé s'affiche : retiré aussitôt, l'ancien laisserait la carte clignoter.
-			Task {
-				try? await Task.sleep(for: .milliseconds(150))
-				mapView.removeOverlays(previous)
-			}
+			mapView.removeOverlaysOnceReplaced(previous)
 		}
 	}
 
 	init(mapView: MKMapView) { self.mapView = mapView }
 
-	/// `isGliding` : le véhicule n'est pas encore au bout de ce qu'il a parcouru, `advance` y mènera.
 	func show(_ trace: JourneyTrace?, isGliding: Bool) {
 		defer { self.trace = trace }
 		if let trace, trace.path == self.trace?.path, trace.colors == self.trace?.colors {
@@ -49,7 +42,6 @@ final class JourneyPathLayer {
 		mapView.addOverlays(overlays, level: isAboveDots ? .aboveLabels : .aboveRoads)
 	}
 
-	/// Les bandes gardent leur longueur à l'écran, à peu de chose près : par paliers, elles ne défilent pas pendant un zoom.
 	func cameraMoved() {
 		guard let trace, let previous = stripes, let ribbon = cancelled.last else { return }
 		let scale = StripesOverlay.scale(for: mapView)
@@ -60,7 +52,6 @@ final class JourneyPathLayer {
 		mapView.removeOverlay(previous)
 	}
 
-	/// Sans valeur, le véhicule est arrivé.
 	func advance(to progress: Double?) {
 		if let progress = progress ?? trace?.progress { mark(progress) }
 	}
@@ -150,7 +141,6 @@ private final class StripesOverlay: MKMultiPolyline, DrawnOverlay {
 		self.scale = scale
 	}
 
-	/// Par paliers d'un demi-niveau de zoom.
 	static func scale(for mapView: MKMapView) -> Double { exp2((log2(mapView.mapPointsPerPoint) * 2).rounded() / 2) }
 
 	private static func stripes(along points: [MKMapPoint], scale: Double) -> [MKPolyline] {
@@ -159,7 +149,6 @@ private final class StripesOverlay: MKMultiPolyline, DrawnOverlay {
 		var stripes: [MKPolyline] = []
 		var stripe: [MKMapPoint] = []
 		var isStriped = false
-		// Le ruban commence et finit sur du jaune.
 		var remaining = gap / 2 * scale
 		for (start, end) in zip(points, points.dropFirst()) {
 			let span = start.span(to: end)

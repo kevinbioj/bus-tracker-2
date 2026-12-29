@@ -67,10 +67,10 @@ private struct PassageCard: View {
 		let departure = passage.departure
 		VStack(alignment: .leading, spacing: 3) {
 			HStack(spacing: 6) {
-				LinePill(line: passage.line, height: 24, maxWidth: 76).accessibilityLabel(passage.line.label)
+				LinePill(line: passage.line, height: 24, maxWidth: 76)
 				if let onDemand = departure.onDemand { OnDemandMark(onDemand: onDemand) }
 				Spacer(minLength: 0)
-				TimeMark(text: departure.timeLabel(.auto, now: now), isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
+				TimeMark(text: departure.time.label(.auto, now: now).text, isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
 					.font(.achemine(.headline, bold: true))
 					.fixedSize()
 					.foregroundStyle(departure.accent)

@@ -49,7 +49,6 @@ struct LineView: View {
 			await poll(every: Fleet.refreshInterval) {
 				guard let loaded = await API.fetch(.line(id)) else { return }
 				line = loaded
-				if let networkId = loaded.networkId { model.catalog.ensureNetworks([networkId]) }
 			}
 		}
 		.task(id: shownDate) {

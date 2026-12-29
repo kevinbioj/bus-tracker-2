@@ -1,15 +1,12 @@
 import SwiftUI
 
-/// Estompe des arrêts déjà passés. Le tracé reprend sa force d'un arrêt à l'autre, sans coupure entre leurs deux rangées.
 struct CallFade {
 	fileprivate var above = 1.0
 	fileprivate(set) var row = 1.0
 	fileprivate var below = 1.0
 
-	/// Rien d'estompé.
 	init() {}
 
-	/// Rangée `index` d'une liste où la rangée `next` est la première à ne pas être passée.
 	init(index: Int, next: Int) {
 		let (past, between) = (0.5, 0.75)
 		row = index < next ? past : 1
@@ -21,7 +18,6 @@ struct CallFade {
 struct CallTrack: View {
 	let state: CallState
 	let isFirst: Bool
-	/// Un arrêt précède celui-ci, affiché ou déjà desservi.
 	let hasPrevious: Bool
 	let color: Color
 	var fade = CallFade()
@@ -52,14 +48,12 @@ struct CallTrack: View {
 			}
 		}
 		.frame(width: 16)
-		// Aplati avant d'être estompé : la barre se verrait à travers le rond.
 		.compositingGroup()
 		.mask { mask }
 	}
 
 	private var mask: some View {
 		VStack(spacing: 0) {
-			// Le chemin déjà fait déborde sur la rangée du dessus.
 			Color.black.opacity(isFirst ? fade.above : 0).frame(height: 12)
 			LinearGradient(
 				colors: [fade.above, fade.row, fade.below].map { .black.opacity($0) }, startPoint: .top, endPoint: .bottom)
@@ -68,7 +62,6 @@ struct CallTrack: View {
 		}
 		.padding(.top, -12)
 		.padding(.bottom, -1)
-		// Un rond appuyé est plus large que la colonne.
 		.padding(.horizontal, -2)
 	}
 }

@@ -5,7 +5,6 @@ struct DetailSheetView: View {
 	@State private var height: CGFloat = 0
 	@State private var girouetteHeight: CGFloat = 0
 
-	/// Ancrée à côté de la carte, la fiche ne change pas de hauteur.
 	private var minimumStackHeight: CGFloat { model.isDocked ? 0 : model.windowHeight }
 
 	/// La barre verticale est au-dessus de la feuille, sauf déployée en grand : la caméra et l'heure masqueraient alors la destination.
@@ -58,15 +57,14 @@ struct DetailSheetView: View {
 			.toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { model.closeSheet() } } }
 	}
 
-	/// Ce qui dépasse de la feuille, en bas. La girouette compte même une fois sa course recouverte, qui sinon bougerait.
+	/// La girouette compte même une fois sa course recouverte, qui bougerait sinon.
 	private func overflow(of route: Route) -> CGFloat {
 		max(0, minimumStackHeight - height) + (route.journeyId.map(model.hasGirouette) == true ? girouetteHeight : 0)
 	}
 }
 
-/// La girouette au-dessus de la pile, dont la hauteur ne dépend ni d'elle ni de celle de la feuille, quitte à en dépasser. Un
-/// écran empilé garde jusqu'à la fin de son entrée la hauteur que la pile avait au départ : plus courte, elle laisserait un
-/// vide sous lui.
+/// Un écran empilé garde jusqu'à la fin de son entrée la hauteur que la pile avait au départ : plus courte, elle laisserait un
+/// vide sous lui. Celle-ci ne dépend donc ni de la girouette ni de la feuille, quitte à en dépasser.
 private struct SheetLayout: Layout {
 	let minimumStackHeight: CGFloat
 

@@ -7,7 +7,6 @@ struct DeparturesIntent: WidgetConfigurationIntent {
 	@Parameter(title: "Arrêt")
 	var stop: StopEntity?
 
-	/// Toutes, si aucune n'est choisie.
 	@Parameter(title: "Lignes")
 	var directions: [DirectionEntity]?
 

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Girouette d'une course, posée par la feuille au-dessus de la barre de navigation, qui en prend le noir et la prolonge.
 struct JourneyGirouette: View {
 	struct Content {
 		let journeyId: String
@@ -22,7 +21,6 @@ struct JourneyGirouette: View {
 extension AppModel {
 	func hasGirouette(_ journeyId: String) -> Bool { live.journeys[journeyId]?.details.isUnavailable != true }
 
-	/// Éteinte tant que la course n'est pas chargée, pour que rien ne se décale.
 	func girouette(for route: Route?) -> JourneyGirouette.Content? {
 		guard let id = route?.journeyId, hasGirouette(id) else { return nil }
 		let journey = live.journeys[id]?.details.value

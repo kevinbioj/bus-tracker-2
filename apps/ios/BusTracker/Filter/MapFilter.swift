@@ -34,7 +34,7 @@ nonisolated extension Endpoint {
 		return .init("vehicle-journeys", "markers", query: sides + [network, .positionTypes(kinds)] + lines)
 	}
 
-	/// Emprise des tracés de ce que montre le filtre ; en erreur si aucun n'est connu.
+	/// En erreur si aucun tracé n'est connu.
 	static func pathBounds(_ filter: MapFilter) -> Endpoint<Bounds> {
 		.init("networks", "\(filter.networkId)", "bounds", query: filter.lineIds.map { .init("lineId", $0) })
 	}

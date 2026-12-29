@@ -6,7 +6,6 @@ nonisolated extension String {
 
 	var digest: String { SHA256.hash(data: Data(utf8)).map { String(format: "%02x", $0) }.joined() }
 
-	/// « 9 » précède « 10 ».
 	func isOrdered(before other: String) -> Bool { localizedStandardCompare(other) == .orderedAscending }
 
 	/// Sans casse ni accents. Apostrophes droites : les claviers en saisissent de courbes, les noms publiés ont les deux.
@@ -19,8 +18,7 @@ nonisolated extension String {
 		return query.folded.split(separator: " ").allSatisfy { text.contains($0) }
 	}
 
-	/// Mots comparables d'un texte à l'autre, sans casse, accents ni ponctuation. Sans article élidé non plus : le « d » de
-	/// « d'agglomération » se confondrait avec la ligne D.
+	/// Sans article élidé : le « d » de « d'agglomération » se confondrait avec la ligne D.
 	var searchWords: [String] {
 		folded
 			.replacing(/\b[dl]'/, with: "")
@@ -55,7 +53,6 @@ nonisolated func counted(_ count: Int, _ singular: String, _ plural: String) -> 
 }
 
 nonisolated extension Double {
-	/// Distance en mètres : « 350 m », « 1,2 km ».
 	var distanceLabel: String {
 		let rounded = Int((self / 10).rounded() * 10)
 		return rounded < 1000 ? "\(rounded) m" : String(format: "%.1f km", locale: .current, self / 1000)

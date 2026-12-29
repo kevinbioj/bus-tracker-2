@@ -2,7 +2,6 @@ import SwiftUI
 
 nonisolated extension UIColor {
 	static let branding = UIColor(hex: "8B1A4B")!
-	/// Noir des lignes sans couleur.
 	static let ink = UIColor(hex: "18181B")!
 	static let stopSign = UIColor(hex: "1E2A4A")!
 	static let girouettePane = UIColor(hex: "1D1D1B")!

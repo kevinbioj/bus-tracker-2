@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// Fiche d'un véhicule : la pop-up de la version web, avec la place d'afficher toute la desserte.
 struct JourneyView: View {
 	let id: String
 	@Environment(AppModel.self) private var model
 	@Environment(\.colorScheme) private var colorScheme
-	@State private var explainsPosition = false
-	@State private var showsVehicle = false
+	@State private var shownVehicle: Journey.Vehicle?
 	/// Véhicule dont l'historique s'ouvrira une fois la feuille refermée : changer d'onglet plus tôt fermerait la fiche sous elle.
 	@State private var historyVehicleId: Int?
 
@@ -35,13 +33,12 @@ struct JourneyView: View {
 				BarLayout(offset: isRoot ? max(Self.barButtonWidth, model.sheetTrailingInset) / 2 : 0) {
 					ZStack {
 						if let network = model.catalog.network(state.details.value?.networkId) {
-							// La barre noire de la girouette appelle le logo pour fond sombre, même en apparence claire.
 							networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
 						}
 					}
-					// Sans identifiant, le véhicule n'est pas suivi : rien de plus à en dire. Désactivé, le bouton griserait le titre.
-					let hasVehicle = state.details.value?.vehicle?.id != nil
-					Button { showsVehicle = hasVehicle } label: {
+					// Désactivé, le bouton griserait le titre.
+					let vehicle = state.details.value?.vehicle.flatMap { $0.id == nil ? nil : $0 }
+					Button { shownVehicle = vehicle } label: {
 						NavigationHeading(
 							title: Text(title(state.details.value)),
 							subtitle: subtitle.characters.isEmpty ? nil : Text(subtitle).foregroundStyle(color.opacity(0.7))
@@ -52,15 +49,14 @@ struct JourneyView: View {
 						.contentShape(.rect)
 					}
 					.buttonStyle(.plain)
-					.allowsHitTesting(hasVehicle)
-					.accessibilityRemoveTraits(hasVehicle ? [] : .isButton)
-					.accessibilityHint(hasVehicle ? "Affiche les informations du véhicule" : "")
+					.allowsHitTesting(vehicle != nil)
+					.accessibilityRemoveTraits(vehicle == nil ? .isButton : [])
+					.accessibilityHint(vehicle == nil ? "" : "Affiche les informations du véhicule")
 				}
 			}
 		}
 	}
 
-	/// Place d'un bouton de la barre, marge comprise.
 	private static let barButtonWidth: CGFloat = 56
 
 	private func networkButton(_ network: Network) -> some View {
@@ -75,7 +71,6 @@ struct JourneyView: View {
 		.accessibilityHint("Affiche tout le réseau sur la carte")
 	}
 
-	/// Sans véhicule connu, ce qui identifie son service : la girouette dit déjà la ligne et la destination.
 	private func title(_ journey: Journey?) -> AttributedString {
 		guard let vehicle = journey?.vehicle else { return mission(journey, font: .headline.monospaced().bold()) }
 		return .init(Vehicle.title(number: vehicle.number, type: vehicle.type, line: model.catalog.line(journey?.lineId)))
@@ -97,7 +92,7 @@ struct JourneyView: View {
 		// L'en-tête est hors de la vue défilante, et pas seulement par-dessus : le tirer redimensionne la feuille.
 		return VStack(spacing: 0) {
 			VStack(alignment: .leading, spacing: 12) {
-				VehicleLamps(journey: journey, alerts: state.alerts) { explainsPosition = true }.padding(.horizontal, 16)
+				VehicleLamps(journey: journey, alerts: state.alerts).padding(.horizontal, 16)
 				actions(journey, line: line)
 			}
 			.padding(.vertical, 12)
@@ -106,21 +101,17 @@ struct JourneyView: View {
 				Spacer(minLength: 0)
 				DataAttribution(networkIds: [journey.networkId]).padding(.horizontal, 16)
 			} else {
-				CallsList(
-					journey: journey, path: state.path,
-					color: line.map { Color($0.colors.background) } ?? .secondary)
+				CallsList(journey: journey, path: state.path, line: line)
 					// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte.
 					.id(journey.date)
 			}
 		}
 		.loadingDataSources(of: [journey.networkId])
-		.sheet(isPresented: $explainsPosition) { PositionHelpView() }
-		.sheet(isPresented: $showsVehicle, onDismiss: openHistory) {
-			if let vehicle = journey.vehicle {
-				JourneyVehicleView(title: String(title(journey).characters), vehicle: vehicle) {
-					historyVehicleId = vehicle.id
-					showsVehicle = false
-				}
+		.appSheet(item: $shownVehicle, onDismiss: openHistory) { touched in
+			let vehicle = journey.vehicle ?? touched
+			JourneyVehicleView(title: Vehicle.title(number: vehicle.number, type: vehicle.type, line: line), vehicle: vehicle) {
+				historyVehicleId = vehicle.id
+				shownVehicle = nil
 			}
 		}
 	}
@@ -145,8 +136,7 @@ struct JourneyView: View {
 	}
 }
 
-/// Logo à gauche et titre au centre de la barre, ou au plus près quand le logo l'en empêche. `offset` est l'écart entre ce
-/// centre et celui de la place offerte, que le bouton de fermeture décale quand rien ne lui répond de l'autre côté.
+/// `offset` : écart entre le milieu de la barre et celui de la place offerte, que décale le bouton de fermeture.
 private struct BarLayout: Layout {
 	let offset: CGFloat
 	private let spacing: CGFloat = 10

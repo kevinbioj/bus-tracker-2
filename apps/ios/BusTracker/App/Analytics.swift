@@ -1,7 +1,6 @@
 import Foundation
 import PostHog
 
-/// Mesure d'usage. Sans clé (compilation Debug, dépôt fraîchement cloné), rien n'est envoyé.
 enum Analytics {
 	/// Distingue les apps du site, qui partage le même projet PostHog et ne renseigne pas cette propriété.
 	private nonisolated static let platform = ["app_platform": "ios"]

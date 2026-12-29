@@ -6,14 +6,13 @@ struct CallsView: View {
 	@Environment(NearbyModel.self) private var model
 	@Environment(\.scenePhase) private var scenePhase
 
-	/// La liste, toujours rafraîchie derrière cet écran, en sait plus que le départ touché, tant qu'il y figure.
 	private var departure: Departure { model.passages.value?.first { $0.id == passage.id }?.departure ?? passage.departure }
 
 	var body: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 12) {
 				HStack(spacing: 6) {
-					LinePill(line: passage.line, height: 24, maxWidth: 76).accessibilityLabel(passage.line.label)
+					LinePill(line: passage.line, height: 24, maxWidth: 76)
 					VStack(alignment: .leading, spacing: 1) {
 						if let code = departure.missionCode { MissionCode(code: code) }
 						Text(departure.headsign).font(.achemine(.subheadline, bold: true)).lineLimit(2)
@@ -35,7 +34,7 @@ struct CallsView: View {
 
 	private func list(_ journey: JourneyCalls) -> some View {
 		TimelineView(.periodic(from: .now, by: 5)) { timeline in
-			let calls = itinerary.calls(at: timeline.date)
+			let calls = itinerary.calls(at: timeline.date, announcedBy: departure)
 			let hasLeftOrigin = itinerary.hasLeftOrigin(at: timeline.date)
 			if calls.isEmpty { unavailable }
 			VStack(spacing: 0) {
@@ -53,7 +52,6 @@ struct CallsView: View {
 	}
 }
 
-/// L'heure passe sous le nom de l'arrêt : côte à côte, un cadran n'aurait de place pour aucun des deux.
 private struct CallRow: View {
 	let state: CallState
 	let isFirst: Bool
