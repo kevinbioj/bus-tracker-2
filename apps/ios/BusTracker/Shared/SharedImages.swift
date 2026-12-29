@@ -6,8 +6,7 @@ nonisolated enum SharedImages {
 	private static let wantedKey = "wanted-images"
 
 	private static let directory: URL = {
-		let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)
-		let directory = (container?.appending(path: "Library/Caches") ?? .cachesDirectory).appending(path: "images")
+		let directory = AppGroup.caches.appending(path: "images")
 		try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		return directory
 	}()

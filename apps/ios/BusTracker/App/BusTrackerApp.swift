@@ -27,6 +27,7 @@ struct BusTrackerApp: App {
 			case .background:
 				model.realtime.stop()
 				model.updateWidgets()
+				Task { await model.keepFavoriteStopsForWidgets() }
 			default: break
 			}
 		}

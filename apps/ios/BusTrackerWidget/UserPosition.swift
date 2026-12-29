@@ -15,20 +15,27 @@ final class UserPosition: NSObject {
 		manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
 	}
 
-	/// Rien sans autorisation, ou si la position tarde : iOS n'ouvre la liste qu'une fois remplie, et un appui resté sans effet
-	/// en appelle un autre, qui la fait échouer. La demande se poursuit, pour la recherche suivante.
 	static func current() async -> CLLocation? { await shared.current() }
 
+	static func lastKnown() -> CLLocation? { shared.lastKnown() }
+
+	private func lastKnown() -> CLLocation? {
+		guard isAuthorized else { return nil }
+		if recent == nil { manager.requestLocation() }
+		return manager.location
+	}
+
 	private func current() async -> CLLocation? {
-		guard [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else { return nil }
-		if let recent { return recent }
-		manager.requestLocation()
+		let known = lastKnown()
+		guard isAuthorized, recent == nil else { return known }
 		for _ in 0..<Int(Self.maximumWait / Self.checkInterval) {
 			try? await Task.sleep(for: .seconds(Self.checkInterval))
 			if let recent { return recent }
 		}
 		return manager.location
 	}
+
+	private var isAuthorized: Bool { [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) }
 
 	private var recent: CLLocation? {
 		manager.location.flatMap { $0.timestamp.timeIntervalSinceNow > -Self.maximumAge ? $0 : nil }

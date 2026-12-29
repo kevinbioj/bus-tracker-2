@@ -9,8 +9,17 @@ extension AppModel {
 		WidgetCenter.shared.reloadAllTimelines()
 	}
 
+	@discardableResult
+	func keepFavoriteStopsForWidgets() async -> [StopResult] {
+		if settings.favoriteStops.isEmpty { return [] }
+		async let networks = API.fetchOrRecall(.networks)
+		let stops = await API.fetchOrRecall(.stops(settings.favoriteStops))?.items ?? []
+		_ = await networks
+		return stops
+	}
+
 	func convertWidgetImages() async {
-		let favorites = await loadFavoriteStops() ?? []
+		let favorites = await keepFavoriteStopsForWidgets()
 		let hrefs = SharedImages.wanted.union(favorites.flatMap(\.lines).compactMap(\.cartridgeHref))
 		for href in hrefs {
 			if !SharedImages.contains(href) { _ = await ImageStore.shared.image(href) }

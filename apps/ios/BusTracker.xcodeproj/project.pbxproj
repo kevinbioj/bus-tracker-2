@@ -84,6 +84,7 @@
 				Resources/Fonts/achemine_regular.ttf,
 				Shared/Achemine.swift,
 				Shared/API.swift,
+				Shared/AppGroup.swift,
 				Shared/Colors.swift,
 				Shared/Decoding.swift,
 				Shared/LocationService.swift,

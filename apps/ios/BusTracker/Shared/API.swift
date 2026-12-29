@@ -53,10 +53,23 @@ nonisolated enum API {
 	}
 
 	/// `URLCache` n'écrit sur le disque que lorsqu'il le juge bon : une extension est souvent arrêtée avant.
+	@discardableResult
 	static func fetchOrRecall<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
-		let file = URL.cachesDirectory.appending(path: "api-\(endpoint.url.absoluteString.digest)")
-		if let response = await fetch(endpoint, keepingIn: file) { return response }
-		return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Response.self, from: $0) }
+		await fetch(endpoint, keepingIn: file(for: endpoint)) ?? recall(endpoint)
+	}
+
+	static func recallOrFetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
+		guard let known = recall(endpoint) else { return await fetchOrRecall(endpoint) }
+		Task { await fetchOrRecall(endpoint) }
+		return known
+	}
+
+	private static func recall<Response>(_ endpoint: Endpoint<Response>) -> Response? {
+		(try? Data(contentsOf: file(for: endpoint))).flatMap { try? JSONDecoder().decode(Response.self, from: $0) }
+	}
+
+	private static func file<Response>(for endpoint: Endpoint<Response>) -> URL {
+		AppGroup.caches.appending(path: "api-\(endpoint.url.absoluteString.digest)")
 	}
 }
 

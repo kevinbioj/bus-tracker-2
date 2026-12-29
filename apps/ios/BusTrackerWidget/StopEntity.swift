@@ -50,12 +50,10 @@ nonisolated struct StopQuery: EntityStringQuery {
 	func suggestedEntities() async -> [StopEntity] {
 		let refs = WidgetSettings.current.favoriteStops
 		if refs.isEmpty { return [] }
-		// Ensemble : iOS n'ouvre la liste qu'une fois remplie.
-		async let position = UserPosition.current()
 		async let names = NetworkNames.shared.load()
-		guard let found = await API.fetchOrRecall(.stops(refs)) else { return [] }
+		guard let found = await API.recallOrFetch(.stops(refs)) else { return [] }
 		_ = await names
-		return await Self.describe(found.items.sorted { $0.name.isOrdered(before: $1.name) }, from: position)
+		return await Self.describe(found.items.sorted { $0.name.isOrdered(before: $1.name) }, from: UserPosition.lastKnown())
 	}
 
 	/// L'API fait passer la ressemblance du nom avant la distance.
@@ -105,7 +103,7 @@ actor NetworkNames {
 
 	func load() async -> [Int: String] {
 		let task = loading ?? Task {
-			Dictionary((await API.fetchOrRecall(.networks) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
+			Dictionary((await API.recallOrFetch(.networks) ?? []).map { ($0.id, $0.name) }) { first, _ in first }
 		}
 		loading = task
 		let names = await task.value
