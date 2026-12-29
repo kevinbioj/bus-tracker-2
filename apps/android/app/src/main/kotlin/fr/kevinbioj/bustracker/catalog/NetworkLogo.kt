@@ -3,6 +3,7 @@ package fr.kevinbioj.bustracker.catalog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -26,13 +27,11 @@ fun NetworkLogo(network: Network?, modifier: Modifier = Modifier, alignment: Ali
 		// Un logo pensé pour un fond clair garde le sien.
 		val needsBackdrop = isDark && network.darkModeLogoHref == null
 		val image = rememberRemoteImage(href).value
-		Box(
-			modifier.then(
-				if (needsBackdrop) Modifier.background(Color.White, RoundedCornerShape(5.dp)).padding(3.dp) else Modifier,
-			),
-			alignment,
-		) {
-			if (image != null) Image(image, network.name, Modifier.matchParentSize(), alignment, ContentScale.Fit)
+		Box(modifier, alignment) {
+			if (image != null) {
+				val backdrop = if (needsBackdrop) Modifier.background(Color.White, RoundedCornerShape(5.dp)).padding(3.dp) else Modifier
+				Image(image, network.name, backdrop.aspectRatio(image.width.toFloat() / image.height), contentScale = ContentScale.Fit)
+			}
 		}
 	} else {
 		val color = parseHex(network?.color)?.let { Color(it) } ?: scheme.onSurfaceVariant
