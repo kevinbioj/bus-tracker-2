@@ -5,6 +5,7 @@ use super::shared::{
     last_served_stop_name_or_headsign, licence_ouverte_2, odbl, opendatasoft, pysae, rt, rt_polled, source,
 };
 use super::{Configuration, ExcludeScheduled, Mode, SourceOptions};
+use crate::realtime::rt::TripDescriptor;
 use crate::util::js::{js_number, number_to_string};
 
 fn remi(id: &'static str, group: &str, network: &'static str) -> SourceOptions {
@@ -15,6 +16,43 @@ fn remi(id: &'static str, group: &str, network: &'static str) -> SourceOptions {
         let number = vehicle.and_then(|vehicle| vehicle.label.as_deref()).map(js_number).unwrap_or(f64::NAN);
         if number == 0.0 || number.is_nan() { None } else { Some(number_to_string(number)) }
     }));
+    source
+}
+
+const REMI_BERRY_AGENCIES: &[(&str, &str)] = &[("REMI_18:", "REMI-18"), ("REMI36:", "REMI-36")];
+
+fn is_remi_berry(trip: Option<&TripDescriptor>) -> bool {
+    trip.and_then(|trip| trip.route_id.as_deref())
+        .is_some_and(|route_id| REMI_BERRY_AGENCIES.iter().any(|(prefix, _)| route_id.starts_with(prefix)))
+}
+
+fn remi_berry() -> SourceOptions {
+    const REALTIME: &str = "https://api.okina.fr/gateway/cvl/gtfsrt";
+    let mut source = source(
+        "remi-berry",
+        odbl(),
+        "https://fr.ftp.opendatasoft.com/centrevaldeloire/OKINAGTFS/GTFS_AO/REMI.zip",
+        vec![
+            rt(&format!("{REALTIME}/trip-updates?useoriginalId=true")),
+            rt(&format!("{REALTIME}/vehicle-positions?useoriginalId=true")),
+        ],
+    );
+    source.gtfs.filter_trips =
+        Some(Box::new(|view| REMI_BERRY_AGENCIES.iter().any(|(prefix, _)| view.agency_id.starts_with(prefix))));
+    source.mode = Mode::NoTu;
+    source.get_network_ref = Box::new(|journey, _, _| {
+        let agency = journey?.agency_id();
+        REMI_BERRY_AGENCIES
+            .iter()
+            .find(|(prefix, _)| agency.starts_with(prefix))
+            .map(|(_, network)| (*network).to_owned())
+    });
+    id_vehicle_ref(&mut source);
+    source.get_destination = Some(last_served_stop_name());
+    source.map_line_ref = Some(Box::new(|line_ref| after_last(line_ref, ":")));
+    source.map_trip_update =
+        Some(Box::new(|trip_update, _| is_remi_berry(Some(&trip_update.trip)).then_some(trip_update)));
+    source.map_vehicle_position = Some(Box::new(|vehicle, _| is_remi_berry(vehicle.trip.as_ref()).then_some(vehicle)));
     source
 }
 
@@ -126,6 +164,7 @@ pub fn configuration() -> Configuration {
     let remi37 = remi("remi-37", "remi-37", "REMI-37");
     let remi41 = remi("remi-41", "remi-41", "REMI-41");
     let remi45 = remi("remi-45", "remi-45", "REMI-45");
+    let remi_berry = remi_berry();
 
     let mut tours = opendatasoft(
         "tours",
@@ -176,6 +215,7 @@ pub fn configuration() -> Configuration {
             remi37,
             remi41,
             remi45,
+            remi_berry,
             tours,
             vendome,
             vierzon,
