@@ -168,7 +168,7 @@ final class VehicleLayer {
 }
 
 extension MKMapView {
-	fileprivate var vehicleCamera: VehicleLayer.Camera { .init(heading: camera.heading, bearingOpacity: min(1, max(0, (zoom - 10) / 2))) }
+	fileprivate var vehicleCamera: VehicleLayer.Camera { .init(heading: shownHeading, bearingOpacity: min(1, max(0, (zoom - 10) / 2))) }
 }
 
 private final class VehicleAnnotation: NSObject, DrawnAnnotation {

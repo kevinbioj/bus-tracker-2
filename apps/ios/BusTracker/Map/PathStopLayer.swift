@@ -38,7 +38,7 @@ final class PathStopLayer {
 	private let names: AnnotationSet<PathStopAnnotation>
 	private var annotations: [PathStopAnnotation] { Array(dots.all) + names.all }
 	private var drawn: Context?
-	private var context: Context { .init(style: style, zoom: mapView.zoom, heading: mapView.camera.heading) }
+	private var context: Context { .init(style: style, zoom: mapView.zoom, heading: mapView.shownHeading) }
 
 	init(mapView: MKMapView, labels: LabelLayout, style: Style) {
 		self.mapView = mapView

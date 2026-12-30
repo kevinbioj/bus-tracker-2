@@ -1,11 +1,21 @@
 import MapKit
 
 extension MKMapView {
-	var mapPointsPerPoint: Double {
-		guard bounds.width > 0 else { return 1 }
+	private var shownWidth: SIMD2<Double> {
 		let left = MKMapPoint(convert(.init(x: 0, y: bounds.height / 2), toCoordinateFrom: self))
 		let right = MKMapPoint(convert(.init(x: bounds.width, y: bounds.height / 2), toCoordinateFrom: self))
-		return max(hypot(right.x - left.x, right.y - left.y) / bounds.width, 0.001)
+		return .init(right.x - left.x, right.y - left.y)
+	}
+
+	var mapPointsPerPoint: Double {
+		guard bounds.width > 0 else { return 1 }
+		return max(shownWidth.length / bounds.width, 0.001)
+	}
+
+	var shownHeading: Double {
+		guard bounds.width > 0 else { return 0 }
+		let width = shownWidth
+		return atan2(width.y, width.x) * 180 / .pi
 	}
 
 	var zoom: Double { Viewport.zoom(mapPointsPerPoint: mapPointsPerPoint) }
