@@ -24,8 +24,10 @@
 	<string name="archived_vehicles">Archivierte Fahrzeuge</string>
 	<string name="around_me">In meiner Nähe</string>
 	<string name="arrivals">Ankünfte</string>
-	<string name="at_stop">Am Bahnsteig</string>
-	<string name="at_stop_departing_now">Am Bahnsteig, Abfahrt sofort</string>
+	<string name="at_pier">Am Anleger</string>
+	<string name="at_platform">Am Bahnsteig</string>
+	<string name="at_quay">An der Haltestelle</string>
+	<string name="at_stop">An der Haltestelle</string>
 	<string name="auto">Auto</string>
 	<string name="automatic_geolocation">Automatische Ortung</string>
 	<string name="back">Zurück</string>
@@ -57,6 +59,7 @@
 	<string name="disruptions_on_this_trip">Störungen auf dieser Fahrt</string>
 	<string name="drop_off_only">Nur Ausstieg</string>
 	<string name="due">Sofort</string>
+	<string name="dwelling_departing_now">%s, Abfahrt sofort</string>
 	<string name="edit_favorites">Favoriten bearbeiten</string>
 	<string name="embed_line">die Linie</string>
 	<string name="embed_network">das Netz</string>
@@ -224,7 +227,7 @@
 	<string name="stop_moved">Haltestelle verlegt</string>
 	<string name="stop_not_served">Haltestelle entfällt</string>
 	<string name="stops">Haltestellen</string>
-	<string name="stops_served_by_the_vehicle">Haltestellen des Fahrzeugs</string>
+	<string name="stops_served_by_the_vehicle">Haltestellen der Fahrt</string>
 	<string name="stops_unavailable">Haltestellen nicht verfügbar</string>
 	<string name="temporary_stop">Ersatzhaltestelle</string>
 	<string name="the_data_comes_from_the_operators">Die Daten stammen von den Betreibern</string>
@@ -287,9 +290,9 @@
 	<string name="whole_station">Gesamte Station</string>
 	<string name="working">Funktionsfähig</string>
 	<string name="your_feedback">Ihr Feedback</string>
-	<plurals name="at_stop_departing_in">
-		<item quantity="one">Am Bahnsteig, Abfahrt in %d Minute</item>
-		<item quantity="other">Am Bahnsteig, Abfahrt in %d Minuten</item>
+	<plurals name="dwelling_departing_in">
+		<item quantity="one">%1$s, Abfahrt in %2$d Minute</item>
+		<item quantity="other">%1$s, Abfahrt in %2$d Minuten</item>
 	</plurals>
 	<plurals name="dwell_minutes">
 		<item quantity="one">%d Minute Aufenthalt</item>

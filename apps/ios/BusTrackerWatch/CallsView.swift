@@ -41,8 +41,9 @@ struct CallsView: View {
 				ForEach(Array(calls.enumerated()), id: \.element.stopOrder) { index, call in
 					CallRow(
 						state: .init(
-							call: call, isAdded: journey.isAdded, isCurrent: call.stopOrder == journey.calls.first?.stopOrder,
-							isLast: index == calls.count - 1, isBoarding: call.stopOrder == itinerary.boardingOrder, now: timeline.date),
+							call: call, lineType: passage.line.type, isAdded: journey.isAdded,
+							isCurrent: call.stopOrder == journey.calls.first?.stopOrder, isLast: index == calls.count - 1,
+							isBoarding: call.stopOrder == itinerary.boardingOrder, now: timeline.date),
 						isFirst: index == 0, hasPrevious: index > 0 || hasLeftOrigin,
 						color: passage.line.color == nil ? .gray : Color(passage.line.colors.background))
 				}

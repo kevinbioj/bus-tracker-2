@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CallState {
 	let call: Call
+	let lineType: VehicleType?
 	let isAdded: Bool
 	var isJourneyCanceled = false
 	let isCurrent: Bool
@@ -39,11 +40,20 @@ struct CallState {
 		return label.isImminent ? String(localized: "Imminent") : label.text
 	}
 
+	private var dwellPlace: String {
+		switch lineType {
+		case .rail, .subway: String(localized: "À quai (train)", defaultValue: "À quai")
+		case .ferry: String(localized: "À quai (bateau)", defaultValue: "À quai")
+		case .tramway, .funicular: String(localized: "À quai")
+		case .bus, .trolley, .coach, .gondola, .unknown, nil: String(localized: "À l'arrêt")
+		}
+	}
+
 	var status: String? {
 		if isDwelling {
-			guard call.hasPlannedDwell else { return String(localized: "À quai") }
+			guard call.hasPlannedDwell else { return dwellPlace }
 			let minutes = Self.minutes(from: now, to: call.departure.best.date)
-			return minutes < 1 ? String(localized: "À quai, départ imminent") : String(localized: "À quai, départ dans \(minutes) minutes")
+			return minutes < 1 ? String(localized: "\(dwellPlace), départ imminent") : String(localized: "\(dwellPlace), départ dans \(minutes) minutes")
 		}
 		return switch kind {
 		case .skipped: isJourneyCanceled ? nil : String(localized: "Arrêt non desservi")

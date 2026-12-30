@@ -24,8 +24,9 @@ struct CallRows<RowBackground: View>: View {
 						let hasPassed = passedCount.map { index < $0 } ?? call.departure.best.hasPassed(at: timeline.date)
 						CallRow(
 							state: .init(
-								call: call, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled, isCurrent: index == passedCount ?? 0,
-								isLast: index == calls.count - 1, isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
+								call: call, lineType: line?.type, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled,
+								isCurrent: index == passedCount ?? 0, isLast: index == calls.count - 1,
+								isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
 							isFirst: index == 0, hasPrevious: index > 0 || hasEarlierCalls, color: color,
 							format: hasPassed ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: next))
 							.background { rowBackground(index) }

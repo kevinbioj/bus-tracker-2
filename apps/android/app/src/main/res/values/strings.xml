@@ -25,8 +25,10 @@
 	<string name="archived_vehicles">Véhicules archivés</string>
 	<string name="around_me">Autour de moi</string>
 	<string name="arrivals">Arrivées</string>
-	<string name="at_stop">À quai</string>
-	<string name="at_stop_departing_now">À quai, départ imminent</string>
+	<string name="at_pier">À quai</string>
+	<string name="at_platform">À quai</string>
+	<string name="at_quay">À quai</string>
+	<string name="at_stop">À l\'arrêt</string>
 	<string name="auto">Auto</string>
 	<string name="automatic_geolocation">Géolocalisation automatique</string>
 	<string name="back">Retour</string>
@@ -58,6 +60,7 @@
 	<string name="disruptions_on_this_trip">Perturbations sur la course</string>
 	<string name="drop_off_only">Descente uniquement</string>
 	<string name="due">Imminent</string>
+	<string name="dwelling_departing_now">%s, départ imminent</string>
 	<string name="edit_favorites">Modifier les favoris</string>
 	<string name="embed_line">de la ligne</string>
 	<string name="embed_network">du réseau</string>
@@ -288,9 +291,9 @@
 	<string name="whole_station">Toute la station</string>
 	<string name="working">Fonctionnelle</string>
 	<string name="your_feedback">Vos retours</string>
-	<plurals name="at_stop_departing_in">
-		<item quantity="one">À quai, départ dans %d minute</item>
-		<item quantity="other">À quai, départ dans %d minutes</item>
+	<plurals name="dwelling_departing_in">
+		<item quantity="one">%1$s, départ dans %2$d minute</item>
+		<item quantity="other">%1$s, départ dans %2$d minutes</item>
 	</plurals>
 	<plurals name="dwell_minutes">
 		<item quantity="one">Arrêt de %d minute</item>

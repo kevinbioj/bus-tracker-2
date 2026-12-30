@@ -24,8 +24,10 @@
 	<string name="archived_vehicles">Archived vehicles</string>
 	<string name="around_me">Around me</string>
 	<string name="arrivals">Arrivals</string>
+	<string name="at_pier">At stop</string>
+	<string name="at_platform">At platform</string>
+	<string name="at_quay">At stop</string>
 	<string name="at_stop">At stop</string>
-	<string name="at_stop_departing_now">At stop, departing now</string>
 	<string name="auto">Auto</string>
 	<string name="automatic_geolocation">Automatic geolocation</string>
 	<string name="back">Back</string>
@@ -57,6 +59,7 @@
 	<string name="disruptions_on_this_trip">Disruptions on this trip</string>
 	<string name="drop_off_only">Drop-off only</string>
 	<string name="due">Due</string>
+	<string name="dwelling_departing_now">%s, departing now</string>
 	<string name="edit_favorites">Edit favorites</string>
 	<string name="embed_line">the line</string>
 	<string name="embed_network">the network</string>
@@ -287,9 +290,9 @@
 	<string name="whole_station">Whole station</string>
 	<string name="working">Working</string>
 	<string name="your_feedback">Your feedback</string>
-	<plurals name="at_stop_departing_in">
-		<item quantity="one">At stop, departing in %d minute</item>
-		<item quantity="other">At stop, departing in %d minutes</item>
+	<plurals name="dwelling_departing_in">
+		<item quantity="one">%1$s, departing in %2$d minute</item>
+		<item quantity="other">%1$s, departing in %2$d minutes</item>
 	</plurals>
 	<plurals name="dwell_minutes">
 		<item quantity="one">%d-minute stop</item>

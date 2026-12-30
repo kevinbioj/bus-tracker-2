@@ -94,7 +94,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 			val isPast = call.departure.best.instant < now.minusSeconds(60)
 			CallRow(
 				CallState(
-					call, isAdded = false, isJourneyCanceled = departure.canceled, isCurrent = index == 0, isLast = index == calls.lastIndex,
+					call, line?.type, isAdded = false, isJourneyCanceled = departure.canceled, isCurrent = index == 0, isLast = index == calls.lastIndex,
 					isBoarding = call.stopOrder == boardingOrder, now = now,
 				),
 				line, isFirst = index == 0, hasPrevious = index > 0,

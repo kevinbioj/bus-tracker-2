@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.minutesBetween
 import fr.kevinbioj.bustracker.support.plural
@@ -14,6 +15,7 @@ import java.time.Instant
 /** Arrêt d'une desserte, tel qu'il se présente à l'instant [now]. */
 class CallState(
 	val call: Call,
+	private val lineType: VehicleType?,
 	private val isAdded: Boolean,
 	private val isJourneyCanceled: Boolean = false,
 	/** Prochain arrêt de la course, ou celui où elle stationne. */
@@ -57,11 +59,19 @@ class CallState(
 	fun label(format: TimeFormat): String =
 		if (isSkipped) time.aimed.localTime else time.best.label(format, now, imminent = string(R.string.due))
 
+	private val dwellPlace: String
+		get() = when (lineType) {
+			VehicleType.RAIL, VehicleType.SUBWAY -> string(R.string.at_platform)
+			VehicleType.FERRY -> string(R.string.at_pier)
+			VehicleType.TRAMWAY, VehicleType.FUNICULAR -> string(R.string.at_quay)
+			VehicleType.BUS, VehicleType.TROLLEY, VehicleType.COACH, VehicleType.GONDOLA, VehicleType.UNKNOWN, null -> string(R.string.at_stop)
+		}
+
 	val note: String?
 		get() = when {
-			isDwelling && !call.hasPlannedDwell -> string(R.string.at_stop)
-			isDwelling -> minutes(now, call.departure.best.instant)?.let { plural(R.plurals.at_stop_departing_in, it) }
-				?: string(R.string.at_stop_departing_now)
+			isDwelling && !call.hasPlannedDwell -> dwellPlace
+			isDwelling -> minutes(now, call.departure.best.instant)?.let { plural(R.plurals.dwelling_departing_in, it, dwellPlace, it) }
+				?: string(R.string.dwelling_departing_now, dwellPlace)
 			isSkipped -> if (isJourneyCanceled) null else string(R.string.stop_not_served)
 			status == CallStatus.UNSCHEDULED -> string(R.string.additional_stop)
 			else -> upcomingDwell
