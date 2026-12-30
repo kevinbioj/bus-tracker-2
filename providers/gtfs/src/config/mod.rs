@@ -134,6 +134,7 @@ pub struct ImportOptions {
     pub map_stop_id: Option<Map>,
     pub map_route_id: Option<Map>,
     pub map_time: Option<Map>,
+    pub map_fare: Option<Box<dyn Fn(&str) -> Option<String> + Send + Sync>>,
     pub import_all_stops: bool,
     pub always_compute_shape_dist_traveled: bool,
     pub ignore_blocks: bool,

@@ -18,6 +18,11 @@ pub fn configuration() -> Configuration {
     bordeaux.mode = Mode::NoTu;
     bordeaux.exclude_scheduled = ExcludeScheduled::Always;
     bordeaux.get_network_ref = constant("TBM");
+    bordeaux.gtfs.map_fare = Some(Box::new(|name| {
+        let name =
+            ["BSC - ", "CSC - ", "MTICKET - "].iter().find_map(|prefix| name.strip_prefix(prefix)).unwrap_or(name);
+        (!name.starts_with("PARKING")).then(|| name.to_owned())
+    }));
     bordeaux.get_vehicle_ref = Some(Box::new(|vehicle, _| {
         let vehicle = vehicle?;
         let id = vehicle.id.as_deref().unwrap_or_default();

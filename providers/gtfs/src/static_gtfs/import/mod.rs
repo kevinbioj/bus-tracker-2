@@ -209,7 +209,7 @@ pub fn import_gtfs(archive_path: &Path, options: &ImportOptions, service_window:
     )?;
     let _ = &mut store;
 
-    let fares = fares::import_fares(&mut archive, options, &service_by_id).unwrap_or_else(|error| {
+    let fares = fares::import_fares(&mut archive, options, &service_by_id, &agency_by_id).unwrap_or_else(|error| {
         log::provider().warn("Failed to import fares", Some(&error));
         None
     });

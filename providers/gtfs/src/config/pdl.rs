@@ -56,6 +56,7 @@ pub fn configuration() -> Configuration {
     );
     aleop.exclude_scheduled = ExcludeScheduled::Always;
     aleop.mode = Mode::NoTu;
+    aleop.gtfs.map_fare = Some(Box::new(|_| None));
     aleop.get_network_ref = Box::new(|journey, _, _| {
         Some(match journey {
             Some(journey) => journey.agency_id().replacen('_', "-", 1),

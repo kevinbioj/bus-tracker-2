@@ -154,3 +154,80 @@ fn merges_the_two_ways_of_a_round_trip() {
 
     assert_eq!(prices(&fares), [(Some("west"), Some("east"), 2.0), (Some("west"), Some("west"), 1.5)]);
 }
+
+const ATTRIBUTES: &str = "fare_id,price,currency_type,payment_method,transfers,agency_id,transfer_duration\n\
+    short,1.50,EUR,1,,agency,900\nlong,2.00,EUR,0,,agency,3600\n";
+
+fn attributes_with(attributes: &str, rules: Option<&str>, options: ImportOptions) -> Option<JourneyFares> {
+    let mut archive = base_files(
+        "route_id,service_id,trip_id,direction_id,shape_id\nline:1,service,original,0,shape:original\n",
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence,shape_dist_traveled\noriginal,08:00:00,08:00:00,A,1,0\noriginal,08:10:00,08:10:00,B,2,1000\noriginal,08:20:00,08:20:00,C,3,2000\n",
+        SHAPES,
+        "Europe/Paris",
+        "stop_id,stop_name,stop_lat,stop_lon,zone_id\nA,A,0,0,west\nB,B,0,0.01,\"west,east\"\nC,C,0,0.02,east\n",
+    );
+    archive.push(("fare_attributes.txt", attributes.to_owned()));
+    if let Some(rules) = rules {
+        archive.push(("fare_rules.txt", rules.to_owned()));
+    }
+    let source = Arc::new(source_with(super::support::options(|_| {}), import(archive, &options), &[]));
+    compute_journey_calls(&[source], "network:ServiceJourney:original", "2026-05-18", true).unwrap().unwrap().fares
+}
+
+#[test]
+fn prefers_an_attribute_that_covers_the_whole_ride() {
+    let fares = attributes_with(ATTRIBUTES, None, ImportOptions::default()).unwrap();
+    assert_eq!(prices(&fares), [(None, None, 1.5)]);
+
+    let expired = ATTRIBUTES.replace("EUR,0,,agency,3600", "EUR,0,,agency,60").replace(",900", ",1");
+    assert_eq!(prices(&attributes_with(&expired, None, ImportOptions::default()).unwrap()), [(None, None, 1.5)]);
+}
+
+#[test]
+fn limits_an_attribute_to_its_lines() {
+    let rules = "fare_id,route_id\nshort,line:2\nlong,line:1\n";
+    let fares = attributes_with(ATTRIBUTES, Some(rules), ImportOptions::default()).unwrap();
+    assert_eq!(prices(&fares), [(None, None, 2.0)]);
+
+    let elsewhere = "fare_id,route_id\nshort,line:2\nlong,line:2\n";
+    assert_eq!(attributes_with(ATTRIBUTES, Some(elsewhere), ImportOptions::default()), None);
+}
+
+#[test]
+fn matches_the_zones_an_attribute_contains() {
+    let attributes = ATTRIBUTES.replace(",900", ",");
+    let rules = "fare_id,route_id,contains_id\nshort,,west\nlong,,west\nlong,,east\n";
+    let fares = attributes_with(&attributes, Some(rules), ImportOptions::default()).unwrap();
+    assert_eq!(prices(&fares), [(Some("west"), Some("west"), 1.5), (Some("west"), Some("east"), 2.0)]);
+}
+
+#[test]
+fn renames_or_drops_an_attribute() {
+    let map_fare = |id: &str| (id != "short").then(|| "Single".to_owned());
+    let options = ImportOptions { map_fare: Some(Box::new(map_fare)), ..Default::default() };
+    let fares = attributes_with(ATTRIBUTES, None, options).unwrap();
+    assert_eq!((fares.fares[0].ticket.name.as_str(), fares.fares[0].ticket.amount), ("Single", 2.0));
+}
+
+#[test]
+fn falls_back_on_attributes_when_no_line_is_attached_to_the_networks() {
+    let several = format!("{LEG_RULES}\ncity,,,,short,1\nregion,,,,long,1\n");
+    let files = [
+        ("route_networks.txt", "network_id,route_id\n"),
+        ("fare_attributes.txt", "fare_id,price,currency_type,transfer_duration\ncard,1.30,EUR,\n"),
+    ];
+    assert_eq!(prices(&fares_with(&several, &files, MORNING).unwrap()), [(None, None, 1.3)]);
+}
+
+#[test]
+fn prefers_the_attribute_dedicated_to_the_line() {
+    let rules = "fare_id,route_id,contains_id\nshort,,west\nshort,,east\nlong,line:1,\n";
+    let fares = attributes_with(ATTRIBUTES, Some(rules), ImportOptions::default()).unwrap();
+    assert_eq!(prices(&fares), [(None, None, 2.0)]);
+}
+
+#[test]
+fn tells_nothing_when_part_of_the_journey_has_no_price() {
+    let rules = "fare_id,route_id,contains_id\nshort,,west\nlong,line:2,\n";
+    assert_eq!(attributes_with(ATTRIBUTES, Some(rules), ImportOptions::default()), None);
+}

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::File;
 
 use anyhow::Result;
@@ -7,10 +7,13 @@ use zip::ZipArchive;
 use super::csv_reader::{Row, has_file, read_csv};
 use super::mapped;
 use crate::config::ImportOptions;
-use crate::static_gtfs::fares::{FareLegRule, FareMedia, FareMediaType, FareProduct, FareZone, Fares, Timeframe};
+use crate::static_gtfs::fares::attributes::{FareAttribute, FareAttributes, FareRule};
+use crate::static_gtfs::fares::leg_rules::{FareLegRule, FareLegRules, FareMedia, FareProduct, Timeframe};
+use crate::static_gtfs::fares::{FareMediaType, FareZone, Fares, Ticket};
 use crate::util::time::parse_gtfs_time;
 
 const FULL_DAY_SECS: i64 = 86_400;
+const DEFAULT_TICKET_NAME: &str = "Ticket";
 
 fn read_optional(
     archive: &mut ZipArchive<File>,
@@ -24,11 +27,23 @@ pub fn import_fares(
     archive: &mut ZipArchive<File>,
     options: &ImportOptions,
     service_by_id: &HashMap<String, u32>,
+    agency_by_id: &HashMap<Option<String>, u32>,
 ) -> Result<Option<Fares>> {
+    if let Some(fares) = import_leg_rules(archive, options, service_by_id)? {
+        return Ok(Some(Fares::LegRules(fares)));
+    }
+    Ok(import_attributes(archive, options, agency_by_id)?.map(Fares::Attributes))
+}
+
+fn import_leg_rules(
+    archive: &mut ZipArchive<File>,
+    options: &ImportOptions,
+    service_by_id: &HashMap<String, u32>,
+) -> Result<Option<FareLegRules>> {
     if !has_file(archive, "fare_leg_rules.txt") || !has_file(archive, "fare_products.txt") {
         return Ok(None);
     }
-    let mut fares = Fares::default();
+    let mut fares = FareLegRules::default();
 
     let mut default_categories: HashSet<String> = HashSet::new();
     read_optional(archive, "rider_categories.txt", |row| {
@@ -55,8 +70,12 @@ pub fn import_fares(
         let Ok(amount) = row.required("amount").trim().parse::<f64>() else {
             return Ok(());
         };
+        let name = row.required("fare_product_name");
+        let Some(name) = options.map_fare.as_ref().map_or_else(|| Some(name.to_string()), |map| map(&name)) else {
+            return Ok(());
+        };
         fares.products.entry(row.required("fare_product_id").into_owned()).or_default().push(FareProduct {
-            name: row.required("fare_product_name").into_owned(),
+            name,
             amount,
             currency: row.required("currency").into_owned(),
             media: row.non_empty("fare_media_id").and_then(|id| media_by_id.get(id.as_ref()).cloned()),
@@ -151,11 +170,88 @@ pub fn import_fares(
     })?;
 
     let networks: HashSet<Option<String>> = fares.rules.iter().map(|rule| rule.network.clone()).collect();
-    if fares.network_of_route.is_empty() && networks.len() == 1 {
+    if fares.network_of_route.is_empty() && !networks.contains(&None) {
+        if networks.len() != 1 {
+            return Ok(None);
+        }
         for rule in &mut fares.rules {
             rule.network = None;
         }
     }
 
     Ok(Some(fares))
+}
+
+fn import_attributes(
+    archive: &mut ZipArchive<File>,
+    options: &ImportOptions,
+    agency_by_id: &HashMap<Option<String>, u32>,
+) -> Result<Option<FareAttributes>> {
+    if !has_file(archive, "fare_attributes.txt") {
+        return Ok(None);
+    }
+    let mut fares = FareAttributes::default();
+    let mut fare_by_id: HashMap<String, usize> = HashMap::new();
+    read_csv(archive, "fare_attributes.txt", |row| {
+        let id = row.required("fare_id");
+        let name = options.map_fare.as_ref().map_or_else(|| Some(DEFAULT_TICKET_NAME.to_owned()), |map| map(&id));
+        let (Some(name), Ok(amount)) = (name, row.required("price").trim().parse::<f64>()) else {
+            return Ok(());
+        };
+        let agency = match row.non_empty("agency_id") {
+            Some(agency) if agency_by_id.len() > 1 => match agency_by_id.get(&Some(agency.into_owned())) {
+                Some(&agency) => Some(agency),
+                None => return Ok(()),
+            },
+            _ => None,
+        };
+        fare_by_id.insert(id.into_owned(), fares.fares.len());
+        fares.fares.push(FareAttribute {
+            ticket: Ticket { name, amount, currency: row.required("currency_type").into_owned(), media: Vec::new() },
+            agency,
+            duration_secs: row.non_empty("transfer_duration").and_then(|secs| secs.trim().parse().ok()),
+            rules: Vec::new(),
+        });
+        Ok(())
+    })?;
+
+    let mut zone_by_id: HashMap<String, u32> = HashMap::new();
+    let mut zone_of = |id: &str, zones: &mut Vec<FareZone>| {
+        *zone_by_id.entry(id.to_owned()).or_insert_with(|| {
+            zones.push(FareZone { id: id.to_owned(), name: id.to_owned() });
+            zones.len() as u32 - 1
+        })
+    };
+    read_optional(archive, "fare_rules.txt", |row| {
+        let Some(&fare) = fare_by_id.get(row.required("fare_id").as_ref()) else {
+            return Ok(());
+        };
+        let mut zone = |name: &str| row.non_empty(name).map(|id| zone_of(&id, &mut fares.zones));
+        let rule = FareRule {
+            route: row.non_empty("route_id").map(|id| mapped(&options.map_route_id, &id)),
+            origin: zone("origin_id"),
+            destination: zone("destination_id"),
+            contains: BTreeSet::from_iter(zone("contains_id")),
+        };
+        let rules = &mut fares.fares[fare].rules;
+        let same = rules.iter_mut().find(|known| {
+            known.route == rule.route && known.origin == rule.origin && known.destination == rule.destination
+        });
+        match same {
+            Some(known) => known.contains.extend(rule.contains),
+            None => rules.push(rule),
+        }
+        Ok(())
+    })?;
+    if !fares.zones.is_empty() {
+        read_csv(archive, "stops.txt", |row| {
+            if let Some(ids) = row.non_empty("zone_id") {
+                let zones = ids.split(',').map(|id| zone_of(id.trim(), &mut fares.zones)).collect();
+                fares.zones_of_stop.insert(mapped(&options.map_stop_id, &row.required("stop_id")), zones);
+            }
+            Ok(())
+        })?;
+    }
+
+    Ok((!fares.fares.is_empty()).then_some(fares))
 }

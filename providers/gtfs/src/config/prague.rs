@@ -20,6 +20,14 @@ pub fn configuration() -> Configuration {
     prague.exclude_scheduled = ExcludeScheduled::Always;
     prague.mode = Mode::NoTu;
     prague.get_network_ref = constant("PID");
+    prague.gtfs.map_fare = Some(Box::new(|id| {
+        let name = match id.split('_').next() {
+            Some("T30") => "30 min",
+            Some("T90") => "90 min",
+            _ => "Ticket",
+        };
+        Some(name.to_owned())
+    }));
     label_vehicle_ref(&mut prague);
     prague.map_vehicle_position = Some(Box::new(|mut vehicle, _| {
         let route_id = vehicle.trip.as_ref()?.route_id.clone().unwrap_or_else(|| "undefined".to_owned());

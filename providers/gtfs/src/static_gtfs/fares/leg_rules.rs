@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use serde::Serialize;
-
+use super::{FareMediaType, FareZone, JourneyFareMedia, JourneyFares, PricedPair, Ticket, ZonePair, assemble};
 use crate::journeys::journey::{Call, CallStatus};
 use crate::static_gtfs::stop_time_store::{NO_DROP_OFF, NO_PICKUP};
 use crate::static_gtfs::{Service, StaticGtfs, Stop, Trip};
@@ -9,28 +8,6 @@ use crate::util::date::Day;
 use crate::util::time::offset_ms;
 
 const DAY_SECS: i64 = 86_400;
-
-#[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum FareMediaType {
-    None,
-    Paper,
-    TransitCard,
-    BankCard,
-    App,
-}
-
-impl FareMediaType {
-    pub fn parse(value: &str) -> FareMediaType {
-        match value.trim() {
-            "1" => FareMediaType::Paper,
-            "2" => FareMediaType::TransitCard,
-            "3" => FareMediaType::BankCard,
-            "4" => FareMediaType::App,
-            _ => FareMediaType::None,
-        }
-    }
-}
 
 #[derive(Clone)]
 pub struct FareMedia {
@@ -43,11 +20,6 @@ pub struct FareProduct {
     pub amount: f64,
     pub currency: String,
     pub media: Option<FareMedia>,
-}
-
-pub struct FareZone {
-    pub id: String,
-    pub name: String,
 }
 
 pub struct Timeframe {
@@ -67,7 +39,7 @@ pub struct FareLegRule {
 }
 
 #[derive(Default)]
-pub struct Fares {
+pub struct FareLegRules {
     pub zones: Vec<FareZone>,
     pub zones_of_stop: HashMap<String, Vec<u32>>,
     pub network_of_route: HashMap<String, String>,
@@ -77,63 +49,7 @@ pub struct Fares {
     pub has_priorities: bool,
 }
 
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct JourneyFareMedia {
-    #[serde(rename = "type")]
-    pub kind: FareMediaType,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    pub amount: f64,
-}
-
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct JourneyFare {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub from: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub to: Option<String>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub both_ways: bool,
-    #[serde(flatten)]
-    pub ticket: Ticket,
-}
-
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Ticket {
-    pub name: String,
-    pub amount: f64,
-    pub currency: String,
-    pub media: Vec<JourneyFareMedia>,
-}
-
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct JourneyFareZone {
-    pub id: String,
-    pub name: String,
-}
-
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct JourneyFareCall {
-    pub stop_order: u32,
-    pub zone_ids: Vec<String>,
-}
-
-#[derive(Serialize, Clone, PartialEq, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct JourneyFares {
-    pub zones: Vec<JourneyFareZone>,
-    pub calls: Vec<JourneyFareCall>,
-    pub fares: Vec<JourneyFare>,
-}
-
-type ZonePair = (Option<u32>, Option<u32>);
-
-impl Fares {
+impl FareLegRules {
     pub fn of_journey(&self, st: &StaticGtfs, trip: &Trip, calls: &[Call], time_zone: &str) -> Option<JourneyFares> {
         let network = self.network_of_route.get(&*st.route_of(trip).id).map(String::as_str);
         let rules = self.rules_of_network(network);
@@ -148,7 +64,7 @@ impl Fares {
             calls.iter().map(|call| self.active_timeframes(&st.services, call.aimed_arrival, time_zone)).collect();
 
         let mut known: HashMap<(ZonePair, &[bool], &[bool]), Option<Ticket>> = HashMap::new();
-        let mut priced: Vec<(ZonePair, bool, Ticket)> = Vec::new();
+        let mut priced: Vec<PricedPair> = Vec::new();
         for (from, origin) in calls.iter().enumerate() {
             if origin.status == CallStatus::Skipped || origin.flags & NO_PICKUP != 0 {
                 continue;
@@ -183,47 +99,7 @@ impl Fares {
             }
         }
 
-        let (_, _, first) = priced.first()?;
-        let mut used: Vec<u32> = Vec::new();
-        for zone in priced.iter().flat_map(|((from, to), _, _)| [*from, *to]).flatten() {
-            if !used.contains(&zone) {
-                used.push(zone);
-            }
-        }
-        if used.is_empty() || (used.len() > 1 && priced.iter().all(|(_, _, ticket)| ticket == first)) {
-            let fares = vec![JourneyFare { from: None, to: None, both_ways: true, ticket: first.clone() }];
-            return Some(JourneyFares { zones: Vec::new(), calls: Vec::new(), fares });
-        }
-
-        let id_of = |zone: u32| self.zones[zone as usize].id.clone();
-        Some(JourneyFares {
-            zones: used
-                .iter()
-                .map(|&zone| JourneyFareZone { id: id_of(zone), name: self.zones[zone as usize].name.clone() })
-                .collect(),
-            calls: calls
-                .iter()
-                .zip(&zones)
-                .map(|(call, zones)| JourneyFareCall {
-                    stop_order: call.sequence,
-                    zone_ids: zones
-                        .iter()
-                        .flatten()
-                        .filter(|zone| used.contains(zone))
-                        .map(|&zone| id_of(zone))
-                        .collect(),
-                })
-                .collect(),
-            fares: priced
-                .into_iter()
-                .map(|((from, to), both_ways, ticket)| JourneyFare {
-                    from: from.map(id_of),
-                    to: to.map(id_of),
-                    both_ways,
-                    ticket,
-                })
-                .collect(),
-        })
+        assemble(&self.zones, calls, &zones, priced)
     }
 
     fn rules_of_network(&self, network: Option<&str>) -> Vec<&FareLegRule> {
