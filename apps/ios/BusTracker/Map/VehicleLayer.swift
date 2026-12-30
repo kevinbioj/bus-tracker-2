@@ -28,6 +28,7 @@ final class VehicleLayer {
 	}
 
 	private static let glideDuration = 1.5
+	private static let dotsHandover = Duration.milliseconds(400)
 
 	var path: JourneyPath?
 	struct GlideFrame {
@@ -50,6 +51,7 @@ final class VehicleLayer {
 	private var markers = Mirror<VehicleMarker>()
 	private let vehicles: AnnotationSet<VehicleAnnotation>
 	private let dots: VehicleDots
+	private var handover: Task<Void, Never>?
 	private var lastSeq: Int?
 	private var camera = Camera()
 	private var dimsOthers = false
@@ -75,7 +77,7 @@ final class VehicleLayer {
 			restyle([annotation])
 		}
 		restyle(moved.map(\.annotation))
-		sync(redrawsDots: changes.seq != lastSeq)
+		sync(redrawsDots: changes.seq != lastSeq && !(changes.upsert.isEmpty && changes.remove.isEmpty))
 		lastSeq = changes.seq
 
 		let limit = mapView.mapPointsPerPoint * 200
@@ -157,13 +159,30 @@ final class VehicleLayer {
 		let showedDots = showsDots
 		let limit = dimsOthers && mapView.zoom < style.labelMinimumZoom ? (leave: 120, enter: 180) : (leave: 350, enter: 500)
 		let usesDots = !style.showsOnlySelected && markers.items.count > (showedDots ? limit.leave : limit.enter)
-		let wanted = usesDots || style.showsOnlySelected ? markers.items.filter { $0.key == style.selectedId } : markers.items
+		if !usesDots { endHandover() } else if !showedDots { startHandover() }
+		let wanted = usesDots || style.showsOnlySelected
+			? markers.items.filter { $0.key == style.selectedId || (handover != nil && vehicles[$0.key] != nil) } : markers.items
 
 		let appearance = appearance
 		vehicles.show(wanted) { VehicleAnnotation($0, appearance) }
 
 		if usesDots { dots.show(markers.items, immediately: redrawsDots) } else { dots.hide() }
 		if showsDots != showedDots { onDotsChange(showsDots) }
+	}
+
+	private func startHandover() {
+		handover?.cancel()
+		handover = Task { [weak self] in
+			try? await Task.sleep(for: Self.dotsHandover)
+			guard !Task.isCancelled, let self else { return }
+			handover = nil
+			sync()
+		}
+	}
+
+	private func endHandover() {
+		handover?.cancel()
+		handover = nil
 	}
 }
 

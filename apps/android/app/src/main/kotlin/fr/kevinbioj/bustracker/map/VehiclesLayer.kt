@@ -16,10 +16,12 @@ import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
 import fr.kevinbioj.bustracker.support.string
 import kotlin.math.IEEErem
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
@@ -64,6 +66,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		/** La carte peut avancer avec le véhicule : à moins, elle saccaderait. */
 		const val GLIDE_FRAME = 16L
 		const val DOTS_PERIOD = 4000L
+		const val DOTS_HANDOVER = 400L
 
 		/** Un bond plus long, en dp, n'est pas un déplacement : le véhicule y apparaît directement. */
 		const val LONGEST_MOVE = 200
@@ -133,6 +136,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 
 	private val displayed = HashMap<String, Displayed>()
 	private var drawnDots: DrawnDots? = null
+	private var dotsShownAt: Long? = null
 
 	/** Vrai quand les véhicules, trop nombreux, ne sont plus que des points. */
 	var showsDots by mutableStateOf(false)
@@ -184,10 +188,17 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 			}
 			val usesDots = input.markers.size > limit
 			showsDots = usesDots
+			dotsShownAt = if (usesDots) dotsShownAt ?: System.currentTimeMillis() else null
 			coroutineScope {
 				val opacity = if (input.dimsOthers) DIMMED_OPACITY else 1f
 				dots.setProperties(circleOpacity(opacity), circleStrokeOpacity(opacity))
 				launch { drawDots(if (usesDots) input.markers else emptyMap(), input.request) }
+				dotsShownAt?.let { shownAt ->
+					withTimeoutOrNull(shownAt + DOTS_HANDOVER - System.currentTimeMillis()) {
+						animate(input, input.markers.filterKeys { it == input.selectedId || it in displayed })
+						awaitCancellation()
+					}
+				}
 				animate(input, if (usesDots) input.markers.filterKeys { it == input.selectedId } else input.markers)
 			}
 		}
