@@ -103,13 +103,24 @@ pub fn configuration() -> Configuration {
     chabannes.get_network_ref = constant("CHABANNES");
     label_vehicle_ref(&mut chabannes);
 
+    let ain = cars_region("cars-region-ain", "CARS_REGION_AIN", "AURA-01");
     let allier = cars_region("cars-region-allier", "ALLIER", "AURA-03");
     let mut ardeche = cars_region("cars-region-ardeche", "ARDECHE", "AURA-07");
     ardeche.gtfs.filter_trips = Some(Box::new(|view| &*view.route.name != "E18"));
+    let cantal = cars_region("cars-region-cantal", "CAR_REGION_CANTAL", "AURA-15");
+    let drome = cars_region("cars-region-drome", "DROME", "AURA-26");
     let mut express = cars_region("cars-region-express", "CARS_REGION_EXPRESS", "AURA-EXPRESS");
     // La X73 vient de Pysae (`aura-express-x73`), qui fournit aussi les positions et numéros de parc.
     express.gtfs.filter_trips = Some(Box::new(|view| &*view.route.name != "X73"));
+    let haute_loire = cars_region("cars-region-haute-loire", "HAUTE_LOIRE", "AURA-43");
+    let haute_savoie = cars_region("cars-region-haute-savoie", "HAUTE_SAVOIE", "AURA-74");
     let isere = cars_region("cars-region-isere", "ISERE", "AURA-38");
+    let mut loire = cars_region("cars-region-loire", "CARS_REGION_LOIRE", "AURA-42");
+    loire.gtfs.filter_trips = Some(Box::new(|view| !matches!(&*view.route.name, "L19" | "L32")));
+    let mut loire_philibert = pysae("cars-region-loire-philibert", "philibert-loire", licence_ouverte_2());
+    loire_philibert.exclude_scheduled = ExcludeScheduled::Never;
+    loire_philibert.get_network_ref = constant("AURA-42");
+    loire_philibert.get_destination = Some(last_served_stop_name());
     let puy_dome = cars_region("cars-region-puy-dome", "PUY_DE_DOME", "AURA-63");
     let savoie = cars_region("cars-region-savoie", "SAVOIE", "AURA-73");
     let transaltitude = cars_region("cars-region-transaltitude", "TRANSALTITUDE", "TRANSALTITUDE");
@@ -425,10 +436,17 @@ pub fn configuration() -> Configuration {
             x73,
             bourg,
             chabannes,
+            ain,
             allier,
             ardeche,
+            cantal,
+            drome,
             express,
+            haute_loire,
+            haute_savoie,
             isere,
+            loire,
+            loire_philibert,
             puy_dome,
             savoie,
             transaltitude,
