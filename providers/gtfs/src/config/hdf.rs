@@ -36,6 +36,13 @@ fn oise(id: &'static str, provider: &'static str) -> SourceOptions {
     source
 }
 
+fn cars_hdf(id: &'static str, href: &str, network_ref: &'static str) -> SourceOptions {
+    let mut source = source(id, None, href, vec![]);
+    source.get_network_ref = constant(network_ref);
+    source.get_destination = Some(last_served_stop_name());
+    source
+}
+
 fn third_segment(value: &mut Option<String>) {
     if let Some(current) = value.as_deref() {
         *value = split_nth(current, ":", 3);
@@ -94,6 +101,20 @@ pub fn configuration() -> Configuration {
     let mut calais = zenbus("calais", "sitac-calais-rt", None, None);
     calais.mode = Mode::VpOnly;
     calais.get_network_ref = constant("SITAC");
+
+    const GEOCATALOGUE: &str = "https://geocatalogue.hautsdefrance.fr/gtfs";
+    let mut cars_aisne = cars_hdf("cars-hdf-02", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_02.zip"), "HDF-02");
+    cars_aisne.gtfs.filter_trips = Some(Box::new(|view| !view.route.id.ends_with("_TAD")));
+    let cars_nord_1 = cars_hdf("cars-hdf-59-1", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_SCO_59_P1.zip"), "HDF-59");
+    let cars_nord_2 = cars_hdf("cars-hdf-59-2", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_SCO_59_P2.zip"), "HDF-59");
+    let cars_nord_3 = cars_hdf("cars-hdf-59-3", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_SCO_59_P3A.zip"), "HDF-59");
+    let cars_nord_4 = cars_hdf("cars-hdf-59-4", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_SCO_59_P4.zip"), "HDF-59");
+    let cars_pas_de_calais = cars_hdf("cars-hdf-62", &format!("{GEOCATALOGUE}/RHDF_GTFS_COM_62.zip"), "HDF-62");
+    let cars_somme = cars_hdf(
+        "cars-hdf-80",
+        "https://sig.hautsdefrance.fr/ext/opendata/Transport/GTFS/80/RHDF_GTFS_COM_80.zip",
+        "HDF-80",
+    );
 
     let mut clermont = cityway(
         "clermont",
@@ -270,6 +291,13 @@ pub fn configuration() -> Configuration {
             beauvais,
             boulogne,
             calais,
+            cars_aisne,
+            cars_nord_1,
+            cars_nord_2,
+            cars_nord_3,
+            cars_nord_4,
+            cars_pas_de_calais,
+            cars_somme,
             clermont,
             flandres,
             compiegne,
