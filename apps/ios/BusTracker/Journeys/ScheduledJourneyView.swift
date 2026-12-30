@@ -36,7 +36,7 @@ struct ScheduledJourneyView: View {
 		let networkIds = line?.networkId.map { [$0] } ?? []
 		VStack(spacing: 0) {
 			VStack(alignment: .leading, spacing: 12) {
-				ScheduledLamps(departure: departure, alerts: alerts, networkIds: networkIds)
+				ScheduledLamps(departure: departure, scheduled: loaded.value, alerts: alerts, networkIds: networkIds)
 				if let line {
 					ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.showAlone(line) }
 				}

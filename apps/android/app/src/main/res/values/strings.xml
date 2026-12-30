@@ -37,9 +37,11 @@
 	<string name="bikes_unknown">Vélos : inconnu</string>
 	<string name="boarding_by_reservation_only">Montée sur réservation</string>
 	<string name="cancelled_short">Supp.</string>
+	<string name="cash">Espèces</string>
 	<string name="change_line">Changer de ligne</string>
 	<string name="clear">Effacer</string>
 	<string name="close">Fermer</string>
+	<string name="contactless_bank_card">Carte bancaire sans contact</string>
 	<string name="countries_to_display">Pays à afficher</string>
 	<string name="dark">Sombre</string>
 	<string name="data">Données</string>
@@ -65,6 +67,8 @@
 	<string name="embed_line">de la ligne</string>
 	<string name="embed_network">du réseau</string>
 	<string name="entry_not_found">Entrée introuvable</string>
+	<string name="fare_zones">Zones tarifaires</string>
+	<string name="fares">Tarifs</string>
 	<string name="favorite">Favori</string>
 	<string name="favorite_lines">Lignes favorites</string>
 	<string name="favorite_networks">Réseaux favoris</string>
@@ -74,6 +78,7 @@
 	<string name="filter_the_map">Filtrer la carte</string>
 	<string name="follow">Suivre</string>
 	<string name="following">Suivi</string>
+	<string name="free">Gratuit</string>
 	<string name="from_date_to_date">Du %1$s au %2$s</string>
 	<string name="general">Général</string>
 	<string name="high_occupancy">Forte affluence</string>
@@ -107,6 +112,7 @@
 	<string name="map_type">Fond de carte</string>
 	<string name="map_type_standard">Plan</string>
 	<string name="medium_occupancy">Affluence moyenne</string>
+	<string name="mobile_app">Application mobile</string>
 	<string name="model">Modèle</string>
 	<string name="modified_service">Service modifié</string>
 	<string name="my_location">Ma position</string>
@@ -157,15 +163,20 @@
 	<string name="onboarding_still_available">Le lien et cette présentation restent accessibles dans **Réglages**, à la page **À propos**.</string>
 	<string name="onboarding_welcome">Vos trains, bus, tramways, métros et bateaux, en direct sur la carte.</string>
 	<string name="online_vehicles">Véhicules en ligne</string>
+	<string name="only_at">Uniquement à %1$s</string>
+	<string name="open_google_wallet">Ouvrir Google Wallet</string>
 	<string name="open_the_source_attributions_on_the_website">Ouvrir les attributions des sources sur le site</string>
 	<string name="operated_by">Opéré par %s</string>
 	<string name="operator">Exploitant</string>
 	<string name="operator_filter">Opérateur</string>
 	<string name="options">Options</string>
 	<string name="other_networks">Autres réseaux</string>
+	<string name="other_stops">Autres arrêts</string>
 	<string name="out_of_service">Hors-service</string>
 	<string name="outage">Incident</string>
+	<string name="paper_ticket">Ticket papier</string>
 	<string name="paths">Tracés</string>
+	<string name="payment_methods">Moyens de paiement</string>
 	<string name="pickup_only">Montée uniquement</string>
 	<string name="places">Lieux</string>
 	<string name="platform_code">Quai %s</string>
@@ -186,6 +197,7 @@
 	<string name="position_scheduled_title">Position théorique</string>
 	<string name="possibly_cancelled">Potentiellement supprimée</string>
 	<string name="previous_month">Mois précédent</string>
+	<string name="prices">Prix</string>
 	<string name="published_on">Publiée le %s</string>
 	<string name="real_time">Temps réel</string>
 	<string name="reconnecting">Reconnexion…</string>
@@ -239,6 +251,7 @@
 	<string name="time_format">Format des horaires</string>
 	<string name="time_scheduled">Prévu</string>
 	<string name="times_and_cards">Horaires et fiches</string>
+	<string name="transit_card">Carte de transport</string>
 	<string name="trip">Course</string>
 	<string name="trip_cancelled">Course supprimée</string>
 	<string name="trips_and_lines">Courses et lignes</string>
@@ -289,6 +302,7 @@
 	<string name="wheelchair_accessible">Accessible PMR</string>
 	<string name="whether_bikes_are_allowed">Prise en charge des vélos</string>
 	<string name="whole_station">Toute la station</string>
+	<string name="whole_trip">Toute la course</string>
 	<string name="working">Fonctionnelle</string>
 	<string name="your_feedback">Vos retours</string>
 	<plurals name="dwelling_departing_in">

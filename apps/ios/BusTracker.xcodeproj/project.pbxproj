@@ -80,6 +80,7 @@
 				Journeys/CallTrack.swift,
 				Journeys/JourneyCalls.swift,
 				Journeys/JourneyDirection.swift,
+				Journeys/JourneyFares.swift,
 				Resources/Fonts/achemine_bold.ttf,
 				Resources/Fonts/achemine_regular.ttf,
 				Resources/Localizable.xcstrings,

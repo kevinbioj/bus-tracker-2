@@ -1,4 +1,5 @@
 mod csv_reader;
+mod fares;
 mod group_stop_areas;
 
 use std::collections::{HashMap, HashSet};
@@ -20,6 +21,7 @@ use crate::static_gtfs::stop_time_store::{
 use crate::static_gtfs::{Agency, Route, RouteType, Service, StaticGtfs, Station, Stop, Trip};
 use crate::util::date::Day;
 use crate::util::js::{js_number, to_uint32};
+use crate::util::log;
 use crate::util::time::parse_gtfs_time;
 use csv_reader::{has_file, read_csv};
 
@@ -207,6 +209,11 @@ pub fn import_gtfs(archive_path: &Path, options: &ImportOptions, service_window:
     )?;
     let _ = &mut store;
 
+    let fares = fares::import_fares(&mut archive, options, &service_by_id).unwrap_or_else(|error| {
+        log::provider().warn("Failed to import fares", Some(&error));
+        None
+    });
+
     let mut trip_valid = vec![false; trips.len()];
     for &trip in trip_by_id.values() {
         trip_valid[trip as usize] = true;
@@ -249,6 +256,7 @@ pub fn import_gtfs(archive_path: &Path, options: &ImportOptions, service_window:
         shape_index: shape_by_id,
         area_of_stop,
         store,
+        fares,
         block_trips: HashMap::new(),
         service_window: Some(service_window),
         trip_ref_index: std::sync::OnceLock::new(),

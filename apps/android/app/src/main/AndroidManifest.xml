@@ -7,6 +7,10 @@
 
 	<uses-feature android:name="android.hardware.location" android:required="false" />
 
+	<queries>
+		<package android:name="com.google.android.apps.walletnfcrel" />
+	</queries>
+
 	<application
 		android:name=".BusTrackerApplication"
 		android:allowBackup="true"

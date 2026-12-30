@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,7 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.NetworkNotes
 import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.rememberNotes
@@ -49,6 +52,7 @@ import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
+import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
@@ -61,28 +65,37 @@ import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Duration
 import kotlinx.coroutines.delay
 
-private class Lamp(val id: String, val symbol: ImageVector, val label: String, val tone: Tone)
+private class Lamp(
+	val id: String,
+	val symbol: ImageVector,
+	val label: String,
+	val tone: Tone,
+	val opticalOffset: Dp = 0.dp,
+	val open: (() -> Unit)? = null,
+)
 
 /**
  * Caractéristiques de la course, en voyants de tableau de bord : tout tient sur une ligne, sans défiler. Toucher un
  * voyant le déplie, le temps de lire ce qu'il signifie.
  */
 @Composable
-fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: () -> Unit) {
+fun VehicleLamps(journey: Journey, scheduled: JourneyCalls, alerts: List<ServiceAlert>, explainPosition: () -> Unit) {
 	val model = LocalModel.current
 	val expanded = rememberExpandedLamp()
 
 	LampRow {
 		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact = expanded.value != null, explainPosition)
-		LampViews(vehicleLamps(journey) + serviceLamps(journey.wheelchairAccessible, journey.bikesAllowed, model.settings), expanded)
+		LampViews(fareLamps(scheduled, model.catalog.line(journey.lineId)) + vehicleLamps(journey) + serviceLamps(journey.wheelchairAccessible, journey.bikesAllowed, model.settings), expanded)
 		InfoLamps(alerts, rememberNotes(listOf(journey.networkId)))
 	}
 }
 
 @Composable
-fun ScheduledLamps(departure: Departure, alerts: List<ServiceAlert>, networkIds: List<Int>) {
+fun ScheduledLamps(departure: Departure, scheduled: JourneyCalls, boardingOrder: Int?, alerts: List<ServiceAlert>, networkIds: List<Int>) {
 	val notes = rememberNotes(networkIds)
-	val lamps = serviceLamps(departure.wheelchairAccessible, departure.bikesAllowed, LocalModel.current.settings)
+	val model = LocalModel.current
+	val lamps = fareLamps(scheduled, model.catalog.line(departure.lineId), boardingOrder) +
+		serviceLamps(departure.wheelchairAccessible, departure.bikesAllowed, model.settings)
 	if (lamps.isEmpty() && alerts.isEmpty() && notes.isEmpty) return
 	val expanded = rememberExpandedLamp()
 	Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
@@ -128,7 +141,12 @@ private fun LampRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun LampViews(lamps: List<Lamp>, expanded: MutableState<String?>) {
 	for (lamp in lamps) {
-		key(lamp.id) { LampView(lamp, expanded.value == lamp.id) { expanded.value = if (expanded.value == lamp.id) null else lamp.id } }
+		key(lamp.id) {
+			LampView(lamp, expanded.value == lamp.id) {
+				if (expanded.value == lamp.id) lamp.open?.invoke()
+				expanded.value = if (expanded.value == lamp.id) null else lamp.id
+			}
+		}
 	}
 }
 
@@ -146,11 +164,27 @@ private fun LampBox(tone: Tone, description: String, padding: Dp, spacing: Dp = 
 @Composable
 private fun LampView(lamp: Lamp, isExpanded: Boolean, onClick: () -> Unit) {
 	LampBox(lamp.tone, lamp.label, padding = if (isExpanded) 10.dp else 0.dp, onClick = onClick) {
-		Symbol(lamp.symbol, 17.dp, lamp.tone.content)
+		Symbol(lamp.symbol, 17.dp, lamp.tone.content, Modifier.offset(x = lamp.opticalOffset))
 		AnimatedVisibility(isExpanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-			Text(lamp.label, Modifier.padding(start = 5.dp), lamp.tone.content, style = Type.labelLarge.semibold, maxLines = 1)
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				Text(lamp.label, Modifier.padding(start = 5.dp), lamp.tone.content, style = Type.labelLarge.semibold, maxLines = 1)
+				if (lamp.open != null) Symbol(Symbols.next, 16.dp, lamp.tone.content)
+			}
 		}
 	}
+}
+
+@Composable
+private fun fareLamps(scheduled: JourneyCalls, line: Line?, boardingOrder: Int? = null): List<Lamp> {
+	val fares = scheduled.fares ?: return emptyList()
+	val range = fares.range(boardingOrder) ?: return emptyList()
+	var isPresented by remember { mutableStateOf(false) }
+	ModalSheet(isPresented, { isPresented = false }) { JourneyFaresView(fares, scheduled.calls, line) }
+	return listOf(
+		Lamp("fares", if (range.currency == "EUR") Symbols.euro else Symbols.ticket, range.label, Tone.GREEN, opticalOffset = (-0.5).dp) {
+			isPresented = true
+		},
+	)
 }
 
 private fun vehicleLamps(journey: Journey): List<Lamp> = buildList {

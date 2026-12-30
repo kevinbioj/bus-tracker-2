@@ -5,6 +5,17 @@ private struct Lamp: Identifiable {
 	let symbol: String
 	let label: String
 	let tone: Chip.Tone
+	var opticalOffset: CGFloat = 0
+	var open: (() -> Void)?
+
+	static func fares(of journey: JourneyCalls?, line: Line?, boardingOrder: Int? = nil, open: @escaping (JourneyFaresView) -> Void) -> [Lamp] {
+		guard let journey, let fares = journey.fares, let range = fares.range(boardingAt: boardingOrder) else { return [] }
+		return [
+			.init(id: "fares", symbol: range.currency == "EUR" ? "eurosign" : "banknote", label: range.label, tone: .green, opticalOffset: -1) {
+				open(.init(fares: fares, calls: journey.calls, line: line))
+			}
+		]
+	}
 
 	static func services(wheelchairAccessible: Bool?, bikesAllowed: Bool?, settings: Settings) -> [Lamp] {
 		var lamps: [Lamp] = []
@@ -22,6 +33,7 @@ private struct Lamp: Identifiable {
 
 struct VehicleLamps: View {
 	let journey: Journey
+	let scheduled: JourneyCalls?
 	let alerts: [ServiceAlert]
 	@Environment(AppModel.self) private var model
 	@Environment(\.infoSheet) private var infoSheet
@@ -40,7 +52,7 @@ struct VehicleLamps: View {
 	}
 
 	private var lamps: [Lamp] {
-		var lamps: [Lamp] = []
+		var lamps = Lamp.fares(of: scheduled, line: model.catalog.line(journey.lineId)) { view in infoSheet.wrappedValue = .init { view } }
 		switch journey.vehicle?.airConditioning {
 		case .present: lamps.append(.init(id: "air", symbol: "snowflake", label: String(localized: "Climatisé"), tone: .sky))
 		case .outOfService: lamps.append(.init(id: "air", symbol: "snowflake.slash", label: String(localized: "Climatisation hors-service"), tone: .orange))
@@ -60,13 +72,17 @@ struct VehicleLamps: View {
 
 struct ScheduledLamps: View {
 	let departure: Departure
+	let scheduled: JourneyCalls?
 	let alerts: [ServiceAlert]
 	let networkIds: [Int]
 	@Environment(AppModel.self) private var model
+	@Environment(\.infoSheet) private var infoSheet
 	@State private var expanded: String?
 
 	var body: some View {
-		let lamps = Lamp.services(wheelchairAccessible: departure.wheelchairAccessible, bikesAllowed: departure.bikesAllowed, settings: model.settings)
+		let boardingOrder = scheduled.flatMap { departure.order(in: $0.calls) }
+		let fares = Lamp.fares(of: scheduled, line: model.catalog.line(departure.lineId), boardingOrder: boardingOrder) { view in infoSheet.wrappedValue = .init { view } }
+		let lamps = fares + Lamp.services(wheelchairAccessible: departure.wheelchairAccessible, bikesAllowed: departure.bikesAllowed, settings: model.settings)
 		if !lamps.isEmpty || !alerts.isEmpty || !model.catalog.annotated(networkIds).isEmpty {
 			HStack(spacing: 6) {
 				LampButtons(lamps: lamps, expanded: $expanded)
@@ -101,7 +117,12 @@ private struct LampButtons: View {
 
 	var body: some View {
 		ForEach(lamps) { lamp in
-			Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { label(lamp) }
+			Button {
+				if expanded == lamp.id, let open = lamp.open { open() }
+				expanded = expanded == lamp.id ? nil : lamp.id
+			} label: {
+				label(lamp)
+			}
 				.buttonStyle(.plain)
 				.accessibilityLabel(lamp.label)
 		}
@@ -109,9 +130,10 @@ private struct LampButtons: View {
 
 	private func label(_ lamp: Lamp) -> some View {
 		HStack(spacing: 5) {
-			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold))
+			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold)).offset(x: lamp.opticalOffset)
 			if expanded == lamp.id {
 				Text(lamp.label).font(.achemine(.footnote, bold: true)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
+				if lamp.open != nil { Image(systemName: "chevron.right").font(.caption2.bold()).opacity(0.7).transition(.opacity) }
 			}
 		}
 		.lamp(lamp.tone, isStretched: expanded == lamp.id)

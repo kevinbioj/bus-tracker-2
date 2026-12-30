@@ -1,3 +1,4 @@
+pub mod fares;
 pub mod import;
 pub mod resource;
 pub mod stop_index;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 
 use crate::geometry::shape::Shape;
+use crate::static_gtfs::fares::Fares;
 use crate::static_gtfs::stop_index::StopIndex;
 use crate::static_gtfs::stop_time_store::StopTimeStore;
 use crate::util::date::Day;
@@ -204,6 +206,7 @@ pub struct StaticGtfs {
     pub shape_index: HashMap<Arc<str>, u32>,
     pub area_of_stop: Vec<Option<u32>>,
     pub store: StopTimeStore,
+    pub fares: Option<Fares>,
     pub block_trips: HashMap<Arc<str>, Vec<u32>>,
     pub service_window: Option<(Day, Day)>,
     pub trip_ref_index: std::sync::OnceLock<HashMap<String, u32>>,

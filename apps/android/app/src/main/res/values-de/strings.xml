@@ -36,9 +36,11 @@
 	<string name="bikes_unknown">Fahrräder: unbekannt</string>
 	<string name="boarding_by_reservation_only">Einstieg nur nach Reservierung</string>
 	<string name="cancelled_short">Entf.</string>
+	<string name="cash">Bargeld</string>
 	<string name="change_line">Linie wechseln</string>
 	<string name="clear">Löschen</string>
 	<string name="close">Schließen</string>
+	<string name="contactless_bank_card">Kontaktlose Bankkarte</string>
 	<string name="countries_to_display">Anzuzeigende Länder</string>
 	<string name="dark">Dunkel</string>
 	<string name="data">Daten</string>
@@ -64,6 +66,8 @@
 	<string name="embed_line">die Linie</string>
 	<string name="embed_network">das Netz</string>
 	<string name="entry_not_found">Eintrag nicht gefunden</string>
+	<string name="fare_zones">Tarifzonen</string>
+	<string name="fares">Tarife</string>
 	<string name="favorite">Favorit</string>
 	<string name="favorite_lines">Favoritenlinien</string>
 	<string name="favorite_networks">Favoritennetze</string>
@@ -73,6 +77,7 @@
 	<string name="filter_the_map">Karte filtern</string>
 	<string name="follow">Verfolgen</string>
 	<string name="following">Verfolgt</string>
+	<string name="free">Kostenlos</string>
 	<string name="from_date_to_date">Vom %1$s bis %2$s</string>
 	<string name="general">Allgemein</string>
 	<string name="high_occupancy">Hohe Auslastung</string>
@@ -106,6 +111,7 @@
 	<string name="map_type">Kartentyp</string>
 	<string name="map_type_standard">Standard</string>
 	<string name="medium_occupancy">Mittlere Auslastung</string>
+	<string name="mobile_app">Mobile App</string>
 	<string name="model">Modell</string>
 	<string name="modified_service">Geänderter Betrieb</string>
 	<string name="my_location">Mein Standort</string>
@@ -156,15 +162,20 @@
 	<string name="onboarding_still_available">Der Link und diese Einführung bleiben unter **Einstellungen** auf der Seite **Über** verfügbar.</string>
 	<string name="onboarding_welcome">Ihre Züge, Busse, Straßenbahnen, U-Bahnen und Fähren, live auf der Karte.</string>
 	<string name="online_vehicles">Fahrzeuge online</string>
+	<string name="only_at">Nur zu %1$s</string>
+	<string name="open_google_wallet">Google Wallet öffnen</string>
 	<string name="open_the_source_attributions_on_the_website">Quellenangaben auf der Website öffnen</string>
 	<string name="operated_by">Betrieben von %s</string>
 	<string name="operator">Betreiber</string>
 	<string name="operator_filter">Betreiber</string>
 	<string name="options">Optionen</string>
 	<string name="other_networks">Sonstige Verkehrsnetze</string>
+	<string name="other_stops">Andere Haltestellen</string>
 	<string name="out_of_service">Außer Betrieb</string>
 	<string name="outage">Störung</string>
+	<string name="paper_ticket">Papierticket</string>
 	<string name="paths">Verläufe</string>
+	<string name="payment_methods">Zahlungsmittel</string>
 	<string name="pickup_only">Nur Einstieg</string>
 	<string name="places">Orte</string>
 	<string name="platform_code">Steig %s</string>
@@ -185,6 +196,7 @@
 	<string name="position_scheduled_title">Fahrplanbasierte Position</string>
 	<string name="possibly_cancelled">Möglicherweise ausgefallen</string>
 	<string name="previous_month">Vorheriger Monat</string>
+	<string name="prices">Preise</string>
 	<string name="published_on">Veröffentlicht am %s</string>
 	<string name="real_time">Echtzeit</string>
 	<string name="reconnecting">Verbindung wird wiederhergestellt…</string>
@@ -238,6 +250,7 @@
 	<string name="time_format">Zeitformat</string>
 	<string name="time_scheduled">Plan</string>
 	<string name="times_and_cards">Zeiten und Details</string>
+	<string name="transit_card">ÖPNV-Karte</string>
 	<string name="trip">Fahrt</string>
 	<string name="trip_cancelled">Fahrt entfällt</string>
 	<string name="trips_and_lines">Fahrten und Linien</string>
@@ -288,6 +301,7 @@
 	<string name="wheelchair_accessible">Rollstuhlgerecht</string>
 	<string name="whether_bikes_are_allowed">Fahrradmitnahme</string>
 	<string name="whole_station">Gesamte Station</string>
+	<string name="whole_trip">Gesamte Fahrt</string>
 	<string name="working">Funktionsfähig</string>
 	<string name="your_feedback">Ihr Feedback</string>
 	<plurals name="dwelling_departing_in">

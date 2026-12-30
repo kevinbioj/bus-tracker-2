@@ -1,5 +1,6 @@
 import { type } from "arktype";
 
+import { journeyFaresSchema } from "./journey-fares.js";
 import { vehicleJourneyCallStatusEnum } from "./vehicle-journeys.js";
 
 export const journeyCallsRequestChannel = (providerId: string) => `journey-calls:request:${providerId}`;
@@ -9,6 +10,7 @@ export const JOURNEY_CALLS_REPLY_CHANNEL = "journey-calls:reply";
 export const journeyCallsRequestSchema = type({
 	requestId: "string",
 	journeys: type({ journeyRef: "string", serviceDate: "string.date" }).array(),
+	"fares?": "boolean",
 	"expiresAt?": "number",
 });
 
@@ -34,6 +36,7 @@ export const journeyCallsReplySchema = type({
 		journeyRef: "string",
 		serviceDate: "string.date",
 		"calls?": journeyCallsReplyCallSchema.array(),
+		"fares?": journeyFaresSchema,
 	}).array(),
 });
 

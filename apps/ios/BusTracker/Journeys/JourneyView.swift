@@ -4,6 +4,7 @@ struct JourneyView: View {
 	let id: String
 	@Environment(AppModel.self) private var model
 	@State private var shownVehicle: Journey.Vehicle?
+	@State private var scheduled: JourneyCalls?
 	/// Véhicule dont l'historique s'ouvrira une fois la feuille refermée : changer d'onglet plus tôt fermerait la fiche sous elle.
 	@State private var historyVehicleId: Int?
 
@@ -71,7 +72,7 @@ struct JourneyView: View {
 		// L'en-tête est hors de la vue défilante, et pas seulement par-dessus : le tirer redimensionne la feuille.
 		return VStack(spacing: 0) {
 			VStack(alignment: .leading, spacing: 12) {
-				VehicleLamps(journey: journey, alerts: state.alerts).padding(.horizontal, 16)
+				VehicleLamps(journey: journey, scheduled: scheduled, alerts: state.alerts).padding(.horizontal, 16)
 				actions(journey, line: line)
 			}
 			.padding(.vertical, 12)
@@ -80,11 +81,12 @@ struct JourneyView: View {
 				Spacer(minLength: 0)
 				DataAttribution(networkIds: [journey.networkId]).padding(.horizontal, 16)
 			} else {
-				CallsList(journey: journey, path: state.path, line: line)
+				CallsList(journey: journey, path: state.path, line: line, scheduled: $scheduled)
 					// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte.
 					.id(journey.date)
 			}
 		}
+		.onChange(of: journey.date) { scheduled = nil }
 		.loadingDataSources(of: [journey.networkId])
 		.appSheet(item: $shownVehicle, onDismiss: openHistory) { touched in
 			let vehicle = journey.vehicle ?? touched

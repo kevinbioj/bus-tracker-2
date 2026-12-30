@@ -1,5 +1,6 @@
 export * from "./data-sources.js";
 export * from "./journey-calls.js";
+export * from "./journey-fares.js";
 export * from "./line-paths.js";
 export * from "./realtime.js";
 export * from "./refs.js";

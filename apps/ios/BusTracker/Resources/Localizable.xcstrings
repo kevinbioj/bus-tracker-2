@@ -8,6 +8,9 @@
     "%@  %@" : {
       "shouldTranslate" : false
     },
+    "%@ %@ %@" : {
+      "shouldTranslate" : false
+    },
     "%@ : l'application ne peut pas faire mieux que ce qu'elle reçoit." : {
       "localizations" : {
         "de" : {
@@ -847,6 +850,22 @@
         }
       }
     },
+    "Application mobile" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile App"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile app"
+          }
+        }
+      }
+    },
     "Approximation calculée avec les horaires prévus, sans tenir compte des retards." : {
       "localizations" : {
         "de" : {
@@ -1353,6 +1372,22 @@
         }
       }
     },
+    "Autres arrêts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Haltestellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other stops"
+          }
+        }
+      }
+    },
     "Autres réseaux" : {
       "localizations" : {
         "de" : {
@@ -1528,6 +1563,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Map"
+          }
+        }
+      }
+    },
+    "Carte bancaire sans contact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontaktlose Bankkarte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactless bank card"
+          }
+        }
+      }
+    },
+    "Carte de transport" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ÖPNV-Karte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transit card"
           }
         }
       }
@@ -2108,6 +2175,22 @@
         }
       }
     },
+    "Espèces" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bargeld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cash"
+          }
+        }
+      }
+    },
     "Estimée" : {
       "localizations" : {
         "de" : {
@@ -2344,6 +2427,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GPS"
+          }
+        }
+      }
+    },
+    "Gratuit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
           }
         }
       }
@@ -3372,6 +3471,22 @@
         }
       }
     },
+    "Moyens de paiement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlungsmittel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment methods"
+          }
+        }
+      }
+    },
     "Métro" : {
       "localizations" : {
         "de" : {
@@ -3608,6 +3723,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the source attributions on the website"
+          }
+        }
+      }
+    },
+    "Ouvrir Cartes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Wallet"
           }
         }
       }
@@ -3864,6 +3995,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Whether bikes are allowed"
+          }
+        }
+      }
+    },
+    "Prix" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preise"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices"
           }
         }
       }
@@ -4572,6 +4719,22 @@
         }
       }
     },
+    "Tarifs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarife"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fares"
+          }
+        }
+      }
+    },
     "Temps réel" : {
       "localizations" : {
         "de" : {
@@ -4600,6 +4763,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scheduled"
+          }
+        }
+      }
+    },
+    "Ticket papier" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierticket"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paper ticket"
           }
         }
       }
@@ -4664,6 +4843,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All types"
+          }
+        }
+      }
+    },
+    "Toute la course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamte Fahrt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole trip"
           }
         }
       }
@@ -4920,6 +5115,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A question, a bug, an idea? Join us on Discord."
+          }
+        }
+      }
+    },
+    "Uniquement à %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur zu %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only at %@"
           }
         }
       }
@@ -5565,6 +5776,22 @@
     },
     "•" : {
       "shouldTranslate" : false
+    },
+    "Zones tarifaires" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifzonen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare zones"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

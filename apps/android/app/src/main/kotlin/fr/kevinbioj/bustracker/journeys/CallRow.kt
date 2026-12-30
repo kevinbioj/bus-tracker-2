@@ -63,7 +63,7 @@ fun CallRow(
 	isFirst: Boolean,
 	/** Un arrêt précède celui-ci, affiché ou déjà desservi. */
 	hasPrevious: Boolean,
-	format: TimeFormat,
+	format: TimeFormat?,
 	fade: CallFade,
 	modifier: Modifier = Modifier,
 ) {
@@ -81,7 +81,7 @@ fun CallRow(
 	val below by animateFloatAsState(fade.below, tween(600), label = "below")
 
 	Row(
-		modifier.tappable { navigate(Route.Stop(call.stopRef)) }.padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
+		modifier.tappable(onClick = if (format == null) null else ({ navigate(Route.Stop(call.stopRef)) })).padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
 			val width = 4.dp.toPx()
 			val left = 8.dp.toPx() - width / 2
 			val middle = size.height / 2
@@ -132,7 +132,7 @@ fun CallRow(
 			Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
 					call.stopName, Modifier.weight(1f, fill = false), if (state.isSkipped) scheme.onSurfaceVariant else scheme.onSurface,
-					style = if (state.isEmphasized) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+					style = if (state.isEmphasized && format != null) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
 					textDecoration = TextDecoration.LineThrough.takeIf { state.isSkipped },
 				)
 				call.platformName?.let { PlatformBadge(it) }
@@ -140,7 +140,7 @@ fun CallRow(
 			}
 			if (details.isNotEmpty()) Text(details, color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		}
-		Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
+		if (format != null) Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
 			TimeMark(
 				state.label(format), state.accent, Type.bodyLarge,
 				isRealtime = state.isRealtime, isStruck = state.isSkipped,

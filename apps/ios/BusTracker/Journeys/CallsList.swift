@@ -4,8 +4,8 @@ struct CallsList: View {
 	let journey: Journey
 	let path: JourneyPath?
 	let line: Line?
+	@Binding var scheduled: JourneyCalls?
 	@Environment(AppModel.self) private var model
-	@State private var scheduled: [Call] = []
 	@State private var isHooked = true
 	@State private var offset = ScrollOffset()
 	@State private var nextTop: CGFloat = 0
@@ -15,7 +15,7 @@ struct CallsList: View {
 	private var hook: CGFloat { max(0, min(nextTop, maximumOffset)) }
 
 	var body: some View {
-		let past = journey.pastCalls(scheduled: scheduled)
+		let past = journey.pastCalls(scheduled: scheduled?.calls ?? [])
 		let calls = past + journey.calls
 		let isPartial = isPartial(from: calls.first, past: past)
 		let hook = hook
@@ -64,7 +64,7 @@ struct CallsList: View {
 			guard let endpoint = journey.calls.first.flatMap({ journey.date?.scheduledCalls(from: $0.stopRef) }) else { return }
 			await retry(every: 30) {
 				let found = await API.fetch(endpoint)
-				if let found, !Task.isCancelled { scheduled = found.calls }
+				if let found, !Task.isCancelled { scheduled = found }
 				return found
 			}
 		}

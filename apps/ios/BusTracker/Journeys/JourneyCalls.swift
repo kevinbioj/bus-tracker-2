@@ -3,6 +3,7 @@ import Foundation
 nonisolated struct JourneyCalls: Decodable, Sendable {
 	@Defaulted var calls: [Call] = []
 	@Defaulted var isAdded = false
+	@Lossy var fares: JourneyFares?
 
 	/// Desserte théorique telle que l'annonce un départ : le retard connu à son arrêt y vaut pour les suivants, comme dans le
 	/// GTFS-RT, mais pas pour ceux d'avant. L'heure réelle que l'API donne pour un arrêt prime sur lui.
@@ -17,7 +18,7 @@ nonisolated struct JourneyCalls: Decodable, Sendable {
 	func recalling(_ known: JourneyCalls?) -> JourneyCalls {
 		guard let known else { return self }
 		let knownCalls = Dictionary(known.calls.map { ($0.stopOrder, $0) }) { first, _ in first }
-		return .init(calls: calls.map { $0.recalling(knownCalls[$0.stopOrder]) }, isAdded: isAdded)
+		return .init(calls: calls.map { $0.recalling(knownCalls[$0.stopOrder]) }, isAdded: isAdded, fares: fares ?? known.fares)
 	}
 }
 

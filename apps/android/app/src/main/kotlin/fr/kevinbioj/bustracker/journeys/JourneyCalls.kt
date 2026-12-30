@@ -9,7 +9,7 @@ import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class JourneyCalls(val calls: List<Call> = emptyList())
+data class JourneyCalls(val calls: List<Call> = emptyList(), val fares: JourneyFares? = null)
 
 /** Course d'une date donnée, telle que l'horaire théorique la désigne. */
 data class JourneyDate(private val journeyRef: String, private val serviceDate: String) {

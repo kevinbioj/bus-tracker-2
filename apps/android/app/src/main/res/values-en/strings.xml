@@ -36,9 +36,11 @@
 	<string name="bikes_unknown">Bikes: unknown</string>
 	<string name="boarding_by_reservation_only">Boarding by reservation only</string>
 	<string name="cancelled_short">Canc.</string>
+	<string name="cash">Cash</string>
 	<string name="change_line">Change line</string>
 	<string name="clear">Clear</string>
 	<string name="close">Close</string>
+	<string name="contactless_bank_card">Contactless bank card</string>
 	<string name="countries_to_display">Countries to display</string>
 	<string name="dark">Dark</string>
 	<string name="data">Data</string>
@@ -64,6 +66,8 @@
 	<string name="embed_line">the line</string>
 	<string name="embed_network">the network</string>
 	<string name="entry_not_found">Entry not found</string>
+	<string name="fare_zones">Fare zones</string>
+	<string name="fares">Fares</string>
 	<string name="favorite">Favorite</string>
 	<string name="favorite_lines">Favorite lines</string>
 	<string name="favorite_networks">Favorite networks</string>
@@ -73,6 +77,7 @@
 	<string name="filter_the_map">Filter the map</string>
 	<string name="follow">Follow</string>
 	<string name="following">Following</string>
+	<string name="free">Free</string>
 	<string name="from_date_to_date">From %1$s to %2$s</string>
 	<string name="general">General</string>
 	<string name="high_occupancy">High occupancy</string>
@@ -106,6 +111,7 @@
 	<string name="map_type">Map type</string>
 	<string name="map_type_standard">Standard</string>
 	<string name="medium_occupancy">Medium occupancy</string>
+	<string name="mobile_app">Mobile app</string>
 	<string name="model">Model</string>
 	<string name="modified_service">Modified service</string>
 	<string name="my_location">My location</string>
@@ -156,15 +162,20 @@
 	<string name="onboarding_still_available">The link and this introduction remain available in **Settings**, on the **About** page.</string>
 	<string name="onboarding_welcome">Your trains, buses, trams, metros and ferries, live on the map.</string>
 	<string name="online_vehicles">Online vehicles</string>
+	<string name="only_at">Only at %1$s</string>
+	<string name="open_google_wallet">Open Google Wallet</string>
 	<string name="open_the_source_attributions_on_the_website">Open the source attributions on the website</string>
 	<string name="operated_by">Operated by %s</string>
 	<string name="operator">Operator</string>
 	<string name="operator_filter">Operator</string>
 	<string name="options">Options</string>
 	<string name="other_networks">Other networks</string>
+	<string name="other_stops">Other stops</string>
 	<string name="out_of_service">Out of service</string>
 	<string name="outage">Outage</string>
+	<string name="paper_ticket">Paper ticket</string>
 	<string name="paths">Paths</string>
+	<string name="payment_methods">Payment methods</string>
 	<string name="pickup_only">Pickup only</string>
 	<string name="places">Places</string>
 	<string name="platform_code">Platform %s</string>
@@ -185,6 +196,7 @@
 	<string name="position_scheduled_title">Scheduled position</string>
 	<string name="possibly_cancelled">Possibly cancelled</string>
 	<string name="previous_month">Previous month</string>
+	<string name="prices">Prices</string>
 	<string name="published_on">Published on %s</string>
 	<string name="real_time">Real-time</string>
 	<string name="reconnecting">Reconnecting…</string>
@@ -238,6 +250,7 @@
 	<string name="time_format">Time format</string>
 	<string name="time_scheduled">Scheduled</string>
 	<string name="times_and_cards">Times and details</string>
+	<string name="transit_card">Transit card</string>
 	<string name="trip">Trip</string>
 	<string name="trip_cancelled">Trip cancelled</string>
 	<string name="trips_and_lines">Trips and lines</string>
@@ -288,6 +301,7 @@
 	<string name="wheelchair_accessible">Wheelchair accessible</string>
 	<string name="whether_bikes_are_allowed">Whether bikes are allowed</string>
 	<string name="whole_station">Whole station</string>
+	<string name="whole_trip">Whole trip</string>
 	<string name="working">Working</string>
 	<string name="your_feedback">Your feedback</string>
 	<plurals name="dwelling_departing_in">

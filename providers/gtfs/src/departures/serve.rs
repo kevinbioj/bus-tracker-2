@@ -10,6 +10,7 @@ use tokio::sync::mpsc;
 use crate::config::PassedCallDetection;
 use crate::departures::{DepartureQuery, ExcludedJourney, JourneyCallsReplyCall, StopDeparture};
 use crate::source::Source;
+use crate::static_gtfs::fares::JourneyFares;
 use crate::util::js::ref_part;
 use crate::util::json::to_json;
 use crate::util::log;
@@ -205,6 +206,8 @@ struct JourneyCallsRequestJourney {
 struct JourneyCallsRequest {
     request_id: String,
     journeys: Vec<JourneyCallsRequestJourney>,
+    #[serde(default)]
+    fares: bool,
     expires_at: Option<f64>,
 }
 
@@ -215,6 +218,8 @@ struct JourneyCallsReplyJourney {
     service_date: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     calls: Option<Vec<JourneyCallsReplyCall>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fares: Option<JourneyFares>,
 }
 
 pub async fn serve_journey_calls(
@@ -276,22 +281,26 @@ pub async fn serve_journey_calls(
                 expired = true;
                 break;
             }
-            let calls =
-                match crate::departures::compute_journey_calls(&sources, &journey.journey_ref, &journey.service_date) {
-                    Ok(calls) => calls,
-                    Err(error) => {
-                        log::provider().error(
-                            &format!("Failed to answer journey calls request {}", request.request_id),
-                            Some(&error),
-                        );
-                        expired = true;
-                        break;
-                    }
-                };
+            let computed = match crate::departures::compute_journey_calls(
+                &sources,
+                &journey.journey_ref,
+                &journey.service_date,
+                request.fares,
+            ) {
+                Ok(computed) => computed,
+                Err(error) => {
+                    log::provider()
+                        .error(&format!("Failed to answer journey calls request {}", request.request_id), Some(&error));
+                    expired = true;
+                    break;
+                }
+            };
+            let (calls, fares) = computed.map(|journey| (journey.calls, journey.fares)).unzip();
             journeys.push(JourneyCallsReplyJourney {
                 journey_ref: journey.journey_ref,
                 service_date: journey.service_date,
                 calls,
+                fares: fares.flatten(),
             });
             if index % 50 == 49 {
                 tokio::task::yield_now().await;

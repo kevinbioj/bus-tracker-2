@@ -56,6 +56,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val now by rememberNow()
 	val state = rememberLazyListState()
 	var loaded by remember { mutableStateOf<Remote<List<Call>>>(Remote.Loading) }
+	var fares by remember { mutableStateOf<JourneyFares?>(null) }
 	ActiveEffect {
 		val endpoint = touched.scheduledCalls(stopRef)
 		if (endpoint == null) {
@@ -63,7 +64,9 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 			return@ActiveEffect
 		}
 		poll(15) {
-			val found = API.fetch(endpoint)?.calls?.ifEmpty { null }
+			val response = API.fetch(endpoint)
+			fares = response?.fares ?: fares
+			val found = response?.calls?.ifEmpty { null }
 			loaded = loaded.updated(found?.recalling(loaded.value.orEmpty()))
 		}
 	}
@@ -111,7 +114,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		emblem = model.catalog.network(line?.networkId)?.let { network -> { NetworkButton(network) { model.showNetworkOnMap(network.id) } } },
 		header = {
 			Column {
-				ScheduledLamps(departure, alerts, listOfNotNull(line?.networkId))
+				ScheduledLamps(departure, JourneyCalls(scheduled, fares), boardingOrder, alerts, listOfNotNull(line?.networkId))
 				if (line != null) {
 					ActionButton(string(R.string.view_line), Symbols.line, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) { model.showOnMap(line) }
 				}

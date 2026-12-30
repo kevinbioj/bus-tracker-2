@@ -72,7 +72,8 @@ fun JourneyView(id: String) {
 	val title = if (vehicle != null) vehicleTitle(vehicle.number, vehicle.type, line) else mission
 	// Le véhicule enchaîne les courses sous le même identifiant : à chacune sa desserte, et sa position dans la liste.
 	val list = key(journey?.date) { rememberLazyListState() }
-	val past = journey?.pastCalls(rememberScheduledCalls(journey)).orEmpty()
+	val scheduled = rememberScheduledCalls(journey)
+	val past = journey?.pastCalls(scheduled.calls).orEmpty()
 	val fling = rememberCallsHook(past.size, list, model.navigator.isFollowing)
 
 	Screen(
@@ -103,7 +104,7 @@ fun JourneyView(id: String) {
 			{
 				Column {
 					Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-						VehicleLamps(it, state.alerts) { explainsPosition = true }
+						VehicleLamps(it, scheduled, state.alerts) { explainsPosition = true }
 					}
 					Actions(line)
 				}
@@ -141,14 +142,14 @@ fun JourneyView(id: String) {
 
 /** Desserte théorique entière de la course, vide tant qu'on ne la connaît pas. */
 @Composable
-private fun rememberScheduledCalls(journey: Journey?): List<Call> {
+private fun rememberScheduledCalls(journey: Journey?): JourneyCalls {
 	val date = journey?.date
-	var scheduled by remember(date) { mutableStateOf(emptyList<Call>()) }
+	var scheduled by remember(date) { mutableStateOf(JourneyCalls()) }
 	LaunchedEffect(date) {
 		val stopRef = journey?.calls?.firstOrNull()?.stopRef
 		if (date == null || stopRef == null) return@LaunchedEffect
 		// L'horaire théorique ne change pas : une réponse suffit.
-		scheduled = retry(seconds = 30) { API.fetch(date.scheduledCalls(stopRef)) }.calls
+		scheduled = retry(seconds = 30) { API.fetch(date.scheduledCalls(stopRef)) }
 	}
 	return scheduled
 }

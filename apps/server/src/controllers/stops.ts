@@ -2,7 +2,7 @@ import { isRefOf } from "@bus-tracker/contracts";
 import { Hono } from "hono";
 import * as z from "zod";
 
-import { findScheduledCalls } from "../core/services/journey-calls-service.js";
+import { findScheduledJourney } from "../core/services/journey-calls-service.js";
 import { buildNearbyDepartures } from "../core/services/nearby-departures-service.js";
 import { resolveStop } from "../core/services/stop-area-service.js";
 import { buildStopAlerts, buildStopDepartures } from "../core/services/stop-board-service.js";
@@ -128,9 +128,13 @@ export const stopRoutes = new Hono()
 			const journey = c.req.valid("query");
 
 			const { stopArea } = orNotFound(await resolveStop(ref), `No stop area was found for ref "${ref}".`);
-			const calls = await findScheduledCalls(stopArea.providerId, journey);
+			const { calls, fares } = orNotFound(
+				(await findScheduledJourney(stopArea.providerId, journey)) ?? undefined,
+				`No journey was found with ref "${journey.journeyRef}".`,
+			);
 			return c.json({
-				calls: orNotFound(calls ?? undefined, `No journey was found with ref "${journey.journeyRef}".`),
+				calls,
+				fares,
 				at: Temporal.Now.instant(),
 			});
 		},

@@ -12,6 +12,7 @@ use crate::journeys::journey::{Call, CallStatus, Journey, compute_calls_for_date
 use crate::journeys::published::direction_of;
 use crate::source::{Source, SourceState, network_resolver};
 use crate::static_gtfs::StaticGtfs;
+use crate::static_gtfs::fares::JourneyFares;
 use crate::static_gtfs::stop_time_store::{NO_DROP_OFF, NO_PICKUP, call_on_demand};
 use crate::util::date::Day;
 use crate::util::js::ref_part;
@@ -622,11 +623,17 @@ pub struct JourneyCallsReplyCall {
     pub call_status: &'static str,
 }
 
+pub struct ComputedJourney {
+    pub calls: Vec<JourneyCallsReplyCall>,
+    pub fares: Option<JourneyFares>,
+}
+
 pub fn compute_journey_calls(
     sources: &[Arc<Source>],
     journey_ref: &str,
     service_date: &str,
-) -> anyhow::Result<Option<Vec<JourneyCallsReplyCall>>> {
+    with_fares: bool,
+) -> anyhow::Result<Option<ComputedJourney>> {
     const INFIX: &str = ":ServiceJourney:";
     let (Some(infix_index), Some(trip_ref)) = (journey_ref.find(INFIX), local_id_of(journey_ref, "ServiceJourney"))
     else {
@@ -664,8 +671,14 @@ pub fn compute_journey_calls(
             }
         };
         let count = calls.len();
-        return Ok(Some(
-            calls
+        let fares = st
+            .fares
+            .as_ref()
+            .filter(|_| with_fares)
+            .and_then(|fares| fares.of_journey(&st, st.trip(trip), &calls, &zone));
+        return Ok(Some(ComputedJourney {
+            fares,
+            calls: calls
                 .iter()
                 .enumerate()
                 .map(|(index, call)| {
@@ -687,7 +700,7 @@ pub fn compute_journey_calls(
                     }
                 })
                 .collect(),
-        ));
+        }));
     }
     Ok(None)
 }
