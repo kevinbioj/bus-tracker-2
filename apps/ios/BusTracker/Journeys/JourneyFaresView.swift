@@ -69,6 +69,8 @@ private struct FareRow: View {
 			VStack(alignment: .leading, spacing: 1) {
 				if fares.zones.isEmpty {
 					Text("Toute la course").font(.achemine(.callout))
+				} else if fare.from == fare.to {
+					Text(fares.zoneTitle(fare.from)).font(.achemine(.callout))
 				} else {
 					Text("\(fares.zoneName(fare.from)) \(Image(systemName: fare.bothWays ? "arrow.left.and.right" : "arrow.right")) \(fares.zoneName(fare.to))").font(.achemine(.callout))
 				}
@@ -160,6 +162,11 @@ private struct ZoneBand: View {
 
 extension JourneyFares {
 	fileprivate func zoneName(_ id: String?) -> String { zone(id)?.name ?? String(localized: "Autres arrêts") }
+
+	fileprivate func zoneTitle(_ id: String?) -> String {
+		guard let name = zone(id)?.name, !name.localizedCaseInsensitiveContains("zone") else { return zoneName(id) }
+		return String(localized: "Zone \(name)")
+	}
 
 	fileprivate func zoneName(_ ids: [String]) -> String { ids.isEmpty ? zoneName(nil) : ids.map { zoneName($0) }.formatted(.list(type: .or)) }
 }

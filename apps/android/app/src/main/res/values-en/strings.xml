@@ -304,6 +304,7 @@
 	<string name="whole_trip">Whole trip</string>
 	<string name="working">Working</string>
 	<string name="your_feedback">Your feedback</string>
+	<string name="zone_name">Zone %s</string>
 	<plurals name="dwelling_departing_in">
 		<item quantity="one">%1$s, departing in %2$d minute</item>
 		<item quantity="other">%1$s, departing in %2$d minutes</item>

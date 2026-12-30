@@ -305,6 +305,7 @@
 	<string name="whole_trip">Toute la course</string>
 	<string name="working">Fonctionnelle</string>
 	<string name="your_feedback">Vos retours</string>
+	<string name="zone_name">Zone %s</string>
 	<plurals name="dwelling_departing_in">
 		<item quantity="one">%1$s, départ dans %2$d minute</item>
 		<item quantity="other">%1$s, départ dans %2$d minutes</item>

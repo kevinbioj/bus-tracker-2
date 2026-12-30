@@ -304,6 +304,7 @@
 	<string name="whole_trip">Gesamte Fahrt</string>
 	<string name="working">Funktionsfähig</string>
 	<string name="your_feedback">Ihr Feedback</string>
+	<string name="zone_name">Zone %s</string>
 	<plurals name="dwelling_departing_in">
 		<item quantity="one">%1$s, Abfahrt in %2$d Minute</item>
 		<item quantity="other">%1$s, Abfahrt in %2$d Minuten</item>

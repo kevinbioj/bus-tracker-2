@@ -5777,6 +5777,22 @@
     "•" : {
       "shouldTranslate" : false
     },
+    "Zone %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone %@"
+          }
+        }
+      }
+    },
     "Zones tarifaires" : {
       "localizations" : {
         "de" : {

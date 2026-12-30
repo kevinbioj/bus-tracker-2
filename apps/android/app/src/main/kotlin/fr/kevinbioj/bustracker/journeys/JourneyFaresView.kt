@@ -98,6 +98,8 @@ private fun FareRow(fare: JourneyFares.Fare, fares: JourneyFares) {
 		Column(Modifier.weight(1f)) {
 			if (fares.zones.isEmpty()) {
 				Text(string(R.string.whole_trip), style = Type.bodyLarge)
+			} else if (fare.from == fare.to) {
+				Text(fares.zoneTitle(fare.from), style = Type.bodyLarge)
 			} else {
 				Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
 					Text(fares.zoneName(fare.from), style = Type.bodyLarge)
@@ -139,6 +141,11 @@ private fun ZoneBand(name: String, list: LazyListState, key: String) {
 }
 
 private fun JourneyFares.zoneName(id: String?): String = zones.firstOrNull { it.id == id }?.name ?: string(R.string.other_stops)
+
+private fun JourneyFares.zoneTitle(id: String?): String {
+	val name = zones.firstOrNull { it.id == id }?.name
+	return if (name == null || name.contains("zone", ignoreCase = true)) zoneName(id) else string(R.string.zone_name, name)
+}
 
 private fun JourneyFares.zoneName(ids: List<String>): String = if (ids.isEmpty()) zoneName(null) else ids.joinToString(" / ") { zoneName(it) }
 
