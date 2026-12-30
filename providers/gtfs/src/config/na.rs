@@ -1,12 +1,14 @@
 use std::collections::HashMap;
 
+use regex::Regex;
+
 use super::feeds::tdg_proxy;
 use super::shared::{
     constant, id_vehicle_ref, label_or_headsign, label_or_last_served_stop_name, label_vehicle_ref,
     last_served_stop_name, licence_ouverte_2, no_vehicle_ref, odbl, pysae, rt, rt_polled, source,
     split_nth_or_undefined, zenbus,
 };
-use super::{Configuration, ExcludeScheduled, Mode};
+use super::{Configuration, ExcludeScheduled, JourneyVehicleHook, Mode, SourceOptions};
 use crate::util::js::{js_slice, nth_index_of};
 use crate::util::time::now_ms;
 
@@ -23,7 +25,6 @@ const RRTL_NETWORKS: &[(&str, &str)] = &[
     ("12", "ZEN-EN-BUS"),
     ("13", "MAREMNE-ADOUR"),
     ("14", "NA-40"),
-    ("15", "NA-47"),
     ("16", "BISCAROSSE"),
     ("17", "COTE-LANDES"),
     ("18", "TARUSATE"),
@@ -32,11 +33,32 @@ const RRTL_NETWORKS: &[(&str, &str)] = &[
     ("34", "BISCAROSSE"),
 ];
 
+const RRTL_AGEN_VILLENEUVE_ROUTE: &str = "1848";
+
 fn rrtl_network(agency: &str) -> Option<&'static str> {
     RRTL_NETWORKS.iter().find(|(id, _)| *id == agency).map(|(_, network)| *network)
 }
 
 const PIGMA: &str = "https://www.pigma.org/public/opendata/nouvelle_aquitaine_mobilites/publication";
+
+fn headsign_town_or_last_served_stop_name() -> JourneyVehicleHook {
+    let details = Regex::new(r"(?i)\s*\([^)]*\)|\s+par\s.*$").unwrap();
+    Box::new(move |journey, _| {
+        let journey = journey?;
+        let headsign = details.replace_all(journey.headsign().unwrap_or_default(), "");
+        match headsign.rsplit_once(" - ") {
+            Some((_, town)) => Some(town.trim().to_owned()),
+            None => journey.last_served_stop_name(),
+        }
+    })
+}
+
+fn cars_regionaux(id: &'static str, department: &str, network_ref: &'static str) -> SourceOptions {
+    let mut source = source(id, odbl(), &format!("{PIGMA}/{department}-aggregated-gtfs.zip"), vec![]);
+    source.get_network_ref = constant(network_ref);
+    source.get_destination = Some(last_served_stop_name());
+    source
+}
 
 pub fn configuration() -> Configuration {
     let vehicles: HashMap<&'static str, &'static str> = D30_VEHICLES.iter().copied().collect();
@@ -109,6 +131,16 @@ pub fn configuration() -> Configuration {
     limoges.map_stop_ref = Some(Box::new(|stop_ref| split_nth_or_undefined(stop_ref, ":", 2)));
     limoges.map_trip_ref = Some(Box::new(|trip_ref| split_nth_or_undefined(trip_ref, ":", 2)));
 
+    let charente = cars_regionaux("na-16", "charente", "NA-16");
+    let creuse = cars_regionaux("na-23", "creuse", "NA-23");
+    let dordogne = cars_regionaux("na-24", "dordogne", "NA-24");
+    let mut gironde = cars_regionaux("na-33", "gironde", "NA-33");
+    gironde.get_destination = Some(headsign_town_or_last_served_stop_name());
+    let mut lot_et_garonne = cars_regionaux("na-47", "lot_et_garonne", "NA-47");
+    lot_et_garonne.get_destination = Some(headsign_town_or_last_served_stop_name());
+    let vienne = cars_regionaux("na-86", "vienne", "NA-86");
+    let haute_vienne = cars_regionaux("na-87", "haute_vienne", "NA-87");
+
     let mut correze = pysae("na-19-transdevlr19", "transdev-lignes-regulieres-correze", odbl());
     correze.get_network_ref = constant("NA-19");
 
@@ -150,7 +182,8 @@ pub fn configuration() -> Configuration {
         "https://gtfs-rt.infra-hubup.fr/rrtl/current/gtfs",
         vec![rt("https://gtfs-rt.infra-hubup.fr/rrtl/realtime")],
     );
-    rrtl.gtfs.filter_trips = Some(Box::new(|view| rrtl_network(view.agency_id).is_some()));
+    rrtl.gtfs.filter_trips =
+        Some(Box::new(|view| rrtl_network(view.agency_id).is_some() && &*view.route.id != RRTL_AGEN_VILLENEUVE_ROUTE));
     rrtl.mode = Mode::NoTu;
     rrtl.get_network_ref =
         Box::new(|journey, _, _| journey.and_then(|journey| rrtl_network(journey.agency_id())).map(str::to_owned));
@@ -171,6 +204,13 @@ pub fn configuration() -> Configuration {
             calibus,
             la_rochelle,
             limoges,
+            charente,
+            creuse,
+            dordogne,
+            gironde,
+            lot_et_garonne,
+            vienne,
+            haute_vienne,
             correze,
             na79,
             niort,
