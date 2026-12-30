@@ -122,7 +122,7 @@ private val lightPalette = Palette(
 	blue = Color(0xFF0369A1),
 )
 
-private val darkPalette = Palette(
+val darkPalette = Palette(
 	isDark = true,
 	onTime = Color(0xFF22C55E),
 	cancelled = Color(Hue.BRIGHT_RED),

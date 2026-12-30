@@ -5,18 +5,24 @@ import * as z from "zod";
 
 import { database } from "../core/database/database.js";
 import { vehiclesTable } from "../core/database/schema.js";
-import { effectiveTime } from "../core/journey.js";
+import { directionIdOf, effectiveTime } from "../core/journey.js";
 import { compareLineNumbers } from "../core/lines.js";
+import { findGirouette } from "../core/services/girouette-service.js";
 import { findLineJourneysByVehicle } from "../core/services/journey-activity-service.js";
 import { findActivityStarts } from "../core/services/line-activity-service.js";
 import { findLineVehicleAssignments } from "../core/services/line-assignment-service.js";
 import { findRecentLineDestinations } from "../core/services/line-destination-service.js";
 import { findLineDetails, findLinePath } from "../core/services/line-details-service.js";
-import { findLineAlerts } from "../core/services/service-alert-service.js";
+import { findJourneyAlerts, findLineAlerts } from "../core/services/service-alert-service.js";
 import { markerOf } from "../core/services/vehicle-activity-service.js";
 import { journeysOfLine } from "../core/store/journey-store.js";
 import { orNotFound } from "../utils/http-errors.js";
-import { createParamValidator, createQueryValidator, idSchema } from "../utils/validator-helpers.js";
+import {
+	createParamValidator,
+	createQueryValidator,
+	idSchema,
+	journeyDateQueryShape,
+} from "../utils/validator-helpers.js";
 
 const lineParams = createParamValidator(z.object({ id: idSchema }));
 
@@ -30,6 +36,15 @@ const getLineOnlineJourneysQuerySchema = z.object({
 		.pipe(z.array(z.enum(vehicleJourneyPositionTypes)).optional()),
 });
 
+const directionSchema = z.enum(["OUTBOUND", "INBOUND"]).optional();
+
+const getJourneyAlertsQuerySchema = z.object({ ...journeyDateQueryShape, direction: directionSchema });
+
+const getLineGirouetteQuerySchema = z.object({
+	direction: directionSchema,
+	destination: z.string().max(512).optional(),
+});
+
 const getLineVehicleAssignmentsQuerySchema = z.object({
 	date: z.string().transform((value) => Temporal.PlainDate.from(value)),
 });
@@ -39,6 +54,17 @@ export const lineRoutes = new Hono()
 	.get("/lines/:id/alerts", lineParams, async (c) => {
 		const line = await findLine(c.req.valid("param").id);
 		return c.json({ items: await findLineAlerts(line), at: Temporal.Now.instant() });
+	})
+	.get("/lines/:id/journey-alerts", lineParams, createQueryValidator(getJourneyAlertsQuerySchema), async (c) => {
+		const { id: lineId, networkId } = await findLine(c.req.valid("param").id);
+		const items = await findJourneyAlerts({ ...c.req.valid("query"), lineId, networkId });
+		return c.json({ items, at: Temporal.Now.instant() });
+	})
+	.get("/lines/:id/girouette", lineParams, createQueryValidator(getLineGirouetteQuerySchema), async (c) => {
+		const { id: lineId, networkId } = await findLine(c.req.valid("param").id);
+		const { direction, destination } = c.req.valid("query");
+		const girouette = await findGirouette({ networkId, lineId, directionId: directionIdOf(direction), destination });
+		return c.json({ girouette: girouette?.data });
 	})
 	.get("/lines/:id/online-vehicles", lineParams, async (c) => {
 		const line = await findLine(c.req.valid("param").id);

@@ -27,44 +27,55 @@ struct ScheduledJourneyView: View {
 	let journey: ScheduledJourney
 	@Environment(AppModel.self) private var model
 	@State private var loaded = Remote<JourneyCalls>.loading
+	@State private var alerts: [ServiceAlert] = []
 	@State private var hasScrolled = false
 
-	private var departure: Departure {
-		let known = (model.board(journey.stopRef)?.departures ?? []) + (model.live.nearby.value ?? [])
-		return known.first { ScheduledJourney($0, from: journey.stopRef) == journey } ?? journey.departure
-	}
-
 	var body: some View {
-		let departure = departure
+		let departure = model.departure(of: journey)
 		let line = model.catalog.line(departure.lineId)
 		let networkIds = line?.networkId.map { [$0] } ?? []
 		VStack(spacing: 0) {
-			// Tient la liste sous la barre, et non derrière : pendant la transition, la barre n'a pas encore de fond.
-			Color.clear.frame(height: 1)
+			VStack(alignment: .leading, spacing: 12) {
+				ScheduledLamps(departure: departure, alerts: alerts, networkIds: networkIds)
+				if let line {
+					ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.showAlone(line) }
+				}
+			}
+			.padding(.horizontal, 16)
+			.padding(.vertical, 12)
+			.contentShape(.rect)
 			// Toujours là, même vide : une liste qui surgit en pleine transition efface le titre jusqu'à la fin de celle-ci.
 			list(loaded.value ?? .init(), departure, line: line, networkIds: networkIds)
+				.overlay {
+					switch loaded {
+					case .loading: ProgressView()
+					case .loaded: EmptyView()
+					case .unavailable:
+						ContentUnavailableView(
+							"Desserte indisponible", systemImage: "list.bullet", description: Text("Les arrêts de cette course ne sont pas connus."))
+					}
+				}
 		}
-		.overlay {
-			switch loaded {
-			case .loading: ProgressView()
-			case .loaded: EmptyView()
-			case .unavailable:
-				ContentUnavailableView(
-					"Desserte indisponible", systemImage: "list.bullet", description: Text("Les arrêts de cette course ne sont pas connus."))
-			}
-		}
+		.loadingNotes(of: networkIds)
 		.loadingDataSources(of: networkIds)
 		.navigationTitle(departure.headsign)
+		.girouetteToolbar(true)
 		.toolbar {
-			// D'un seul tenant : à part, le pictogramme n'apparaît qu'une fois l'écran en place, et le titre s'efface en l'attendant.
+			// D'un seul tenant : à part, le logo n'apparaît qu'une fois l'écran en place, et le titre s'efface en l'attendant.
 			ToolbarItem(placement: .principal) {
-				let subtitle = subtitle(departure)
-				HStack(spacing: 12) {
-					BarLineBadge(line: line, height: 28, maxWidth: 64)
-					NavigationHeading(
-						title: Text(departure.headsign), subtitle: subtitle, isAlone: subtitle == nil, alignment: .leading) {}
+				JourneyBar(network: model.catalog.network(line?.networkId), hasGirouette: true) {
+					heading(departure).foregroundStyle(.white).environment(\.colorScheme, .dark)
 				}
-				.frame(maxWidth: .infinity, alignment: .leading)
+			}
+		}
+		.task(id: departure.girouetteEndpoint?.url) {
+			await model.loadGirouette(of: journey, from: departure.girouetteEndpoint)
+		}
+		.task(id: departure.lineId) {
+			guard let lineId = departure.lineId else { return }
+			let endpoint = journey.date.alerts(lineId: lineId, direction: departure.direction)
+			await poll(every: 30) {
+				if let found = await API.fetch(endpoint), !Task.isCancelled { alerts = found.items }
 			}
 		}
 		.task {
@@ -77,10 +88,13 @@ struct ScheduledJourneyView: View {
 		}
 	}
 
-	private func subtitle(_ departure: Departure) -> Text? {
-		if let note = departure.journeyNote { return Text(note).foregroundStyle(departure.accent) }
-		let mission = departure.missionCode.map { Text($0).font(.caption.monospaced()) }
-		return (mission ?? departure.journeyNumber.map { Text($0) })?.foregroundStyle(.secondary)
+	private func heading(_ departure: Departure) -> some View {
+		let mission = departure.missionCode.map { Text(AttributedString($0, attributes: .init().font(.headline.monospaced().bold()))) }
+		let identity = mission ?? departure.journeyNumber.map { Text($0) }
+		let note = departure.journeyNote.map { Text($0).foregroundStyle(departure.accent) }
+		return NavigationHeading(title: identity ?? note ?? Text(verbatim: ""), subtitle: identity == nil ? nil : note) {
+			if model.settings.showVoitureNumber, let number = departure.voitureNumber { VoitureChip(number: number) }
+		}
 	}
 
 	private func list(_ journey: JourneyCalls, _ departure: Departure, line: Line?, networkIds: [Int]) -> some View {
@@ -103,21 +117,9 @@ struct ScheduledJourneyView: View {
 	}
 }
 
-/// Le verre de la barre délave les couleurs d'une vue, pas celles d'une image : la pastille y est dessinée d'avance.
-/// `drawingGroup`, plus simple, rogne le bas du pictogramme.
-private struct BarLineBadge: View {
-	let line: Line?
-	let height: CGFloat
-	let maxWidth: CGFloat
-	@Environment(\.displayScale) private var displayScale
-
-	var body: some View {
-		if line?.cartridgeHref == nil, let pill {
-			Image(uiImage: pill).accessibilityLabel(line?.label ?? String(localized: "Ligne inconnue"))
-		} else {
-			LineBadge(line: line, height: height, maxWidth: maxWidth)
-		}
+extension AppModel {
+	func departure(of journey: ScheduledJourney) -> Departure {
+		let known = (board(journey.stopRef)?.departures ?? []) + (live.nearby.value ?? [])
+		return known.first { ScheduledJourney($0, from: journey.stopRef) == journey } ?? journey.departure
 	}
-
-	private var pill: UIImage? { LinePill(line: line, height: height, maxWidth: maxWidth).rasterized(scale: displayScale) }
 }

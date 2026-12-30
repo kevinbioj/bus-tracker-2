@@ -35,6 +35,7 @@ final class AppModel {
 	private(set) var filter: MapFilter?
 	private(set) var filterCount: Int?
 	var boardDirections: [String: BoardDirection] = [:]
+	var scheduledGirouettes: [ScheduledJourney: Remote<Girouette>] = [:]
 
 	init() {
 		realtime.onUpdate = { [unowned self] in receive($0) }

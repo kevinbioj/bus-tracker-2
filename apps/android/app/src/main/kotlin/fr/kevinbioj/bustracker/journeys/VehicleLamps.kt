@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -19,11 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,8 +40,11 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.catalog.NetworkNotes
 import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.rememberNotes
+import fr.kevinbioj.bustracker.settings.Settings
+import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.string
@@ -66,30 +70,65 @@ private class Lamp(val id: String, val symbol: ImageVector, val label: String, v
 @Composable
 fun VehicleLamps(journey: Journey, alerts: List<ServiceAlert>, explainPosition: () -> Unit) {
 	val model = LocalModel.current
+	val expanded = rememberExpandedLamp()
+
+	LampRow {
+		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact = expanded.value != null, explainPosition)
+		LampViews(vehicleLamps(journey) + serviceLamps(journey.wheelchairAccessible, journey.bikesAllowed, model.settings), expanded)
+		InfoLamps(alerts, rememberNotes(listOf(journey.networkId)))
+	}
+}
+
+@Composable
+fun ScheduledLamps(departure: Departure, alerts: List<ServiceAlert>, networkIds: List<Int>) {
+	val notes = rememberNotes(networkIds)
+	val lamps = serviceLamps(departure.wheelchairAccessible, departure.bikesAllowed, LocalModel.current.settings)
+	if (lamps.isEmpty() && alerts.isEmpty() && notes.isEmpty) return
+	val expanded = rememberExpandedLamp()
+	Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+		LampRow {
+			LampViews(lamps, expanded)
+			InfoLamps(alerts, notes)
+		}
+	}
+}
+
+@Composable
+private fun InfoLamps(alerts: List<ServiceAlert>, notes: NetworkNotes) {
+	AlertsButton(string(R.string.disruptions_on_this_trip), alerts) { open ->
+		val count = alerts.size
+		LampBox(Tone.AMBER, string(R.string.service_alerts_count, count), padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
+			Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
+			if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.labelLarge.bold)
+		}
+	}
+	NotesButton(notes) { open ->
+		LampBox(Tone.BRANDING, string(R.string.network_notes), padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
+	}
+}
+
+@Composable
+private fun rememberExpandedLamp(): MutableState<String?> {
 	val view = LocalView.current
-	var expanded by remember { mutableStateOf<String?>(null) }
-	LaunchedEffect(expanded) {
-		if (expanded == null) return@LaunchedEffect
+	val expanded = remember { mutableStateOf<String?>(null) }
+	LaunchedEffect(expanded.value) {
+		if (expanded.value == null) return@LaunchedEffect
 		view.tick()
 		delay(3000)
-		expanded = null
+		expanded.value = null
 	}
+	return expanded
+}
 
-	Row(Modifier.fillMaxWidth().height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact = expanded != null, explainPosition)
-		for (lamp in lamps(journey, model.settings.showWheelchair, model.settings.showBikes)) {
-			key(lamp.id) { LampView(lamp, expanded == lamp.id) { expanded = if (expanded == lamp.id) null else lamp.id } }
-		}
-		AlertsButton(string(R.string.disruptions_on_this_trip), alerts) { open ->
-			val count = alerts.size
-			LampBox(Tone.AMBER, string(R.string.service_alerts_count, count), padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
-				Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
-				if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.labelLarge.bold)
-			}
-		}
-		NotesButton(rememberNotes(listOf(journey.networkId))) { open ->
-			LampBox(Tone.BRANDING, string(R.string.network_notes), padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
-		}
+@Composable
+private fun LampRow(content: @Composable RowScope.() -> Unit) {
+	Row(Modifier.fillMaxWidth().height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically, content)
+}
+
+@Composable
+private fun LampViews(lamps: List<Lamp>, expanded: MutableState<String?>) {
+	for (lamp in lamps) {
+		key(lamp.id) { LampView(lamp, expanded.value == lamp.id) { expanded.value = if (expanded.value == lamp.id) null else lamp.id } }
 	}
 }
 
@@ -114,7 +153,7 @@ private fun LampView(lamp: Lamp, isExpanded: Boolean, onClick: () -> Unit) {
 	}
 }
 
-private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolean): List<Lamp> = buildList {
+private fun vehicleLamps(journey: Journey): List<Lamp> = buildList {
 	when (journey.vehicle?.airConditioning) {
 		"PRESENT" -> add(Lamp("air", Symbols.snowflake, string(R.string.air_conditioned), Tone.SKY))
 		"OUT_OF_SERVICE" -> add(Lamp("air", Symbols.snowflakeSlash, string(R.string.air_conditioning_out_of_service), Tone.ORANGE))
@@ -126,21 +165,24 @@ private fun lamps(journey: Journey, showsWheelchair: Boolean, showsBikes: Boolea
 		"HIGH" -> add(Lamp("occupancy", Symbols.crowd, string(R.string.high_occupancy), Tone.RED))
 		"NO_PASSENGERS" -> add(Lamp("occupancy", Symbols.forbidden, string(R.string.not_taking_passengers), Tone.RED))
 	}
-	if (showsWheelchair) {
-		val label = when (journey.wheelchairAccessible) {
+}
+
+private fun serviceLamps(wheelchairAccessible: Boolean?, bikesAllowed: Boolean?, settings: Settings): List<Lamp> = buildList {
+	if (settings.showWheelchair) {
+		val label = when (wheelchairAccessible) {
 			true -> string(R.string.wheelchair_accessible)
 			false -> string(R.string.not_wheelchair_accessible)
 			null -> string(R.string.wheelchair_access_unknown)
 		}
-		add(Lamp("wheelchair", Symbols.wheelchair, label, Tone.of(journey.wheelchairAccessible)))
+		add(Lamp("wheelchair", Symbols.wheelchair, label, Tone.of(wheelchairAccessible)))
 	}
-	if (showsBikes) {
-		val label = when (journey.bikesAllowed) {
+	if (settings.showBikes) {
+		val label = when (bikesAllowed) {
 			true -> string(R.string.bikes_allowed)
 			false -> string(R.string.bikes_not_allowed)
 			null -> string(R.string.bikes_unknown)
 		}
-		add(Lamp("bikes", Symbols.bike, label, Tone.of(journey.bikesAllowed)))
+		add(Lamp("bikes", Symbols.bike, label, Tone.of(bikesAllowed)))
 	}
 }
 

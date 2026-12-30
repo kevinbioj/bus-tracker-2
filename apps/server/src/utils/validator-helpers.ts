@@ -1,3 +1,4 @@
+import { isRefOf } from "@bus-tracker/contracts";
 import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { validator } from "hono/validator";
@@ -31,6 +32,14 @@ export const BOUNDS_ERROR = { message: "South-west bounds must not exceed north-
 
 export const isOrderedBounds = (bounds: { swLat: number; swLon: number; neLat: number; neLon: number }) =>
 	bounds.swLat <= bounds.neLat && bounds.swLon <= bounds.neLon;
+
+export const journeyDateQueryShape = {
+	journeyRef: z
+		.string()
+		.max(512)
+		.refine((ref) => isRefOf(ref, "ServiceJourney"), { message: "Not a service journey ref." }),
+	serviceDate: z.iso.date(),
+};
 
 const createValidator =
 	<Target extends "json" | "param" | "query">(target: Target, code: string, invalid: string) =>

@@ -165,6 +165,7 @@ function mergeTrackedJourneys(
 				// suivie priment, ceux du processeur à défaut.
 				known.missionCode = journey.missionCode ?? known.missionCode;
 				known.wheelchairAccessible = journey.wheelchairAccessible ?? known.wheelchairAccessible;
+				known.bikesAllowed = journey.bikesAllowed ?? known.bikesAllowed;
 				known.vehicleId = journey.vehicle?.id;
 				known.vehicleNumber = journey.vehicle?.number;
 				known.voitureNumber = journey.voitureNumber ?? known.voitureNumber;
@@ -183,6 +184,7 @@ function mergeTrackedJourneys(
 				destination: journey.destination,
 				missionCode: journey.missionCode,
 				wheelchairAccessible: journey.wheelchairAccessible,
+				bikesAllowed: journey.bikesAllowed,
 				vehicleId: journey.vehicle?.id,
 				vehicleNumber: journey.vehicle?.number,
 				voitureNumber: journey.voitureNumber,

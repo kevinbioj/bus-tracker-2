@@ -45,6 +45,8 @@ pub struct StopDeparture {
     pub voiture_number: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wheelchair_accessible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bikes_allowed: Option<bool>,
     pub aimed_time: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expected_time: Option<String>,
@@ -409,6 +411,7 @@ pub fn compute_stop_departures(
                     journey_number: None,
                     voiture_number: None,
                     wheelchair_accessible: wheelchair_accessible(Some(trip), &[descriptor]),
+                    bikes_allowed: trip.bikes_allowed,
                     aimed_time: format_call_time(aimed, stop.time_zone.as_deref(), zone),
                     expected_time: expected.map(|time| format_call_time(time, stop.time_zone.as_deref(), zone)),
                     call_status: if canceled {
@@ -536,6 +539,7 @@ pub fn compute_stop_departures(
                     journey_number: None,
                     voiture_number: None,
                     wheelchair_accessible: wheelchair_accessible(Some(trip), &[descriptor.as_ref()]),
+                    bikes_allowed: trip.bikes_allowed,
                     aimed_time: format_call_time(aimed, stop.time_zone.as_deref(), zone),
                     expected_time: expected.map(|time| format_call_time(time, stop.time_zone.as_deref(), zone)),
                     call_status: call.status.as_str(),

@@ -55,6 +55,16 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 	}
 }
 
+nonisolated struct ServiceAlerts: Decodable, Sendable {
+	let items: [ServiceAlert]
+}
+
+nonisolated extension JourneyDate {
+	func alerts(lineId: Int, direction: JourneyDirection?) -> Endpoint<ServiceAlerts> {
+		.init("lines", "\(lineId)", "journey-alerts", query: query + (direction.map { [.init("direction", $0.rawValue)] } ?? []))
+	}
+}
+
 nonisolated protocol Localizable {
 	var language: String? { get }
 }

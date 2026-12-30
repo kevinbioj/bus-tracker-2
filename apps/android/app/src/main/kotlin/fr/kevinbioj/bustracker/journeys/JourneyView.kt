@@ -158,7 +158,7 @@ internal fun mission(code: String?): AnnotatedString = buildAnnotatedString {
 }
 
 @Composable
-private fun NetworkButton(network: Network, onClick: () -> Unit) {
+internal fun NetworkButton(network: Network, onClick: () -> Unit) {
 	Box(Modifier.height(44.dp).tappable(string(R.string.shows_the_whole_network_on_the_map), onClick = onClick), Alignment.CenterStart) {
 		if (network.logoHref != null) NetworkLogo(network, Modifier.size(76.dp, 32.dp), Alignment.CenterStart)
 		else Text(network.name, Modifier.widthIn(max = 76.dp), style = Type.bodySmall.bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

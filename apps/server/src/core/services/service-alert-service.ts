@@ -149,7 +149,9 @@ export function findStopAlerts(stopArea: StopArea, stopRefs: Set<string>) {
  * Info trafic d'une course : ce qui la vise, elle, sa ligne dans son sens, ou tout son réseau. Les
  * alertes d'arrêt n'en sont pas, par cohérence avec le tableau des passages.
  */
-export function findJourneyAlerts(journey: DisposeableVehicleJourney) {
+export function findJourneyAlerts(
+	journey: Pick<DisposeableVehicleJourney, "networkId" | "lineId" | "direction" | "journeyRef" | "serviceDate">,
+) {
 	return findServiceAlerts((entity) => {
 		if (targetsStop(entity)) return;
 

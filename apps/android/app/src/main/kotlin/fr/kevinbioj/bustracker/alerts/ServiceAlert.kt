@@ -48,6 +48,9 @@ data class ServiceAlert(
 		get() = image.preferred?.url?.replace(insecureScheme, "https:")?.takeIf { it.startsWith("https://") }
 }
 
+@Serializable
+data class ServiceAlerts(val items: List<ServiceAlert>)
+
 /** Réunit les alertes de plusieurs lignes, que le serveur ne trie que ligne par ligne. */
 fun mergeAlerts(lists: List<List<ServiceAlert>>): List<ServiceAlert> =
 	// Triées d'abord : une alerte commune à plusieurs lignes garde sa meilleure place.

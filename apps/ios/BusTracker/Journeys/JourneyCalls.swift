@@ -31,9 +31,11 @@ nonisolated struct JourneyDate: Hashable, Sendable {
 		self.serviceDate = serviceDate
 	}
 
+	var query: [URLQueryItem] { [.init("journeyRef", journeyRef), .init("serviceDate", serviceDate)] }
+
 	/// L'arrêt, station ou quai de la course, dit au serveur à quelle source la demander.
 	func scheduledCalls(from stopRef: String) -> Endpoint<JourneyCalls> {
-		.init("stops", stopRef, "journey-calls", query: [.init("journeyRef", journeyRef), .init("serviceDate", serviceDate)])
+		.init("stops", stopRef, "journey-calls", query: query)
 	}
 }
 

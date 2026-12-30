@@ -58,17 +58,16 @@ struct NavigationHeading<Badge: View>: View {
 	let title: Text
 	var subtitle: Text?
 	var isAlone = false
-	var alignment = HorizontalAlignment.center
 	@ViewBuilder let badge: Badge
 
 	var body: some View {
-		VStack(alignment: alignment, spacing: 0) {
+		VStack(spacing: 0) {
 			HStack(spacing: 6) {
 				if isAlone {
 					ViewThatFits(in: .horizontal) {
 						title.font(.achemine(.title2, bold: true))
 						title.font(.achemine(.title3, bold: true))
-						scalable.lineLimit(2).multilineTextAlignment(alignment == .leading ? .leading : .center)
+						scalable.lineLimit(2).multilineTextAlignment(.center)
 					}
 				} else {
 					scalable

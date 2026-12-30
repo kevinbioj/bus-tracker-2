@@ -1,13 +1,26 @@
 import SwiftUI
 
-struct VehicleLamps: View {
-	private struct Lamp: Identifiable {
-		let id: String
-		let symbol: String
-		let label: String
-		let tone: Chip.Tone
-	}
+private struct Lamp: Identifiable {
+	let id: String
+	let symbol: String
+	let label: String
+	let tone: Chip.Tone
 
+	static func services(wheelchairAccessible: Bool?, bikesAllowed: Bool?, settings: Settings) -> [Lamp] {
+		var lamps: [Lamp] = []
+		if settings.showWheelchair {
+			let label = wheelchairAccessible.map { $0 ? String(localized: "Accessible PMR") : String(localized: "Non accessible PMR") } ?? String(localized: "Accès PMR inconnu")
+			lamps.append(.init(id: "wheelchair", symbol: Symbol.wheelchair, label: label, tone: .init(availability: wheelchairAccessible)))
+		}
+		if settings.showBikes {
+			let label = bikesAllowed.map { $0 ? String(localized: "Vélos acceptés") : String(localized: "Vélos non acceptés") } ?? String(localized: "Vélos : inconnu")
+			lamps.append(.init(id: "bikes", symbol: "bicycle", label: label, tone: .init(availability: bikesAllowed)))
+		}
+		return lamps
+	}
+}
+
+struct VehicleLamps: View {
 	let journey: Journey
 	let alerts: [ServiceAlert]
 	@Environment(AppModel.self) private var model
@@ -19,41 +32,11 @@ struct VehicleLamps: View {
 			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: expanded != nil) {
 				infoSheet.wrappedValue = .positionHelp
 			}
-			ForEach(lamps) { lamp in
-				Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { view(lamp) }
-					.buttonStyle(.plain)
-					.accessibilityLabel(lamp.label)
-			}
-			AlertsButton(title: "Perturbations sur la course", alerts: alerts) {
-				HStack(spacing: 3) {
-					Image(systemName: ServiceAlert.symbol).font(.system(size: 12, weight: .semibold))
-					if alerts.count > 1 { Text("\(alerts.count)").font(.achemine(.footnote, bold: true)) }
-				}
-				.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
-			}
-			NotesButton(networkIds: [journey.networkId]) {
-				Image(systemName: "info").font(.system(size: 13, weight: .bold)).lamp(.branding, isStretched: false)
-			}
+			LampButtons(lamps: lamps, expanded: $expanded)
+			InfoLamps(alerts: alerts, networkIds: [journey.networkId])
 		}
-		.frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
+		.lampRow(expanded: $expanded)
 		.loadingNotes(of: [journey.networkId])
-		.animation(.snappy(duration: 0.28), value: expanded)
-		.sensoryFeedback(.selection, trigger: expanded)
-		.task(id: expanded) {
-			guard expanded != nil else { return }
-			try? await Task.sleep(for: .seconds(3))
-			if !Task.isCancelled { expanded = nil }
-		}
-	}
-
-	private func view(_ lamp: Lamp) -> some View {
-		HStack(spacing: 5) {
-			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold))
-			if expanded == lamp.id {
-				Text(lamp.label).font(.achemine(.footnote, bold: true)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
-			}
-		}
-		.lamp(lamp.tone, isStretched: expanded == lamp.id)
 	}
 
 	private var lamps: [Lamp] {
@@ -71,15 +54,67 @@ struct VehicleLamps: View {
 		case .noPassengers: lamps.append(.init(id: "occupancy", symbol: "nosign", label: String(localized: "Ne prend pas de voyageur"), tone: .red))
 		case nil: break
 		}
-		if model.settings.showWheelchair {
-			let label = journey.wheelchairAccessible.map { $0 ? String(localized: "Accessible PMR") : String(localized: "Non accessible PMR") } ?? String(localized: "Accès PMR inconnu")
-			lamps.append(.init(id: "wheelchair", symbol: Symbol.wheelchair, label: label, tone: .init(availability: journey.wheelchairAccessible)))
+		return lamps + Lamp.services(wheelchairAccessible: journey.wheelchairAccessible, bikesAllowed: journey.bikesAllowed, settings: model.settings)
+	}
+}
+
+struct ScheduledLamps: View {
+	let departure: Departure
+	let alerts: [ServiceAlert]
+	let networkIds: [Int]
+	@Environment(AppModel.self) private var model
+	@State private var expanded: String?
+
+	var body: some View {
+		let lamps = Lamp.services(wheelchairAccessible: departure.wheelchairAccessible, bikesAllowed: departure.bikesAllowed, settings: model.settings)
+		if !lamps.isEmpty || !alerts.isEmpty || !model.catalog.annotated(networkIds).isEmpty {
+			HStack(spacing: 6) {
+				LampButtons(lamps: lamps, expanded: $expanded)
+				InfoLamps(alerts: alerts, networkIds: networkIds)
+			}
+			.lampRow(expanded: $expanded)
 		}
-		if model.settings.showBikes {
-			let label = journey.bikesAllowed.map { $0 ? String(localized: "Vélos acceptés") : String(localized: "Vélos non acceptés") } ?? String(localized: "Vélos : inconnu")
-			lamps.append(.init(id: "bikes", symbol: "bicycle", label: label, tone: .init(availability: journey.bikesAllowed)))
+	}
+}
+
+private struct InfoLamps: View {
+	let alerts: [ServiceAlert]
+	let networkIds: [Int]
+
+	var body: some View {
+		AlertsButton(title: "Perturbations sur la course", alerts: alerts) {
+			HStack(spacing: 3) {
+				Image(systemName: ServiceAlert.symbol).font(.system(size: 12, weight: .semibold))
+				if alerts.count > 1 { Text("\(alerts.count)").font(.achemine(.footnote, bold: true)) }
+			}
+			.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
 		}
-		return lamps
+		NotesButton(networkIds: networkIds) {
+			Image(systemName: "info").font(.system(size: 13, weight: .bold)).lamp(.branding, isStretched: false)
+		}
+	}
+}
+
+private struct LampButtons: View {
+	let lamps: [Lamp]
+	@Binding var expanded: String?
+
+	var body: some View {
+		ForEach(lamps) { lamp in
+			Button { expanded = expanded == lamp.id ? nil : lamp.id } label: { label(lamp) }
+				.buttonStyle(.plain)
+				.accessibilityLabel(lamp.label)
+		}
+	}
+
+	private func label(_ lamp: Lamp) -> some View {
+		HStack(spacing: 5) {
+			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold))
+			if expanded == lamp.id {
+				Text(lamp.label).font(.achemine(.footnote, bold: true)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
+			}
+		}
+		.lamp(lamp.tone, isStretched: expanded == lamp.id)
 	}
 }
 
@@ -122,6 +157,17 @@ private struct PositionLamp: View {
 }
 
 extension View {
+	fileprivate func lampRow(expanded: Binding<String?>) -> some View {
+		frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
+			.animation(.snappy(duration: 0.28), value: expanded.wrappedValue)
+			.sensoryFeedback(.selection, trigger: expanded.wrappedValue)
+			.task(id: expanded.wrappedValue) {
+				guard expanded.wrappedValue != nil else { return }
+				try? await Task.sleep(for: .seconds(3))
+				if !Task.isCancelled { expanded.wrappedValue = nil }
+			}
+	}
+
 	fileprivate func lamp(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10) -> some View {
 		self.padding(.horizontal, isStretched ? padding : 0)
 			.frame(minWidth: 28, minHeight: 28)

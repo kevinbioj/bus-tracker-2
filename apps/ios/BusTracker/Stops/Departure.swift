@@ -14,6 +14,7 @@ nonisolated struct Departure: Decodable, Equatable, Sendable {
 	let missionCode: String?
 	let journeyNumber: String?
 	let wheelchairAccessible: Bool?
+	let bikesAllowed: Bool?
 	let aimedTime: Timestamp
 	let expectedTime: Timestamp?
 	let callStatus: CallStatus

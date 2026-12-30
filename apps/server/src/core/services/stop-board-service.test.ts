@@ -104,6 +104,21 @@ describe("buildStopDepartures", () => {
 		});
 	});
 
+	it("garde l'acceptation des vélos du provider quand la course suivie l'ignore", async () => {
+		const [departure] = await departuresWith(providerDeparture({ bikesAllowed: true }), trackedJourney("GPS"));
+
+		expect(departure?.bikesAllowed).toBe(true);
+	});
+
+	it("préfère l'acceptation des vélos de la course suivie", async () => {
+		const [departure] = await departuresWith(providerDeparture({ bikesAllowed: true }), {
+			...trackedJourney("GPS"),
+			bikesAllowed: false,
+		});
+
+		expect(departure?.bikesAllowed).toBe(false);
+	});
+
 	it("ne transporte ni les lignes ni les destinations des quais", async () => {
 		vi.mocked(resolveStop).mockResolvedValueOnce({
 			stopArea: {

@@ -186,6 +186,7 @@ export const stopDepartureSchema = type({
 	"voitureNumber?": "string",
 	/** Accessibilité de la course en fauteuil roulant. Absent : inconnue. */
 	"wheelchairAccessible?": "boolean",
+	"bikesAllowed?": "boolean",
 	aimedTime: "string.date.iso",
 	"expectedTime?": "string.date.iso",
 	callStatus: vehicleJourneyCallStatusEnum,

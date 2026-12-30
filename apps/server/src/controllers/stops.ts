@@ -21,6 +21,7 @@ import {
 	createQueryValidator,
 	idListSchema,
 	isOrderedBounds,
+	journeyDateQueryShape,
 	MAX_LINE_IDS,
 	MAX_NETWORK_IDS,
 } from "../utils/validator-helpers.js";
@@ -80,13 +81,7 @@ const getStopDeparturesQuery = z.object({
 	lineId: idListSchema(MAX_LINE_IDS),
 });
 
-const getJourneyCallsQuery = z.object({
-	journeyRef: z
-		.string()
-		.max(512)
-		.refine((ref) => isRefOf(ref, "ServiceJourney"), { message: "Not a service journey ref." }),
-	serviceDate: z.iso.date(),
-});
+const getJourneyCallsQuery = z.object(journeyDateQueryShape);
 
 export const stopRoutes = new Hono()
 	.get("/stops", createQueryValidator(getStopsQuery), async (c) => {

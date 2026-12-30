@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.journeys
 
+import fr.kevinbioj.bustracker.alerts.ServiceAlerts
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.support.Endpoint
@@ -12,9 +13,14 @@ data class JourneyCalls(val calls: List<Call> = emptyList())
 
 /** Course d'une date donnée, telle que l'horaire théorique la désigne. */
 data class JourneyDate(private val journeyRef: String, private val serviceDate: String) {
+	private val query get() = listOf("journeyRef" to journeyRef, "serviceDate" to serviceDate)
+
 	/** Desserte théorique entière. L'arrêt, station ou quai de la course, dit au serveur à quelle source la demander. */
 	fun scheduledCalls(stopRef: String): Endpoint<JourneyCalls> =
-		Endpoint.of("stops", stopRef, "journey-calls", query = listOf("journeyRef" to journeyRef, "serviceDate" to serviceDate))
+		Endpoint.of("stops", stopRef, "journey-calls", query = query)
+
+	fun alerts(lineId: Int, direction: String?): Endpoint<ServiceAlerts> =
+		Endpoint.of("lines", lineId, "journey-alerts", query = query + listOfNotNull(direction?.let { "direction" to it }))
 
 	companion object {
 		fun of(journeyRef: String?, serviceDate: String?): JourneyDate? =
@@ -24,6 +30,8 @@ data class JourneyDate(private val journeyRef: String, private val serviceDate: 
 
 /** Desserte théorique d'une course que personne ne suit, demandée à la station ou au quai d'où elle part ; nulle si l'API ne désigne pas la course. */
 fun Departure.scheduledCalls(stopRef: String): Endpoint<JourneyCalls>? = JourneyDate.of(journeyRef, serviceDate)?.scheduledCalls(stopRef)
+
+fun Departure.alerts(): Endpoint<ServiceAlerts>? = lineId?.let { JourneyDate.of(journeyRef, serviceDate)?.alerts(it, direction) }
 
 fun Departure.isSameJourney(other: Departure): Boolean =
 	journeyRef == other.journeyRef && serviceDate == other.serviceDate && aimedTime == other.aimedTime

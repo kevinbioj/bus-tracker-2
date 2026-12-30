@@ -1,6 +1,8 @@
 package fr.kevinbioj.bustracker.journeys
 
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.stops.Departure
+import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.Lossy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -76,6 +78,16 @@ data class Girouette(
 }
 
 object LossyGirouette : Lossy<Girouette>(Girouette.serializer())
+
+@Serializable
+data class LineGirouette(@Serializable(with = LossyGirouette::class) val girouette: Girouette? = null)
+
+fun Departure.girouette(): Endpoint<LineGirouette>? = lineId?.let { id ->
+	Endpoint.of(
+		"lines", id, "girouette",
+		query = listOfNotNull(direction?.let { "direction" to it }, destination?.let { "destination" to it }),
+	)
+}
 
 /** Girouette par défaut d'une course sans girouette personnalisée, d'après `vehicle-girouette.tsx`. */
 fun automaticGirouette(line: Line?, destination: String): Girouette {

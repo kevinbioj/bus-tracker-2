@@ -43,7 +43,7 @@ struct DetailSheetView: View {
 		.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
 		.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.trailing) { model.sheetTrailingInset = $0 }
 		.ignoresSafeArea(.container, edges: .bottom)
-		.animation(.smooth(duration: 0.25), value: girouette?.journeyId)
+		.animation(.smooth(duration: 0.25), value: girouette?.route)
 		.animation(.smooth(duration: 0.25), value: model.sheet.stackId)
 		.presentationDetents([DetailSheet.compact, .medium, .large], selection: $model.sheet.detent)
 		.presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -59,7 +59,7 @@ struct DetailSheetView: View {
 
 	/// La girouette compte même une fois sa course recouverte, qui bougerait sinon.
 	private func overflow(of route: Route) -> CGFloat {
-		max(0, minimumStackHeight - height) + (route.journeyId.map(model.hasGirouette) == true ? girouetteHeight : 0)
+		max(0, minimumStackHeight - height) + (model.hasGirouette(route) ? girouetteHeight : 0)
 	}
 }
 

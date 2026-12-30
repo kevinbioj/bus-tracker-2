@@ -3,14 +3,13 @@ import SwiftUI
 struct JourneyView: View {
 	let id: String
 	@Environment(AppModel.self) private var model
-	@Environment(\.colorScheme) private var colorScheme
 	@State private var shownVehicle: Journey.Vehicle?
 	/// Véhicule dont l'historique s'ouvrira une fois la feuille refermée : changer d'onglet plus tôt fermerait la fiche sous elle.
 	@State private var historyVehicleId: Int?
 
 	var body: some View {
 		let state = model.live.journeys[id] ?? .init()
-		let hasGirouette = model.hasGirouette(id)
+		let hasGirouette = model.hasGirouette(.journey(id))
 		Group {
 			switch state.details {
 			case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -29,13 +28,7 @@ struct JourneyView: View {
 			ToolbarItem(placement: .principal) {
 				let subtitle = subtitle(state.details.value)
 				let color = hasGirouette ? Color.white : .primary
-				let isRoot = model.sheet.path.isEmpty
-				BarLayout(offset: isRoot ? max(Self.barButtonWidth, model.sheetTrailingInset) / 2 : 0) {
-					ZStack {
-						if let network = model.catalog.network(state.details.value?.networkId) {
-							networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
-						}
-					}
+				JourneyBar(network: model.catalog.network(state.details.value?.networkId), hasGirouette: hasGirouette) {
 					// Désactivé, le bouton griserait le titre.
 					let vehicle = state.details.value?.vehicle.flatMap { $0.id == nil ? nil : $0 }
 					Button { shownVehicle = vehicle } label: {
@@ -55,20 +48,6 @@ struct JourneyView: View {
 				}
 			}
 		}
-	}
-
-	private static let barButtonWidth: CGFloat = 56
-
-	private func networkButton(_ network: Network) -> some View {
-		Button { model.showAlone(networkId: network.id) } label: {
-			if network.logoHref != nil {
-				NetworkLogo(network: network).frame(width: 76, height: 32, alignment: .leading)
-			} else {
-				Text(network.name).font(.achemine(.caption, bold: true)).lineLimit(2).frame(maxWidth: 76, alignment: .leading)
-			}
-		}
-		.buttonStyle(.plain)
-		.accessibilityHint("Affiche tout le réseau sur la carte")
 	}
 
 	private func title(_ journey: Journey?) -> AttributedString {
@@ -133,25 +112,5 @@ struct JourneyView: View {
 			}
 		}
 		.padding(.horizontal, 16)
-	}
-}
-
-/// `offset` : écart entre le milieu de la barre et celui de la place offerte, que décale le bouton de fermeture.
-private struct BarLayout: Layout {
-	let offset: CGFloat
-	private let spacing: CGFloat = 10
-
-	func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-		.init(width: proposal.replacingUnspecifiedDimensions(by: .init(width: 1000, height: 44)).width, height: 44)
-	}
-
-	func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-		let logo = subviews[0].sizeThatFits(.unspecified)
-		subviews[0].place(at: .init(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
-		let start = bounds.minX + (logo.width > 0 ? logo.width + spacing : 0)
-		let available = ProposedViewSize(width: max(0, bounds.maxX - start), height: bounds.height)
-		let width = min(subviews[1].sizeThatFits(available).width, bounds.maxX - start)
-		let x = min(max(start, bounds.midX + offset - width / 2), bounds.maxX - width)
-		subviews[1].place(at: .init(x: x, y: bounds.midY), anchor: .leading, proposal: .init(width: width, height: bounds.height))
 	}
 }
