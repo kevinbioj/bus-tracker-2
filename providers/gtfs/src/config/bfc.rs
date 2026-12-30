@@ -1,7 +1,7 @@
 use super::feeds::tdg_proxy;
 use super::shared::{
-    constant, env_key, label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign, licence_ouverte_2,
-    odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, vehicle_id_from_label,
+    after_first, constant, env_key, label_vehicle_ref, last_served_stop_name, last_served_stop_name_or_headsign,
+    licence_ouverte_2, odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, vehicle_id_from_label,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 
@@ -98,6 +98,13 @@ pub fn configuration() -> Configuration {
     macon.get_destination = Some(last_served_stop_name());
     label_vehicle_ref(&mut macon);
 
+    let mut mobigo =
+        source("mobigo", licence_ouverte_2(), "https://www.viamobigo.fr/ftp/zipopendata/ut.gtfs.zip", vec![]);
+    mobigo.get_network_ref = Box::new(|journey, _, _| {
+        journey?.agency_id().strip_prefix("UT").map(|department| format!("MOBIGO-{department}"))
+    });
+    mobigo.map_line_ref = Some(Box::new(|line_ref| after_first(line_ref, ":")));
+
     let mut montbeliard = source(
         "montbeliard",
         odbl(),
@@ -122,6 +129,6 @@ pub fn configuration() -> Configuration {
     Configuration {
         id: "bfc",
         compute_delay_ms: 30_000,
-        sources: vec![beaune, belfort, besancon, coeur_loire, dijon, dole, creusot, macon, montbeliard, vesoul],
+        sources: vec![beaune, belfort, besancon, coeur_loire, dijon, dole, creusot, macon, mobigo, montbeliard, vesoul],
     }
 }
