@@ -185,7 +185,7 @@
 	<string name="published_on">Veröffentlicht am %s</string>
 	<string name="real_time">Echtzeit</string>
 	<string name="reconnecting">Verbindung wird wiederhergestellt…</string>
-	<string name="recorded_time">Erfassungszeit</string>
+	<string name="recorded_time">Zeitangabe der letzten Position</string>
 	<string name="reduced_service">Eingeschränkter Betrieb</string>
 	<string name="regions">Regionen</string>
 	<string name="relative_time">Relative Uhrzeit</string>
