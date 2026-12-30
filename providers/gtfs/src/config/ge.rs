@@ -1,8 +1,25 @@
 use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    constant, licence_ouverte_2, odbl, pysae, rt, rt_polled, source, split_nth_or_undefined, strip_alert_prefixes,
+    after_first, constant, last_served_stop_name, licence_ouverte_2, odbl, pysae, rt, rt_polled, source,
+    split_nth_or_undefined, strip_alert_prefixes,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
+
+const FLUO_AGENCIES: &[(&str, &str)] = &[
+    ("ARDENNES", "FLUO-08"),
+    ("AUBE", "FLUO-10"),
+    ("C51", "FLUO-51"),
+    ("C52", "FLUO-52"),
+    ("TED", "FLUO-54"),
+    ("RITM", "FLUO-55"),
+    ("TIM", "FLUO-57"),
+    ("CG67", "FLUO-67"),
+    ("LIVO", "FLUO-88"),
+];
+
+fn fluo_network(agency: &str) -> Option<&'static str> {
+    FLUO_AGENCIES.iter().find(|(id, _)| *id == agency).map(|(_, network)| *network)
+}
 
 pub fn configuration() -> Configuration {
     let mut ardenne =
@@ -26,6 +43,13 @@ pub fn configuration() -> Configuration {
     );
     epinal.gtfs.always_compute_shape_dist_traveled = true;
     epinal.get_network_ref = constant("EPINAL");
+
+    let mut fluo =
+        source("fluo", licence_ouverte_2(), "https://tsi.grandest2.cityway.fr/ftp/opendata/FLUO.gtfs.zip", vec![]);
+    fluo.gtfs.filter_trips = Some(Box::new(|view| fluo_network(view.agency_id).is_some()));
+    fluo.get_network_ref = Box::new(|journey, _, _| fluo_network(journey?.agency_id()).map(str::to_owned));
+    fluo.get_destination = Some(last_served_stop_name());
+    fluo.map_line_ref = Some(Box::new(|line_ref| after_first(line_ref, ":")));
 
     let mut fluo68 = pysae("fluo68", "fluo68-transdev", None);
     fluo68.get_network_ref = constant("FLUO-68");
@@ -136,6 +160,7 @@ pub fn configuration() -> Configuration {
             ardenne,
             chalons,
             epinal,
+            fluo,
             fluo68,
             luneville,
             thionville,
