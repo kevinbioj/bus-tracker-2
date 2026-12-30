@@ -24,7 +24,7 @@ android {
 		applicationId = "fr.kevinbioj.bustracker"
 		minSdk = 29
 		targetSdk = 37
-		versionCode = 31
+		versionCode = 32
 		versionName = "1.1"
 		// Téléphones et émulateurs actuels ; les autres architectures doubleraient la taille de l'app.
 		ndk.abiFilters += listOf("arm64-v8a", "x86_64")
