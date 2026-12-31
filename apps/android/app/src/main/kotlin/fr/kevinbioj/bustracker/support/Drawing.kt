@@ -1,6 +1,5 @@
 package fr.kevinbioj.bustracker.support
 
-/** Pictogramme commun à la carte et à l'interface : des surfaces, évidées par ce qu'elles contiennent, puis des traits. */
 class Drawing(val fills: List<String>, val lines: String = "") {
 	companion object {
 		const val GRID = 512f

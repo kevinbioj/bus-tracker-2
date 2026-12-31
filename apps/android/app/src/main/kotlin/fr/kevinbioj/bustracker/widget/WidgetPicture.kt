@@ -2,29 +2,29 @@ package fr.kevinbioj.bustracker.widget
 
 import android.util.SizeF
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.isRealtime
 import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.stops.note
 import fr.kevinbioj.bustracker.stops.timeLabel
+import fr.kevinbioj.bustracker.support.MINUTES_UNIT
+import fr.kevinbioj.bustracker.support.Sketch
 import fr.kevinbioj.bustracker.support.TimeFormat
-import fr.kevinbioj.bustracker.support.format
+import fr.kevinbioj.bustracker.support.durationLabel
 import fr.kevinbioj.bustracker.support.minutesBetween
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.support.time
 import java.time.Instant
 import kotlin.math.max
 
-enum class WidgetKind { STOP, LINE }
-
-class Strip(val leading: Piece, val trailing: Piece?, val description: String, val topPadding: Float = 0f)
+class Strip(val leading: Sketch, val trailing: Sketch?, val description: String, val topPadding: Float = 0f)
 
 class WidgetPicture(
 	val padding: Float,
 	val header: Strip?,
 	val rows: List<Strip>,
 	val message: Strip?,
-	val refresh: Piece?,
+	val refresh: Sketch?,
 	val refreshDescription: String,
 	val isRefreshing: Boolean,
 )
@@ -61,10 +61,10 @@ class WidgetPainter(
 		is WidgetContent.Departures -> paint(content.board)
 	}
 
-	private fun hint(text: String, refresh: Piece?) =
+	private fun hint(text: String, refresh: Sketch?) =
 		picture(header = null, rows = emptyList(), message = Strip(paragraph(text), null, text), refresh = refresh)
 
-	private fun picture(header: Strip?, rows: List<Strip>, message: Strip?, refresh: Piece?, age: String? = null) = WidgetPicture(
+	private fun picture(header: Strip?, rows: List<Strip>, message: Strip?, refresh: Sketch?, age: String? = null) = WidgetPicture(
 		padding, header, rows, message, refresh, listOfNotNull(string(R.string.refresh), age).joinToString(", "), moment.isRefreshing,
 	)
 
@@ -74,7 +74,7 @@ class WidgetPainter(
 		RefreshPiece(age, fonts.regular, 12 * scale, color, showsArrow = !moment.isRefreshing)
 
 	private fun paint(board: Board): WidgetPicture {
-		val age = if (moment.isFrozen) board.loadedAt.format("HH:mm") else ageLabel(board)
+		val age = if (moment.isFrozen) board.loadedAt.time() else durationLabel(minutesBetween(board.loadedAt, now))
 		val refresh = refreshPiece(age.takeUnless { isSmall }, if (board.isStale(now)) colors.doubtful else colors.secondary)
 		val header = header(board, refresh)
 		val room = height - header.leading.height - HEADER_SPACING
@@ -82,17 +82,11 @@ class WidgetPainter(
 			WidgetKind.STOP -> passageRows(board, room)
 			WidgetKind.LINE -> destinationRows(board, room)
 		}
-		val nothing = string(R.string.no_departure_before, board.end.format("HH:mm"))
+		val nothing = string(R.string.no_departure_before, board.end.time())
 		return picture(header, rows, Strip(paragraph(nothing), null, nothing).takeIf { rows.isEmpty() }, refresh, age)
 	}
 
-	private fun ageLabel(board: Board): String = when (val minutes = minutesBetween(board.loadedAt, now)) {
-		in Long.MIN_VALUE..0 -> "< 1 min"
-		in 1..59 -> "$minutes min"
-		else -> "${minutes / 60}h${(minutes % 60).toString().padStart(2, '0')}"
-	}
-
-	private fun header(board: Board, refresh: Piece): Strip {
+	private fun header(board: Board, refresh: Sketch): Strip {
 		val line = board.line?.takeIf { kind == WidgetKind.LINE }
 		val spacing = if (kind == WidgetKind.STOP) 6f else if (isSmall) 5f else 8f
 		val mark = line?.let { if (isSmall) mark(it, 18f, 44f) else mark(it, MARK_HEIGHT, MARK_WIDTH) }
@@ -151,7 +145,7 @@ class WidgetPainter(
 		return Strip(GroupPiece(width, rowHeight, pieces), null, describe(passage), spacing)
 	}
 
-	private fun destination(departure: Departure, size: Float, color: Int, room: Float): Piece {
+	private fun destination(departure: Departure, size: Float, color: Int, room: Float): Sketch {
 		val code = departure.missionCode?.let { TextPiece(it, fonts.code, size, color) }
 		val name = TextPiece(departure.headsign, fonts.regular, size, color, room - (code?.let { it.width + 4 } ?: 0f))
 		return GroupPiece.row(listOfNotNull(code, name), 4f, max(name.height, code?.height ?: 0f))
@@ -188,7 +182,7 @@ class WidgetPainter(
 		return max((if (hasHours) 50 else 30) * scale, passages.maxOfOrNull { time(it, board, timeSize).width } ?: 0f)
 	}
 
-	private fun times(destination: Destination, board: Board, columns: List<Float>): Piece {
+	private fun times(destination: Destination, board: Board, columns: List<Float>): Sketch {
 		val times = destination.passages.map { time(it, board, timeSize) }
 		val height = times.maxOf { it.height }
 		var x = 0f
@@ -198,24 +192,16 @@ class WidgetPainter(
 		return GroupPiece(x - COLUMN_SPACING, height, placed)
 	}
 
-	private fun time(passage: Passage, board: Board, size: Float): Piece {
+	private fun time(passage: Passage, board: Board, size: Float): Sketch {
 		val departure = passage.departure
 		val isRealtime = board.isRealtime(passage, now)
-		val color = if (isRealtime || !departure.isRealtime) accent(departure) else colors.label
+		val color = if (isRealtime || !departure.isRealtime) colors.accent(departure) else colors.label
 		return TimePiece(
-			departure.timeLabel(format, now).removeSuffix(MINUTES), fonts.bold, size, color, isRealtime, isStruck = departure.isSkipped,
+			departure.timeLabel(format, now).removeSuffix(MINUTES_UNIT), fonts.bold, size, color, isRealtime, isStruck = departure.isSkipped,
 		)
 	}
 
-	private fun accent(departure: Departure): Int = when {
-		departure.isSkipped -> colors.cancelled
-		departure.potentiallyCanceled -> colors.doubtful
-		departure.callStatus == CallStatus.UNSCHEDULED -> colors.extraCall
-		departure.isRealtime -> colors.onTime
-		else -> colors.label
-	}
-
-	private fun isInMinutes(departure: Departure) = departure.timeLabel(format, now).endsWith(MINUTES)
+	private fun isInMinutes(departure: Departure) = departure.timeLabel(format, now).endsWith(MINUTES_UNIT)
 
 	private fun describe(passage: Passage): String {
 		val departure = passage.departure
@@ -228,13 +214,12 @@ class WidgetPainter(
 	private fun describeTime(departure: Departure) =
 		listOfNotNull(departure.timeLabel(format, now), departure.note()).joinToString(", ")
 
-	companion object {
+	private companion object {
 		const val SMALL_WIDTH = 240f
-		private const val SHORT_HEIGHT = 120f
-		private const val HEADER_SPACING = 6f
-		private const val COLUMN_SPACING = 6f
-		private const val MARK_WIDTH = 64f
-		private const val MARK_HEIGHT = 22f
-		private const val MINUTES = " min"
+		const val SHORT_HEIGHT = 120f
+		const val HEADER_SPACING = 6f
+		const val COLUMN_SPACING = 6f
+		const val MARK_WIDTH = 64f
+		const val MARK_HEIGHT = 22f
 	}
 }

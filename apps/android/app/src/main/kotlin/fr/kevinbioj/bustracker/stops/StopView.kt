@@ -1,36 +1,27 @@
 package fr.kevinbioj.bustracker.stops
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.alerts.AlertsButton
-import fr.kevinbioj.bustracker.alerts.ServiceAlert
+import fr.kevinbioj.bustracker.alerts.alertsChip
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
-import fr.kevinbioj.bustracker.catalog.NetworkNotes
-import fr.kevinbioj.bustracker.catalog.NotesButton
 import fr.kevinbioj.bustracker.catalog.attributions
+import fr.kevinbioj.bustracker.catalog.notesChip
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.catalog.rememberNotes
-import fr.kevinbioj.bustracker.journeys.PlatformBadge
-import fr.kevinbioj.bustracker.journeys.rememberExpandedLamp
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Chip
+import fr.kevinbioj.bustracker.ui.ChipRow
 import fr.kevinbioj.bustracker.ui.Loading
+import fr.kevinbioj.bustracker.ui.RowChip
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Segmented
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -70,18 +61,19 @@ fun StopView(ref: String) {
 	}
 }
 
-/** Rien ne s'affiche ici pour la plupart des arrêts : une ligne vide laisserait un trou sous le titre. */
 @Composable
 private fun StopHeader(key: BoardKey, board: StopBoard?) {
 	val model = LocalModel.current
 	val alerts = model.live.stopAlerts[key.ref].orEmpty()
-	val notes = rememberNotes(board?.stop?.networkIds.orEmpty())
-	val showsWheelchair = model.settings.showWheelchair && board != null
+	val chips = listOfNotNull(
+		board?.takeIf { model.settings.showWheelchair }?.let { accessibilityChip(it.shared(StopPoint::wheelchairBoarding)) },
+		alertsChip(string(R.string.disruptions_at_this_stop), alerts),
+		notesChip(rememberNotes(board?.stop?.networkIds.orEmpty())),
+	)
 	val station = board?.takeIf { it.stopPoint != null && it.stop.stopPoints.size > 1 }?.stop?.ref
 	Column(Modifier.padding(horizontal = 16.dp)) {
-		if (!notes.isEmpty || alerts.isNotEmpty() || showsWheelchair || station != null) {
-			val wheelchair = if (showsWheelchair) board.shared { it.wheelchairBoarding } else null
-			StopChips(showsWheelchair, wheelchair, alerts, notes, station)
+		if (chips.isNotEmpty() || station != null) {
+			ChipRow(chips, Modifier.padding(vertical = 8.dp), trailing = station?.let(::stationChip))
 		}
 		if (board?.stop?.arrivals == true) {
 			Segmented(
@@ -91,43 +83,17 @@ private fun StopHeader(key: BoardKey, board: StopBoard?) {
 	}
 }
 
-private enum class Fold(val hidesNotes: Boolean, val hidesWheelchair: Boolean) {
-	NONE(false, false),
-	NOTES(true, false),
-	WHEELCHAIR(false, true),
-	BOTH(true, true),
+private fun accessibilityChip(isAccessible: Boolean?) = RowChip("wheelchair", RowChip.Folding.WHEN_SHORT_OF_SPACE) { state ->
+	val label = when (isAccessible) {
+		true -> string(R.string.accessible)
+		false -> string(R.string.not_accessible)
+		null -> string(R.string.unknown)
+	}
+	Chip(label, Symbols.wheelchair, Tone.of(isAccessible), state.isFolded, label, onClick = state.toggle)
 }
 
-@Composable
-private fun StopChips(showsWheelchair: Boolean, isAccessible: Boolean?, alerts: List<ServiceAlert>, notes: NetworkNotes, station: String?) {
+private fun stationChip(ref: String) = RowChip("station", RowChip.Folding.WHEN_ANOTHER_EXPANDS) { state ->
 	val navigate = LocalNavigate.current
-	var expanded by rememberExpandedLamp()
-	val chips = @Composable { fold: Fold, isExpanded: Boolean ->
-		val isUnfolded = fold.hidesWheelchair && isExpanded
-		Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-			if (showsWheelchair) {
-				val label = when (isAccessible) {
-					true -> string(R.string.accessible)
-					false -> string(R.string.not_accessible)
-					null -> string(R.string.unknown)
-				}
-				val toggle = { expanded = if (isExpanded) null else "wheelchair" }
-				Chip(label, Symbols.wheelchair, Tone.of(isAccessible), fold.hidesWheelchair && !isExpanded, label, onClick = toggle.takeIf { fold.hidesWheelchair })
-			}
-			AlertsButton(string(R.string.disruptions_at_this_stop), alerts)
-			NotesButton(notes, fold.hidesNotes || isUnfolded)
-			Spacer(Modifier.weight(1f))
-			if (station != null) {
-				val label = string(R.string.view_station)
-				Chip(label, Symbols.signpost, isFolded = isUnfolded, description = label, shape = MaterialTheme.shapes.small) { navigate(Route.Stop(station)) }
-			}
-		}
-	}
-	SubcomposeLayout(Modifier.padding(vertical = 8.dp)) { constraints ->
-		val fold = Fold.entries.dropLast(1).firstOrNull { fold ->
-			subcompose(fold) { chips(fold, false) }.single().measure(Constraints()).width <= constraints.maxWidth
-		} ?: Fold.BOTH
-		val row = subcompose("row") { chips(fold, expanded != null) }.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
-		layout(row.width, row.height) { row.place(0, 0) }
-	}
+	val label = string(R.string.view_station)
+	Chip(label, Symbols.signpost, isFolded = state.isFolded, description = label, shape = MaterialTheme.shapes.small) { navigate(Route.Stop(ref)) }
 }

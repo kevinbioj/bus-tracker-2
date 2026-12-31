@@ -44,6 +44,7 @@ class TimestampTest {
 		assertEquals("Imminent", at("13:01:29"))
 		assertEquals("1 min", at("13:01:30"))
 		assertEquals("59 min", at("13:59:30"))
+		assertEquals("1h00", at("14:00:30"))
 		assertEquals("1h05", at("14:05:30"))
 		assertEquals("Imminent", at("12:50:00"))
 		assertEquals("12:50", at("12:50:00", format = TimeFormat.ABSOLUTE))

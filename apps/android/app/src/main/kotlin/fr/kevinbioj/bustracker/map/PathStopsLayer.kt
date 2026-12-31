@@ -4,6 +4,8 @@ import android.graphics.Canvas
 import androidx.compose.runtime.snapshotFlow
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.support.Hue
+import fr.kevinbioj.bustracker.support.fill
+import fr.kevinbioj.bustracker.support.stroke
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -22,7 +24,6 @@ import org.maplibre.android.style.layers.PropertyFactory.iconRotate
 import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.iconSize
 
-/** Arrêts posés sur un tracé : ceux d'une course, ou les stations des lignes filtrées. */
 internal class PathStopsLayer(private val source: String, private val canvas: MapCanvas) {
 	private companion object {
 		/** Plus tôt pour un train, dont les gares sont espacées. */
@@ -37,7 +38,6 @@ internal class PathStopsLayer(private val source: String, private val canvas: Ma
 		const val FAR_SIZE = 0.5f
 	}
 
-	/** Ceux que la carte dessine, et qu'on peut donc toucher. */
 	var shown: List<PathStop> = emptyList()
 		private set
 
@@ -92,7 +92,6 @@ internal class PathStopsLayer(private val source: String, private val canvas: Ma
 	}
 }
 
-/** Disque, étiré en pilule de [span] dp. Supprimé, un arrêt devient une croix ; ajouté, il passe au jaune. */
 private data class PathStopImage(
 	private val edge: Int, private val center: Int, private val status: CallStatus, private val span: Float, private val scale: Float,
 ) : MarkerImage() {

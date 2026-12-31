@@ -82,6 +82,8 @@ private fun Step(symbol: ImageVector, title: String, target: String?, onSelect: 
 	) { Symbol(symbol, 24.dp, description = title) }
 }
 
+private val DayWidth = 48.dp
+
 @Composable
 fun DayStrip(months: List<String>, activeDays: List<String>, selection: String?, onSelect: (String) -> Unit) {
 	val state = rememberLazyListState()
@@ -100,14 +102,14 @@ fun DayStrip(months: List<String>, activeDays: List<String>, selection: String?,
 			val width = constraints.maxWidth
 			LaunchedEffect(activeDays, selection) {
 				val index = activeDays.indexOf(selection)
-				if (index >= 0) state.animateScrollToItem(index, -(width - with(density) { 48.dp.roundToPx() }) / 2)
+				if (index >= 0) state.animateScrollToItem(index, -(width - with(density) { DayWidth.roundToPx() }) / 2)
 			}
 			LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
 				items(activeDays, { it }) { day ->
 					val isSelected = day == selection
 					val color = if (isSelected) scheme.onPrimary else scheme.onSurface
 					Box(
-						Modifier.size(48.dp, 52.dp).clip(MaterialTheme.shapes.medium).background(if (isSelected) scheme.primary else scheme.surfaceContainerHigh)
+						Modifier.size(DayWidth, 52.dp).clip(MaterialTheme.shapes.medium).background(if (isSelected) scheme.primary else scheme.surfaceContainerHigh)
 							.tappable { onSelect(day) },
 						Alignment.Center,
 					) { DayLabel(day, weekdayColor = color, color = color) }

@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.fleet
 
 import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.catalog.Operator
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.journeys.CallStatus
@@ -75,7 +76,7 @@ data class LineActivity(val lineId: Int, val startedAt: Timestamp, val updatedAt
 data class JourneyActivity(
 	val id: Int,
 	val lineId: Int,
-	val direction: String? = null,
+	val direction: Direction? = null,
 	val voitureNumber: String? = null,
 	val origin: Endpoint,
 	val terminus: Endpoint,

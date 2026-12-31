@@ -3,7 +3,7 @@ package fr.kevinbioj.bustracker.widget
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.support.Timestamp
-import fr.kevinbioj.bustracker.support.format
+import fr.kevinbioj.bustracker.support.time
 import java.time.Duration
 import java.time.Instant
 
@@ -36,7 +36,7 @@ fun sampleBoard(kind: WidgetKind, now: Instant): Board {
 	val shown = samplePassages.filter { kind == WidgetKind.STOP || it.line == metro }
 	val passages = shown.map { passage ->
 		val instant = now + Duration.ofMinutes(passage.minutes).plusSeconds(30)
-		val time = Timestamp(instant, instant.format("HH:mm"))
+		val time = Timestamp(instant, instant.time())
 		val platform = if (passage.destination in setOf("Technopôle", "Georges Braque")) "2" else "1"
 		Passage(
 			Departure(

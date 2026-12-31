@@ -39,8 +39,6 @@ object API {
 	private const val HOST = "bus-tracker.fr"
 	const val REALTIME = "wss://$HOST/api/ws"
 
-	const val DISCORD = "https://discord.gg/DpwtEU4qBg"
-
 	fun page(path: String): String = "https://$HOST/$path"
 
 	val client: OkHttpClient = OkHttpClient.Builder()
@@ -53,12 +51,10 @@ object API {
 		.apply { query.forEach { (name, value) -> addQueryParameter(name, value.toString()) } }
 		.build()
 
-	/** Nulle si la requête échoue. */
 	suspend fun <T : Any> fetch(endpoint: Endpoint<T>): T? = attempt(endpoint.url) { body ->
 		withContext(Dispatchers.Default) { json.decodeFromString(endpoint.response, body.decodeToString()) }
 	}
 
-	/** Nul si la requête échoue. */
 	suspend fun download(url: HttpUrl): ByteArray? = attempt(url) { it }
 
 	private suspend fun <T> attempt(url: HttpUrl, read: suspend (ByteArray) -> T): T? =

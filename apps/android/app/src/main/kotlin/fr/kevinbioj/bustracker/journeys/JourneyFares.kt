@@ -1,11 +1,26 @@
 package fr.kevinbioj.bustracker.journeys
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.vector.ImageVector
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.interfaceLocale
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.Symbols
 import java.text.NumberFormat
 import java.util.Currency
 import kotlinx.serialization.Serializable
+
+enum class PaymentType(@StringRes private val labelId: Int, private val drawing: () -> ImageVector) {
+	NONE(R.string.cash, { Symbols.ticket }),
+	PAPER(R.string.paper_ticket, { Symbols.ticket }),
+	TRANSIT_CARD(R.string.transit_card, { Symbols.transitCard }),
+	BANK_CARD(R.string.contactless_bank_card, { Symbols.bankCard }),
+	APP(R.string.mobile_app, { Symbols.smartphone }),
+	;
+
+	val label: String get() = string(labelId)
+	val symbol: ImageVector get() = drawing()
+}
 
 @Serializable
 data class JourneyFares(val zones: List<Zone> = emptyList(), val calls: List<CallZones> = emptyList(), val fares: List<Fare> = emptyList()) {
@@ -16,7 +31,7 @@ data class JourneyFares(val zones: List<Zone> = emptyList(), val calls: List<Cal
 	data class CallZones(val stopOrder: Int, val zoneIds: List<String> = emptyList())
 
 	@Serializable
-	data class Media(val type: String, val name: String? = null, val amount: Double)
+	data class Media(val type: PaymentType = PaymentType.NONE, val name: String? = null, val amount: Double)
 
 	@Serializable
 	data class Fare(

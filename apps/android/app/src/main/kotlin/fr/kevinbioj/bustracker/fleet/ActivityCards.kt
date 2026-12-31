@@ -17,6 +17,7 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
@@ -57,7 +58,7 @@ fun JourneyActivityCard(journey: JourneyActivity, zone: ZoneId, hasDetails: Bool
 	) {
 		Column(Modifier.widthIn(min = 48.dp), Arrangement.spacedBy(1.dp), Alignment.CenterHorizontally) {
 			LineBadge(line, 28.dp, 70.dp)
-			journey.direction?.let { Text(if (it == "OUTBOUND") string(R.string.direction_outbound) else string(R.string.direction_inbound), style = Type.labelSmall) }
+			journey.direction?.let { Text(if (it == Direction.OUTBOUND) string(R.string.direction_outbound) else string(R.string.direction_inbound), style = Type.labelSmall) }
 		}
 		Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
 			for (endpoint in listOf(journey.origin, journey.terminus)) {

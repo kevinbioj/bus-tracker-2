@@ -67,11 +67,9 @@ import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import java.time.ZoneId
 
-/** Ce dont on montre l'historique, selon ce que le réseau enregistre. */
 private sealed interface Period {
 	data class Month(val month: String) : Period
 
-	/** Sans [date], le dernier jour où le véhicule a circulé. */
 	data class Day(val date: String?) : Period
 }
 
@@ -140,7 +138,6 @@ fun VehicleView(id: Int) {
 	}
 }
 
-/** Le jour en marge plutôt qu'en titre : un mois tient en deux écrans. */
 private fun LazyListScope.monthActivities(days: List<VehicleTimeline.Day>, zone: ZoneId) {
 	for (day in days) {
 		itemsIndexed(day.activities) { index, activity ->
@@ -185,6 +182,8 @@ private fun VehicleHeader(vehicle: Vehicle, zone: ZoneId) {
 	}
 }
 
+private const val PREVIEW_HEIGHT = 120
+
 @Composable
 private fun LivePreview(center: Coordinate, line: Line?, onClick: () -> Unit) {
 	val colors = line?.colors ?: LineColors()
@@ -194,12 +193,12 @@ private fun LivePreview(center: Coordinate, line: Line?, onClick: () -> Unit) {
 	val shape = MaterialTheme.shapes.large
 	var image by remember { mutableStateOf<Bitmap?>(null) }
 	BoxWithConstraints(
-		Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().height(120.dp).clip(shape).background(scheme.surfaceContainerHigh)
+		Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().height(PREVIEW_HEIGHT.dp).clip(shape).background(scheme.surfaceContainerHigh)
 			.tappable(onClick = onClick),
 	) {
 		val width = constraints.maxWidth
 		LaunchedEffect(center, isDark, width) {
-			image = mapPreview(context, center, width = (width / density.density).toInt(), height = 120, isDark)
+			image = mapPreview(context, center, width = (width / density.density).toInt(), height = PREVIEW_HEIGHT, isDark)
 		}
 		image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 		Box(

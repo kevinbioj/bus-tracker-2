@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.map
 
+import android.content.res.Resources
 import android.graphics.Typeface
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -56,7 +57,6 @@ class MapCanvas(
 			properties.addProperty(name, image.name)
 		}
 
-		/** Pour une couche de [labels]. */
 		fun label(image: MarkerImage, order: Int) {
 			set("label", image)
 			set("order", order)
@@ -83,7 +83,7 @@ class MapCanvas(
 		}
 		val missing = byName.filterKeys { it !in installedImages }
 		if (missing.isEmpty()) return
-		style.addImages(HashMap(missing.mapValues { it.value.render() }))
+		style.addImages(HashMap(missing.mapValues { it.value.render(Resources.getSystem().displayMetrics) }))
 		installedImages += missing.keys
 	}
 }
@@ -106,5 +106,4 @@ internal fun labels(id: String, source: String, vararg properties: PropertyValue
 		iconImage(get("label")), iconAllowOverlap(false), iconIgnorePlacement(false), iconPadding(0f), symbolSortKey(get("order")), *properties,
 	).withFilter(all(has("label"), filter))
 
-/** Couleur au format des styles de carte. */
 internal fun css(color: Int): String = "#%06X".format(color and 0xFFFFFF)

@@ -74,6 +74,10 @@ data class Call(
 /** Les providers ne disent pas mieux : `COMPUTED` couvre l'estimé comme le théorique, que [PositionKind] distingue. */
 enum class PositionSource { GPS, COMPUTED }
 
+enum class Occupancy { LOW, MEDIUM, HIGH, NO_PASSENGERS }
+
+enum class AirConditioning { PRESENT, OUT_OF_SERVICE, ABSENT }
+
 @Serializable
 data class Journey(
 	val id: String,
@@ -87,7 +91,7 @@ data class Journey(
 	private val journeyRef: String? = null,
 	private val serviceDate: String? = null,
 	val position: Position,
-	val occupancy: String? = null,
+	val occupancy: Occupancy? = null,
 	val pathRef: String? = null,
 	val isAdded: Boolean = false,
 	val vehicle: Vehicle? = null,
@@ -116,7 +120,7 @@ data class Journey(
 		val number: String,
 		val type: VehicleType? = null,
 		val designation: String? = null,
-		val airConditioning: String? = null,
+		val airConditioning: AirConditioning? = null,
 		val usbPorts: Boolean? = null,
 	)
 
@@ -143,6 +147,4 @@ data class Journey(
 			calls.any { it.statusIn(isAdded) != CallStatus.UNSCHEDULED && it.departure.expected != null } -> PositionKind.ESTIMATED
 			else -> PositionKind.SCHEDULED
 		}
-
-	fun statusOf(call: Call): CallStatus = call.statusIn(isAdded)
 }

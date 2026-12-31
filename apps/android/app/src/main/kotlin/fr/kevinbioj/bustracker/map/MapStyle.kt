@@ -15,7 +15,6 @@ import kotlinx.serialization.json.jsonPrimitive
  * que les véhicules ressortent. En satellite, ses routes et ses noms se posent sur les photos de l'IGN.
  */
 object MapStyle {
-	/** Première couche de libellés : les tracés passent dessous. */
 	const val FIRST_LABEL_LAYER = "waterway_line_label"
 
 	private const val ORTHOPHOTOS = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +

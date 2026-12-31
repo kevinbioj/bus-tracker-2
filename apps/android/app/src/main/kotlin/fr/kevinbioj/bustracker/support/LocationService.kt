@@ -70,7 +70,6 @@ class LocationService(private val context: Context) {
 		return isAuthorized
 	}
 
-	/** Dernière position connue si elle est récente, relevé immédiat sinon. */
 	@SuppressLint("MissingPermission")
 	suspend fun coordinate(): Coordinate? {
 		if (!isAuthorized) return null

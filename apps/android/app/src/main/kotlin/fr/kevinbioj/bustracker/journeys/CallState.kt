@@ -10,16 +10,19 @@ import fr.kevinbioj.bustracker.support.minutesBetween
 import fr.kevinbioj.bustracker.support.plural
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Symbols
+import fr.kevinbioj.bustracker.ui.palette
+import fr.kevinbioj.bustracker.ui.scheme
 import java.time.Instant
 
-/** Arrêt d'une desserte, tel qu'il se présente à l'instant [now]. */
 class CallState(
 	val call: Call,
 	private val lineType: VehicleType?,
-	private val isAdded: Boolean,
+	private val isAdded: Boolean = false,
 	private val isJourneyCanceled: Boolean = false,
+	/** Le temps restant avant un arrêt déjà desservi ne voudrait rien dire : seule son heure s'affiche. */
+	private val isPast: Boolean = false,
 	/** Prochain arrêt de la course, ou celui où elle stationne. */
-	val isCurrent: Boolean,
+	private val isCurrent: Boolean = false,
 	val isLast: Boolean,
 	/** Arrêt où l'on monte : seule l'heure de départ y compte. */
 	private val isBoarding: Boolean = false,
@@ -44,20 +47,18 @@ class CallState(
 	private val time: Call.Time
 		get() = call.arrival?.takeIf { !isBoarding && call.hasPlannedDwell && now < it.best.instant } ?: call.departure
 
-	/** Temps d'arrêt prévu à l'horaire, tant que le véhicule n'est pas arrivé. */
 	private val upcomingDwell: String?
 		get() {
 			val arrival = call.arrival?.best?.instant?.takeIf { call.hasPlannedDwell && now < it } ?: return null
 			return minutes(arrival, call.departure.best.instant)?.let { plural(R.plurals.dwell_minutes, it) }
 		}
 
-	/** Rien en deçà d'une minute. */
 	private fun minutes(start: Instant, end: Instant): Int? = minutesBetween(start, end).toInt().takeIf { it >= 1 }
 
 	val isRealtime: Boolean get() = !isSkipped && call.departure.expected != null
 
 	fun label(format: TimeFormat): String =
-		if (isSkipped) time.aimed.localTime else time.best.label(format, now, imminent = string(R.string.due))
+		if (isSkipped) time.aimed.localTime else time.best.label(if (isPast) TimeFormat.ABSOLUTE else format, now, imminent = string(R.string.due))
 
 	private val dwellPlace: String
 		get() = when (lineType) {
@@ -84,9 +85,8 @@ class CallState(
 			return time.expected?.let { minutesBetween(time.aimed.instant, it.instant) }?.takeIf { it != 0L }
 		}
 
-	val accent: Color @Composable get() = status.color(isRealtime = isAdded || time.expected != null)
+	val accent: Color @Composable get() = status.color(isRealtime = isAdded || time.expected != null, palette, scheme.onSurface)
 
-	/** Pictogramme et ce qu'il signifie. */
 	val flag: Pair<ImageVector, String>?
 		get() {
 			val onDemand = call.onDemand.takeUnless { isLast }

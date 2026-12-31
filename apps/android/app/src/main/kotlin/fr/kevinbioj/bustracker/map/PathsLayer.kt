@@ -28,12 +28,10 @@ import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.PropertyValue
 
-/** Tracés des lignes filtrées et de la course sélectionnée, dont le chemin déjà parcouru s'efface. */
 internal class PathsLayer(
 	private val content: MapContent, private val canvas: MapCanvas,
 	/** Prime sur la position publiée : le véhicule qui glisse n'y est pas encore. */
 	private val glidingProgress: () -> Double?,
-	/** Vrai quand les véhicules, trop nombreux, ne sont plus que des points. */
 	private val showsDots: () -> Boolean,
 ) {
 	companion object {
@@ -43,7 +41,6 @@ internal class PathsLayer(
 		private const val CANCELLED_COLOR = 0xFFFACC15.toInt()
 	}
 
-	/** Lignes filtrées telles que dessinées : leurs stations s'y posent. */
 	var bundle by mutableStateOf<List<BundledLine>>(emptyList())
 		private set
 

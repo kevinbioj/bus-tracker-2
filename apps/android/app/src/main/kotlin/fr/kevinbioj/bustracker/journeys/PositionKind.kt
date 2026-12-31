@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.string
@@ -15,6 +16,7 @@ import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
 import fr.kevinbioj.bustracker.ui.Type
+import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.section
 
 /** D'où vient une position, du plus fiable au moins fiable. */
@@ -40,7 +42,13 @@ enum class PositionKind(
 	val explanation: String get() = string(explanationId)
 }
 
-/** Natures à demander au serveur ; rien si toutes sont voulues. */
+val PositionKind.tint: Color
+	@Composable get() = when (this) {
+		PositionKind.GPS -> palette.onTime
+		PositionKind.ESTIMATED -> palette.doubtful
+		PositionKind.SCHEDULED -> palette.cancelled
+	}
+
 fun Set<PositionKind>.restriction(): List<PositionKind>? = sorted().takeUnless { isEmpty() || size == PositionKind.entries.size }
 
 fun Set<PositionKind>.query(): List<Pair<String, String>> = listOfNotNull(restriction()?.let { "positionTypes" to it.joinToString(",") })

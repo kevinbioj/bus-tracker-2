@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
+import fr.kevinbioj.bustracker.journeys.Journey
 import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.JourneyState
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
@@ -25,13 +26,11 @@ class Mirror<T>(private val key: (T) -> String) {
 	var items by mutableStateOf(emptyMap<String, T>())
 		private set
 
-	/** Demande à laquelle répond la copie. */
 	var seq by mutableStateOf(0)
 		private set
 	private var isOutdated = false
 	private var ignoredUntil = 0
 
-	/** Garde l'ancienne copie à l'écran jusqu'à la première réponse. */
 	fun restart() {
 		isOutdated = true
 	}
@@ -54,10 +53,8 @@ class Mirror<T>(private val key: (T) -> String) {
 	}
 }
 
-/** Départs autour de [center], position de l'utilisateur ou centre de la carte. */
 data class NearbyState(val center: Coordinate, val isAroundUser: Boolean, val departures: Remote<List<Departure>> = Remote.Loading)
 
-/** Ce que le temps réel a apporté, tel que l'app l'affiche. */
 class LiveData {
 	val vehicles = Mirror(VehicleMarker::id)
 	val stops = Mirror(StopMarker::ref)
@@ -67,10 +64,8 @@ class LiveData {
 	val stopAlerts = mutableStateMapOf<String, List<ServiceAlert>>()
 	private val boards = mutableStateMapOf<BoardKey, Remote<StopBoard>>()
 
-	/** Sens dans lequel on consulte chaque arrêt : les départs, sauf mention contraire. */
 	private val directions = mutableStateMapOf<String, BoardDirection>()
 
-	/** Recherche de départs à proximité ; nulle quand personne ne la regarde. */
 	var nearby by mutableStateOf<NearbyState?>(null)
 		private set
 
@@ -87,6 +82,8 @@ class LiveData {
 	fun stopNearby() {
 		nearby = null
 	}
+
+	fun journey(id: String?): Journey? = journeys[id]?.details?.value
 
 	// MARK: Tableaux
 
@@ -140,7 +137,6 @@ class LiveData {
 		journeys[id] = (journeys[id] ?: JourneyState()).change()
 	}
 
-	/** Réseaux dont il faut connaître les lignes pour afficher ce qui a été reçu. */
 	fun neededNetworks(showsStopLines: Boolean): Set<Int> = buildSet {
 		journeys.values.mapNotNullTo(this) { it.details.value?.networkId }
 		for (board in boards.values.mapNotNull { it.value }) {

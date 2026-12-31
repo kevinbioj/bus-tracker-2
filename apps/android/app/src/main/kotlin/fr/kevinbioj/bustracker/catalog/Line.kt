@@ -49,11 +49,3 @@ data class Line(
 			compareByDescending<Line> { it.archivedAt?.instant?.atZone(zone)?.toLocalDate() ?: LocalDate.MIN }.then(order)
 	}
 }
-
-/** Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne. */
-fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
-	when (val known = listOfNotNull(type, line?.type).firstOrNull { it != VehicleType.UNKNOWN }) {
-		VehicleType.RAIL -> string(R.string.vehicle_title_train, number)
-		null -> string(R.string.vehicle_title_untyped, number)
-		else -> string(R.string.vehicle_title, known.label, number)
-	}

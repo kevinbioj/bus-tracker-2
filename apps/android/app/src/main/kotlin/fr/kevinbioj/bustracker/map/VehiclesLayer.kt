@@ -14,7 +14,9 @@ import fr.kevinbioj.bustracker.journeys.PathGlide
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
+import fr.kevinbioj.bustracker.support.fill
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.support.stroke
 import kotlin.math.IEEErem
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -47,7 +49,6 @@ import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
 import org.maplibre.android.style.layers.SymbolLayer
 
-/** Au-delà de [ENTER_DOTS] véhicules, de simples points ; en deçà de [LEAVE_DOTS], des marqueurs complets et animés. */
 internal class VehiclesLayer(private val content: MapContent, private val canvas: MapCanvas, private val camera: MapCamera) {
 	private companion object {
 		const val MARKERS = "bt-vehicles"
@@ -96,10 +97,8 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 
 		private fun ratio(now: Long) = ((now - startedAt).toDouble() / duration).coerceIn(0.0, 1.0)
 
-		/** Adoucie au départ et à l'arrivée. */
 		private fun glideShare(now: Long) = ratio(now).let { it * it * (3 - 2 * it) }
 
-		/** Pendant un glissement, le cap passe de l'ancien au nouveau par le plus court. */
 		fun bearing(now: Long): Double? {
 			val target = marker.bearing ?: return null
 			val from = fromBearing?.takeIf { isGliding(now) } ?: return target
@@ -142,7 +141,6 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	var showsDots by mutableStateOf(false)
 		private set
 
-	/** Part du tracé que le véhicule sélectionné a parcourue, tant qu'il glisse vers sa nouvelle position. */
 	var glidingProgress by mutableStateOf<Double?>(null)
 		private set
 
@@ -220,7 +218,6 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		} while (displayed.values.any { it.isMoving(System.currentTimeMillis() - FRAME) })
 	}
 
-	/** En suivi, la carte avance avec le véhicule qui glisse, et s'arrête avec lui. */
 	private fun accompany(selected: Displayed?): Boolean {
 		val now = System.currentTimeMillis()
 		val isGliding = selected?.isGliding(now) == true
@@ -271,7 +268,6 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	}
 }
 
-/** Un véhicule sélectionné est plus gros, avec autour de lui la place de luire. */
 private abstract class VehicleImage(private val size: Float, private val isSelected: Boolean) : MarkerImage() {
 	private companion object {
 		const val SELECTED_SCALE = 1.3f

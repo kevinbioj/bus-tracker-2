@@ -1,11 +1,10 @@
 package fr.kevinbioj.bustracker.widget
 
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.support.naturalOrder
 
-private val directions = listOf("OUTBOUND", "INBOUND")
-
-fun splitByDirection(departures: List<Departure>, order: Comparator<String> = naturalOrder): List<List<Departure>> {
+fun splitByDirection(departures: List<Departure>): List<List<Departure>> {
 	val groups = mutableListOf<List<Int>>()
 	for (index in departures.indices) {
 		val (joined, others) = groups.partition { group -> group.any { areAlike(departures[it], departures[index]) } }
@@ -15,7 +14,7 @@ fun splitByDirection(departures: List<Departure>, order: Comparator<String> = na
 	}
 	fun directionOf(group: List<Int>) = group.firstNotNullOfOrNull { departures[it].direction }
 	if (groups.mapNotNull(::directionOf).distinct().size > 1) {
-		for (direction in directions) {
+		for (direction in Direction.entries) {
 			val (joined, others) = groups.partition { directionOf(it) == direction }
 			if (joined.isEmpty()) continue
 			groups.clear()
@@ -25,8 +24,8 @@ fun splitByDirection(departures: List<Departure>, order: Comparator<String> = na
 	}
 	return groups
 		.sortedWith(
-			compareBy<List<Int>> { group -> directions.indexOf(directionOf(group)).takeIf { it >= 0 } ?: directions.size }
-				.thenBy(order) { group -> group.mapNotNull { departures[it].destination }.minWithOrNull(order).orEmpty() },
+			compareBy<List<Int>, Direction?>(nullsLast()) { directionOf(it) }
+				.thenBy(naturalOrder) { group -> group.mapNotNull { departures[it].destination }.minWithOrNull(naturalOrder).orEmpty() },
 		)
 		.map { group -> group.sorted().map(departures::get) }
 }

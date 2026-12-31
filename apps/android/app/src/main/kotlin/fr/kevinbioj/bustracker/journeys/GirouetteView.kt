@@ -28,7 +28,6 @@ import fr.kevinbioj.bustracker.support.parseHex
 import kotlin.math.max
 import kotlinx.coroutines.delay
 
-/** Noir d'une girouette éteinte. */
 val GirouettePane = ComposeColor(0xFF1D1D1B)
 
 /**
@@ -171,7 +170,6 @@ private class GirouetteRenderer(private val context: Context, private val giroue
 		val left = dimensions.rnWidth.toFloat() * unit
 		val area = RectF(left, 0f, left + dimensions.destinationWidth.toFloat() * unit, dimensions.height.toFloat() * unit)
 
-		// Une page reste affichée au moins le temps que sa ligne la plus longue ait défilé en entier.
 		val prepared = pages.map { prepare(it, area.width(), unit) }
 		val durations = prepared.map { lines -> max(STATIC_PAGE_DURATION, lines.maxOfOrNull { it.duration } ?: 0.0) }
 		var time = if (pages.size > 1) elapsed % durations.sum() else elapsed
@@ -234,7 +232,6 @@ private class GirouetteRenderer(private val context: Context, private val giroue
 		}
 	}
 
-	/** L'espacement suit chaque caractère, le dernier compris. */
 	private fun measure(row: String, spacing: Float): Float =
 		glyphs(row).sumOf { (text.measureText(it) + spacing).toDouble() }.toFloat()
 

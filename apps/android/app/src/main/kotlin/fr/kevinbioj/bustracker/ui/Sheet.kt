@@ -62,21 +62,18 @@ enum class Detent { COMPACT, MEDIUM, LARGE }
 
 private val CompactHeight = 256.dp
 
-class SheetState(internal val detents: List<Detent>) {
-	var detent by mutableStateOf(detents.first())
+class SheetState {
+	var detent by mutableStateOf(Detent.COMPACT)
 	internal var heights by mutableStateOf(emptyMap<Detent, Dp>())
 
-	/** Nulle tant que l'écran n'a pas été mesuré. */
 	fun heightOf(detent: Detent): Dp = heights[detent] ?: 0.dp
 }
 
 /** Feuille où se trouve un écran. [handleHeight] : place à laisser à la poignée, posée par-dessus son contenu. */
 class SheetSurface(val color: Color, val handleHeight: Dp)
 
-/** Nul hors d'une feuille. */
 val LocalSheet = compositionLocalOf<SheetSurface?> { null }
 
-/** Referme la feuille où l'on se trouve ; nul ailleurs. */
 val LocalDismiss = compositionLocalOf<(() -> Unit)?> { null }
 
 /** Position de la feuille pendant qu'on la tire ou qu'elle rejoint un arrêt. Tout s'y mesure en pixels. */
@@ -91,15 +88,14 @@ private class SheetMotion(
 ) : NestedScrollConnection {
 	val largest = heights.values.max()
 	val smallest = heights.values.min()
-	private val medium = heights[Detent.MEDIUM] ?: smallest
+	private val medium = heights.getValue(Detent.MEDIUM)
 	val height: Float get() = visible.value
 
-	/** 0 tant que la feuille flotte, 1 quand elle occupe tout. */
 	val fullness: Float
 		get() = if (largest <= medium) 1f else ((height - medium) / (largest - medium)).coerceIn(0f, 1f)
 
 	suspend fun settleAt(detent: Detent, velocity: Float = 0f) {
-		visible.animateTo(heights[detent] ?: smallest, spring(dampingRatio = 0.88f, stiffness = 380f), velocity)
+		visible.animateTo(heights.getValue(detent), spring(dampingRatio = 0.88f, stiffness = 380f), velocity)
 	}
 
 	suspend fun hide() {
@@ -163,7 +159,7 @@ fun <T : Any> Sheet(item: T?, state: SheetState, onDismiss: () -> Unit, content:
 	var lastItem by remember { mutableStateOf(item) }
 
 	BoxWithConstraints(Modifier.fillMaxSize()) {
-		val heights = state.detents.associateWith {
+		val heights = Detent.entries.associateWith {
 			when (it) {
 				Detent.COMPACT -> CompactHeight + navigationBar
 				Detent.MEDIUM -> maxHeight * 0.525f

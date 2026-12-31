@@ -39,7 +39,6 @@ class SwipeAction(val title: String, val symbol: ImageVector, val color: Color, 
 
 private val Threshold = 88.dp
 
-/** Rangée qui découvre une action en glissant, et la déclenche si on la lâche assez loin. */
 @Composable
 fun SwipeRow(leading: SwipeAction? = null, trailing: SwipeAction? = null, content: @Composable () -> Unit) {
 	if (leading == null && trailing == null) {
@@ -84,7 +83,6 @@ fun SwipeRow(leading: SwipeAction? = null, trailing: SwipeAction? = null, conten
 	}
 }
 
-/** Rangée à glisser, dont [content] ouvre le menu d'un appui long. */
 @Composable
 fun MenuRow(
 	leading: SwipeAction? = null,

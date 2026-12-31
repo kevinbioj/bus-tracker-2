@@ -26,25 +26,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.support.LineColors
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
-import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 
 /** Sur un fond déjà à la couleur de la ligne, le liseré encadrerait le numéro au lieu de détacher la pastille. */
 val LocalIsOnLineColor = staticCompositionLocalOf { false }
 
 /** Mêmes proportions que sur la carte du site (`line-badges.ts`) : 19 de haut, liseré compris, pour un texte de 13. */
-private class PillMetrics(height: Dp) {
+class PillMetrics(height: Float) {
 	private val unit = height / 19
 	val outline = unit * 0.5f
-	val padding = unit * 3.5f
 	val radius = unit * 3
 	val fontSize = unit * 13
+	val padding = unit * 3.5f
+	val textInset = (padding + outline) * 2
 	val minimumWidth = unit * 24 + outline * 2
-	// Un point de plus : arrondie par défaut, la place couperait le texte.
-	val textInset = (padding + outline) * 2 + 1.dp
+
+	companion object {
+		const val MINIMUM_TEXT_SCALE = 0.5f
+	}
 }
 
 @Composable
@@ -58,12 +61,12 @@ fun LineBadge(line: Line?, height: Dp, maxWidth: Dp = 88.dp) {
 		return
 	}
 	val colors = line?.colors ?: LineColors()
-	val metrics = PillMetrics(height)
+	val metrics = PillMetrics(height.value)
 	val outline = if (LocalIsOnLineColor.current) Color(colors.background) else Color.White
 	Box(
-		Modifier.height(height).widthIn(min = metrics.minimumWidth, max = maxWidth)
-			.background(outline, RoundedCornerShape(metrics.radius + metrics.outline)).padding(metrics.outline)
-			.background(Color(colors.background), RoundedCornerShape(metrics.radius)).padding(horizontal = metrics.padding),
+		Modifier.height(height).widthIn(min = metrics.minimumWidth.dp, max = maxWidth)
+			.background(outline, RoundedCornerShape((metrics.radius + metrics.outline).dp)).padding(metrics.outline.dp)
+			.background(Color(colors.background), RoundedCornerShape(metrics.radius.dp)).padding(horizontal = metrics.padding.dp),
 		Alignment.Center,
 	) {
 		val text = line?.shortNumber ?: "?"
@@ -72,20 +75,22 @@ fun LineBadge(line: Line?, height: Dp, maxWidth: Dp = 88.dp) {
 	}
 }
 
-/** Place que prendra [LineBadge], pour qui doit la réserver d'avance. */
 @Composable
 fun lineBadgeWidth(line: Line, height: Dp, maxWidth: Dp): Dp {
 	val image = line.cartridgeHref?.let { rememberRemoteImage(it).value }
 	if (image != null) return image.widthAt(height).coerceAtMost(maxWidth)
-	val metrics = PillMetrics(height)
-	return (fittedText(line.shortNumber, metrics, maxWidth).width + metrics.textInset).coerceIn(metrics.minimumWidth, maxWidth)
+	val metrics = PillMetrics(height.value)
+	return (fittedText(line.shortNumber, metrics, maxWidth).width + metrics.reservedInset).coerceIn(metrics.minimumWidth.dp, maxWidth)
 }
 
 fun ImageBitmap.widthAt(height: Dp): Dp = height * (width.toFloat() / this.height)
 
+/** Un point de plus : arrondie par défaut, la place couperait le texte. */
+private val PillMetrics.reservedInset: Dp get() = textInset.dp + 1.dp
+
 private class FittedText(val style: TextStyle, val width: Dp)
 
-/** Un nom long se tasse avant d'être coupé. Le texte suit la hauteur du cartouche, pas la taille de police du téléphone. */
+/** Le texte suit la hauteur du cartouche, pas la taille de police du téléphone. */
 @Composable
 private fun fittedText(text: String, metrics: PillMetrics, maxWidth: Dp): FittedText {
 	val measurer = rememberTextMeasurer()
@@ -93,16 +98,15 @@ private fun fittedText(text: String, metrics: PillMetrics, maxWidth: Dp): Fitted
 	return remember(text, metrics.fontSize, maxWidth, measurer, density) {
 		with(density) {
 			fun style(scale: Float) =
-				Type.bodyLarge.bold.copy(fontSize = (metrics.fontSize * scale).toSp(), lineHeight = TextUnit.Unspecified)
+				Type.bodyLarge.bold.copy(fontSize = (metrics.fontSize * scale).dp.toSp(), lineHeight = TextUnit.Unspecified)
 			fun width(style: TextStyle) = measurer.measure(text, style, maxLines = 1).size.width.toDp()
-			val scale = ((maxWidth - metrics.textInset) / width(style(1f))).coerceIn(0.5f, 1f)
+			val scale = ((maxWidth - metrics.reservedInset) / width(style(1f))).coerceIn(PillMetrics.MINIMUM_TEXT_SCALE, 1f)
 			val fitted = style(scale)
 			FittedText(fitted, width(fitted))
 		}
 	}
 }
 
-/** Place réservée au pictogramme de [LineLabel]. */
 val LineLabelBadgeWidth = 56.dp
 
 @Composable
@@ -110,6 +114,6 @@ fun RowScope.LineLabel(line: Line, subtitle: String? = null) {
 	Box(Modifier.widthIn(min = LineLabelBadgeWidth)) { LineBadge(line, 30.dp) }
 	Column(Modifier.weight(1f)) {
 		Text(line.label, style = Type.bodyMedium.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-		if (subtitle != null) Text(subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+		if (subtitle != null) Caption(subtitle)
 	}
 }

@@ -44,7 +44,6 @@ class LineBundle private constructor(lines: List<List<List<Coordinate>>>, meters
 	/** Autre ligne, et les pas du tracé qu'elle longe : 1 dans le même sens, -1 en sens inverse, 0 ailleurs. */
 	private class Neighbor(val line: Int, val directions: IntArray, val isAlongside: BooleanArray)
 
-	/** Portion bordée par les mêmes lignes de bout en bout. */
 	private class Run(val start: Int, val end: Int, val size: Int, val rank: Double, val length: Double)
 
 	private val scale = metersPerUnit
@@ -141,7 +140,6 @@ class LineBundle private constructor(lines: List<List<List<Coordinate>>>, meters
 		return runs
 	}
 
-	/** Place de chaque point. D'un faisceau à l'autre, la ligne se décale peu à peu, là où elles sont le moins nombreuses. */
 	private fun ranks(polyline: Polyline): DoubleArray {
 		val runs = runs(polyline)
 		val ranks = DoubleArray(polyline.points.size)

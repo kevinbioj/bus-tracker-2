@@ -46,7 +46,6 @@ fun rememberCallsHook(index: Int, list: LazyListState, isFollowing: Boolean): Fl
 	LaunchedEffect(hook) {
 		snapshotFlow { list.isScrollInProgress }.drop(1).collect { if (!it && !hook.isHooked) hook.isHooked = hook.isInPlace }
 	}
-	// Le cran se sent quand le doigt, ou l'élan qu'il a donné, amène le prochain arrêt à sa place.
 	LaunchedEffect(hook) {
 		snapshotFlow { hook.isInPlace }.drop(1).collect {
 			if (it && !hook.isHooked) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE)
@@ -76,7 +75,6 @@ private class CallsHook(
 	var index by mutableIntStateOf(index)
 	var isHooked by mutableStateOf(true)
 
-	/** Ce qu'il reste à défiler, en pixels ; estimé tant que la rangée n'est pas à l'écran. */
 	private val distance: Float
 		get() {
 			val rows = list.layoutInfo.visibleItemsInfo

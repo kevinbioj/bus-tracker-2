@@ -24,13 +24,12 @@ import fr.kevinbioj.bustracker.catalog.rememberNotes
 import fr.kevinbioj.bustracker.support.plural
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.BarButton
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
-import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 
-/** Le filtre actif, posé sur la barre de navigation comme le lecteur d'une app de musique. */
 @Composable
 fun FilterAccessory() {
 	val model = LocalModel.current
@@ -53,12 +52,7 @@ fun FilterAccessory() {
 					if (lines.size > 1) string(R.string.line_count, lines.size) else network?.name.orEmpty(),
 					style = Type.bodyMedium.semibold, maxLines = 1, overflow = TextOverflow.Ellipsis,
 				)
-				model.filterCount?.let { count ->
-					Text(
-						plural(R.plurals.vehicles_displayed, count),
-						color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-					)
-				}
+				model.filterCount?.let { Caption(plural(R.plurals.vehicles_displayed, it)) }
 			}
 		}
 		NotesButton(rememberNotes(listOfNotNull(network?.id))) { open -> BarButton(string(R.string.network_notes), Symbols.info, open) }

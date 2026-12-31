@@ -7,10 +7,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import fr.kevinbioj.bustracker.BusTrackerApplication
+import fr.kevinbioj.bustracker.app
 import kotlinx.coroutines.Job
 
-private val Context.widgets: Widgets get() = (applicationContext as BusTrackerApplication).widgets
+private val Context.widgets: Widgets get() = app.widgets
 
 private fun BroadcastReceiver.finishAfter(job: Job) {
 	val result = goAsync()
@@ -26,7 +26,7 @@ abstract class DeparturesWidget : AppWidgetProvider() {
 	override fun onDeleted(context: Context, ids: IntArray) = finishAfter(context.widgets.removed(ids.asList()))
 
 	override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) =
-		context.widgets.configurations.move(oldIds.zip(newIds))
+		context.widgets.restored(oldIds.zip(newIds))
 }
 
 class StopDeparturesWidget : DeparturesWidget()

@@ -18,7 +18,6 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-/** Façon d'écrire un passage ou un relevé : temps restant ou écoulé, ou heure. */
 enum class TimeFormat {
 	AUTO,
 	RELATIVE,
@@ -41,14 +40,9 @@ data class Timestamp(val instant: Instant, val localTime: String) {
 		return Timestamp(instant + duration, moved.toString().take(5))
 	}
 
-	fun label(format: TimeFormat, now: Instant, imminent: String): String {
+	fun label(format: TimeFormat, now: Instant, imminent: String = LESS_THAN_A_MINUTE): String {
 		if (format.isAbsolute(instant, now)) return localTime
-		val minutes = minutesBetween(now, instant)
-		return when {
-			minutes < 1 -> imminent
-			minutes < 60 -> "$minutes min"
-			else -> "${minutes / 60}h${(minutes % 60).toString().padStart(2, '0')}"
-		}
+		return durationLabel(minutesBetween(now, instant), imminent)
 	}
 
 	object Serializer : KSerializer<Timestamp> {
@@ -64,7 +58,18 @@ data class Timestamp(val instant: Instant, val localTime: String) {
 	}
 }
 
-fun Timestamp?.time(zone: ZoneId): String = this?.instant?.format("HH:mm", zone) ?: "--:--"
+const val MINUTES_UNIT = " min"
+private const val LESS_THAN_A_MINUTE = "< 1$MINUTES_UNIT"
+
+fun durationLabel(minutes: Long, imminent: String = LESS_THAN_A_MINUTE): String = when {
+	minutes < 1 -> imminent
+	minutes < 60 -> "$minutes$MINUTES_UNIT"
+	else -> "${minutes / 60}h${(minutes % 60).toString().padStart(2, '0')}"
+}
+
+fun Timestamp?.time(zone: ZoneId): String = this?.instant?.time(zone) ?: "--:--"
+
+fun Instant.time(zone: ZoneId = ZoneId.systemDefault()): String = format("HH:mm", zone)
 
 fun minutesBetween(start: Instant, end: Instant): Long = Duration.between(start, end).seconds / 60
 

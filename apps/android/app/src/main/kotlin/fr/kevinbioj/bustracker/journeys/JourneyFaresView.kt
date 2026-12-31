@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +64,7 @@ fun JourneyFaresView(fares: JourneyFares, calls: List<Call>, line: Line?) {
 	Screen(string(R.string.fares), state = list) {
 		section(string(R.string.prices), items = fares.fares, key = null) { FareRow(it, fares) }
 		section(string(R.string.payment_methods), items = methods, key = null) { PaymentRow(it) }
-		if (wallet != null && methods.any { it.type == "BANK_CARD" }) {
+		if (wallet != null && methods.any { it.type == PaymentType.BANK_CARD }) {
 			item(key = "wallet") {
 				ActionButton(string(R.string.open_google_wallet), Symbols.wallet, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)) {
 					context.startActivity(wallet)
@@ -81,8 +80,8 @@ fun JourneyFaresView(fares: JourneyFares, calls: List<Call>, line: Line?) {
 						for (call in stops) {
 							val isFirst = call.stopOrder == calls.first().stopOrder
 							val isLast = call.stopOrder == calls.last().stopOrder
-							val state = CallState(call, line?.type, isAdded = false, isCurrent = false, isLast = isLast, now = now)
-							CallRow(state, line, isFirst, hasPrevious = !isFirst, format = null, fade = CallFade(0, 0))
+							val state = CallState(call, line?.type, isLast = isLast, now = now)
+							CallRow(state, line, isFirst, hasPrevious = !isFirst, showsTimes = false)
 						}
 					}
 					ZoneBand(fares.zoneName(zoneIds), list, key)
@@ -116,8 +115,8 @@ private fun FareRow(fare: JourneyFares.Fare, fares: JourneyFares) {
 @Composable
 private fun PaymentRow(method: PaymentMethod) {
 	ListRow {
-		RowSymbol(method.symbol)
-		RowLabel(method.name ?: method.label, method.restriction?.let { string(R.string.only_at, it) })
+		RowSymbol(method.type.symbol)
+		RowLabel(method.name ?: method.type.label, method.restriction?.let { string(R.string.only_at, it) })
 		if (method.ownPrice != null) Text(method.ownPrice, style = Type.titleMedium.digits)
 	}
 }
@@ -149,24 +148,7 @@ private fun JourneyFares.zoneTitle(id: String?): String {
 
 private fun JourneyFares.zoneName(ids: List<String>): String = if (ids.isEmpty()) zoneName(null) else ids.joinToString(" / ") { zoneName(it) }
 
-private class PaymentMethod(val type: String, val name: String?, val ownPrice: String?, val restriction: String?) {
-	val symbol: ImageVector
-		get() = when (type) {
-			"TRANSIT_CARD" -> Symbols.transitCard
-			"BANK_CARD" -> Symbols.bankCard
-			"APP" -> Symbols.smartphone
-			else -> Symbols.ticket
-		}
-
-	val label: String
-		get() = when (type) {
-			"PAPER" -> string(R.string.paper_ticket)
-			"TRANSIT_CARD" -> string(R.string.transit_card)
-			"BANK_CARD" -> string(R.string.contactless_bank_card)
-			"APP" -> string(R.string.mobile_app)
-			else -> string(R.string.cash)
-		}
-}
+private class PaymentMethod(val type: PaymentType, val name: String?, val ownPrice: String?, val restriction: String?)
 
 private fun JourneyFares.paymentMethods(): List<PaymentMethod> {
 	val paid = fares.filter { it.amount > 0 }

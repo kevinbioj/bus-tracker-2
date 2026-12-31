@@ -37,10 +37,8 @@ data class WorldPoint(val x: Double, val y: Double) {
 
 	fun distanceTo(other: WorldPoint): Double = hypot(other.x - x, other.y - y)
 
-	/** Point atteint après avoir parcouru cette part du chemin vers [other]. */
 	fun towards(other: WorldPoint, share: Double) = WorldPoint(x + share * (other.x - x), y + share * (other.y - y))
 
-	/** Part du segment au bout de laquelle on passe au plus près de ce point. */
 	fun shareAlong(start: WorldPoint, end: WorldPoint): Double {
 		val dx = end.x - start.x
 		val dy = end.y - start.y
@@ -50,6 +48,18 @@ data class WorldPoint(val x: Double, val y: Double) {
 
 	companion object {
 		fun metersPerUnit(latitude: Double): Double = EARTH_CIRCUMFERENCE * cos(latitude * PI / 180)
+	}
+}
+
+inline fun List<WorldPoint>.forEachProjection(
+	point: WorldPoint,
+	visit: (index: Int, share: Double, nearest: WorldPoint, distance: Double) -> Unit,
+) {
+	for (index in 1..<size) {
+		val (start, end) = this[index - 1] to this[index]
+		val share = point.shareAlong(start, end)
+		val nearest = start.towards(end, share)
+		visit(index, share, nearest, point.distanceTo(nearest))
 	}
 }
 
@@ -65,7 +75,6 @@ data class Bounds(
 
 	val corners: List<Coordinate> get() = listOf(Coordinate(south, west), Coordinate(north, east))
 
-	/** Emprise agrandie d'une part de sa taille et d'une distance, sans sortir du globe. */
 	fun expanded(ratio: Double, meters: Double): Bounds {
 		val vertical = (north - south) * ratio + meters / METERS_PER_DEGREE
 		val horizontal = (east - west) * ratio + meters / metersPerDegreeOfLongitude((north + south) / 2)

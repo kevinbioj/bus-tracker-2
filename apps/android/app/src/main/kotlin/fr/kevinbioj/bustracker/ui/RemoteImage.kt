@@ -3,9 +3,7 @@ package fr.kevinbioj.bustracker.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Log
 import android.util.LruCache
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -14,10 +12,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import fr.kevinbioj.bustracker.support.API
+import fr.kevinbioj.bustracker.support.DiskCache
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.SharedLoads
-import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,7 +42,7 @@ class ImageStore(context: Context, scope: CoroutineScope) {
 	}
 	private val loads = SharedLoads<String, ImageBitmap?>(scope)
 	private val rasterizer = SvgRasterizer(context)
-	private val directory: File = context.cacheDir.resolve("images")
+	private val cache = DiskCache(context, "images")
 
 	fun cached(href: String): Remote<ImageBitmap> = memory.get(href)?.let { Remote.Loaded(it) } ?: Remote.Loading
 
@@ -55,29 +52,27 @@ class ImageStore(context: Context, scope: CoroutineScope) {
 
 	private suspend fun load(href: String): Bitmap? {
 		val url = href.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null
-		val digest = MessageDigest.getInstance("SHA-256").digest(href.encodeToByteArray())
-		val file = directory.resolve(digest.joinToString("") { "%02x".format(it) })
-		withContext(Dispatchers.IO) { if (file.exists()) decode(file.readBytes()) else null }?.let { return it }
+		cache.read(href)?.let { decode(it) }?.let { return it }
 
 		val data = API.download(url) ?: return null
-		val image = withContext(Dispatchers.Default) { decode(data) }
-		val encoded = if (image != null) data else rasterizer.rasterize(data.decodeToString()) ?: return null
-		return withContext(Dispatchers.IO) {
-			// Sans copie sur le disque, l'image sera simplement rechargée la prochaine fois.
-			runCatching { directory.mkdirs(); file.writeBytes(encoded) }.onFailure { Log.w("ImageStore", "Image non conservée", it) }
-			image ?: decode(encoded)
+		decode(data)?.let { image ->
+			cache.write(href, data)
+			return image
 		}
+		val converted = rasterizer.rasterize(data.decodeToString()) ?: return null
+		cache.write(href, converted)
+		return decode(converted)
 	}
 
 	/** Certaines images d'info trafic dépassent 3000 pixels de côté, soit 20 Mo une fois décodées. */
-	private fun decode(data: ByteArray): Bitmap? {
+	private suspend fun decode(data: ByteArray): Bitmap? = withContext(Dispatchers.Default) {
 		val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
 		BitmapFactory.decodeByteArray(data, 0, data.size, options)
 		val side = maxOf(options.outWidth, options.outHeight)
 		options.inJustDecodeBounds = false
 		options.inSampleSize = 1
 		while (side / options.inSampleSize > MAXIMUM_SIDE) options.inSampleSize *= 2
-		return BitmapFactory.decodeByteArray(data, 0, data.size, options)
+		BitmapFactory.decodeByteArray(data, 0, data.size, options)
 	}
 
 	private companion object {

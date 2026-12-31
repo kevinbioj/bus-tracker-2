@@ -30,7 +30,6 @@ import kotlinx.coroutines.launch
 /** Faux pour un écran recouvert par un autre, ou d'un onglet masqué : il garde son état, mais ne charge plus rien. */
 val LocalIsActive = compositionLocalOf { true }
 
-/** Retour à l'écran précédent ; nul à la racine. */
 val LocalBack = compositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
@@ -39,10 +38,8 @@ fun ActiveEffect(vararg keys: Any?, block: suspend () -> Unit) {
 	LaunchedEffect(isActive, *keys) { if (isActive) block() }
 }
 
-/** Chemin que parcourt un écran qui entre ou sort. */
 private val Shift = 32.dp
 
-/** Part de la transition où l'écran quitté s'efface ; l'autre apparaît ensuite. */
 private const val HANDOVER = 0.3f
 
 /** Pile d'écrans, racine comprise : le nouveau relaie le précédent dans un léger glissement, et le garde vivant derrière lui. */
@@ -56,7 +53,6 @@ fun <T> StackHost(path: List<T>, onBack: () -> Unit, content: @Composable (T) ->
 	val isActive = LocalIsActive.current
 
 	val focus = LocalFocusManager.current
-	// Le geste de retour laisse entrevoir l'écran précédent tant que le doigt n'est pas levé.
 	PredictiveBackHandler(isActive && path.size > 1) { gesture ->
 		try {
 			gesture.collect { progress.snapTo(1 - 0.5f * it.progress) }

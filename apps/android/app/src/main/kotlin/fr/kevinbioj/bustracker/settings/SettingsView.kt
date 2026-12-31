@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +25,7 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.journeys.PositionKind
+import fr.kevinbioj.bustracker.journeys.tint
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.interfaceLocale
@@ -38,12 +38,10 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.ToggleRow
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
-import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import java.util.Locale
 
-/** Réglages de la carte, dans l'onglet Réglages comme derrière le bouton « Affichage » de la carte. */
 private fun LazyListScope.mapSettings(settings: Settings) {
 	section(
 		string(R.string.map),
@@ -54,7 +52,7 @@ private fun LazyListScope.mapSettings(settings: Settings) {
 	)
 	section(string(R.string.vehicles_to_display), items = PositionKind.entries, key = null) { kind ->
 		val kinds = settings.positionKinds
-		ToggleRow(kind.title, kind in kinds, isEnabled = kinds != setOf(kind), symbol = Symbols.antenna, tint = tint(kind)) {
+		ToggleRow(kind.title, kind in kinds, isEnabled = kinds != setOf(kind), symbol = Symbols.antenna, tint = kind.tint) {
 			settings.positionKinds = if (it) kinds + kind else kinds - kind
 		}
 	}
@@ -80,14 +78,6 @@ private fun LazyListScope.mapSettings(settings: Settings) {
 			if (settings.showStops) ({ ToggleRow(string(R.string.served_lines), settings.showStopLines) { settings.showStopLines = it } }) else null,
 		),
 	)
-}
-
-
-@Composable
-private fun tint(kind: PositionKind): Color = when (kind) {
-	PositionKind.GPS -> palette.onTime
-	PositionKind.ESTIMATED -> palette.doubtful
-	PositionKind.SCHEDULED -> palette.cancelled
 }
 
 @Composable
@@ -140,7 +130,6 @@ fun SettingsView() {
 	}
 }
 
-/** Drapeau d'un code pays à deux lettres. */
 private fun flag(code: String): String = code.map { String(Character.toChars(0x1F1E6 - 65 + it.code)) }.joinToString("")
 
 @Composable
@@ -157,6 +146,8 @@ fun CountriesView() {
 		}
 	}
 }
+
+internal const val DISCORD = "https://discord.gg/DpwtEU4qBg"
 
 @Composable
 fun AboutView() {
@@ -181,26 +172,18 @@ fun AboutView() {
 			}
 		}
 		val contacts = listOf(
-			string(R.string.join_the_discord) to API.DISCORD,
+			string(R.string.join_the_discord) to DISCORD,
 			string(R.string.send_an_email) to "mailto:contact@bus-tracker.fr?subject=$subject",
 		)
 		section(string(R.string.your_feedback), string(R.string.feedback_hint), contacts, key = null) { (title, url) ->
-			ListRow(onClick = { context.browse(url) }) {
-				Text(title, color = scheme.primary, style = Type.bodyLarge)
-			}
+			ActionRow(title) { context.browse(url) }
 		}
 		section(
-			rows = arrayOf({
-				ListRow(onClick = { model.isOnboarding = true }) {
-					Text(string(R.string.show_the_introduction_again), color = scheme.primary, style = Type.bodyLarge)
-				}
-			}),
+			rows = arrayOf({ ActionRow(string(R.string.show_the_introduction_again)) { model.isOnboarding = true } }),
 		)
 		val links = listOf("bus-tracker.fr" to "", string(R.string.data_source_attributions) to "attributions", string(R.string.legal_notice) to "legal")
 		section(string(R.string.links), items = links, key = null) { (title, path) ->
-			ListRow(onClick = { context.browse(API.page(path)) }) {
-				Text(title, color = scheme.primary, style = Type.bodyLarge)
-			}
+			ActionRow(title) { context.browse(API.page(path)) }
 		}
 		section(
 			rows = arrayOf({
@@ -212,3 +195,6 @@ fun AboutView() {
 		)
 	}
 }
+
+@Composable
+private fun ActionRow(title: String, onClick: () -> Unit) = ListRow(onClick) { Text(title, color = scheme.primary, style = Type.bodyLarge) }

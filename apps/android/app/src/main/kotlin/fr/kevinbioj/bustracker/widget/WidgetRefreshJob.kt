@@ -7,11 +7,11 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
-import fr.kevinbioj.bustracker.BusTrackerApplication
+import fr.kevinbioj.bustracker.app
 
 class WidgetRefreshJob : JobService() {
 	override fun onStartJob(parameters: JobParameters): Boolean {
-		(application as BusTrackerApplication).widgets.retry(parameters.jobId).invokeOnCompletion { jobFinished(parameters, false) }
+		app.widgets.retry(parameters.jobId).invokeOnCompletion { jobFinished(parameters, false) }
 		return true
 	}
 

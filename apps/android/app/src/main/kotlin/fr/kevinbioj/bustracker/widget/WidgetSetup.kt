@@ -3,16 +3,14 @@ package fr.kevinbioj.bustracker.widget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fr.kevinbioj.bustracker.catalog.CatalogEndpoints
+import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
-import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.settings.Settings
 import fr.kevinbioj.bustracker.stops.NearbyDepartures
 import fr.kevinbioj.bustracker.stops.StopResult
 import fr.kevinbioj.bustracker.stops.StopSearch
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Coordinate
-import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.LocationService
 import fr.kevinbioj.bustracker.support.naturalOrder
 import kotlinx.coroutines.async
@@ -29,7 +27,8 @@ fun mergeDirections(line: Int, found: List<LineDirection>, chosen: List<LineDire
 }
 
 class WidgetSetup(
-	val kind: WidgetKind, known: WidgetConfiguration?, private val settings: Settings, val location: LocationService, val widgets: Widgets,
+	val kind: WidgetKind, known: WidgetConfiguration?, private val settings: Settings, val catalog: Catalog, val location: LocationService,
+	val widgets: Widgets,
 ) {
 	val isNew = known == null
 	private var stopRef = known?.stop
@@ -37,8 +36,6 @@ class WidgetSetup(
 		private set
 	var line by mutableStateOf(known?.line)
 	var directions by mutableStateOf(known?.directions.orEmpty())
-	var networks by mutableStateOf(emptyMap<Int, Network>())
-		private set
 	var position by mutableStateOf<Coordinate?>(null)
 		private set
 
@@ -50,11 +47,6 @@ class WidgetSetup(
 				WidgetKind.LINE -> line?.let { WidgetConfiguration(ref, line = it) }
 			}
 		}
-
-	suspend fun loadNetworks(): Unit? {
-		if (networks.isEmpty()) API.fetch(CatalogEndpoints.networks)?.let { found -> networks = found.associateBy { it.id } }
-		return Unit.takeIf { networks.isNotEmpty() }
-	}
 
 	suspend fun loadStop(): Unit? {
 		val ref = stopRef
@@ -83,22 +75,22 @@ class WidgetSetup(
 
 	fun distanceTo(stop: StopResult): Double? = position?.let { from -> stop.coordinate?.let(from::metersTo) }
 
+	private fun List<StopResult>.served(): List<StopResult> = filter { stop -> stop.networks.any { it.lines.isNotEmpty() } }
+
 	private fun List<StopResult>.nearestFirst(): List<StopResult> =
-		filter { stop -> stop.networks.any { it.lines.isNotEmpty() } }
-			.sortedWith(compareBy<StopResult, Double?>(nullsLast()) { distanceTo(it) }.thenBy(naturalOrder) { it.name })
+		served().sortedWith(compareBy<StopResult, Double?>(nullsLast()) { distanceTo(it) }.thenBy(naturalOrder) { it.name })
 
 	suspend fun favorites(): List<StopResult>? = StopSearch.describe(settings.favoriteStations)?.nearestFirst()
 
 	suspend fun nearby(): List<StopResult> {
 		val center = position ?: return emptyList()
-		val endpoint = Endpoint.of<NearbyDepartures>("stops", "nearby", query = listOf("latitude" to center.latitude, "longitude" to center.longitude))
-		val refs = API.fetch(endpoint)?.departures.orEmpty().mapNotNull { it.stopAreaRef }.toSet()
+		val refs = API.fetch(NearbyDepartures.endpoint(center))?.departures.orEmpty().mapNotNull { it.stopAreaRef }.toSet()
 		return StopSearch.describe(refs).orEmpty().nearestFirst()
 	}
 
 	suspend fun search(query: String): List<StopResult> {
 		val found = StopSearch.search(query, settings.countries, position)
-		return if (position == null) found.filter { stop -> stop.networks.any { it.lines.isNotEmpty() } } else found.nearestFirst()
+		return if (position == null) found.served() else found.nearestFirst()
 	}
 
 	suspend fun choices(stop: StopResult): List<LineChoice> = coroutineScope {

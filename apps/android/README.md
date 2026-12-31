@@ -29,11 +29,12 @@ Les mêmes que l'[app iOS](../ios/README.md#langues), avec les mêmes textes : `
 
 Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme dans l'app iOS : `catalog/` (réseaux, lignes, notes de réseau et favoris), `journeys/`, `stops/`, `fleet/` (parc et historique), `alerts/`, `filter/`, `search/`, `settings/` (réglages, actualités et présentation du premier lancement). Autour :
 
-- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), position de l'utilisateur (`LocationService`), dates (`Timestamp`), couleurs, textes, géométrie.
+- `support/` : ce qui n'affiche rien et ne sait rien des transports, ou presque. Requêtes (`API`), cache sur le disque (`DiskCache`), position de l'utilisateur (`LocationService`), dates (`Timestamp`), couleurs, textes, géométrie, et images dessinées hors de Compose pour la carte et les widgets (`Sketch`).
 - `ui/` : le thème, et les composants de Material 3 tels que les écrans s'en servent. Seules la feuille de la carte, à trois hauteurs, et la pile d'écrans sont faites maison. Ne connaît rien des transports.
 - `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
 - `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
 - `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
+- `BusTrackerApplication` crée une fois pour toutes ce que l'app et ses widgets partagent : réglages, référentiel et images.
 
 Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et ce que le serveur envoie (`Subscriptions`) découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.
 
@@ -62,5 +63,7 @@ Achemine, comme la version web : `res/font/achemine_*.ttf` sont les `.woff2` de 
 ## Contrats réécrits à la main
 
 Un changement dans `libraries/contracts` se répercute dans `realtime/` (`ServerMessage`, `ClientMessage`), dans le modèle du domaine concerné (`Journey.kt`, `VehicleMarker.kt`, `Stop.kt`…) et, pour les tracés, dans `journeys/JourneyPath.kt` et `journeys/PathCodec.kt`. Une valeur d'énumération inconnue retombe sur la valeur par défaut du champ : ces champs doivent donc en avoir une. La girouette (`girouette.tsx`) est réécrite dans `journeys/GirouetteView.kt` ; ses polices viennent de `apps/client/src/fonts/girouette`.
+
+Les limites d'une réponse de `stops/…/departures` (`DEPARTURES_HORIZON_MS` et `DEPARTURES_LIMIT` dans `apps/server/src/core/services/stop-board-service.ts`) sont recopiées dans `widget/Board.kt`.
 
 Sont aussi réécrits, d'après le site : `line-paths-bundle.ts` dans `map/LineBundle.kt`, `stop-icon.ts` et `line-badges.ts` dans `map/StopsLayer.kt`, `vehicle-girouette.tsx` dans `journeys/Girouette.kt`, `embeds.ts` dans `catalog/RichText.kt`. D'après `libraries/contracts` : `getCallOnDemand` et `getVehicleJourneyPositionType` dans `journeys/Journey.kt`.

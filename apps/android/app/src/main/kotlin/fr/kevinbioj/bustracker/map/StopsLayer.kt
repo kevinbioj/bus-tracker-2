@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -19,6 +20,8 @@ import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.LineColors
 import fr.kevinbioj.bustracker.support.busDrawing
 import fr.kevinbioj.bustracker.support.cableCarDrawing
+import fr.kevinbioj.bustracker.support.fill
+import fr.kevinbioj.bustracker.support.stroke
 import fr.kevinbioj.bustracker.support.tramDrawing
 import kotlin.math.ceil
 import kotlin.math.max
@@ -32,7 +35,7 @@ import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconSize
 import org.maplibre.android.style.layers.SymbolLayer
 
-private const val LABELS_MIN_ZOOM = 15f
+private const val LABELS_MIN_ZOOM = POINTS_MIN_ZOOM.toFloat()
 
 private const val MAXIMUM_BADGES = 5
 private const val BADGE_SIZE = 9.5f
@@ -83,7 +86,6 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 			set("selected", stop.isSelected)
 			set("icon", StopSignImage(stop.mode, stop.isSelected))
 			label(name, order = 0)
-			// Le nom part du bord droit de la plaque et se centre face à elle.
 			set("offset", StopSignImage.rightEdge(scale), StopSignImage.plateCenter(scale) - name.nameHeight / 2)
 		}
 	}
@@ -106,17 +108,14 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 	private fun fitted(text: String): String = TextUtils.ellipsize(text, badgePaint, BADGE_MAXIMUM_WIDTH, TextUtils.TruncateAt.END).toString()
 }
 
-/** Plaque sur sa hampe : la pointe, en bas au centre, marque l'emplacement exact de l'arrêt. */
 internal data class StopSignImage(private val mode: VehicleType, private val isSelected: Boolean) : MarkerImage() {
 	companion object {
 		private const val HEIGHT = 32f
 		private const val PLATE_CENTER_Y = 12f
 		private const val GLYPH_SIZE = 13.5f
 
-		/** Vide laissé sous la pointe. */
 		const val TIP_MARGIN = 1f
 
-		/** Centre de la plaque, relatif à l'arrêt : c'est là qu'on le touche, et face à lui que s'écrit son nom. */
 		fun plateCenter(scale: Float) = TIP_MARGIN - (HEIGHT - PLATE_CENTER_Y) * scale
 
 		fun rightEdge(scale: Float) = 2 + 11 * scale
@@ -161,7 +160,6 @@ internal data class StopSignImage(private val mode: VehicleType, private val isS
 	}
 }
 
-/** Nom de l'arrêt, détouré pour rester lisible, et lignes qui le desservent. */
 private data class StopNameImage(
 	private val text: String, private val badges: List<TagImage>, private val isDark: Boolean, private val font: Typeface,
 ) : MarkerImage() {
@@ -180,7 +178,7 @@ private data class StopNameImage(
 	}
 	private val layout: StaticLayout = StaticLayout.Builder.obtain(text, 0, text.length, paint, MAXIMUM_WIDTH)
 		.setAlignment(Layout.Alignment.ALIGN_NORMAL)
-		.setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+		.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
 		.setIncludePad(false)
 		.build()
 

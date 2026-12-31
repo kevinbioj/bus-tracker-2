@@ -22,12 +22,10 @@ import fr.kevinbioj.bustracker.catalog.LocalIsOnLineColor
 import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.tappable
 
-/** Carte pleine largeur aux couleurs d'une ligne, comme dans les listes de la version web. */
 @Composable
 fun ColoredCard(
 	line: Line?,
 	minHeight: Dp = 64.dp,
-	/** Pour un historique, qui en aligne des dizaines. */
 	isCompact: Boolean = false,
 	spacing: Dp = 12.dp,
 	onClick: (() -> Unit)? = null,

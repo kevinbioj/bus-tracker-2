@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.plural
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.SwipeAction
 import fr.kevinbioj.bustracker.ui.Type
@@ -40,7 +41,7 @@ fun NetworkRow(
 				NetworkLogo(network, Modifier.size(LogoWidth, 36.dp))
 				Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
 					Text(network.name, style = Type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-					network.authority?.let { Text(it, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+					network.authority?.let { Caption(it) }
 				}
 				FavoriteMark(favorite)
 			}

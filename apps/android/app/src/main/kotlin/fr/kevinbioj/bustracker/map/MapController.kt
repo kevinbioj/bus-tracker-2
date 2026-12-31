@@ -48,7 +48,6 @@ class MapController(
 		data class Vehicle(val id: String, val coordinate: Coordinate) : Target
 		data class Stop(val ref: String, val coordinate: Coordinate) : Target
 
-		/** Arrêt de la course affichée. */
 		data class Call(val stopRef: String, val coordinate: Coordinate) : Target
 	}
 
@@ -168,7 +167,6 @@ class MapController(
 		val density = context.resources.displayMetrics.density
 		val point = map.projection.toScreenLocation(location)
 
-		/** L'élément le plus proche du doigt, s'il est à sa portée. [dy] : où se trouve son dessin, en dp sous sa position. */
 		fun <T> nearest(items: Collection<T>, dy: Float, position: (T) -> Coordinate): Pair<T, Double>? = items.map { item ->
 			val (latitude, longitude) = position(item)
 			val other = map.projection.toScreenLocation(LatLng(latitude, longitude))

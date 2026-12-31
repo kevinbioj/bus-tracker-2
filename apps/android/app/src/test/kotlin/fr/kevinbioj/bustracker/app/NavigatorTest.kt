@@ -38,6 +38,7 @@ class NavigatorTest {
 	fun `stops with the sheet`() {
 		val navigator = following()
 		navigator.closeSheet()
+		assertNull(navigator.following)
 		navigator.openSheet(journey)
 		assertFalse(navigator.isFollowing)
 	}

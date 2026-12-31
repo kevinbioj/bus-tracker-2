@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.journeys
 
 import fr.kevinbioj.bustracker.alerts.ServiceAlerts
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.support.Endpoint
@@ -11,7 +12,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class JourneyCalls(val calls: List<Call> = emptyList(), val fares: JourneyFares? = null)
 
-/** Course d'une date donnée, telle que l'horaire théorique la désigne. */
 data class JourneyDate(private val journeyRef: String, private val serviceDate: String) {
 	private val query get() = listOf("journeyRef" to journeyRef, "serviceDate" to serviceDate)
 
@@ -19,7 +19,7 @@ data class JourneyDate(private val journeyRef: String, private val serviceDate: 
 	fun scheduledCalls(stopRef: String): Endpoint<JourneyCalls> =
 		Endpoint.of("stops", stopRef, "journey-calls", query = query)
 
-	fun alerts(lineId: Int, direction: String?): Endpoint<ServiceAlerts> =
+	fun alerts(lineId: Int, direction: Direction?): Endpoint<ServiceAlerts> =
 		Endpoint.of("lines", lineId, "journey-alerts", query = query + listOfNotNull(direction?.let { "direction" to it }))
 
 	companion object {
@@ -28,15 +28,10 @@ data class JourneyDate(private val journeyRef: String, private val serviceDate: 
 	}
 }
 
-/** Desserte théorique d'une course que personne ne suit, demandée à la station ou au quai d'où elle part ; nulle si l'API ne désigne pas la course. */
-fun Departure.scheduledCalls(stopRef: String): Endpoint<JourneyCalls>? = JourneyDate.of(journeyRef, serviceDate)?.scheduledCalls(stopRef)
+fun Departure.alerts(): Endpoint<ServiceAlerts>? = lineId?.let { date?.alerts(it, direction) }
 
-fun Departure.alerts(): Endpoint<ServiceAlerts>? = lineId?.let { JourneyDate.of(journeyRef, serviceDate)?.alerts(it, direction) }
+fun Departure.isSameJourney(other: Departure): Boolean = date == other.date && aimedTime == other.aimedTime
 
-fun Departure.isSameJourney(other: Departure): Boolean =
-	journeyRef == other.journeyRef && serviceDate == other.serviceDate && aimedTime == other.aimedTime
-
-/** Rang, dans la desserte de la course, de l'arrêt où passe ce départ. */
 fun Departure.orderIn(calls: List<Call>): Int? {
 	// Une boucle passe deux fois au même arrêt, que seule l'heure départage. Le quai du tableau et celui de la course
 	// peuvent aussi venir de deux sources qui ne les référencent pas pareil.

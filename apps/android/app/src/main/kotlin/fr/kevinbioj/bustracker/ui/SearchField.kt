@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.string
 
+/** En millisecondes : une requête par mot saisi suffit, pas une par lettre. */
+const val TYPING_PAUSE = 250L
+
 class Search(val query: String, val prompt: String, val onChange: (String) -> Unit)
 
 /** Barre de recherche de Material. La sienne ouvre une page de résultats ; ici, ils s'affichent dans l'écran même. */

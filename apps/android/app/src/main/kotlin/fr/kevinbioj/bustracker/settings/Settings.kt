@@ -87,7 +87,6 @@ class Settings(context: Context) {
 	var readAnnouncements by set("read-announcements", emptySet()) { it.toIntOrNull() }
 	var hasSeenOnboarding by flag("onboarding-seen", false)
 
-	/** Dernière vue de la carte ; au premier lancement, la France entière. */
 	var viewport: Viewpoint
 		get() = preferences.getString("current-location", null)?.split(",")?.mapNotNull(String::toDoubleOrNull)
 			?.takeIf { it.size == 3 }?.let { (latitude, longitude, zoom) -> Viewpoint(Coordinate(latitude, longitude), zoom) }

@@ -30,15 +30,16 @@ import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.support.searchWords
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.RowSymbol
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.SectionHeader
 import fr.kevinbioj.bustracker.ui.Symbols
+import fr.kevinbioj.bustracker.ui.TYPING_PAUSE
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.Unavailable
-import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.section
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,13 +50,11 @@ private const val MAXIMUM_NAMED_NETWORKS = 15
 /** En deçà, la carte montre trop de pays pour dire ce qui intéresse l'utilisateur. */
 private const val SURROUNDINGS_ZOOM = 8.0
 
-/** Réseaux que la recherche nomme et ce qu'elle leur demande, le mieux désigné d'abord. */
 private fun List<Network>.namedIn(query: String): List<Pair<Int, String>> =
 	mapNotNull { network -> network.requestIn(query)?.let { network.id to it } }
 		.sortedBy { (_, request) -> request.length }
 		.take(MAXIMUM_NAMED_NETWORKS)
 
-/** Lignes répondant à ce qui est demandé à chaque réseau ; avant tout, celles dont c'est le numéro exact. */
 private fun Catalog.linesMatching(requests: List<Pair<Int, String>>): List<Line> {
 	val (exact, others) = requests.flatMap { (id, request) ->
 		val words = request.searchWords()
@@ -89,10 +88,8 @@ fun SearchView() {
 	// Le relevé peut prendre quelques secondes : la recherche ne l'attend pas, et reprend quand il arrive.
 	ActiveEffect(model.location.isAuthorized) { userPosition = model.location.coordinate() }
 	LaunchedEffect(query, userPosition) {
-		// Une requête par mot saisi suffit, pas une par lettre.
-		delay(250)
+		delay(TYPING_PAUSE)
 		launch { model.catalog.ensureNetworks(model.networksInCountries.namedIn(query).map { (id, _) -> id }.toSet()) }
-		// Si la position de l'utilisateur est inconnue, ce que montre la carte.
 		val near = userPosition ?: model.map.camera.viewport?.takeIf { it.zoom >= SURROUNDINGS_ZOOM }?.viewpoint?.center
 		launch { stops = StopSearch.search(query, model.settings.countries, near) }
 		places = PlaceSearch.search(query, near)
@@ -121,16 +118,14 @@ fun SearchView() {
 		networks(string(R.string.networks), networks.filter { it.matches(query) }.take(8)) { FoundNetworkRow(it) }
 		val lines = model.catalog.linesMatching(networks.namedIn(query) + searched.map { it to query }).take(12)
 		if (lines.isNotEmpty()) item { SectionHeader(string(R.string.lines)) }
-		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }, showsNetwork = true) }
+		items(lines, { "line-${it.id}" }) { line -> LineCard(line, onClick = { model.showOnMap(line) }, subtitle = model.catalog.network(line.networkId)?.name) }
 		section(string(R.string.stops), items = stops, key = { it.ref }) { StopResultRow(it) }
 		section(string(R.string.places), items = places, key = null) { place ->
 			ListRow(onClick = { model.showOnMap(place.coordinate) }) {
 				RowSymbol(Symbols.place)
 				Column(Modifier.weight(1f)) {
 					Text(place.title, style = Type.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-					if (place.subtitle.isNotEmpty()) {
-						Text(place.subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-					}
+					if (place.subtitle.isNotEmpty()) Caption(place.subtitle)
 				}
 			}
 		}

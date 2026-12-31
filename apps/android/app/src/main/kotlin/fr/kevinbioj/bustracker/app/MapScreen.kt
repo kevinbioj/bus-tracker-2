@@ -174,7 +174,6 @@ private fun Compass(modifier: Modifier) {
 	}
 }
 
-/** Mention due aux auteurs des données de la carte. */
 @Composable
 private fun Attribution(modifier: Modifier) {
 	val model = LocalModel.current

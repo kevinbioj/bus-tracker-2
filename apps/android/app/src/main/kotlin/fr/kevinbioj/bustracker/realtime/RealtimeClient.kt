@@ -84,7 +84,6 @@ class RealtimeClient(
 		if (status != Status.INCOMPATIBLE) status = Status.CLOSED
 	}
 
-	/** Tient une connexion jusqu'à sa fermeture ; renvoie l'état auquel elle était parvenue. */
 	private suspend fun connect(): Status = coroutineScope {
 		val frames = Channel<String>(Channel.UNLIMITED)
 		val socket = client.newWebSocket(Request.Builder().url(API.REALTIME).build(), FrameListener(frames))
@@ -124,7 +123,6 @@ class RealtimeClient(
 			.getOrNull()
 	}
 
-	/** Remet les messages dans l'ordre au fil principal ; la file se ferme avec la connexion. */
 	private class FrameListener(private val frames: Channel<String>) : WebSocketListener() {
 		override fun onMessage(webSocket: WebSocket, text: String) {
 			frames.trySend(text)

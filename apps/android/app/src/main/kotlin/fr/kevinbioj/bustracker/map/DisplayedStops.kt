@@ -10,9 +10,8 @@ import fr.kevinbioj.bustracker.support.Coordinate
 private const val STOPS_MIN_ZOOM = 13.5
 
 /** Plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom. */
-private const val POINTS_MIN_ZOOM = 15.0
+const val POINTS_MIN_ZOOM = 15.0
 
-/** Jusqu'où les arrêts se détaillent à ce zoom. Filtrée par ligne, la carte a la place de montrer les quais plus tôt. */
 enum class StopDetail {
 	NONE, STATIONS, POINTS;
 
@@ -43,14 +42,13 @@ internal data class DisplayedStop(
 	val isSelected: Boolean,
 )
 
-/** Ceux que la carte dessine, et qu'on peut donc toucher. */
 internal fun displayedStops(content: StopsContent, camera: MapCamera): List<DisplayedStop> = displayedStops(content, camera.viewport?.zoom)
 
 internal fun displayedStops(content: StopsContent, settledZoom: Double?): List<DisplayedStop> {
 	val zoom = settledZoom ?: return emptyList()
 	val selectedRef = content.selectedStop?.ref
 	val board = content.selectedStop?.board
-	val selectedArea = board?.stop?.ref ?: selectedRef
+	val selectedArea = content.selectedStop?.stationRef
 	val selectedPoint = board?.stopPoint?.ref
 
 	fun station(stop: StopMarker) =

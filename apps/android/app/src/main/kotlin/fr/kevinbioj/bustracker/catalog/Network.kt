@@ -24,7 +24,6 @@ data class RegionNetworks(val region: Region, val networks: List<Network>)
 @Serializable
 data class Operator(val id: Int, val name: String)
 
-/** Précision de l'historique d'un réseau. */
 enum class ActivityLevel { LINE, JOURNEY, JOURNEY_CALLS }
 
 /** Un mot plus court (« de », « en ») ne suffit pas à désigner un réseau. */
@@ -76,7 +75,6 @@ data class Network(
 	}
 }
 
-/** Explication propre à un réseau, écrite par un contributeur. */
 @Serializable
 data class NetworkNote(val id: Int, val title: String, val content: String? = null)
 

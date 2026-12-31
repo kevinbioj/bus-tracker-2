@@ -25,11 +25,10 @@ import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
-import fr.kevinbioj.bustracker.journeys.PlatformBadge
 import fr.kevinbioj.bustracker.journeys.TimeMark
-import fr.kevinbioj.bustracker.journeys.scheduledCalls
 import fr.kevinbioj.bustracker.support.interfaceLocale
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
@@ -42,7 +41,6 @@ import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Instant
 import kotlin.math.roundToInt
 
-/** [onPlatform] : ce sont ceux d'un seul quai, et non de toute la station. */
 fun LazyListScope.departures(
 	departures: List<Departure>, catalog: Catalog, now: Instant, isArrivals: Boolean = false, onPlatform: Boolean = false,
 	/** Station ou quai du tableau ; sans lui, chaque départ vient de sa propre station. */
@@ -58,14 +56,13 @@ fun LazyListScope.departures(
 	}
 }
 
-/** Course annoncée au tableau de [stopRef] : sur la carte si on la suit, à défaut sa desserte ; nulle si l'API ne la désigne pas. */
 private fun Departure.route(stopRef: String): Route? =
-	trackedJourneyId?.let(Route::Journey) ?: scheduledCalls(stopRef)?.let { Route.ScheduledJourney(stopRef, this) }
+	trackedJourneyId?.let(Route::Journey) ?: date?.let { Route.ScheduledJourney(stopRef, this) }
 
 @Composable
 private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
 	val settings = LocalModel.current.settings
-	val accent = departure.accent
+	val accent = departure.accent(palette, scheme.onSurface)
 	val note = departure.note(onPlatform)
 	val aimedTime = departure.aimedTime.localTime.takeIf { departure.expectedTime != null && it != departure.expectedTime.localTime }
 	val subtitle = listOfNotNull(
@@ -96,9 +93,7 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 					Symbol(Symbols.wheelchair, 14.dp, if (it) palette.blue else palette.cancelled)
 				}
 			}
-			if (subtitle.isNotEmpty()) {
-				Text(subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-			}
+			if (subtitle.isNotEmpty()) Caption(subtitle)
 		}
 		departure.platformName?.let { PlatformBadge(it) }
 		Column(horizontalAlignment = Alignment.End) {

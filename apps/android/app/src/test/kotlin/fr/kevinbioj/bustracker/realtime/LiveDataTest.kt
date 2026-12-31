@@ -69,6 +69,7 @@ class LiveDataTest {
 		mirror.apply(1, "a1")
 		mirror.clear(seq = 2)
 		mirror.apply(1, "b1")
+		mirror.apply(2, "b2")
 		assertTrue(mirror.items.isEmpty())
 		mirror.apply(3, "c1")
 		assertEquals(setOf("c"), mirror.items.keys)

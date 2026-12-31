@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 
 private val LocalCloseMenu = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** Menu déroulant, posé à côté de ce qui l'ouvre ; y choisir quelque chose le referme. */
 @Composable
 fun Menu(isOpen: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
 	DropdownMenu(isOpen, onDismiss, Modifier.widthIn(min = 200.dp), shape = MaterialTheme.shapes.large) {

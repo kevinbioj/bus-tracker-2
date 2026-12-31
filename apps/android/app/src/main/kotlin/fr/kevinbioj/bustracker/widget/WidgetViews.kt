@@ -7,15 +7,15 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import androidx.core.net.toUri
 import fr.kevinbioj.bustracker.MainActivity
 import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.app.SiteLink
+import fr.kevinbioj.bustracker.support.Sketch
 import kotlin.math.max
 
 class WidgetViews(private val context: Context) {
@@ -52,7 +52,7 @@ class WidgetViews(private val context: Context) {
 	private fun combine(views: List<Pair<SizeF, RemoteViews>>): RemoteViews = when {
 		views.size == 1 -> views.single().second
 		Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> RemoteViews(views.toMap())
-		else -> RemoteViews(views[1].second, views[0].second)
+		else -> views.sortedBy { (size, _) -> size.width }.let { (portrait, landscape) -> RemoteViews(landscape.second, portrait.second) }
 	}
 
 	private fun build(
@@ -114,8 +114,8 @@ class WidgetViews(private val context: Context) {
 
 	private fun RemoteViews.show(id: Int, isVisible: Boolean) = setViewVisibility(id, if (isVisible) View.VISIBLE else View.GONE)
 
-	private fun RemoteViews.setPieces(id: Int, themes: List<Piece>, images: Images) {
-		val bitmaps = themes.map { it.render(context).also(images::count) }
+	private fun RemoteViews.setPieces(id: Int, themes: List<Sketch>, images: Images) {
+		val bitmaps = themes.map { it.render(context.resources.displayMetrics).also(images::count) }
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bitmaps.size == 2) {
 			setIcon(id, "setImageIcon", Icon.createWithBitmap(bitmaps[0]), Icon.createWithBitmap(bitmaps[1]))
 		} else {
@@ -131,7 +131,7 @@ class WidgetViews(private val context: Context) {
 				.setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
 				.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
 		} else {
-			Intent(Intent.ACTION_VIEW, "bustracker://?stop=${Uri.encode(configuration.stop)}".toUri(), context, MainActivity::class.java)
+			Intent(Intent.ACTION_VIEW, SiteLink.toStop(configuration.stop), context, MainActivity::class.java)
 		}
 		return Actions(
 			PendingIntent.getActivity(context, id, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS),

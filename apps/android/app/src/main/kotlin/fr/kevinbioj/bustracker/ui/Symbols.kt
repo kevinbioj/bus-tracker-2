@@ -243,7 +243,7 @@ private class SymbolBuilder(private val builder: ImageVector.Builder) {
 		builder.addPath(addPathNodes(path), PathFillType.EvenOdd, fill = ink)
 	}
 
-	fun line(path: String, width: Float = 32f) {
+	fun line(path: String, width: Float = Drawing.LINE_WIDTH) {
 		builder.addPath(
 			addPathNodes(path), stroke = ink, strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
 		)
@@ -251,14 +251,13 @@ private class SymbolBuilder(private val builder: ImageVector.Builder) {
 
 	fun draw(drawing: Drawing) {
 		drawing.fills.forEach(::fill)
-		line(drawing.lines, Drawing.LINE_WIDTH)
+		line(drawing.lines)
 	}
 
 	fun scaled(scale: Float, x: Float, y: Float, draw: () -> Unit) {
 		builder.group(scaleX = scale, scaleY = scale, translationX = x, translationY = y) { draw() }
 	}
 
-	/** Barre le dessin, évidé de part et d'autre du trait. */
 	fun slashed(draw: () -> Unit) {
 		builder.group(clipPathData = addPathNodes("M58,0 H512 V454 Z M0,58 V512 H454 Z")) { draw() }
 		line("M64,64 L448,448", 34f)

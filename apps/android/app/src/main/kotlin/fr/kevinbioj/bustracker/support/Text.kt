@@ -5,7 +5,6 @@ import android.icu.text.RuleBasedCollator
 import java.text.Normalizer
 import java.util.Locale
 
-/** Ordre naturel : « 2 » avant « 10 ». */
 val naturalOrder: Comparator<String> by lazy {
 	val collator = Collator.getInstance(Locale.FRANCE)
 	(collator as? RuleBasedCollator)?.numericCollation = true
@@ -18,7 +17,6 @@ private val diacritics = Regex("\\p{Mn}+")
 private fun String.folded(): String =
 	Normalizer.normalize(this, Normalizer.Form.NFD).replace(diacritics, "").lowercase().replace('’', '\'')
 
-/** Recherche insensible à la casse et aux accents. */
 fun String.matches(query: String): Boolean {
 	val text = folded()
 	return query.split(" ").filter { it.isNotEmpty() }.all { it.folded() in text }
@@ -49,7 +47,6 @@ private val namedEntities = listOf(
 	"&amp;" to "&",
 )
 
-/** Texte d'un contenu HTML venu d'un producteur ou d'un contributeur. */
 fun String.plainText(): String =
 	replace(htmlBreaks, "\n").replace(htmlItems, "• ").replace(htmlTags, "").decodingEntities().replace(emptyLines, "\n\n").trim()
 

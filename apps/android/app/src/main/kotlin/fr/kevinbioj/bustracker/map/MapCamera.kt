@@ -43,12 +43,9 @@ import org.maplibre.android.maps.MapView
 class MapCamera(
 	private val mapView: MapView,
 	private val scope: CoroutineScope,
-	/** Vue sur laquelle s'ouvre la carte, quoi qu'on lui demande ensuite. */
 	private var start: Viewpoint,
 	private val coveredHeight: () -> Double,
-	/** L'utilisateur prend la carte en main. */
 	private val onUserMove: () -> Unit,
-	/** L'utilisateur a choisi un autre zoom pour la suite du suivi. */
 	private val onFollowedZoom: (Double) -> Unit,
 ) {
 	enum class Target {
@@ -57,13 +54,11 @@ class MapCamera(
 		val isUser: Boolean get() = this == USER || this == USER_HEADING
 	}
 
-	/** Vue au repos. */
 	data class Viewport(val viewpoint: Viewpoint, val bounds: Bounds) {
 		val zoom: Double get() = viewpoint.zoom
 	}
 
 	companion object {
-		/** Pour montrer un lieu et ses abords. */
 		const val PLACE_ZOOM = 15.5
 		private const val DURATION = 450
 
@@ -181,7 +176,6 @@ class MapCamera(
 
 	fun center(on: Coordinate, zoom: Double) = run { it.move(on, zoom) }
 
-	/** Ne déplace la carte, et n'interrompt ce qu'elle suit, que si le point est caché, ou presque. */
 	fun reveal(coordinate: Coordinate) {
 		scope.launch {
 			val map = ready.await()
@@ -205,7 +199,6 @@ class MapCamera(
 		map.move(WorldPoint((west + east) / 2, (north + south) / 2).coordinate, log2(scale / 512).coerceIn(2.0, CLOSEST_FIT), bearing = 0.0, top = TOP_MARGIN, bottom = bottom)
 	}
 
-	/** Va à une position dès qu'elle est connue. Y renonce si [isWanted] devient faux entre-temps. */
 	fun aim(minZoom: Double, isWanted: () -> Boolean, position: () -> Coordinate?) = run { map ->
 		val zoom = max(map.cameraPosition.zoom, minZoom)
 		snapshotFlow { isWanted() to position() }.takeWhile { it.first }.mapNotNull { it.second }.take(1).collect { map.move(it, zoom) }
@@ -229,7 +222,6 @@ class MapCamera(
 		}
 	}
 
-	/** Suivi en cours. [zoom] : celui que les doigts règlent, ou ont réglé. */
 	private inner class Follow(private val map: MapLibreMap, var zoom: Double) {
 		var isCarried = false
 
@@ -297,13 +289,11 @@ class MapCamera(
 	/** Décalage vers le bas, en dp, entre le centre de la carte et celui de ce que la feuille laisse visible. */
 	val centerShift: Double get() = -coveredHeight() / 2
 
-	/** Centre de ce que la feuille laisse visible, une fois la carte affichée. */
 	suspend fun visibleCenter(): Coordinate {
 		val (center, zoom) = snapshotFlow { viewport }.filterNotNull().first().viewpoint
 		return center.shifted(centerShift, zoom, heading)
 	}
 
-	/** Point situé [down] dp plus bas à l'écran, la carte pouvant être tournée. */
 	private fun Coordinate.shifted(down: Double, zoom: Double, heading: Double): Coordinate {
 		val angle = heading * PI / 180
 		val distance = down / worldSize(zoom)
@@ -315,7 +305,6 @@ class MapCamera(
 		return Coordinate(center.latitude, center.longitude).metersTo(coordinate) <= LONGEST_ANIMATED_MOVE
 	}
 
-	/** Place [on] au milieu de ce que [top] et [bottom] laissent visible. */
 	private fun MapLibreMap.move(
 		on: Coordinate, zoom: Double, bearing: Double = cameraPosition.bearing, isAnimated: Boolean = true,
 		top: Double = 0.0, bottom: Double = coveredHeight(),

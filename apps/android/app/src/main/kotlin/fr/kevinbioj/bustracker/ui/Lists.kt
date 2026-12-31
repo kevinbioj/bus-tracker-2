@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +28,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-val RowPadding = 16.dp
+private val RowPadding = 16.dp
+private val RowSpacing = 16.dp
 
 @Composable
 fun SectionHeader(title: String) =
@@ -41,7 +46,6 @@ fun SectionHeader(title: String) =
 private fun SectionFooter(text: String) =
 	Text(text, Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp), scheme.onSurfaceVariant, style = Type.bodySmall)
 
-/** Groupe de rangées fixes, comme dans les réglages d'Android ; une rangée nulle n'y figure pas. */
 fun LazyListScope.section(header: String? = null, footer: String? = null, vararg rows: (@Composable () -> Unit)?) =
 	section(header, footer, rows.filterNotNull(), key = null) { it() }
 
@@ -67,9 +71,6 @@ fun <T> LazyListScope.section(
 	if (footer != null) item { SectionFooter(footer) }
 }
 
-/** Rangées d'une liste sans groupes, d'un bord à l'autre de l'écran. */
-fun <T> LazyListScope.plainRows(items: List<T>, key: ((T) -> Any)?, row: @Composable (T) -> Unit) = items(items, key) { row(it) }
-
 fun LazyListScope.message(text: String) = item {
 	Text(text, Modifier.padding(horizontal = 16.dp, vertical = 16.dp), scheme.onSurfaceVariant, style = Type.bodyMedium)
 }
@@ -79,7 +80,7 @@ fun ListRow(
 	onClick: (() -> Unit)? = null,
 	onLongClick: (() -> Unit)? = null,
 	minHeight: Dp = 56.dp,
-	spacing: Dp = 16.dp,
+	spacing: Dp = RowSpacing,
 	ticks: Boolean = false,
 	role: Role = Role.Button,
 	content: @Composable RowScope.() -> Unit,
@@ -94,7 +95,6 @@ fun ListRow(
 	)
 }
 
-/** Titre d'une rangée et, dessous, ce qui le précise : sa valeur actuelle, le plus souvent. */
 @Composable
 fun RowScope.RowLabel(title: String, supporting: String? = null) {
 	Column(Modifier.weight(1f)) {
@@ -105,9 +105,26 @@ fun RowScope.RowLabel(title: String, supporting: String? = null) {
 	}
 }
 
-/** Pictogramme en tête de rangée. */
+@Composable
+fun Caption(text: String) =
+	Text(text, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
 @Composable
 fun RowSymbol(symbol: ImageVector, tint: Color = scheme.onSurfaceVariant) = Symbol(symbol, 24.dp, tint)
+
+@Composable
+fun CheckRow(
+	isChecked: Boolean, onToggle: () -> Unit, onLongClick: (() -> Unit)? = null, minHeight: Dp = 56.dp,
+	content: @Composable RowScope.() -> Unit,
+) {
+	ListRow(onToggle, onLongClick, minHeight, ticks = true, role = Role.Checkbox) {
+		Row(
+			Modifier.weight(1f).semantics { toggleableState = ToggleableState(isChecked) }, Arrangement.spacedBy(RowSpacing), Alignment.CenterVertically,
+			content,
+		)
+		Checkbox(isChecked, onCheckedChange = null)
+	}
+}
 
 @Composable
 fun ToggleRow(

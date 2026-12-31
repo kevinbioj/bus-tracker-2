@@ -3,11 +3,11 @@ package fr.kevinbioj.bustracker.filter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.AlertsButton
@@ -33,6 +33,7 @@ import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Branding
+import fr.kevinbioj.bustracker.ui.Caption
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
@@ -43,7 +44,6 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.plainRows
 import fr.kevinbioj.bustracker.ui.poll
 import fr.kevinbioj.bustracker.ui.rememberPolled
 import fr.kevinbioj.bustracker.ui.scheme
@@ -74,7 +74,7 @@ private fun RunningLines(filter: MapFilter) {
 	ActiveEffect(filter.networkId) { poll(20) { model.catalog.loadNetwork(filter.networkId, force = true) } }
 	Screen(string(R.string.lines_in_service), network?.name, actions = { ChangeFilterButton() }) {
 		val running = network?.lines.orEmpty().filter { it.onlineMarkerCount > 0 }.sortedWith(Line.order)
-		plainRows(running, { it.id }) { line ->
+		items(running, { it.id }) { line ->
 			ListRow(onClick = { model.filterBy(line) }) {
 				LineLabel(line)
 				Text("${line.onlineMarkerCount}", color = scheme.onSurfaceVariant, style = Type.bodyMedium.digits)
@@ -83,8 +83,7 @@ private fun RunningLines(filter: MapFilter) {
 	}
 }
 
-/** [id] est celui de la course, à retrouver sur la carte. */
-private data class LiveEntry(val id: String, val title: String, val subtitle: String, val line: Line, val vehicleId: Int?)
+private data class LiveEntry(val journeyId: String, val title: String, val subtitle: String, val line: Line, val vehicleId: Int?)
 
 @Composable
 private fun LiveVehicles(filter: MapFilter) {
@@ -94,7 +93,7 @@ private fun LiveVehicles(filter: MapFilter) {
 	val network = model.catalog.network(filter.networkId)
 	val entries = rememberPolled(lines.map { it.id }, seconds = 10) {
 		if (lines.isEmpty()) null
-		else lines.flatMap { loadEntries(it, network.zoneOrDefault, model.settings.positionKinds) }.distinctBy { it.id }
+		else lines.flatMap { loadEntries(it, network.zoneOrDefault, model.settings.positionKinds) }.distinctBy { it.journeyId }
 	}.value
 
 	Screen(
@@ -111,16 +110,16 @@ private fun LiveVehicles(filter: MapFilter) {
 			return@Screen
 		}
 		if (entries.isEmpty()) message(string(R.string.no_identifiable_vehicle_is_running_on_this_line))
-		plainRows(entries, { it.id }) { entry ->
+		items(entries, { it.journeyId }) { entry ->
 			val history = entry.vehicleId?.let { id ->
 				SwipeAction(string(R.string.history), Symbols.history, Branding) { model.navigator.open(AppTab.DATA, Route.Vehicle(id)) }
 			}
 			SwipeRow(trailing = history) {
-				ListRow(onClick = { navigate(Route.Journey(entry.id)) }) {
+				ListRow(onClick = { navigate(Route.Journey(entry.journeyId)) }) {
 					if (lines.size > 1) LineBadge(entry.line, 28.dp, 60.dp)
 					Column(Modifier.weight(1f)) {
 						Text(entry.title, style = Type.titleMedium)
-						Text(entry.subtitle, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						Caption(entry.subtitle)
 					}
 					Symbol(Symbols.locate, 20.dp, scheme.onSurfaceVariant)
 				}

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +37,6 @@ import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.message
-import fr.kevinbioj.bustracker.ui.plainRows
 import fr.kevinbioj.bustracker.ui.rememberPolled
 import fr.kevinbioj.bustracker.ui.scheme
 import java.time.LocalDate
@@ -82,7 +82,7 @@ fun LineView(id: Int) {
 		}
 		if (assignments == null) return@Screen
 		if (assignments.vehicles.isEmpty()) message(string(R.string.no_vehicle_was_seen_on_this_line_on))
-		plainRows(assignments.vehicles, { it.id }) { assignment ->
+		items(assignments.vehicles, { it.id }) { assignment ->
 			ListRow({ navigate(Route.Vehicle(assignment.id)) }, minHeight = 64.dp) {
 				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.titleMedium.digits)
 				Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {

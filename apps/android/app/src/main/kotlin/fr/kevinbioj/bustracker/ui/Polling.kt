@@ -21,7 +21,6 @@ suspend fun poll(seconds: Int, action: suspend () -> Unit): Nothing {
 	}
 }
 
-/** Réponse renouvelée à intervalle régulier. Un échec garde la précédente. */
 class Polled<T : Any>(private val load: suspend () -> T?) {
 	var value by mutableStateOf<T?>(null)
 		private set

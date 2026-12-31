@@ -50,7 +50,6 @@ enum class BoardDirection {
 @Serializable
 data class BoardKey(val ref: String, val direction: BoardDirection)
 
-/** Prochains passages d'une station, ou d'un seul de ses quais. */
 @Serializable
 data class StopBoard(val stop: Stop, private val stopPointRef: String? = null, val departures: List<Departure>) {
 	@Serializable
@@ -61,7 +60,6 @@ data class StopBoard(val stop: Stop, private val stopPointRef: String? = null, v
 		private val longitude: Double,
 		val mode: VehicleType = VehicleType.UNKNOWN,
 		val networkIds: List<Int>,
-		/** Vrai si la station publie aussi ses arrivées. */
 		val arrivals: Boolean,
 		val stopPoints: List<StopPoint>,
 		val code: String? = null,
@@ -69,14 +67,11 @@ data class StopBoard(val stop: Stop, private val stopPointRef: String? = null, v
 		val coordinate: Coordinate get() = Coordinate(latitude, longitude)
 	}
 
-	/** Le quai demandé ; nul si le tableau est celui de toute la station. */
 	val stopPoint: StopPoint? get() = stop.stopPoints.firstOrNull { it.ref == stopPointRef }
 	val name: String get() = stopPoint?.name ?: stop.name
 	val coordinate: Coordinate get() = stopPoint?.coordinate ?: stop.coordinate
 
-	/** Celui du quai demandé ou de la station elle-même, dont les quais ont chacun le leur. */
 	val code: String? get() = if (stopPoint != null) stopPoint?.code else stop.code
 
-	/** Ce que tous les quais décrits ont en commun ; nul s'ils diffèrent. */
 	fun <T> shared(value: (StopPoint) -> T?): T? = (stopPoint?.let(::listOf) ?: stop.stopPoints).map(value).distinct().singleOrNull()
 }

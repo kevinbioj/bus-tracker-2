@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.journeys.PositionKind
-import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.Chip
@@ -144,7 +143,7 @@ private fun Help() {
 	val context = LocalContext.current
 	Header(Symbols.discussion, string(R.string.need_help))
 	Paragraph(string(R.string.onboarding_discord))
-	ActionButton(string(R.string.join_the_discord), Symbols.discussion) { context.browse(API.DISCORD) }
+	ActionButton(string(R.string.join_the_discord), Symbols.discussion) { context.browse(DISCORD) }
 	Paragraph(string(R.string.onboarding_still_available))
 	Text(string(R.string.what_about_outside_france), Modifier.padding(top = 16.dp).semantics { heading() }, style = Type.titleLarge)
 	Paragraph(

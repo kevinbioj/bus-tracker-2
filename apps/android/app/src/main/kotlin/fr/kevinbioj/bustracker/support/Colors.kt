@@ -4,13 +4,13 @@ package fr.kevinbioj.bustracker.support
 object Hue {
 	const val BRANDING = 0xFF8B1A4B.toInt()
 
-	/** Noir des lignes sans couleur. */
 	const val INK = 0xFF18181B.toInt()
 	const val WHITE = 0xFFFFFFFF.toInt()
 	const val GREEN = 0xFF15803D.toInt()
 	const val ORANGE = 0xFFC2410C.toInt()
 	const val RED = 0xFFB91C1C.toInt()
 	const val BRIGHT_RED = 0xFFEF4444.toInt()
+	const val SKY = 0xFF0369A1.toInt()
 	const val GRAY = 0xFF6B7280.toInt()
 
 	/** Position de l'utilisateur, comme la montrent les autres cartes d'Android. */

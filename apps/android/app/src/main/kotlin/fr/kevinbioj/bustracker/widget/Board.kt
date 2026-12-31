@@ -52,11 +52,11 @@ data class Board(
 ) {
 	fun upcoming(now: Instant): List<Passage> = passages.filter { it.departure.time.instant >= now }
 
-	fun destinations(now: Instant, order: Comparator<String> = naturalOrder): List<Destination> {
+	fun destinations(now: Instant): List<Destination> {
 		val lines = passages.associate { it.departure to it }
-		return splitByDirection(passages.map { it.departure }, order).flatMap { direction ->
+		return splitByDirection(passages.map { it.departure }).flatMap { direction ->
 			val names = terminusNames(direction.map { it.headsign })
-			direction.filter { it.time.instant >= now }.groupBy { names.getValue(it.headsign) }.toSortedMap(order)
+			direction.filter { it.time.instant >= now }.groupBy { names.getValue(it.headsign) }.toSortedMap(naturalOrder)
 				.map { (name, departures) -> Destination(name, departures.take(2).map(lines::getValue)) }
 		}
 	}
@@ -69,7 +69,7 @@ data class Board(
 	companion object {
 		val REFRESH_INTERVAL: Duration = Duration.ofMinutes(15)
 		val QUIET_REFRESH_INTERVAL: Duration = Duration.ofMinutes(30)
-		val MINIMUM_REFRESH_INTERVAL: Duration = Duration.ofMinutes(5)
+		private val MINIMUM_REFRESH_INTERVAL: Duration = Duration.ofMinutes(5)
 		private val STALE_AGE: Duration = Duration.ofMinutes(1)
 
 		fun nextRefresh(board: Board?, now: Instant): Instant {

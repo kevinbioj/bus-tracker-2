@@ -33,12 +33,11 @@ private val Gap = 8.dp
 fun tabBarHeight(hasAccessory: Boolean): Dp =
 	WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + BarHeight + if (hasAccessory) Gap + AccessoryHeight else 0.dp
 
-/** Barre de navigation, surmontée du filtre actif. */
 @Composable
-fun TabBar(modifier: Modifier = Modifier) {
+fun TabBar() {
 	val model = LocalModel.current
 	val navigator = model.navigator
-	Column(modifier.fillMaxWidth()) {
+	Column(Modifier.fillMaxWidth()) {
 		AnimatedVisibility(model.filter != null, enter = fadeIn(), exit = fadeOut()) {
 			Surface(
 				Modifier.padding(horizontal = 12.dp).padding(bottom = Gap).fillMaxWidth().height(AccessoryHeight),

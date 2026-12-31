@@ -55,8 +55,7 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 	override val isLineFiltered: Boolean get() = model.filter?.isByLine == true
 	override val linePaths: List<DrawnLine>
 		get() {
-			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || isReservedToJourney ||
-				live.journeys[navigator.activeJourneyId]?.path != null
+			val hidesLines = settings.pathDisplay != PathDisplay.JOURNEYS_AND_LINES || isReservedToJourney || selectedPath != null
 			if (hidesLines) return emptyList()
 			return model.filteredLines.mapNotNull { line ->
 				live.linePaths[line.id]?.takeIf { it.isNotEmpty() }?.let { DrawnLine(line.id, line.type == VehicleType.RAIL, line.colors, it) }
@@ -64,7 +63,7 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 		}
 	override val tracedLineIds: Set<Int> get() = if (settings.showStops) linePaths.mapTo(HashSet()) { it.id } else emptySet()
 	override val servedStopIds: Set<String>
-		get() = journey?.takeIf { it.showsCalls }?.journey?.calls.orEmpty().filter { it.coordinate != null }.mapTo(HashSet()) { stopIdOf(it.stopRef) }
+		get() = journey?.drawnCalls.orEmpty().mapTo(HashSet()) { stopIdOf(it.stopRef) }
 	override val journey: DrawnJourney?
 		get() {
 			if (settings.pathDisplay == PathDisplay.DISABLED) return null

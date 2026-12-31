@@ -44,7 +44,6 @@ import fr.kevinbioj.bustracker.settings.SettingsView
 import fr.kevinbioj.bustracker.stops.NearbyView
 import fr.kevinbioj.bustracker.stops.StopView
 import fr.kevinbioj.bustracker.ui.LocalBottomBarHeight
-import fr.kevinbioj.bustracker.ui.LocalImages
 import fr.kevinbioj.bustracker.ui.LocalIsActive
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Sheet
@@ -55,7 +54,7 @@ import fr.kevinbioj.bustracker.ui.scheme
 fun RootView(model: AppModel) {
 	val isDark = isSystemInDarkTheme()
 	SideEffect { model.isSystemDark = isDark }
-	CompositionLocalProvider(LocalModel provides model, LocalImages provides model.images) { Content(model) }
+	CompositionLocalProvider(LocalModel provides model) { Content(model) }
 }
 
 @Composable
@@ -69,7 +68,6 @@ private fun Content(model: AppModel) {
 		focus.clearFocus()
 	}
 
-	// Retour au bas d'une pile : à la carte d'abord, puis hors de l'app.
 	BackHandler(navigator.tab != AppTab.MAP) { navigator.tab = AppTab.MAP }
 
 	Box(Modifier.fillMaxSize().background(scheme.surface)) {

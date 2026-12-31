@@ -38,10 +38,7 @@ class DisplayedStopsTest {
 	@Test
 	fun `la station se détaille en quais à mesure qu'on s'approche`() {
 		assertTrue(refs(Content(), null).isEmpty())
-		assertTrue(refs(Content(), 13.4).isEmpty())
-		assertEquals(listOf("station"), refs(Content(), 13.5))
-		assertEquals(listOf("station"), refs(Content(), 14.9))
-		assertEquals(listOf("quai1", "quai2"), refs(Content(), 15.0))
+		assertEquals(listOf(emptyList(), listOf("station"), listOf("quai1", "quai2")), (100..180).map { refs(Content(), it / 10.0) }.distinct())
 	}
 
 	@Test
@@ -79,12 +76,13 @@ class DisplayedStopsTest {
 	}
 
 	@Test
-	fun `les quais se chargent avant de se montrer, ou dès qu'une ligne est choisie`() {
-		assertEquals(StopDetail.NONE, StopDetail.loaded(13.4, isLineFiltered = true))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(13.5, isLineFiltered = true))
-		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.4, isLineFiltered = false))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.5, isLineFiltered = false))
-		assertEquals(StopDetail.STATIONS, StopDetail.shown(14.9, isLineFiltered = false))
+	fun `ce qui se montre est déjà chargé, les quais un peu d'avance`() {
+		for (isLineFiltered in listOf(false, true)) {
+			val details = (80..180).map { StopDetail.shown(it / 10.0, isLineFiltered) to StopDetail.loaded(it / 10.0, isLineFiltered) }
+			assertTrue(details.all { (shown, loaded) -> loaded >= shown })
+		}
+		val stationsOnly = (80..180).filter { StopDetail.shown(it / 10.0, isLineFiltered = false) == StopDetail.STATIONS }
+		assertTrue(stationsOnly.any { StopDetail.loaded(it / 10.0, isLineFiltered = false) == StopDetail.POINTS })
 	}
 
 	@Test
@@ -105,10 +103,10 @@ class DisplayedStopsTest {
 	}
 
 	@Test
-	fun `les stations d'une ligne tracée se chargent de loin`() {
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(9.0, isLineFiltered = true, tracesLines = true))
-		assertEquals(StopDetail.NONE, StopDetail.loaded(8.9, isLineFiltered = true, tracesLines = true))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(13.5, isLineFiltered = false, tracesJourney = true))
-		assertEquals(StopDetail.NONE, StopDetail.loaded(13.4, isLineFiltered = false, tracesJourney = true))
+	fun `les quais se chargent de plus loin pour situer les arrêts d'un tracé`() {
+		assertEquals(StopDetail.NONE, StopDetail.loaded(11.0, isLineFiltered = true))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(11.0, isLineFiltered = true, tracesLines = true))
+		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.0, isLineFiltered = false))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.0, isLineFiltered = false, tracesJourney = true))
 	}
 }

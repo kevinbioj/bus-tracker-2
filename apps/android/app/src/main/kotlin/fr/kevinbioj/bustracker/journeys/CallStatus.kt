@@ -1,23 +1,20 @@
 package fr.kevinbioj.bustracker.journeys
 
 import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.Palette
 import fr.kevinbioj.bustracker.ui.Symbols
-import fr.kevinbioj.bustracker.ui.palette
-import fr.kevinbioj.bustracker.ui.scheme
 
 enum class CallStatus {
 	SCHEDULED, UNSCHEDULED, SKIPPED;
 
-	@Composable
-	fun color(isRealtime: Boolean): Color = when (this) {
+	fun color(isRealtime: Boolean, palette: Palette, neutral: Color): Color = when (this) {
 		SKIPPED -> palette.cancelled
 		UNSCHEDULED -> palette.extraCall
-		SCHEDULED -> if (isRealtime) palette.onTime else scheme.onSurface
+		SCHEDULED -> if (isRealtime) palette.onTime else neutral
 	}
 }
 

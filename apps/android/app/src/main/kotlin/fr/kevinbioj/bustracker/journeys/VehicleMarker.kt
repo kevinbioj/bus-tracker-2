@@ -25,11 +25,9 @@ data class VehicleMarker(
 	val bearing: Double? get() = position.bearing
 	val isLocated: Boolean get() = position.latitude != 0.0 && position.longitude != 0.0
 
-	/** Propre à la course, mais stable d'une mise à jour à l'autre. */
 	private val hash: UInt
 		get() = id.encodeToByteArray().fold(2_166_136_261u) { hash, byte -> (hash xor byte.toUByte().toUInt()) * 16_777_619u }
 
-	/** Départage les véhicules qui se recouvrent, toujours dans le même ordre. */
 	val rank: Int get() = (hash % 200u).toInt()
 
 	/** Un léger décalage garde distincts deux véhicules calculés au même point. */

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.RadioButton
@@ -34,19 +32,20 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.LineLabelBadgeWidth
+import fr.kevinbioj.bustracker.stops.LineBadges
 import fr.kevinbioj.bustracker.stops.StopResult
 import fr.kevinbioj.bustracker.stops.distanceLabel
 import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
+import fr.kevinbioj.bustracker.ui.Caption
+import fr.kevinbioj.bustracker.ui.CheckRow
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.PrimaryButton
@@ -57,6 +56,7 @@ import fr.kevinbioj.bustracker.ui.Search
 import fr.kevinbioj.bustracker.ui.StackHost
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
+import fr.kevinbioj.bustracker.ui.TYPING_PAUSE
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.Unavailable
 import fr.kevinbioj.bustracker.ui.message
@@ -73,7 +73,7 @@ private enum class SetupStep { STOP, OPTIONS }
 fun WidgetSetupView(setup: WidgetSetup, onSave: (WidgetConfiguration) -> Unit) {
 	var path by remember { mutableStateOf(listOf(if (setup.isNew) SetupStep.STOP else SetupStep.OPTIONS)) }
 	LaunchedEffect(Unit) {
-		launch { retry(seconds = 5) { setup.loadNetworks() } }
+		launch { setup.catalog.ensureLoaded() }
 		launch { retry(seconds = 5) { setup.loadStop() } }
 	}
 	LaunchedEffect(setup.location.isAuthorized) { setup.locate() }
@@ -103,7 +103,7 @@ private fun StopPicker(setup: WidgetSetup, onChoose: (StopResult) -> Unit) {
 		if (query.isBlank()) {
 			results = null
 		} else {
-			delay(250)
+			delay(TYPING_PAUSE)
 			results = setup.search(query)
 		}
 	}
@@ -147,7 +147,7 @@ private fun StopPicker(setup: WidgetSetup, onChoose: (StopResult) -> Unit) {
 private const val MaximumNetworksLength = 36
 
 private fun WidgetSetup.origin(stop: StopResult): String? {
-	val names = stop.networks.mapNotNull { networks[it.id]?.name }
+	val names = stop.networks.mapNotNull { catalog.network(it.id)?.name }
 	val all = names.joinToString(", ")
 	val shown = if (names.size > 1 && all.length > MaximumNetworksLength) "${names.first()} +${names.size - 1}" else all
 	return listOfNotNull(shown.ifEmpty { null }, distanceTo(stop)?.let(::distanceLabel)).joinToString(" · ").ifEmpty { null }
@@ -159,9 +159,7 @@ private fun StopRow(setup: WidgetSetup, stop: StopResult, trailing: (@Composable
 		Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
 			Text(stop.name, style = Type.bodyLarge.semibold)
 			setup.origin(stop)?.let { Text(it, color = scheme.onSurfaceVariant, style = Type.bodySmall) }
-			FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp)) {
-				for (served in stop.networks.flatMap { it.lines }.distinctBy { it.line.id }) LineBadge(served.line, 22.dp, 72.dp)
-			}
+			LineBadges(stop.networks.flatMap { it.lines }.map { it.line }.distinctBy { it.id }, Modifier.padding(top = 6.dp))
 		}
 		trailing?.invoke()
 	}
@@ -175,7 +173,7 @@ private fun OptionsScreen(setup: WidgetSetup, onChangeStop: () -> Unit, onSave: 
 	val configuration = setup.configuration
 	val showsNetworks = (stop?.networks?.size ?: 0) > 1
 	Screen(
-		title = string(if (setup.kind == WidgetKind.STOP) R.string.widget_stop else R.string.widget_line),
+		title = setup.kind.title,
 		isGrouped = true,
 		header = { Preview(setup, configuration) },
 		footer = {
@@ -200,11 +198,11 @@ private fun OptionsScreen(setup: WidgetSetup, onChangeStop: () -> Unit, onSave: 
 			item { Loading() }
 		} else if (setup.kind == WidgetKind.STOP) {
 			section(string(R.string.lines), string(R.string.widget_all_lines), lines, key = { it.direction?.id ?: it.line.id }) { choice ->
-				DirectionRow(setup, choice, setup.networks[choice.networkId]?.name.takeIf { showsNetworks })
+				DirectionRow(setup, choice, setup.catalog.network(choice.networkId)?.name.takeIf { showsNetworks })
 			}
 		} else {
 			section(string(R.string.choose_a_line), items = lines, key = { it.line.id }) { choice ->
-				LineRow(setup, choice, setup.networks[choice.networkId]?.name.takeIf { showsNetworks })
+				LineRow(setup, choice, setup.catalog.network(choice.networkId)?.name.takeIf { showsNetworks })
 			}
 		}
 	}
@@ -213,42 +211,32 @@ private fun OptionsScreen(setup: WidgetSetup, onChangeStop: () -> Unit, onSave: 
 @Composable
 private fun DirectionRow(setup: WidgetSetup, choice: LineChoice, network: String?) {
 	val direction = choice.direction ?: return
-	val isChosen = setup.isChosen(direction)
-	ListRow({ setup.toggle(direction) }, ticks = true, role = Role.Checkbox) {
-		Row(
-			Modifier.weight(1f).semantics { toggleableState = ToggleableState(isChosen) }, Arrangement.spacedBy(12.dp),
-			Alignment.CenterVertically,
-		) { ChoiceLabel(choice, direction.label, network) }
-		Checkbox(isChosen, onCheckedChange = null)
-	}
+	CheckRow(setup.isChosen(direction), { setup.toggle(direction) }) { ChoiceLabel(choice, direction.label, network) }
 }
 
 @Composable
 private fun LineRow(setup: WidgetSetup, choice: LineChoice, network: String?) {
 	val isChosen = setup.line == choice.line.id
 	ListRow({ setup.line = choice.line.id }, ticks = true, role = Role.RadioButton) {
-		Row(Modifier.weight(1f).semantics { selected = isChosen }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-			ChoiceLabel(choice, choice.line.label, network)
-		}
+		Box(Modifier.weight(1f).semantics { selected = isChosen }) { ChoiceLabel(choice, choice.line.label, network) }
 		RadioButton(isChosen, onClick = null)
 	}
 }
 
 @Composable
 private fun ChoiceLabel(choice: LineChoice, title: String, network: String?) {
-	Box(Modifier.widthIn(min = LineLabelBadgeWidth)) { LineBadge(choice.line, 26.dp, 72.dp) }
-	Column {
-		Text(title, style = Type.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-		if (network != null) Text(network, color = scheme.onSurfaceVariant, style = Type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+	Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+		Box(Modifier.widthIn(min = LineLabelBadgeWidth)) { LineBadge(choice.line, 26.dp, 72.dp) }
+		Column {
+			Text(title, style = Type.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+			if (network != null) Caption(network)
+		}
 	}
 }
-
-private val PreviewHeight = 158.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Preview(setup: WidgetSetup, configuration: WidgetConfiguration?) {
-	val views = setup.widgets.views
 	val now by rememberNow()
 	var content by remember { mutableStateOf<WidgetContent?>(null) }
 	ActiveEffect(configuration) {
@@ -263,18 +251,17 @@ private fun Preview(setup: WidgetSetup, configuration: WidgetConfiguration?) {
 			.clearAndSetSemantics { contentDescription = description },
 		Alignment.Center,
 	) {
-		BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth().height(PreviewHeight)) {
+		BoxWithConstraints(Modifier.widthIn(max = 420.dp).fillMaxWidth().height(WidgetViews.defaultSize.height.dp)) {
 			val size = SizeF(maxWidth.value, maxHeight.value)
 			val shown = content
 			if (shown == null) {
 				Box(Modifier.matchParentSize(), Alignment.Center) { LoadingIndicator(Modifier.size(48.dp)) }
 			} else {
-				val moment = remember(now, shown) { setup.widgets.moment(now) }
 				AndroidView(
 					factory = ::FrameLayout,
 					modifier = Modifier.matchParentSize(),
 					update = { frame ->
-						val picture = views.build(setup.kind, shown, moment, listOf(size), actions = null)
+						val picture = setup.widgets.previewPicture(setup.kind, shown, now, size)
 						frame.removeAllViews()
 						frame.addView(picture.apply(frame.context, frame))
 					},

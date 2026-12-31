@@ -76,7 +76,7 @@ suspend fun AppModel.trackStop(ref: String) {
 }
 
 fun AppModel.trackFollow(journeyId: String) {
-	val journey = live.journeys[journeyId]?.details?.value
+	val journey = live.journey(journeyId)
 	Analytics.capture(
 		"vehicle_followed",
 		"journey_id" to journeyId,

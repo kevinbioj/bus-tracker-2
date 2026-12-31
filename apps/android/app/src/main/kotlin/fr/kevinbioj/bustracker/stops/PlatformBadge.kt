@@ -1,4 +1,4 @@
-package fr.kevinbioj.bustracker.journeys
+package fr.kevinbioj.bustracker.stops
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

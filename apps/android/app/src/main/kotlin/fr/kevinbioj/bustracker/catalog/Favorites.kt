@@ -2,6 +2,7 @@ package fr.kevinbioj.bustracker.catalog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
@@ -51,6 +52,10 @@ private fun <T> Set<T>.toggling(id: T) = if (id in this) this - id else this + i
 
 private val favoriteColor = Color(0xFFFFCC00)
 
+private fun toggleTitle(isFavorite: Boolean) = string(if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites)
+
+fun starSymbol(isFavorite: Boolean): ImageVector = if (isFavorite) Symbols.star else Symbols.starOutline
+
 @Composable
 fun FavoriteMark(favorite: Favorite) {
 	if (LocalModel.current.settings.isFavorite(favorite)) Symbol(Symbols.star, 16.dp, favoriteColor, description = string(R.string.favorite))
@@ -59,11 +64,10 @@ fun FavoriteMark(favorite: Favorite) {
 @Composable
 fun FavoriteBarButton(favorite: Favorite) {
 	val settings = LocalModel.current.settings
-	if (settings.isFavorite(favorite)) BarButton(string(R.string.remove_from_favorites), Symbols.star) { settings.toggle(favorite) }
-	else BarButton(string(R.string.add_to_favorites), Symbols.starOutline) { settings.toggle(favorite) }
+	val isFavorite = settings.isFavorite(favorite)
+	BarButton(toggleTitle(isFavorite), starSymbol(isFavorite)) { settings.toggle(favorite) }
 }
 
-/** Rangée à mettre en favori d'un glissement ou par son menu, que [content] ouvre d'un appui long. */
 @Composable
 fun FavoriteRow(
 	favorite: Favorite,
@@ -75,12 +79,11 @@ fun FavoriteRow(
 	val isFavorite = settings.isFavorite(favorite)
 	val toggle = { settings.toggle(favorite) }
 	MenuRow(
-		leading = SwipeAction(string(R.string.favorite), if (isFavorite) Symbols.starOutline else Symbols.star, favoriteColor, toggle),
+		leading = SwipeAction(string(R.string.favorite), starSymbol(!isFavorite), favoriteColor, toggle),
 		trailing = trailing,
 		menu = {
 			menu()
-			if (isFavorite) MenuItem(string(R.string.remove_from_favorites), Symbols.star, onClick = toggle)
-			else MenuItem(string(R.string.add_to_favorites), Symbols.starOutline, onClick = toggle)
+			MenuItem(toggleTitle(isFavorite), starSymbol(isFavorite), onClick = toggle)
 		},
 		content = content,
 	)

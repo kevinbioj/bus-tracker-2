@@ -36,6 +36,7 @@ import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.support.plural
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.support.time
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.BarMenu
@@ -186,8 +187,8 @@ private fun VehicleRow(vehicle: Vehicle, zone: ZoneId) {
 private fun status(vehicle: Vehicle, zone: ZoneId): String {
 	vehicle.archivedLabel(zone)?.let { return it }
 	val since = vehicle.activity.since?.instant ?: return if (vehicle.isOnline) string(R.string.in_service) else string(R.string.offline)
-	if (vehicle.isOnline) return string(R.string.in_service_since, since.format("HH:mm", zone))
+	if (vehicle.isOnline) return string(R.string.in_service_since, since.time(zone))
 	val isOld = Duration.between(since, Instant.now()).toDays() > 365
 	if (isOld) return string(R.string.offline_since_date, since.day(zone))
-	return string(R.string.offline_since_date_time, since.format(string(R.string.day_month_pattern), zone), since.format("HH:mm", zone))
+	return string(R.string.offline_since_date_time, since.format(string(R.string.day_month_pattern), zone), since.time(zone))
 }

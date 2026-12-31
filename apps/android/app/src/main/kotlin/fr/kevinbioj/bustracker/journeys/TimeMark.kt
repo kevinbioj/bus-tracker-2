@@ -17,7 +17,6 @@ import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 
-/** Heure ou temps restant, précédé des ondes du temps réel. */
 @Composable
 fun TimeMark(text: String, color: Color, style: TextStyle, isRealtime: Boolean, isStruck: Boolean) {
 	Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

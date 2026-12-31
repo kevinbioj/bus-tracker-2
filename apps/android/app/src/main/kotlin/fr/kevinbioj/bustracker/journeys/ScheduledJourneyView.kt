@@ -1,9 +1,6 @@
 package fr.kevinbioj.bustracker.journeys
 
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -13,38 +10,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.attributions
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.stops.Departure
-import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.stops.journeyNote
+import fr.kevinbioj.bustracker.stops.noteColor
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Remote
-import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.updated
-import fr.kevinbioj.bustracker.ui.ActionButton
 import fr.kevinbioj.bustracker.ui.ActiveEffect
-import fr.kevinbioj.bustracker.ui.Banner
 import fr.kevinbioj.bustracker.ui.Loading
-import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Unavailable
 import fr.kevinbioj.bustracker.ui.darkPalette
 import fr.kevinbioj.bustracker.ui.poll
 import fr.kevinbioj.bustracker.ui.rememberNow
+import fr.kevinbioj.bustracker.ui.rememberPolled
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Desserte d'une course sans véhicule, ouverte sur l'arrêt d'où l'on vient : les précédents se découvrent en remontant. */
 @Composable
 fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	val model = LocalModel.current
@@ -58,7 +49,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 	var loaded by remember { mutableStateOf<Remote<List<Call>>>(Remote.Loading) }
 	var fares by remember { mutableStateOf<JourneyFares?>(null) }
 	ActiveEffect {
-		val endpoint = touched.scheduledCalls(stopRef)
+		val endpoint = touched.date?.scheduledCalls(stopRef)
 		if (endpoint == null) {
 			loaded = Remote.Unavailable
 			return@ActiveEffect
@@ -70,22 +61,7 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 			loaded = loaded.updated(found?.recalling(loaded.value.orEmpty()))
 		}
 	}
-	var alerts by remember { mutableStateOf(emptyList<ServiceAlert>()) }
-	val alertsUrl = departure.alerts()?.url
-	ActiveEffect(alertsUrl) {
-		val endpoint = departure.alerts() ?: return@ActiveEffect
-		poll(30) { API.fetch(endpoint)?.let { alerts = it.items } }
-	}
-	var customGirouette by remember { mutableStateOf<Remote<Girouette>>(Remote.Loading) }
-	ActiveEffect(departure.girouette()?.url) {
-		val found = departure.girouette()?.let { API.fetch(it) }
-		customGirouette = if (found != null) Remote.of(found.girouette) else customGirouette.updated(null)
-	}
-	val girouette = when (val custom = customGirouette) {
-		Remote.Loading -> Girouette()
-		Remote.Unavailable -> automaticGirouette(line, departure.headsign)
-		is Remote.Loaded -> custom.value
-	}
+	val alerts = rememberPolled(departure.alerts()?.url, seconds = 30) { departure.alerts()?.let { API.fetch(it) }?.items }.value.orEmpty()
 	val scheduled = loaded.value.orEmpty()
 	val boardingOrder = departure.orderIn(scheduled)
 	val boardingIndex = scheduled.indexOfFirst { it.stopOrder == boardingOrder }
@@ -99,27 +75,17 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		alignment.cancel()
 	}
 
-	val noteColor = when {
-		departure.isSkipped -> darkPalette.cancelled
-		departure.potentiallyCanceled -> darkPalette.doubtful
-		else -> darkPalette.extraCall
-	}
-	val note = departure.journeyNote?.let { buildAnnotatedString { withStyle(SpanStyle(noteColor)) { append(it) } } }
+	val note = departure.journeyNote?.let { buildAnnotatedString { withStyle(SpanStyle(departure.noteColor(darkPalette))) { append(it) } } }
 	val identity = departure.missionCode?.let(::mission) ?: departure.journeyNumber
-	Screen(
+	JourneyScreen(
 		title = identity ?: note ?: "",
 		subtitle = note.takeIf { identity != null },
-		titleBadge = departure.voitureNumber?.takeIf { model.settings.showVoitureNumber }?.let { { VoitureChip(it) } },
-		banner = Banner(GirouettePane) { GirouetteView(girouette) },
-		emblem = model.catalog.network(line?.networkId)?.let { network -> { NetworkButton(network) { model.showNetworkOnMap(network.id) } } },
-		header = {
-			Column {
-				ScheduledLamps(departure, JourneyCalls(scheduled, fares), boardingOrder, alerts, listOfNotNull(line?.networkId))
-				if (line != null) {
-					ActionButton(string(R.string.view_line), Symbols.line, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) { model.showOnMap(line) }
-				}
-			}
-		},
+		voitureNumber = departure.voitureNumber,
+		girouette = rememberGirouette(departure, line),
+		network = model.catalog.network(line?.networkId),
+		line = line,
+		chips = scheduledChips(departure, JourneyCalls(scheduled, fares), boardingOrder, alerts, listOfNotNull(line?.networkId)),
+		canFollow = false,
 		overlay = when (loaded) {
 			Remote.Loading -> ({ Loading() })
 			Remote.Unavailable -> ({ Unavailable(string(R.string.stops_unavailable), Symbols.busOutline, string(R.string.the_stops_of_this_trip_are_not_known)) })
@@ -128,18 +94,28 @@ fun ScheduledJourneyView(stopRef: String, touched: Departure) {
 		state = state,
 	) {
 		itemsIndexed(calls, key = { _, call -> call.stopOrder }) { index, call ->
-			val isPast = call.departure.best.instant < now.minusSeconds(60)
 			CallRow(
 				CallState(
-					call, line?.type, isAdded = false, isJourneyCanceled = departure.canceled, isCurrent = index == 0, isLast = index == calls.lastIndex,
-					isBoarding = call.stopOrder == boardingOrder, now = now,
+					call, line?.type, isJourneyCanceled = departure.canceled, isPast = call.departure.best.instant < now.minusSeconds(60),
+					isCurrent = index == 0, isLast = index == calls.lastIndex, isBoarding = call.stopOrder == boardingOrder, now = now,
 				),
-				line, isFirst = index == 0, hasPrevious = index > 0,
-				// Le temps restant avant un arrêt déjà desservi ne voudrait rien dire.
-				format = if (isPast) TimeFormat.ABSOLUTE else model.settings.timeFormat,
-				CallFade(index, next = boardingIndex),
+				line, isFirst = index == 0, hasPrevious = index > 0, CallFade(index, next = boardingIndex),
 			)
 		}
 		if (calls.isNotEmpty()) attributions(attributions)
+	}
+}
+
+@Composable
+private fun rememberGirouette(departure: Departure, line: Line?): Girouette {
+	var custom by remember { mutableStateOf<Remote<Girouette>>(Remote.Loading) }
+	ActiveEffect(departure.girouette()?.url) {
+		val found = departure.girouette()?.let { API.fetch(it) }
+		custom = if (found != null) Remote.of(found.girouette) else custom.updated(null)
+	}
+	return when (val girouette = custom) {
+		Remote.Loading -> Girouette()
+		Remote.Unavailable -> automaticGirouette(line, departure.headsign)
+		is Remote.Loaded -> girouette.value
 	}
 }

@@ -13,7 +13,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-/** Référentiel : réseaux, régions et lignes, gardés en mémoire et partagés par tous les écrans. */
 class Catalog(scope: CoroutineScope) {
 	private companion object {
 		const val FRESHNESS = 300_000L
@@ -54,7 +53,6 @@ class Catalog(scope: CoroutineScope) {
 
 	fun region(id: Int?): Region? = regions.firstOrNull { it.id == id }
 
-	/** Régions de ces réseaux, dans leur ordre ; à part, les réseaux dont la région est inconnue. */
 	fun byRegion(networks: List<Network>): Pair<List<RegionNetworks>, List<Network>> {
 		val byRegion = networks.groupBy { region(it.regionId) }
 		return regions.mapNotNull { region -> byRegion[region]?.let { RegionNetworks(region, it) } } to byRegion[null].orEmpty()
@@ -62,7 +60,6 @@ class Catalog(scope: CoroutineScope) {
 
 	fun line(id: Int?): Line? = id?.let { lines[it] }
 
-	/** Lignes comprises. Sans [force], une réponse de moins de cinq minutes est réutilisée. */
 	suspend fun loadNetwork(id: Int, force: Boolean = false) {
 		val date = loadedAt[id]
 		if (!force && date != null && System.currentTimeMillis() - date < FRESHNESS) return

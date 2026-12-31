@@ -46,7 +46,6 @@ fun Symbol(
 	description: String? = null,
 ) = Icon(symbol, description, modifier.size(size), tint)
 
-/** Sans effet si [onClick] est nul. [ticks] : un choix, à sentir sous le doigt. */
 @Composable
 fun Modifier.tappable(
 	description: String? = null,

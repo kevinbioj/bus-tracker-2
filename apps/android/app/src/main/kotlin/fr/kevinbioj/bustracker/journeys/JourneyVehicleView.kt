@@ -22,7 +22,6 @@ import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.section
 
-/** L'essentiel sur le véhicule d'une course, avant d'en consulter tout l'historique. */
 @Composable
 fun JourneyVehicleView(title: CharSequence, vehicle: Journey.Vehicle, openHistory: (Int) -> Unit) {
 	val id = vehicle.id
@@ -32,10 +31,10 @@ fun JourneyVehicleView(title: CharSequence, vehicle: Journey.Vehicle, openHistor
 		if (id != null) operatorName = retry(seconds = 10) { API.fetch(FleetEndpoints.vehicle(id)) }.operator?.name
 	}
 	val airConditioning = when (vehicle.airConditioning) {
-		"PRESENT" -> string(R.string.working)
-		"OUT_OF_SERVICE" -> string(R.string.out_of_service)
-		"ABSENT" -> string(R.string.air_conditioning_absent)
-		else -> null
+		AirConditioning.PRESENT -> string(R.string.working)
+		AirConditioning.OUT_OF_SERVICE -> string(R.string.out_of_service)
+		AirConditioning.ABSENT -> string(R.string.air_conditioning_absent)
+		null -> null
 	}
 	val details = listOf(
 		string(R.string.model) to vehicle.designation,

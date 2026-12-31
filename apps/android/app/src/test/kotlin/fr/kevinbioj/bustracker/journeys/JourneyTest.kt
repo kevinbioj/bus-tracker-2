@@ -88,7 +88,7 @@ class JourneyTest {
 
 	@Test
 	fun `un passage hors horaire n'est signalé que si la course, elle, était prévue`() {
-		fun status(extra: String) = decode(extra).let { it.statusOf(it.calls.single()) }
+		fun status(extra: String) = decode(extra).let { it.calls.single().statusIn(it.isAdded) }
 		assertEquals(CallStatus.UNSCHEDULED, status(call("UNSCHEDULED")))
 		assertEquals(CallStatus.SCHEDULED, status(""","isAdded":true""" + call("UNSCHEDULED")))
 		assertEquals(CallStatus.SKIPPED, status(""","isAdded":true""" + call("SKIPPED")))
@@ -139,6 +139,6 @@ class JourneyTest {
 		assertNull(decode(""","girouette":{"pages":42}""").girouette)
 		val journey = decode(""","vehicle":{"id":null,"number":"12","type":"HOVERCRAFT"}""" + call("TELEPORTED"))
 		assertEquals("12", journey.vehicle?.number)
-		assertEquals(CallStatus.SCHEDULED, journey.statusOf(journey.calls.single()))
+		assertEquals(CallStatus.SCHEDULED, journey.calls.single().statusIn(journey.isAdded))
 	}
 }

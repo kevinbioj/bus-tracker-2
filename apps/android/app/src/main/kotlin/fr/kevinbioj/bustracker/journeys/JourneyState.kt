@@ -3,7 +3,6 @@ package fr.kevinbioj.bustracker.journeys
 import fr.kevinbioj.bustracker.alerts.ServiceAlert
 import fr.kevinbioj.bustracker.support.Remote
 
-/** Ce que le temps réel a apporté sur une course. */
 data class JourneyState(
 	val details: Remote<Journey> = Remote.Loading,
 	val path: JourneyPath? = null,

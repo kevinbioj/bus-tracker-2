@@ -17,7 +17,6 @@ object PlaceSearch {
 	@Serializable
 	private data class Result(val x: Double, val y: Double, val fulltext: String)
 
-	/** Les lieux des environs de [near] d'abord. Vide si rien ne correspond, ou si le service ne répond pas. */
 	suspend fun search(query: String, near: Coordinate?): List<Place> {
 		if (query.trim().length < 3) return emptyList()
 		val url = "https://data.geopf.fr/geocodage/completion/".toHttpUrl().newBuilder()

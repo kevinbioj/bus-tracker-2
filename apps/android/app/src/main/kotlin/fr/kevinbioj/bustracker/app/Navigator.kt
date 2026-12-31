@@ -38,7 +38,6 @@ sealed interface Route {
 	data object Countries : Route
 }
 
-/** [symbol] : celui de l'onglet courant ; les autres montrent [outline]. */
 enum class AppTab(@StringRes private val titleId: Int, val symbol: ImageVector, val outline: ImageVector, val root: Route) {
 	MAP(R.string.map, Symbols.map, Symbols.mapOutline, Route.Map),
 	DATA(R.string.data, Symbols.data, Symbols.dataOutline, Route.Data),
@@ -53,11 +52,10 @@ class Navigator {
 	var tab by mutableStateOf(AppTab.MAP)
 	private val stacks = mutableStateMapOf<AppTab, List<Route>>()
 
-	/** Écrans empilés dans la feuille de la carte, du plus ancien au plus récent ; aucun, elle est fermée. */
 	var sheet by mutableStateOf(emptyList<Route>())
 		private set
 	val top: Route? get() = sheet.lastOrNull()
-	val sheetState = SheetState(Detent.entries)
+	val sheetState = SheetState()
 	var isPickingFilter by mutableStateOf(false)
 
 	// MARK: Onglets
@@ -107,7 +105,6 @@ class Navigator {
 		sheet = sheet + route
 	}
 
-	/** Arrêt de la course affichée : par-dessus sa fiche, à la place de celui qu'on y consultait. */
 	fun consult(stop: Route.Stop) {
 		sheetState.detent = Detent.MEDIUM
 		sheet = sheet.take(sheet.indexOfLast { it is Route.Journey } + 1) + stop

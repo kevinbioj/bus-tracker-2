@@ -1,8 +1,10 @@
 package fr.kevinbioj.bustracker.widget
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.edit
 import fr.kevinbioj.bustracker.R
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.stops.terminusNames
 import fr.kevinbioj.bustracker.support.json
@@ -16,9 +18,9 @@ data class LineDirection(
 	val line: Int,
 	val platforms: List<String> = emptyList(),
 	val destinations: List<String> = emptyList(),
-	val direction: String? = null,
+	val direction: Direction? = null,
 ) {
-	val id: String get() = listOf(line, platforms.firstOrNull().orEmpty(), direction.orEmpty()).joinToString("|")
+	val id: String get() = listOf(line, platforms.firstOrNull().orEmpty(), direction?.name.orEmpty()).joinToString("|")
 
 	val label: String
 		get() = terminusNames(destinations).values.distinct().sortedWith(naturalOrder).joinToString(" / ")
@@ -28,14 +30,14 @@ data class LineDirection(
 		departure.lineId == line && (direction == null || departure.direction == null || departure.direction == direction)
 
 	companion object {
-		fun of(line: Int, departures: List<Departure>, order: Comparator<String> = naturalOrder): List<LineDirection> {
-			val groups = splitByDirection(departures.filter { !it.temporary && it.destination != null }, order)
+		fun of(line: Int, departures: List<Departure>): List<LineDirection> {
+			val groups = splitByDirection(departures.filter { !it.temporary && it.destination != null })
 			if (groups.isEmpty()) return listOf(LineDirection(line))
 			val platforms = groups.map { group -> group.map { it.stopRef }.toSet() }
 			return groups.mapIndexed { index, group ->
 				val isShared = platforms.withIndex().any { (other, refs) -> other != index && refs.any { it in platforms[index] } }
 				LineDirection(
-					line, platforms[index].sorted(), group.mapNotNull { it.destination }.distinct().sortedWith(order),
+					line, platforms[index].sorted(), group.mapNotNull { it.destination }.distinct().sortedWith(naturalOrder),
 					if (isShared) group.firstNotNullOfOrNull { it.direction } else null,
 				)
 			}
@@ -52,8 +54,12 @@ class WidgetConfigurations(context: Context) {
 	private fun configurationKey(id: Int) = "configuration-$id"
 	private fun refreshKey(id: Int) = "next-refresh-$id"
 
+	var publishedPreviews: String?
+		get() = preferences.getString(PREVIEWS_KEY, null)
+		set(version) = preferences.edit { putString(PREVIEWS_KEY, version) }
+
 	operator fun get(id: Int): WidgetConfiguration? =
-		preferences.getString(configurationKey(id), null)?.let { runCatching { json.decodeFromString<WidgetConfiguration>(it) }.getOrNull() }
+		preferences.getString(configurationKey(id), null)?.let { runCatching { json.decodeFromString<WidgetConfiguration>(it) }.onFailure { Log.w("Widgets", "Configuration illisible", it) }.getOrNull() }
 
 	operator fun set(id: Int, configuration: WidgetConfiguration) = preferences.edit {
 		putString(configurationKey(id), json.encodeToString(configuration))
@@ -75,5 +81,9 @@ class WidgetConfigurations(context: Context) {
 		val moved = ids.mapNotNull { (old, new) -> this[old]?.let { new to it } }
 		remove(ids.map { it.first })
 		for ((id, configuration) in moved) this[id] = configuration
+	}
+
+	private companion object {
+		const val PREVIEWS_KEY = "published-previews"
 	}
 }

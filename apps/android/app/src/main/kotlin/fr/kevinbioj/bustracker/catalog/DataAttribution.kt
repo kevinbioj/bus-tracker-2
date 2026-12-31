@@ -31,7 +31,6 @@ data class DataSource(val license: License? = null) {
 	data class License(val name: String)
 }
 
-/** Réseaux dont les données sont publiées sous les mêmes licences ; [licenses] nulles si aucune n'est connue. */
 data class Attribution(val networks: List<String>, val licenses: String?) {
 	val text: String
 		get() {
@@ -57,7 +56,6 @@ fun attributionsOf(sourcesByNetwork: List<Pair<String, List<DataSource>>>): List
 		.groupBy({ (_, sources) -> sources.licenses }, { (network, _) -> network })
 		.map { (licenses, networks) -> Attribution(networks, licenses) }
 
-/** Charge les sources de ces réseaux ; vide en les attendant. */
 @Composable
 fun rememberAttributions(networkIds: List<Int>): List<Attribution> {
 	val catalog = LocalModel.current.catalog
@@ -65,11 +63,9 @@ fun rememberAttributions(networkIds: List<Int>): List<Attribution> {
 	return attributionsOf(networkIds.mapNotNull { id -> catalog.network(id)?.let { it.name to catalog.dataSources(id) } })
 }
 
-/** Mention des licences, au bout d'une liste. */
 fun LazyListScope.attributions(attributions: List<Attribution>) = items(attributions, { it.text }) { attribution ->
 	val context = LocalContext.current
 	Box(
-		// Détachée de la liste, et au plus près du bas, où s'ajoute déjà la marge de l'écran.
 		Modifier.padding(top = 28.dp).fillMaxWidth()
 			.tappable(string(R.string.open_the_source_attributions_on_the_website)) { context.browse(attribution.page) }
 			.padding(horizontal = 16.dp, vertical = 4.dp),

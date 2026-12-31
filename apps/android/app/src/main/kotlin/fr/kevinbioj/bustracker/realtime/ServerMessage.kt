@@ -29,7 +29,6 @@ data class ServerMessage(
 	val stopAlerts: StopAlerts? = null,
 	val nearbyDepartures: Nearby? = null,
 ) {
-	/** Différences depuis l'envoi précédent ; [seq] rappelle la demande à laquelle elles répondent. */
 	@Serializable
 	data class Changes<T>(val seq: Int, val upsert: List<T>, val remove: List<String>)
 

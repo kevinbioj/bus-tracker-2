@@ -1,6 +1,7 @@
 package fr.kevinbioj.bustracker.map
 
 import fr.kevinbioj.bustracker.catalog.Line
+import fr.kevinbioj.bustracker.journeys.Call
 import fr.kevinbioj.bustracker.journeys.Journey
 import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
@@ -30,7 +31,6 @@ interface MapContent : StopsContent {
 	val vehiclesRequest: Int
 	val selectedVehicleId: String?
 
-	/** Tracé de la course sélectionnée, le long duquel glisse son véhicule. */
 	val selectedPath: JourneyPath?
 	val showsVehicleNumbers: Boolean
 
@@ -42,27 +42,28 @@ interface StopsContent {
 	val stops: Collection<StopMarker>
 	val selectedStop: SelectedStop?
 
-	/** Lignes à rappeler sous un quai. */
 	fun lines(point: StopPoint): List<Line>
 
 	/** Des lignes choisies méritent leurs libellés à tout zoom. */
 	val isLineFiltered: Boolean
 
 	/** Lignes dont le tracé porte les stations : leurs plaques feraient double emploi. */
-	val tracedLineIds: Set<Int> get() = emptySet()
+	val tracedLineIds: Set<Int>
 
 	/** Quais déjà montrés sur le tracé de la course ; voir `stopIdOf`. */
-	val servedStopIds: Set<String> get() = emptySet()
+	val servedStopIds: Set<String>
 }
 
-/** [isDark] : les textes posés sur le fond doivent être clairs. */
 enum class MapAppearance(val isDark: Boolean) { LIGHT(false), DARK(true), SATELLITE(true) }
 
-/** Station ou quai consulté ; [board], qui le décrit, est nul tant qu'il n'est pas chargé. */
-data class SelectedStop(val ref: String, val board: StopBoard?)
+data class SelectedStop(val ref: String, val board: StopBoard?) {
+	val stationRef: String get() = board?.stop?.ref ?: ref
+}
 
 data class DrawnLine(val id: Int, val isRail: Boolean, val colors: LineColors, val segments: List<List<Coordinate>>)
 
 data class DrawnJourney(
-	val journey: Journey, val path: JourneyPath?, val colors: LineColors, val isRail: Boolean, val showsCalls: Boolean,
-)
+	val journey: Journey, val path: JourneyPath?, val colors: LineColors, val isRail: Boolean, private val showsCalls: Boolean,
+) {
+	val drawnCalls: List<Call> get() = if (showsCalls) journey.calls.filter { it.coordinate != null } else emptyList()
+}

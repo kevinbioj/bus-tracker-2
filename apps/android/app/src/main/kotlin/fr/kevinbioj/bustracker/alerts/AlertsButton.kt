@@ -30,6 +30,7 @@ import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.ChipBox
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.ModalSheet
+import fr.kevinbioj.bustracker.ui.RowChip
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -44,10 +45,11 @@ import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Instant
 
-/** Ouvre les alertes de [title] ; absent s'il n'y en a aucune. */
+fun alertsChip(title: String, alerts: List<ServiceAlert>): RowChip? =
+	if (alerts.isEmpty()) null else RowChip("alerts", RowChip.Folding.NEVER) { AlertsButton(title, alerts) }
+
 @Composable
 fun AlertsButton(title: String, alerts: List<ServiceAlert>) {
-	if (alerts.isEmpty()) return
 	var isPresented by remember { mutableStateOf(false) }
 	ChipBox(Tone.AMBER, string(R.string.service_alerts_count, alerts.size), padding = 8.dp, spacing = 3.dp, onClick = { isPresented = true }) {
 		Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)

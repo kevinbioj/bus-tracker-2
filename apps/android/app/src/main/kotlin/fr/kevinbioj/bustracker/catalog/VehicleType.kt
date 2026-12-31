@@ -22,3 +22,11 @@ enum class VehicleType(@StringRes private val labelId: Int, private val drawing:
 	val label: String get() = string(labelId)
 	val symbol: ImageVector get() = drawing()
 }
+
+/** Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne. */
+fun vehicleTitle(number: String, type: VehicleType?, line: Line?): String =
+	when (val known = listOfNotNull(type, line?.type).firstOrNull { it != VehicleType.UNKNOWN }) {
+		VehicleType.RAIL -> string(R.string.vehicle_title_train, number)
+		null -> string(R.string.vehicle_title_untyped, number)
+		else -> string(R.string.vehicle_title, known.label, number)
+	}

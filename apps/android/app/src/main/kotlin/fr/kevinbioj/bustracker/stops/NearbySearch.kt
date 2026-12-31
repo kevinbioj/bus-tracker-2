@@ -9,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Lieu dont on cherche les départs : autour de l'utilisateur, puis au centre de la carte dès qu'on la déplace. */
 class NearbySearch(
 	private val scope: CoroutineScope,
 	private val live: LiveData,
@@ -19,15 +18,12 @@ class NearbySearch(
 ) {
 	private var search: Job? = null
 
-	/** L'utilisateur bouge la carte : le lieu de la recherche n'est plus celui qu'elle montre. */
 	private var isMapAhead = false
 
 	private val isOpen: Boolean get() = navigator.top == Route.Nearby
 
-	/** Les départs se cherchent là où pointe le repère, et non autour de l'utilisateur. */
 	val isAroundMap: Boolean get() = isOpen && live.nearby?.isAroundUser == false
 
-	/** Autour de l'utilisateur ou, si sa position est inconnue, du centre de la carte. */
 	fun start() {
 		search?.cancel()
 		search = scope.launch {
@@ -42,7 +38,6 @@ class NearbySearch(
 		live.stopNearby()
 	}
 
-	/** Dès que l'utilisateur bouge la carte. La recherche, elle, attend que la carte s'arrête. */
 	fun mapMoved() {
 		isMapAhead = true
 		if (isOpen) live.nearby?.let { live.searchNearby(it.center, isAroundUser = false) }

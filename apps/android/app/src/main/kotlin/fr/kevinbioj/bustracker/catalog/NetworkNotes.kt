@@ -18,18 +18,20 @@ import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.Chip
 import fr.kevinbioj.bustracker.ui.ModalSheet
+import fr.kevinbioj.bustracker.ui.RowChip
 import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
 import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.section
 
-/** Notes de plusieurs réseaux ; ceux qui n'en ont pas n'y figurent pas. */
 class NetworkNotes(internal val byNetwork: List<Pair<Int, List<NetworkNote>>>) {
 	val isEmpty: Boolean get() = byNetwork.isEmpty()
 }
 
-/** Charge les notes de ces réseaux ; vide en les attendant. */
+fun notesChip(notes: NetworkNotes): RowChip? =
+	if (notes.isEmpty) null else RowChip("notes", RowChip.Folding.WHEN_SHORT_OF_SPACE) { state -> NotesButton(notes, state.isFolded) }
+
 @Composable
 fun rememberNotes(networkIds: List<Int>): NetworkNotes {
 	val catalog = LocalModel.current.catalog
@@ -37,7 +39,6 @@ fun rememberNotes(networkIds: List<Int>): NetworkNotes {
 	return NetworkNotes(networkIds.map { it to catalog.notes(it) }.filter { (_, notes) -> notes.isNotEmpty() })
 }
 
-/** Ouvre ces notes ; absent s'il n'y en a aucune. [label] : ce qu'on touche, une pastille par défaut. */
 @Composable
 fun NotesButton(
 	notes: NetworkNotes,

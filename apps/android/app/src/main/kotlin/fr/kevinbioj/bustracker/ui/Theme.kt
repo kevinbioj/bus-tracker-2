@@ -113,13 +113,13 @@ data class Palette(
 	val blue: Color,
 )
 
-private val lightPalette = Palette(
+val lightPalette = Palette(
 	isDark = false,
 	onTime = Color(Hue.GREEN),
 	cancelled = Color(Hue.RED),
 	extraCall = Color(0xFFA16207),
 	doubtful = Color(Hue.ORANGE),
-	blue = Color(0xFF0369A1),
+	blue = Color(Hue.SKY),
 )
 
 val darkPalette = Palette(
@@ -147,7 +147,6 @@ private val Achemine = FontFamily(
 	Font(R.font.achemine_bold, FontWeight.Bold),
 )
 
-/** Échelle typographique de Material 3, en Achemine. */
 object Type {
 	private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
 		fontSize = size.sp,
@@ -199,7 +198,6 @@ val TextStyle.digits: TextStyle get() = copy(fontFeatureSettings = "tnum")
 @Composable
 fun BusTrackerTheme(content: @Composable () -> Unit) = Theme(isSystemInDarkTheme(), content)
 
-/** Toujours sombre, comme la barre de la fiche d'un véhicule. */
 @Composable
 fun DarkTheme(content: @Composable () -> Unit) = Theme(isDark = true, content)
 

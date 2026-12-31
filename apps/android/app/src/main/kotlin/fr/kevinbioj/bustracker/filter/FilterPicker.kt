@@ -3,7 +3,6 @@ package fr.kevinbioj.bustracker.filter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -12,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
@@ -28,6 +26,7 @@ import fr.kevinbioj.bustracker.catalog.regions
 import fr.kevinbioj.bustracker.support.matches
 import fr.kevinbioj.bustracker.support.plural
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.CheckRow
 import fr.kevinbioj.bustracker.ui.ListRow
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.LocalDismiss
@@ -145,18 +144,12 @@ private fun LinePicker(networkId: Int) {
 			val favorite = Favorite.Line(line.id)
 			val count = line.onlineMarkerCount
 			FavoriteRow(favorite) { openMenu ->
-				ListRow(
-					onClick = {
-						if (isSelected) selection -= line.id else if (selection.size < MapFilter.MAXIMUM_LINES) selection += line.id
-					},
-					onLongClick = openMenu,
-					minHeight = 64.dp,
-					ticks = true,
-					role = Role.Checkbox,
-				) {
+				val toggle = {
+					if (isSelected) selection -= line.id else if (selection.size < MapFilter.MAXIMUM_LINES) selection += line.id
+				}
+				CheckRow(isSelected, toggle, openMenu, minHeight = 64.dp) {
 					LineLabel(line, plural(R.plurals.vehicles_count, count).takeIf { count > 0 })
 					FavoriteMark(favorite)
-					Checkbox(isSelected, onCheckedChange = null)
 				}
 			}
 		}

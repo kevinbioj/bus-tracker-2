@@ -32,7 +32,7 @@ import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
 import fr.kevinbioj.bustracker.app.Route
 import fr.kevinbioj.bustracker.catalog.Line
-import fr.kevinbioj.bustracker.support.TimeFormat
+import fr.kevinbioj.bustracker.stops.PlatformBadge
 import fr.kevinbioj.bustracker.ui.LocalSheet
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -54,6 +54,10 @@ class CallFade(index: Int, next: Int) {
 	val row = if (index < next) PAST else 1f
 	val above = if (index == next && index > 0) (PAST + 1) / 2 else row
 	val below = if (index == next - 1) (PAST + 1) / 2 else row
+
+	companion object {
+		val NONE = CallFade(index = 0, next = 0)
+	}
 }
 
 @Composable
@@ -63,25 +67,23 @@ fun CallRow(
 	isFirst: Boolean,
 	/** Un arrêt précède celui-ci, affiché ou déjà desservi. */
 	hasPrevious: Boolean,
-	format: TimeFormat?,
-	fade: CallFade,
+	fade: CallFade = CallFade.NONE,
 	modifier: Modifier = Modifier,
+	showsTimes: Boolean = true,
 ) {
 	val navigate = LocalNavigate.current
-	val showsCode = LocalModel.current.settings.showStopCode
+	val settings = LocalModel.current.settings
 	val call = state.call
 	val backdrop = LocalSheet.current?.color ?: scheme.surface
 	val color = line?.let { Color(it.colors.background) } ?: scheme.onSurfaceVariant
-	val details = listOfNotNull(call.stopCode.takeIf { showsCode }, state.note).joinToString(" • ")
-	// Le chemin déjà fait sort du fondu et s'étire jusqu'au prochain arrêt.
+	val details = listOfNotNull(call.stopCode.takeIf { settings.showStopCode }, state.note).joinToString(" • ")
 	val travelled by animateFloatAsState(if (hasPrevious) 1f else 0f, tween(800), label = "travelled")
-	// Un arrêt qu'on vient de passer s'estompe avec le défilement qui l'emporte.
 	val above by animateFloatAsState(fade.above, tween(600), label = "above")
 	val alpha by animateFloatAsState(fade.row, tween(600), label = "row")
 	val below by animateFloatAsState(fade.below, tween(600), label = "below")
 
 	Row(
-		modifier.tappable(onClick = if (format == null) null else ({ navigate(Route.Stop(call.stopRef)) })).padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
+		modifier.tappable(onClick = if (showsTimes) ({ navigate(Route.Stop(call.stopRef)) }) else null).padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
 			val width = 4.dp.toPx()
 			val left = 8.dp.toPx() - width / 2
 			val middle = size.height / 2
@@ -132,7 +134,7 @@ fun CallRow(
 			Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
 					call.stopName, Modifier.weight(1f, fill = false), if (state.isSkipped) scheme.onSurfaceVariant else scheme.onSurface,
-					style = if (state.isEmphasized && format != null) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+					style = if (state.isEmphasized && showsTimes) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
 					textDecoration = TextDecoration.LineThrough.takeIf { state.isSkipped },
 				)
 				call.platformName?.let { PlatformBadge(it) }
@@ -140,9 +142,9 @@ fun CallRow(
 			}
 			if (details.isNotEmpty()) Text(details, color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		}
-		if (format != null) Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
+		if (showsTimes) Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
 			TimeMark(
-				state.label(format), state.accent, Type.bodyLarge,
+				state.label(settings.timeFormat), state.accent, Type.bodyLarge,
 				isRealtime = state.isRealtime, isStruck = state.isSkipped,
 			)
 			state.delay?.let { delay ->

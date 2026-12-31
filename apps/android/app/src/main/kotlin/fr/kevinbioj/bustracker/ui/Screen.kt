@@ -63,13 +63,8 @@ import kotlinx.coroutines.launch
 
 val LocalBottomBarHeight = compositionLocalOf { 0.dp }
 
-/** Fronton posé au-dessus de la barre de titre, qui en prend la teinte, sombre, et le prolonge. */
 class Banner(val color: Color, val content: @Composable () -> Unit)
 
-/**
- * Écran à barre de titre, dont le contenu est une liste. La barre se teinte quand la liste défile dessous ; dans une
- * feuille, elle porte le bouton qui la referme.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen(
@@ -79,12 +74,10 @@ fun Screen(
 	titleBadge: (@Composable () -> Unit)? = null,
 	/** Toucher le titre ou le sous-titre ; sans effet sur un grand titre. */
 	onTitleClick: (() -> Unit)? = null,
-	/** Grand titre, qui se replie dans la barre quand la liste défile. */
 	isLarge: Boolean = false,
 	/** Fond teinté, pour des groupes de rangées ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
 	banner: Banner? = null,
-	/** Image posée à même la barre, avant le titre. */
 	emblem: (@Composable () -> Unit)? = null,
 	actions: (@Composable RowScope.() -> Unit)? = null,
 	search: Search? = null,

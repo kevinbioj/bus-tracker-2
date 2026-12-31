@@ -18,6 +18,7 @@ import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.map.MapCamera
 import fr.kevinbioj.bustracker.map.MapContent
 import fr.kevinbioj.bustracker.map.MapController
+import fr.kevinbioj.bustracker.map.POINTS_MIN_ZOOM
 import fr.kevinbioj.bustracker.realtime.LiveData
 import fr.kevinbioj.bustracker.realtime.RealtimeClient
 import fr.kevinbioj.bustracker.settings.Announcements
@@ -28,11 +29,8 @@ import fr.kevinbioj.bustracker.support.Bounds
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LocationService
 import fr.kevinbioj.bustracker.ui.Detent
-import fr.kevinbioj.bustracker.ui.ImageStore
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -42,23 +40,19 @@ import kotlinx.coroutines.launch
  * Réunit les morceaux de l'app et les actions qui en touchent plusieurs. Rien n'y est à « rafraîchir » : la carte et
  * les abonnements découlent de l'état, et le suivent d'eux-mêmes.
  */
-class AppModel(context: Context, val images: ImageStore) {
+class AppModel(context: Context, private val scope: CoroutineScope, val settings: Settings, val catalog: Catalog) {
 	private companion object {
 		const val FOLLOW_MIN_ZOOM = 15.0
 
 		/** Laisse voir les abords de l'arrêt consulté, juste assez près pour que ses quais restent affichés. */
-		const val STOP_MIN_ZOOM = 15.1
+		const val STOP_MIN_ZOOM = POINTS_MIN_ZOOM + 0.1
 	}
 
-	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-	val settings = Settings(context)
-	val catalog = Catalog(scope)
 	val announcements = Announcements()
 	val location = LocationService(context)
 	val navigator = Navigator()
 	val live = LiveData()
 
-	/** Thème du téléphone, que seule l'interface connaît. */
 	var isSystemDark by mutableStateOf(false)
 
 	/** Filtre posé sur la carte, qui ne se cadre dessus qu'une fois : un nouveau compte ne doit pas la déplacer. */
@@ -69,7 +63,6 @@ class AppModel(context: Context, val images: ImageStore) {
 	private var framing by mutableStateOf<Framing?>(null)
 	val filter: MapFilter? get() = framing?.filter
 
-	/** Véhicules en circulation sous le filtre, partout et non seulement à l'écran ; nul tant qu'on l'ignore. */
 	var filterCount by mutableStateOf<Int?>(null)
 		private set
 
@@ -77,7 +70,6 @@ class AppModel(context: Context, val images: ImageStore) {
 
 	var isOnboarding by mutableStateOf(false)
 
-	/** Vaut pour ce qu'on demande au serveur comme pour ce que montre la carte. */
 	val showsStops: Boolean get() = settings.showStops && !navigator.isFollowing
 
 	val content: MapContent = DisplayedContent(this)
@@ -237,7 +229,7 @@ class AppModel(context: Context, val images: ImageStore) {
 		map.camera.aim(minZoom, isWanted = { route in navigator.sheet }, position = position)
 	}
 
-	private fun journeyPosition(id: String) = live.journeys[id]?.details?.value?.position?.coordinate
+	private fun journeyPosition(id: String) = live.journey(id)?.position?.coordinate
 
 	fun toggleFollow() {
 		val id = navigator.activeJourneyId
@@ -250,7 +242,7 @@ class AppModel(context: Context, val images: ImageStore) {
 	}
 
 	private fun accompany(following: Navigator.Following) = map.camera.follow(following.zoom, isWanted = { navigator.accompanied == following }) {
-		live.journeys[following.journeyId]?.details?.value?.position?.let { it.coordinate to it.bearing }
+		live.journey(following.journeyId)?.position?.let { it.coordinate to it.bearing }
 	}
 
 	fun locate() {
@@ -321,7 +313,6 @@ class AppModel(context: Context, val images: ImageStore) {
 		framing.isDone = true
 	}
 
-	/** Cadre les tracés, et les véhicules qui s'en écartent. */
 	private fun frame(filter: MapFilter, pathBounds: Bounds?, markers: List<VehicleMarker>) {
 		val coordinates = pathBounds?.corners.orEmpty() + markers.filter { it.isLocated }.map { it.coordinate }
 		if (coordinates.isNotEmpty()) {

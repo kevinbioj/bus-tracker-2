@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.widget
 
+import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.stops.Departure
 import fr.kevinbioj.bustracker.support.Endpoint
@@ -19,10 +20,9 @@ class BoardTest {
 	val language = InterfaceLanguage()
 
 	private val now = Instant.parse("2026-12-31T10:00:00Z")
-	private val order = naturalOrder<String>()
 	private val metro = Line(3, number = "Métro")
 
-	private fun departure(destination: String, minutes: Long, platform: String = "1", direction: String? = null, line: Int = 3) = Departure(
+	private fun departure(destination: String, minutes: Long, platform: String = "1", direction: Direction? = null, line: Int = 3) = Departure(
 		stopRef = platform, stopName = "Théâtre des Arts", lineId = line, direction = direction, destination = destination,
 		aimedTime = Timestamp(now + Duration.ofMinutes(minutes), "11:00"), tracked = false,
 	)
@@ -31,14 +31,14 @@ class BoardTest {
 		Board("Théâtre des Arts", departures.map { Passage(it, PicturedLine(metro)) }, loadedAt, end)
 
 	private fun Board.summary(date: Instant = now) =
-		destinations(date, order).map { it.name to it.passages.map { passage -> Duration.between(now, passage.departure.time.instant).toMinutes() } }
+		destinations(date).map { it.name to it.passages.map { passage -> Duration.between(now, passage.departure.time.instant).toMinutes() } }
 
 	@Test
 	fun `les destinations d'un même sens se suivent, l'aller d'abord, avec leurs deux prochains passages`() {
 		val board = board(
-			departure("Boulingrin B", 1, "2", "INBOUND"), departure("Technopôle", 3, "1", "OUTBOUND"),
-			departure("Georges Braque", 6, "1", "OUTBOUND"), departure("Boulingrin C", 8, "2", "INBOUND"),
-			departure("Technopôle", 9, "1", "OUTBOUND"), departure("Technopôle", 15, "1", "OUTBOUND"),
+			departure("Boulingrin B", 1, "2", Direction.INBOUND), departure("Technopôle", 3, "1", Direction.OUTBOUND),
+			departure("Georges Braque", 6, "1", Direction.OUTBOUND), departure("Boulingrin C", 8, "2", Direction.INBOUND),
+			departure("Technopôle", 9, "1", Direction.OUTBOUND), departure("Technopôle", 15, "1", Direction.OUTBOUND),
 		)
 		assertEquals(listOf("Georges Braque" to listOf(6L), "Technopôle" to listOf(3L, 9L), "Boulingrin" to listOf(1L, 8L)), board.summary())
 	}
@@ -51,7 +51,7 @@ class BoardTest {
 
 	@Test
 	fun `sans sens annoncé, le quai rapproche les branches`() {
-		val groups = splitByDirection(listOf(departure("A", 1, "1"), departure("C", 2, "2"), departure("B", 3, "1"), departure("A", 4, "3")), order)
+		val groups = splitByDirection(listOf(departure("A", 1, "1"), departure("C", 2, "2"), departure("B", 3, "1"), departure("A", 4, "3")))
 		assertEquals(listOf(listOf("A", "B", "A"), listOf("C")), groups.map { group -> group.map { it.destination } })
 	}
 
@@ -79,11 +79,11 @@ class BoardTest {
 
 	@Test
 	fun `le sens ne précise un choix que si le quai est partagé`() {
-		val apart = LineDirection.of(3, listOf(departure("A", 1, "1", "OUTBOUND"), departure("B", 2, "2", "INBOUND")), order)
+		val apart = LineDirection.of(3, listOf(departure("A", 1, "1", Direction.OUTBOUND), departure("B", 2, "2", Direction.INBOUND)))
 		assertEquals(listOf("3|1|", "3|2|"), apart.map { it.id })
-		val shared = LineDirection.of(3, listOf(departure("A", 1, "1", "OUTBOUND"), departure("B", 2, "1", "INBOUND")), order)
+		val shared = LineDirection.of(3, listOf(departure("A", 1, "1", Direction.OUTBOUND), departure("B", 2, "1", Direction.INBOUND)))
 		assertEquals(listOf("3|1|OUTBOUND", "3|1|INBOUND"), shared.map { it.id })
-		assertEquals(listOf(LineDirection(3)), LineDirection.of(3, emptyList(), order))
+		assertEquals(listOf(LineDirection(3)), LineDirection.of(3, emptyList()))
 	}
 
 	@Test

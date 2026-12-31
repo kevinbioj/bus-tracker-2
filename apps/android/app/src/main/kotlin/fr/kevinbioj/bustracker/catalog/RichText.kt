@@ -54,7 +54,6 @@ sealed interface RichTextPart {
 	data class LineEmbed(val id: Int) : RichTextPart
 }
 
-/** Paragraphe ou élément de liste. La puce ou le numéro ne marque que le premier paragraphe d'un élément. */
 data class RichTextBlock(val parts: List<RichTextPart>, val marker: String? = null, val depth: Int = 0)
 
 private val embeds = Regex("\\{\\{\\s*(network|line)\\s*:\\s*(\\d+)\\s*\\}\\}")
@@ -157,7 +156,6 @@ fun String.richText(): List<RichTextBlock> {
 
 private val maximumWidth = 88.dp
 
-/** Texte d'un contributeur, où logos de réseaux et pictogrammes de lignes prennent la place de leurs citations. */
 @Composable
 fun RichText(html: String, style: TextStyle) {
 	val catalog = LocalModel.current.catalog
@@ -190,7 +188,6 @@ private fun Paragraph(parts: List<RichTextPart>, style: TextStyle, modifier: Mod
 	val pictures = HashMap<String, InlineTextContent>()
 	val text = AnnotatedString.Builder()
 
-	/** À défaut d'image, la citation s'écrit en toutes lettres. */
 	fun cite(name: String, picture: InlineTextContent?) {
 		if (picture == null) {
 			text.withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }

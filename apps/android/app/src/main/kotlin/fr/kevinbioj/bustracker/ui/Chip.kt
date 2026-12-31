@@ -31,7 +31,7 @@ enum class Tone(val background: Color?) {
 	GREEN(Color(Hue.GREEN)),
 	ORANGE(Color(Hue.ORANGE)),
 	RED(Color(Hue.RED)),
-	SKY(Color(0xFF0369A1)),
+	SKY(Color(Hue.SKY)),
 	AMBER(Color(0xFFD97706)),
 	BRANDING(Branding);
 
@@ -39,7 +39,6 @@ enum class Tone(val background: Color?) {
 	val content: Color @Composable get() = if (background == null) scheme.onSurface else Color.White
 
 	companion object {
-		/** Équipement présent, absent ou inconnu. */
 		fun of(isAvailable: Boolean?): Tone = when (isAvailable) {
 			true -> SKY
 			false -> RED
