@@ -27,19 +27,26 @@ struct Chip: View {
 	}
 
 	var symbol: String?
-	let text: String
+	var text: String?
 	var tone = Tone.neutral
+	var shape = AnyShape(.capsule)
 
 	var body: some View {
-		HStack(spacing: 4) {
-			if let symbol { Image(systemName: symbol).font(.caption) }
-			Text(text).font(.achemine(.footnote, bold: true)).lineLimit(1)
+		HStack(spacing: 5) {
+			if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .semibold)) }
+			if let text { Text(text).font(.achemine(.footnote, bold: true)).lineLimit(1).transition(.opacity) }
 		}
-		.padding(.horizontal, 8)
-		.frame(height: 26)
-		.foregroundStyle(tone.foreground)
-		.background(tone.background, in: .rect(cornerRadius: 7))
 		.fixedSize()
+		.chip(tone, isStretched: text != nil, shape: shape)
+	}
+}
+
+extension View {
+	func chip(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10, shape: AnyShape = .init(.capsule)) -> some View {
+		self.padding(.horizontal, isStretched ? padding : 0)
+			.frame(minWidth: 28, minHeight: 28)
+			.foregroundStyle(tone.foreground)
+			.background(tone.background, in: shape)
 	}
 }
 

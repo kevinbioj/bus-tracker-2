@@ -1,18 +1,28 @@
 package fr.kevinbioj.bustracker.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.support.Hue
 
@@ -39,13 +49,38 @@ enum class Tone(val background: Color?) {
 }
 
 @Composable
-fun Chip(text: String, symbol: ImageVector? = null, tone: Tone = Tone.NEUTRAL, onClick: (() -> Unit)? = null) {
-	Row(
-		Modifier.clip(MaterialTheme.shapes.small).tappable(onClick = onClick).height(28.dp).background(tone.fill).padding(horizontal = 8.dp),
-		Arrangement.spacedBy(4.dp),
-		Alignment.CenterVertically,
-	) {
-		if (symbol != null) Symbol(symbol, 16.dp, tone.content)
-		Text(text, color = tone.content, style = Type.labelMedium.digits, maxLines = 1)
+fun Chip(
+	text: String,
+	symbol: ImageVector? = null,
+	tone: Tone = Tone.NEUTRAL,
+	isFolded: Boolean = false,
+	description: String? = null,
+	shape: Shape = CircleShape,
+	onClick: (() -> Unit)? = null,
+) {
+	ChipBox(tone, description, padding = if (isFolded) 0.dp else 10.dp, shape = shape, onClick = onClick) {
+		if (symbol != null) Symbol(symbol, 17.dp, tone.content)
+		AnimatedVisibility(!isFolded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
+			Text(text, Modifier.padding(start = if (symbol == null) 0.dp else 5.dp), tone.content, style = Type.labelLarge.semibold, maxLines = 1)
+		}
 	}
+}
+
+@Composable
+fun ChipBox(
+	tone: Tone,
+	description: String?,
+	padding: Dp,
+	spacing: Dp = 0.dp,
+	shape: Shape = CircleShape,
+	onClick: (() -> Unit)?,
+	content: @Composable RowScope.() -> Unit,
+) {
+	Row(
+		Modifier.clip(shape).tappable(onClick = onClick).defaultMinSize(28.dp, 28.dp).background(tone.fill).padding(horizontal = padding)
+			.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+		Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
+		Alignment.CenterVertically,
+		content,
+	)
 }

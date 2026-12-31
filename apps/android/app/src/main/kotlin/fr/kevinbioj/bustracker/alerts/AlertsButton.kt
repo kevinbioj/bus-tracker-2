@@ -27,6 +27,7 @@ import fr.kevinbioj.bustracker.support.day
 import fr.kevinbioj.bustracker.support.plainText
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Chip
+import fr.kevinbioj.bustracker.ui.ChipBox
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Screen
@@ -34,6 +35,7 @@ import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
 import fr.kevinbioj.bustracker.ui.Type
+import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.browse
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
 import fr.kevinbioj.bustracker.ui.scheme
@@ -42,16 +44,15 @@ import fr.kevinbioj.bustracker.ui.semibold
 import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Instant
 
-/** Ouvre les alertes de [title] ; absent s'il n'y en a aucune. [label] : ce qu'on touche, une pastille par défaut. */
+/** Ouvre les alertes de [title] ; absent s'il n'y en a aucune. */
 @Composable
-fun AlertsButton(
-	title: String,
-	alerts: List<ServiceAlert>,
-	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip(string(R.string.service_alerts_count, alerts.size), Symbols.warning, Tone.AMBER, open) },
-) {
+fun AlertsButton(title: String, alerts: List<ServiceAlert>) {
 	if (alerts.isEmpty()) return
 	var isPresented by remember { mutableStateOf(false) }
-	label { isPresented = true }
+	ChipBox(Tone.AMBER, string(R.string.service_alerts_count, alerts.size), padding = 8.dp, spacing = 3.dp, onClick = { isPresented = true }) {
+		Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
+		Text("${alerts.size}", color = Tone.AMBER.content, style = Type.labelLarge.bold)
+	}
 	ModalSheet(isPresented, { isPresented = false }) { AlertsScreen(title, alerts) }
 }
 

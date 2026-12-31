@@ -98,16 +98,8 @@ private struct InfoLamps: View {
 	let networkIds: [Int]
 
 	var body: some View {
-		AlertsButton(title: "Perturbations sur la course", alerts: alerts) {
-			HStack(spacing: 3) {
-				Image(systemName: ServiceAlert.symbol).font(.system(size: 12, weight: .semibold))
-				if alerts.count > 1 { Text("\(alerts.count)").font(.achemine(.footnote, bold: true)) }
-			}
-			.lamp(.amber, isStretched: alerts.count > 1, padding: 8)
-		}
-		NotesButton(networkIds: networkIds) {
-			Image(systemName: "info").font(.system(size: 13, weight: .bold)).lamp(.branding, isStretched: false)
-		}
+		AlertsButton(title: "Perturbations sur la course", alerts: alerts)
+		NotesButton(networkIds: networkIds, isFolded: true)
 	}
 }
 
@@ -136,7 +128,7 @@ private struct LampButtons: View {
 				if lamp.open != nil { Image(systemName: "chevron.right").font(.caption2.bold()).opacity(0.7).transition(.opacity) }
 			}
 		}
-		.lamp(lamp.tone, isStretched: expanded == lamp.id)
+		.chip(lamp.tone, isStretched: expanded == lamp.id)
 	}
 }
 
@@ -163,7 +155,7 @@ private struct PositionLamp: View {
 				}
 				.lineLimit(1)
 				.fixedSize()
-				.lamp(kind.tone, isStretched: !isCompact)
+				.chip(kind.tone, isStretched: !isCompact)
 			}
 			.buttonStyle(.plain)
 			.accessibilityLabel(isAbsolute ? "\(kind.title), relevée à \(age)" : "\(kind.title), relevée il y a \(age)")
@@ -178,22 +170,22 @@ private struct PositionLamp: View {
 	}
 }
 
+extension Animation {
+	static let folding = Animation.snappy(duration: 0.28)
+}
+
 extension View {
 	fileprivate func lampRow(expanded: Binding<String?>) -> some View {
-		frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
-			.animation(.snappy(duration: 0.28), value: expanded.wrappedValue)
+		frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading).folding(expanded)
+	}
+
+	func folding(_ expanded: Binding<String?>) -> some View {
+		animation(.folding, value: expanded.wrappedValue)
 			.sensoryFeedback(.selection, trigger: expanded.wrappedValue)
 			.task(id: expanded.wrappedValue) {
 				guard expanded.wrappedValue != nil else { return }
 				try? await Task.sleep(for: .seconds(3))
-				if !Task.isCancelled { expanded.wrappedValue = nil }
+				if !Task.isCancelled { withAnimation(.folding) { expanded.wrappedValue = nil } }
 			}
-	}
-
-	fileprivate func lamp(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10) -> some View {
-		self.padding(.horizontal, isStretched ? padding : 0)
-			.frame(minWidth: 28, minHeight: 28)
-			.foregroundStyle(tone.foreground)
-			.background(tone.background, in: .capsule)
 	}
 }

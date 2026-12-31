@@ -41,7 +41,8 @@ fun rememberNotes(networkIds: List<Int>): NetworkNotes {
 @Composable
 fun NotesButton(
 	notes: NetworkNotes,
-	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip(string(R.string.notes), Symbols.info, Tone.BRANDING, open) },
+	isFolded: Boolean = false,
+	label: @Composable (open: () -> Unit) -> Unit = { open -> Chip(string(R.string.notes), Symbols.info, Tone.BRANDING, isFolded, string(R.string.network_notes), onClick = open) },
 ) {
 	var isPresented by remember { mutableStateOf(false) }
 	if (notes.isEmpty) return

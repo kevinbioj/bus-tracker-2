@@ -7,17 +7,14 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,12 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +46,7 @@ import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
+import fr.kevinbioj.bustracker.ui.ChipBox
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -61,7 +56,6 @@ import fr.kevinbioj.bustracker.ui.bold
 import fr.kevinbioj.bustracker.ui.digits
 import fr.kevinbioj.bustracker.ui.rememberNow
 import fr.kevinbioj.bustracker.ui.semibold
-import fr.kevinbioj.bustracker.ui.tappable
 import java.time.Duration
 import kotlinx.coroutines.delay
 
@@ -108,20 +102,12 @@ fun ScheduledLamps(departure: Departure, scheduled: JourneyCalls, boardingOrder:
 
 @Composable
 private fun InfoLamps(alerts: List<ServiceAlert>, notes: NetworkNotes) {
-	AlertsButton(string(R.string.disruptions_on_this_trip), alerts) { open ->
-		val count = alerts.size
-		LampBox(Tone.AMBER, string(R.string.service_alerts_count, count), padding = if (count > 1) 8.dp else 0.dp, spacing = 3.dp, onClick = open) {
-			Symbol(Symbols.warning, 16.dp, Tone.AMBER.content)
-			if (count > 1) Text("$count", color = Tone.AMBER.content, style = Type.labelLarge.bold)
-		}
-	}
-	NotesButton(notes) { open ->
-		LampBox(Tone.BRANDING, string(R.string.network_notes), padding = 0.dp, onClick = open) { Symbol(Symbols.info, 19.dp, Tone.BRANDING.content) }
-	}
+	AlertsButton(string(R.string.disruptions_on_this_trip), alerts)
+	NotesButton(notes, isFolded = true)
 }
 
 @Composable
-private fun rememberExpandedLamp(): MutableState<String?> {
+fun rememberExpandedLamp(): MutableState<String?> {
 	val view = LocalView.current
 	val expanded = remember { mutableStateOf<String?>(null) }
 	LaunchedEffect(expanded.value) {
@@ -151,19 +137,8 @@ private fun LampViews(lamps: List<Lamp>, expanded: MutableState<String?>) {
 }
 
 @Composable
-private fun LampBox(tone: Tone, description: String, padding: Dp, spacing: Dp = 0.dp, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
-	Row(
-		Modifier.clip(CircleShape).tappable(onClick = onClick).defaultMinSize(28.dp, 28.dp).background(tone.fill)
-			.padding(horizontal = padding).semantics { contentDescription = description },
-		Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
-		Alignment.CenterVertically,
-		content,
-	)
-}
-
-@Composable
 private fun LampView(lamp: Lamp, isExpanded: Boolean, onClick: () -> Unit) {
-	LampBox(lamp.tone, lamp.label, padding = if (isExpanded) 10.dp else 0.dp, onClick = onClick) {
+	ChipBox(lamp.tone, lamp.label, padding = if (isExpanded) 10.dp else 0.dp, onClick = onClick) {
 		Symbol(lamp.symbol, 17.dp, lamp.tone.content, Modifier.offset(x = lamp.opticalOffset))
 		AnimatedVisibility(isExpanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +219,7 @@ private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolea
 			},
 		)
 	}
-	LampBox(
+	ChipBox(
 		kind.tone, string(if (isAbsolute) R.string.position_recorded_at else R.string.position_recorded_ago, kind.title, age), padding = if (isCompact) 0.dp else 10.dp,
 		spacing = 5.dp, onClick = onClick,
 	) {

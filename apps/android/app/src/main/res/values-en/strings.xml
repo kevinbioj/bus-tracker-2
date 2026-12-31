@@ -291,6 +291,7 @@
 	<string name="view_live">View live</string>
 	<string name="view_on_tc_infos">View on TC-Infos</string>
 	<string name="view_on_the_map">View on the map</string>
+	<string name="view_station">View station</string>
 	<string name="view_the_whole_network">View the whole network</string>
 	<string name="voiture">Run</string>
 	<string name="voiture_number">Run %s</string>

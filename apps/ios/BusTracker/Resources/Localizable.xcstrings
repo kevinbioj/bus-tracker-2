@@ -5199,6 +5199,22 @@
         }
       }
     },
+    "Voir la station" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View station"
+          }
+        }
+      }
+    },
     "Voir les %lld lignes" : {
       "localizations" : {
         "de" : {

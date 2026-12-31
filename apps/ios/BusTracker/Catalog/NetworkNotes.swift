@@ -31,8 +31,8 @@ struct NotesButton<Content: View>: View {
 }
 
 extension NotesButton where Content == Chip {
-	init(networkIds: [Int]) {
-		self.init(networkIds: networkIds) { Chip(symbol: "info.circle", text: String(localized: "Notes"), tone: .branding) }
+	init(networkIds: [Int], isFolded: Bool = false) {
+		self.init(networkIds: networkIds) { Chip(symbol: "info", text: isFolded ? nil : String(localized: "Notes"), tone: .branding) }
 	}
 }
 

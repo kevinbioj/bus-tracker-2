@@ -1,24 +1,22 @@
 import SwiftUI
 
-struct AlertsButton<Content: View>: View {
+struct AlertsButton: View {
 	let title: LocalizedStringKey
 	let alerts: [ServiceAlert]
-	@ViewBuilder let label: Content
 	@Environment(\.infoSheet) private var infoSheet
 
 	var body: some View {
 		if !alerts.isEmpty {
-			Button { infoSheet.wrappedValue = .init { AlertsView(title: title, alerts: alerts) } } label: { label }
-				.buttonStyle(.plain)
-				.accessibilityLabel("Info trafic (\(alerts.count))")
-		}
-	}
-}
-
-extension AlertsButton where Content == Chip {
-	init(title: LocalizedStringKey, alerts: [ServiceAlert]) {
-		self.init(title: title, alerts: alerts) {
-			Chip(symbol: ServiceAlert.symbol, text: String(localized: "Info trafic (\(alerts.count))"), tone: .amber)
+			Button { infoSheet.wrappedValue = .init { AlertsView(title: title, alerts: alerts) } } label: {
+				HStack(spacing: 3) {
+					Image(systemName: ServiceAlert.symbol).font(.system(size: 12, weight: .semibold))
+					Text("\(alerts.count)").font(.achemine(.footnote, bold: true))
+				}
+				.fixedSize()
+				.chip(.amber, isStretched: true, padding: 8)
+			}
+			.buttonStyle(.plain)
+			.accessibilityLabel("Info trafic (\(alerts.count))")
 		}
 	}
 }
