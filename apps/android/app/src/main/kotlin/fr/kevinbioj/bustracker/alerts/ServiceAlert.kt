@@ -25,7 +25,7 @@ data class ServiceAlert(
 		@Serializable(with = ProducerDate::class) val start: Timestamp? = null,
 		@Serializable(with = ProducerDate::class) val end: Timestamp? = null,
 	) {
-		fun contains(date: Instant) = (start == null || start.instant <= date) && (end == null || end.instant > date)
+		fun isPast(now: Instant) = end != null && end.instant <= now
 	}
 
 	sealed interface Localizable {
@@ -40,7 +40,7 @@ data class ServiceAlert(
 
 	fun period(now: Instant): Period? {
 		val periods = listOf(impactPeriods, communicationPeriods, activePeriods).firstOrNull { it.isNotEmpty() }.orEmpty()
-		return periods.firstOrNull { it.contains(now) } ?: periods.firstOrNull()
+		return periods.filterNot { it.isPast(now) }.minByOrNull { it.start?.instant ?: Instant.MIN }
 	}
 
 	/** Android refuse le HTTP simple : comme un navigateur sur le site, on tente la même adresse en HTTPS. */

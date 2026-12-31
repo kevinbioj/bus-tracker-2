@@ -5,7 +5,7 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 		let start: Timestamp?
 		let end: Timestamp?
 
-		var isCurrent: Bool { (start?.date ?? .distantPast) <= .now && (end?.date ?? .distantFuture) > .now }
+		var isPast: Bool { (end?.date ?? .distantFuture) <= .now }
 	}
 
 	enum Effect: String, Decodable, Sendable {
@@ -45,7 +45,7 @@ nonisolated struct ServiceAlert: Decodable, Equatable, Sendable, Identifiable {
 
 	var period: Period? {
 		let periods = [impactPeriods, communicationPeriods, activePeriods].first { !$0.isEmpty } ?? []
-		return periods.first(where: \.isCurrent) ?? periods.first
+		return periods.filter { !$0.isPast }.min { ($0.start?.date ?? .distantPast) < ($1.start?.date ?? .distantPast) }
 	}
 
 	/// iOS refuse le HTTP simple : comme un navigateur sur le site, on tente la même adresse en HTTPS.

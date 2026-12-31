@@ -30,15 +30,19 @@ class ServiceAlertTest {
 	}
 
 	@Test
-	fun `la période affichée est celle en cours, à défaut la première`() {
+	fun `la période affichée est celle en cours, à défaut la prochaine, jamais une période passée`() {
 		val alert = alert(
 			""", "impactPeriods": [], "activePeriods": [
-				{ "start": "2026-01-01T00:00:00Z", "end": "2026-02-01T00:00:00Z" }, { "start": "2026-06-01T00:00:00Z" }
+				{ "start": "2026-01-01T00:00:00Z", "end": "2026-02-01T00:00:00Z" },
+				{ "start": "2026-09-01T00:00:00Z", "end": "2026-10-01T00:00:00Z" },
+				{ "start": "2026-06-01T00:00:00Z", "end": "2026-07-01T00:00:00Z" }
 			]""",
 		)
 		fun startAt(now: String) = alert.period(Instant.parse(now))?.start?.instant?.toString()
-		assertEquals("2026-06-01T00:00:00Z", startAt("2026-07-01T00:00:00Z"))
-		assertEquals("2026-01-01T00:00:00Z", startAt("2026-04-01T00:00:00Z"))
+		assertEquals("2026-01-01T00:00:00Z", startAt("2026-01-15T00:00:00Z"))
+		assertEquals("2026-06-01T00:00:00Z", startAt("2026-04-01T00:00:00Z"))
+		assertEquals("2026-09-01T00:00:00Z", startAt("2026-07-01T00:00:00Z"))
+		assertNull(startAt("2026-10-01T00:00:00Z"))
 		assertNull(alert("").period(Instant.EPOCH))
 	}
 
