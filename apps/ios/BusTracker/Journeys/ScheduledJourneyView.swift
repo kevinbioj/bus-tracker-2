@@ -42,7 +42,8 @@ struct ScheduledJourneyView: View {
 				}
 			}
 			.padding(.horizontal, 16)
-			.padding(.vertical, 12)
+			.padding(.top, 8)
+			.padding(.bottom, 12)
 			.contentShape(.rect)
 			// Toujours là, même vide : une liste qui surgit en pleine transition efface le titre jusqu'à la fin de celle-ci.
 			list(loaded.value ?? .init(), departure, line: line, networkIds: networkIds)

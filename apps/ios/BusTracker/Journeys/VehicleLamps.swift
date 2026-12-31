@@ -37,17 +37,13 @@ struct VehicleLamps: View {
 	let alerts: [ServiceAlert]
 	@Environment(AppModel.self) private var model
 	@Environment(\.infoSheet) private var infoSheet
-	@State private var expanded: String?
 
 	var body: some View {
-		HStack(spacing: 6) {
-			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: expanded != nil) {
+		LampRow(lamps: lamps, alerts: alerts, networkIds: [journey.networkId]) { isCompact, reservesWidth in
+			PositionLamp(journey: journey, format: model.settings.recordedTimeFormat, isCompact: isCompact, reservesWidth: reservesWidth) {
 				infoSheet.wrappedValue = .positionHelp
 			}
-			LampButtons(lamps: lamps, expanded: $expanded)
-			InfoLamps(alerts: alerts, networkIds: [journey.networkId])
 		}
-		.lampRow(expanded: $expanded)
 		.loadingNotes(of: [journey.networkId])
 	}
 
@@ -77,58 +73,104 @@ struct ScheduledLamps: View {
 	let networkIds: [Int]
 	@Environment(AppModel.self) private var model
 	@Environment(\.infoSheet) private var infoSheet
-	@State private var expanded: String?
 
 	var body: some View {
 		let boardingOrder = scheduled.flatMap { departure.order(in: $0.calls) }
 		let fares = Lamp.fares(of: scheduled, line: model.catalog.line(departure.lineId), boardingOrder: boardingOrder) { view in infoSheet.wrappedValue = .init { view } }
 		let lamps = fares + Lamp.services(wheelchairAccessible: departure.wheelchairAccessible, bikesAllowed: departure.bikesAllowed, settings: model.settings)
 		if !lamps.isEmpty || !alerts.isEmpty || !model.catalog.annotated(networkIds).isEmpty {
-			HStack(spacing: 6) {
-				LampButtons(lamps: lamps, expanded: $expanded)
-				InfoLamps(alerts: alerts, networkIds: networkIds)
-			}
-			.lampRow(expanded: $expanded)
+			LampRow(lamps: lamps, alerts: alerts, networkIds: networkIds) { _, _ in EmptyView() }
 		}
 	}
 }
 
-private struct InfoLamps: View {
+private struct LampRow<Position: View>: View {
+	private static var notesId: String { "notes" }
+
+	let lamps: [Lamp]
 	let alerts: [ServiceAlert]
 	let networkIds: [Int]
+	@ViewBuilder let position: (_ isCompact: Bool, _ reservesWidth: Bool) -> Position
+	@Environment(AppModel.self) private var model
+	@State private var expanded: String?
+	@State private var availableWidth: CGFloat = 0
+	@State private var foldedWidth: CGFloat = 0
+	@State private var widths: [String: CGFloat] = [:]
 
-	var body: some View {
-		AlertsButton(title: "Perturbations sur la course", alerts: alerts)
-		NotesButton(networkIds: networkIds, isFolded: true)
+	private var hasNotes: Bool { !model.catalog.annotated(networkIds).isEmpty }
+
+	private var unfolded: Set<String> {
+		if let expanded { return [expanded] }
+		guard availableWidth > 0, foldedWidth > 0 else { return [] }
+		var free = availableWidth - foldedWidth
+		var unfolded: Set<String> = []
+		for id in lamps.map(\.id) + (hasNotes ? [Self.notesId] : []) {
+			guard let width = widths[id], width - Chip.minimumSize <= free else { continue }
+			free -= width - Chip.minimumSize
+			unfolded.insert(id)
+		}
+		return unfolded
 	}
-}
-
-private struct LampButtons: View {
-	let lamps: [Lamp]
-	@Binding var expanded: String?
 
 	var body: some View {
-		ForEach(lamps) { lamp in
-			Button {
-				if expanded == lamp.id, let open = lamp.open { open() }
-				expanded = expanded == lamp.id ? nil : lamp.id
-			} label: {
-				label(lamp)
+		row(unfolded, isCompact: expanded != nil, reservesWidth: false)
+			.frame(minWidth: 0, maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading)
+			.background(alignment: .leading) { measures.hidden() }
+			.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in resize { availableWidth = width } }
+			.folding($expanded)
+	}
+
+	private var measures: some View {
+		ZStack {
+			row([], isCompact: false, reservesWidth: true).fixedSize()
+				.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in resize { foldedWidth = width } }
+			ForEach(lamps) { lamp in
+				label(lamp, isUnfolded: true).fixedSize()
+					.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in resize { widths[lamp.id] = width } }
 			}
-				.buttonStyle(.plain)
-				.accessibilityLabel(lamp.label)
+			if hasNotes {
+				NotesButton(networkIds: networkIds).fixedSize()
+					.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in resize { widths[Self.notesId] = width } }
+			}
 		}
 	}
 
-	private func label(_ lamp: Lamp) -> some View {
+	private func resize(_ update: () -> Void) {
+		withAnimation(availableWidth == 0 ? nil : .folding, update)
+	}
+
+	private func row(_ unfolded: Set<String>, isCompact: Bool, reservesWidth: Bool) -> some View {
+		HStack(spacing: 6) {
+			position(isCompact, reservesWidth)
+			ForEach(lamps) { lamp in
+				let isUnfolded = unfolded.contains(lamp.id)
+				Button { touch(lamp, isUnfolded: isUnfolded) } label: { label(lamp, isUnfolded: isUnfolded) }
+					.buttonStyle(.plain)
+					.accessibilityLabel(lamp.label)
+			}
+			AlertsButton(title: "Perturbations sur la course", alerts: alerts)
+			NotesButton(networkIds: networkIds, isFolded: !unfolded.contains(Self.notesId))
+		}
+	}
+
+	private func touch(_ lamp: Lamp, isUnfolded: Bool) {
+		if isUnfolded {
+			lamp.open?()
+			expanded = nil
+		} else {
+			expanded = lamp.id
+		}
+	}
+
+	private func label(_ lamp: Lamp, isUnfolded: Bool) -> some View {
 		HStack(spacing: 5) {
 			Image(systemName: lamp.symbol).font(.system(size: 13, weight: .semibold)).offset(x: lamp.opticalOffset)
-			if expanded == lamp.id {
+			if isUnfolded {
 				Text(lamp.label).font(.achemine(.footnote, bold: true)).lineLimit(1).minimumScaleFactor(0.8).transition(.opacity)
 				if lamp.open != nil { Image(systemName: "chevron.right").font(.caption2.bold()).opacity(0.7).transition(.opacity) }
 			}
 		}
-		.chip(lamp.tone, isStretched: expanded == lamp.id)
+		.chip(lamp.tone, isStretched: isUnfolded)
 	}
 }
 
@@ -136,6 +178,7 @@ private struct PositionLamp: View {
 	let journey: Journey
 	let format: TimeFormat
 	let isCompact: Bool
+	let reservesWidth: Bool
 	let action: () -> Void
 
 	var body: some View {
@@ -150,7 +193,7 @@ private struct PositionLamp: View {
 						.symbolEffect(.bounce, value: journey.position.recordedAt)
 					if !isCompact {
 						Text(kind.label).font(.achemine(.footnote, bold: true))
-						Text(age).font(.achemine(.footnote)).opacity(0.85).contentTransition(.numericText())
+						Text(reservesWidth ? isAbsolute ? "00:00:00" : "00 min" : age).font(.achemine(.footnote)).opacity(0.85).contentTransition(.numericText())
 					}
 				}
 				.lineLimit(1)
@@ -175,10 +218,6 @@ extension Animation {
 }
 
 extension View {
-	fileprivate func lampRow(expanded: Binding<String?>) -> some View {
-		frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30, alignment: .leading).folding(expanded)
-	}
-
 	func folding(_ expanded: Binding<String?>) -> some View {
 		animation(.folding, value: expanded.wrappedValue)
 			.sensoryFeedback(.selection, trigger: expanded.wrappedValue)

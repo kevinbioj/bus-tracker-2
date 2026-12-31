@@ -48,6 +48,8 @@ enum class Tone(val background: Color?) {
 	}
 }
 
+val ChipSize = 28.dp
+
 @Composable
 fun Chip(
 	text: String,
@@ -77,7 +79,7 @@ fun ChipBox(
 	content: @Composable RowScope.() -> Unit,
 ) {
 	Row(
-		Modifier.clip(shape).tappable(onClick = onClick).defaultMinSize(28.dp, 28.dp).background(tone.fill).padding(horizontal = padding)
+		Modifier.clip(shape).tappable(onClick = onClick).defaultMinSize(ChipSize, ChipSize).background(tone.fill).padding(horizontal = padding)
 			.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
 		Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
 		Alignment.CenterVertically,

@@ -103,7 +103,7 @@ fun JourneyView(id: String) {
 		header = journey?.let {
 			{
 				Column {
-					Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+					Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
 						VehicleLamps(it, scheduled, state.alerts) { explainsPosition = true }
 					}
 					Actions(line)

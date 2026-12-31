@@ -10,7 +10,6 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -28,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
@@ -47,6 +48,7 @@ import fr.kevinbioj.bustracker.support.format
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.tick
 import fr.kevinbioj.bustracker.ui.ChipBox
+import fr.kevinbioj.bustracker.ui.ChipSize
 import fr.kevinbioj.bustracker.ui.ModalSheet
 import fr.kevinbioj.bustracker.ui.Symbol
 import fr.kevinbioj.bustracker.ui.Symbols
@@ -75,12 +77,10 @@ private class Lamp(
 @Composable
 fun VehicleLamps(journey: Journey, scheduled: JourneyCalls, alerts: List<ServiceAlert>, explainPosition: () -> Unit) {
 	val model = LocalModel.current
-	val expanded = rememberExpandedLamp()
-
-	LampRow {
-		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact = expanded.value != null, explainPosition)
-		LampViews(fareLamps(scheduled, model.catalog.line(journey.lineId)) + vehicleLamps(journey) + serviceLamps(journey.wheelchairAccessible, journey.bikesAllowed, model.settings), expanded)
-		InfoLamps(alerts, rememberNotes(listOf(journey.networkId)))
+	val lamps = fareLamps(scheduled, model.catalog.line(journey.lineId)) + vehicleLamps(journey) +
+		serviceLamps(journey.wheelchairAccessible, journey.bikesAllowed, model.settings)
+	LampRow(lamps, alerts, rememberNotes(listOf(journey.networkId))) { isCompact, reservesWidth ->
+		PositionLamp(journey, model.settings.recordedTimeFormat, isCompact, reservesWidth, explainPosition)
 	}
 }
 
@@ -91,19 +91,7 @@ fun ScheduledLamps(departure: Departure, scheduled: JourneyCalls, boardingOrder:
 	val lamps = fareLamps(scheduled, model.catalog.line(departure.lineId), boardingOrder) +
 		serviceLamps(departure.wheelchairAccessible, departure.bikesAllowed, model.settings)
 	if (lamps.isEmpty() && alerts.isEmpty() && notes.isEmpty) return
-	val expanded = rememberExpandedLamp()
-	Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-		LampRow {
-			LampViews(lamps, expanded)
-			InfoLamps(alerts, notes)
-		}
-	}
-}
-
-@Composable
-private fun InfoLamps(alerts: List<ServiceAlert>, notes: NetworkNotes) {
-	AlertsButton(string(R.string.disruptions_on_this_trip), alerts)
-	NotesButton(notes, isFolded = true)
+	Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { LampRow(lamps, alerts, notes) }
 }
 
 @Composable
@@ -119,20 +107,48 @@ fun rememberExpandedLamp(): MutableState<String?> {
 	return expanded
 }
 
-@Composable
-private fun LampRow(content: @Composable RowScope.() -> Unit) {
-	Row(Modifier.fillMaxWidth().height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically, content)
-}
+private const val NOTES = "notes"
 
 @Composable
-private fun LampViews(lamps: List<Lamp>, expanded: MutableState<String?>) {
-	for (lamp in lamps) {
-		key(lamp.id) {
-			LampView(lamp, expanded.value == lamp.id) {
-				if (expanded.value == lamp.id) lamp.open?.invoke()
-				expanded.value = if (expanded.value == lamp.id) null else lamp.id
+private fun LampRow(
+	lamps: List<Lamp>,
+	alerts: List<ServiceAlert>,
+	notes: NetworkNotes,
+	position: @Composable (isCompact: Boolean, reservesWidth: Boolean) -> Unit = { _, _ -> },
+) {
+	var expanded by rememberExpandedLamp()
+	val row = @Composable { unfolded: Set<String>, isCompact: Boolean, reservesWidth: Boolean ->
+		Row(Modifier.height(30.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+			position(isCompact, reservesWidth)
+			for (lamp in lamps) {
+				key(lamp.id) {
+					val isUnfolded = lamp.id in unfolded
+					LampView(lamp, isUnfolded) {
+						if (isUnfolded) lamp.open?.invoke()
+						expanded = if (isUnfolded) null else lamp.id
+					}
+				}
 			}
+			AlertsButton(string(R.string.disruptions_on_this_trip), alerts)
+			NotesButton(notes, isFolded = NOTES !in unfolded)
 		}
+	}
+	SubcomposeLayout(Modifier.fillMaxWidth().height(30.dp)) { constraints ->
+		fun widthOf(id: String, content: @Composable () -> Unit) = subcompose(id, content).single().measure(Constraints()).width
+
+		val unfolded = expanded?.let(::setOf) ?: buildSet {
+			var free = constraints.maxWidth - widthOf("folded") { row(emptySet(), false, true) }
+			fun unfold(id: String, content: @Composable () -> Unit) {
+				val extra = widthOf("unfolded-$id", content) - ChipSize.roundToPx()
+				if (extra > free) return
+				free -= extra
+				add(id)
+			}
+			for (lamp in lamps) unfold(lamp.id) { LampView(lamp, isExpanded = true) {} }
+			if (!notes.isEmpty) unfold(NOTES) { NotesButton(notes) }
+		}
+		val shown = subcompose("row") { row(unfolded, expanded != null, false) }.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+		layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
 	}
 }
 
@@ -196,7 +212,7 @@ private fun serviceLamps(wheelchairAccessible: Boolean?, bikesAllowed: Boolean?,
 }
 
 @Composable
-private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolean, onClick: () -> Unit) {
+private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolean, reservesWidth: Boolean, onClick: () -> Unit) {
 	val now by rememberNow(seconds = 1)
 	val kind = journey.positionKind
 	val date = journey.position.recordedAt.instant
@@ -226,7 +242,7 @@ private fun PositionLamp(journey: Journey, format: TimeFormat, isCompact: Boolea
 		Symbol(Symbols.antenna, 16.dp, kind.tone.content, Modifier.scale(bounce.value))
 		if (!isCompact) {
 			Text(kind.label, color = kind.tone.content, style = Type.labelLarge.bold, maxLines = 1)
-			Text(age, color = kind.tone.content.copy(alpha = 0.85f), style = Type.labelLarge.copy(fontWeight = FontWeight.Medium).digits, maxLines = 1)
+			Text(if (!reservesWidth) age else if (isAbsolute) "00:00:00" else "00 min", color = kind.tone.content.copy(alpha = 0.85f), style = Type.labelLarge.copy(fontWeight = FontWeight.Medium).digits, maxLines = 1)
 		}
 	}
 }

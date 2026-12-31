@@ -75,7 +75,8 @@ struct JourneyView: View {
 				VehicleLamps(journey: journey, scheduled: scheduled, alerts: state.alerts).padding(.horizontal, 16)
 				actions(journey, line: line)
 			}
-			.padding(.vertical, 12)
+			.padding(.top, 8)
+			.padding(.bottom, 12)
 			.contentShape(.rect)
 			if journey.calls.isEmpty {
 				Spacer(minLength: 0)

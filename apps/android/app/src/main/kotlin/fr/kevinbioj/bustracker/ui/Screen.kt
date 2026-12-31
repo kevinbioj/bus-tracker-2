@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,7 +121,7 @@ fun Screen(
 			if (title == null) {
 				Spacer(if (sheet == null) Modifier.statusBarsPadding().height(8.dp) else Modifier.height(sheet.handleHeight))
 			} else {
-				WithBanner(banner) { Bar(title, subtitle, titleBadge, onTitleClick, emblem, actions, collapse) }
+				WithBanner(banner) { Bar(title, subtitle, titleBadge, onTitleClick, emblem, actions, collapse, isDense = banner != null) }
 			}
 			if (search != null) {
 				// Du même ton que les rangées sur un fond teinté, plus soutenue sur un fond clair.
@@ -192,6 +193,7 @@ private fun Bar(
 	emblem: (@Composable () -> Unit)?,
 	actions: (@Composable RowScope.() -> Unit)?,
 	collapse: TopAppBarScrollBehavior?,
+	isDense: Boolean,
 ) {
 	val back = LocalBack.current
 	val dismiss = LocalDismiss.current
@@ -233,6 +235,7 @@ private fun Bar(
 			}
 		},
 		navigationIcon = navigationIcon, actions = allActions, windowInsets = insets, colors = colors,
+		expandedHeight = if (isDense) with(LocalDensity.current) { 48.sp.toDp() }.coerceAtLeast(48.dp) else TopAppBarDefaults.TopAppBarExpandedHeight,
 	)
 }
 

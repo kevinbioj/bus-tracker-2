@@ -26,6 +26,8 @@ struct Chip: View {
 		init(availability: Bool?) { self = availability.map { $0 ? .sky : .red } ?? .neutral }
 	}
 
+	static let minimumSize: CGFloat = 28
+
 	var symbol: String?
 	var text: String?
 	var tone = Tone.neutral
@@ -44,7 +46,7 @@ struct Chip: View {
 extension View {
 	func chip(_ tone: Chip.Tone, isStretched: Bool, padding: CGFloat = 10, shape: AnyShape = .init(.capsule)) -> some View {
 		self.padding(.horizontal, isStretched ? padding : 0)
-			.frame(minWidth: 28, minHeight: 28)
+			.frame(minWidth: Chip.minimumSize, minHeight: Chip.minimumSize)
 			.foregroundStyle(tone.foreground)
 			.background(tone.background, in: shape)
 	}
