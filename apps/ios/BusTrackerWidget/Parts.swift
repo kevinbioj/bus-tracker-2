@@ -30,13 +30,16 @@ struct BoardLayout<Header: View, Rows: View>: View {
 struct LineMark: View {
 	static let maximumSize = CGSize(width: 64, height: 22)
 
-	let line: PicturedLine
+	let number: String
+	let colors: LineColors
+	let label: String
+	let picture: UIImage?
 	let height: CGFloat
 	let maxWidth: CGFloat
 
 	var body: some View {
 		Group {
-			if let picture = line.picture {
+			if let picture {
 				Image(uiImage: picture)
 					.resizable()
 					.widgetAccentedRenderingMode(.desaturated)
@@ -45,12 +48,20 @@ struct LineMark: View {
 					.frame(height: height)
 					.fixedSize(horizontal: true, vertical: false)
 			} else {
-				TintablePill(text: line.line.shortNumber, height: height) {
-					LinePill(line: line.line, height: height, maxWidth: maxWidth)
+				TintablePill(text: number, height: height) {
+					LinePill(number: number, colors: colors, label: label, height: height, maxWidth: maxWidth)
 				}
 			}
 		}
-		.accessibilityLabel(line.line.label)
+		.accessibilityLabel(label)
+	}
+}
+
+extension LineMark {
+	init(line: PicturedLine, height: CGFloat, maxWidth: CGFloat) {
+		self.init(
+			number: line.line.shortNumber, colors: line.line.colors, label: line.line.label, picture: line.picture,
+			height: height, maxWidth: maxWidth)
 	}
 }
 

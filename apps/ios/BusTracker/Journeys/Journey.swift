@@ -58,6 +58,10 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 
 	var date: JourneyDate? { isAdded ? nil : .init(journeyRef, on: serviceDate) }
 
+	func servedCalls(scheduled: [Call]) -> [Call] {
+		(scheduled.isEmpty ? passedCalls : pastCalls(scheduled: scheduled)).filter { $0.callStatus != .skipped }
+	}
+
 	/// Rien tant que l'horaire théorique manque, pour ne pas montrer une desserte à trous ; une course ajoutée n'en a pas.
 	func pastCalls(scheduled: [Call]) -> [Call] {
 		guard let next = calls.first?.stopOrder, isAdded || !scheduled.isEmpty else { return [] }

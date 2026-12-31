@@ -78,6 +78,44 @@
     "%@%@" : {
       "shouldTranslate" : false
     },
+    "%@, départ à %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Abfahrt um %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, departing at %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, départ à %2$@"
+          }
+        }
+      }
+    },
+    "%@, départ dans" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Abfahrt in"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, departing in"
+          }
+        }
+      }
+    },
     "%@, départ dans %lld minutes" : {
       "localizations" : {
         "de" : {
@@ -216,6 +254,64 @@
     },
     "%lld" : {
       "shouldTranslate" : false
+    },
+    "%lld arrêts intermédiaires" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zwischenhalt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zwischenhalte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intermediate stop"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld intermediate stops"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arrêt intermédiaire"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arrêts intermédiaires"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld lignes" : {
       "localizations" : {
@@ -1807,6 +1903,22 @@
         }
       }
     },
+    "Course terminée" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrt beendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trip completed"
+          }
+        }
+      }
+    },
     "Courses et lignes" : {
       "localizations" : {
         "de" : {
@@ -2747,6 +2859,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Information"
+          }
+        }
+      }
+    },
+    "Interrompu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterbrochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupted"
           }
         }
       }
@@ -4683,6 +4811,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Following"
+          }
+        }
+      }
+    },
+    "Suivi interrompu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfolgung unterbrochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracking interrupted"
           }
         }
       }

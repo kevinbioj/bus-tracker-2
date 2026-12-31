@@ -6,6 +6,7 @@ struct BusTrackerWidgets: WidgetBundle {
 	var body: some Widget {
 		StopDeparturesWidget()
 		LineDeparturesWidget()
+		FollowActivityWidget()
 	}
 }
 

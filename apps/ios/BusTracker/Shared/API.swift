@@ -21,6 +21,20 @@ nonisolated struct Endpoint<Response: Decodable & Sendable>: Sendable {
 	}
 }
 
+nonisolated struct Command: Sendable {
+	let request: URLRequest
+
+	init(_ method: String, _ path: String..., body: [String: String]? = nil) {
+		var request = URLRequest(url: path.reduce(Site.api) { $0.appending(component: $1) })
+		request.httpMethod = method
+		if let body {
+			request.httpBody = try? JSONEncoder().encode(body)
+			request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+		}
+		self.request = request
+	}
+}
+
 nonisolated extension URLQueryItem {
 	init(_ name: String, _ value: some CustomStringConvertible) { self.init(name: name, value: value.description) }
 }
@@ -39,6 +53,13 @@ nonisolated enum API {
 		let decoded = try JSONDecoder().decode(Response.self, from: data)
 		if let file { try? data.write(to: file, options: .atomic) }
 		return decoded
+	}
+
+	@concurrent
+	@discardableResult
+	static func send(_ command: Command) async -> Int? {
+		let response = try? await session.data(for: command.request).1
+		return (response as? HTTPURLResponse)?.statusCode
 	}
 
 	static func fetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? { await fetch(endpoint, keepingIn: nil) }

@@ -56,5 +56,11 @@ struct DetailSheet {
 		detent = .medium
 	}
 
+	mutating func returnToFollowed(_ route: Route) -> Bool {
+		guard isFollowing, route.journeyId == journeyId, let index = stack.lastIndex(of: route) else { return false }
+		path = Array(path.prefix(index))
+		return true
+	}
+
 	func height(in mapSize: CGSize) -> CGFloat { isCompact ? Self.compactHeight : mapSize.height / 2 }
 }

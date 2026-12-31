@@ -73,17 +73,18 @@ extension EnvironmentValues {
 
 /// Mêmes proportions que sur la carte du site (`line-badges.ts`) : 19 de haut, liseré compris, pour un texte de 13.
 struct LinePill: View {
-	let line: Line?
+	let number: String
+	let colors: LineColors
+	let label: String
 	let height: CGFloat
 	let maxWidth: CGFloat
 	@Environment(\.isOnLineColor) private var isOnLineColor
 
 	var body: some View {
-		let colors = line?.colors ?? .init()
 		let unit = height / 19
 		let outline = unit * 0.5
 		let shape = RoundedRectangle(cornerRadius: unit * 3 + outline, style: .circular)
-		return Text(line?.shortNumber ?? "?")
+		return Text(number)
 			.font(.achemine(fixedSize: unit * 13, bold: true))
 			.lineLimit(1)
 			.minimumScaleFactor(0.5)
@@ -94,6 +95,14 @@ struct LinePill: View {
 			.foregroundStyle(Color(colors.foreground))
 			.background(Color(colors.background), in: shape.inset(by: outline))
 			.background(isOnLineColor ? Color(colors.background) : .white, in: shape)
-			.accessibilityLabel(line?.label ?? String(localized: "Ligne inconnue"))
+			.accessibilityLabel(label)
+	}
+}
+
+extension LinePill {
+	init(line: Line?, height: CGFloat, maxWidth: CGFloat) {
+		self.init(
+			number: line?.shortNumber ?? "?", colors: line?.colors ?? .init(), label: line?.label ?? String(localized: "Ligne inconnue"),
+			height: height, maxWidth: maxWidth)
 	}
 }

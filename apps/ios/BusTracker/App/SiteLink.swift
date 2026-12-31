@@ -24,7 +24,7 @@ enum SiteLink {
 		let route: Route? =
 			if query["nearby"] != nil { .nearby }
 			else if let ref = query[AppLink.stopParameter] { .stop(ref) }
-			else { query["marker-id"].map(Route.journey) }
+			else { query[AppLink.journeyParameter].map(Route.journey) }
 		let lineIds = (query["line-id"] ?? "").split(separator: ",").compactMap { Int($0) }
 		let filter: Filter? = lineIds.isEmpty ? query["network-id"].flatMap(Int.init).map(Filter.network) : .lines(lineIds)
 		self = .map(viewport: position.flatMap(Viewport.init(longitudeLatitudeZoom:)), route: route, filter: filter)

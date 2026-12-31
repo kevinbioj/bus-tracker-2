@@ -15,16 +15,17 @@ struct CallState {
 
 	/// Le départ fait foi : arriver avant son heure de départ n'est pas une avance. Là où l'horaire prévoit un arrêt, c'est
 	/// d'abord l'arrivée qu'on attend.
-	private var time: Call.Time {
+	var time: Call.Time {
 		guard !isBoarding, call.hasPlannedDwell, let arrival = call.arrival, now < arrival.best.date else { return call.departure }
 		return arrival
 	}
 
-	private var isDwelling: Bool {
-		guard isCurrent, kind != .skipped, let arrival = call.arrival?.best.date else { return false }
-		let departure = call.departure.best.date
-		return arrival < departure && arrival <= now && now <= departure
+	var hasArrived: Bool? {
+		guard isCurrent, kind != .skipped, let arrival = call.arrival?.best.date else { return nil }
+		return arrival < call.departure.best.date && arrival <= now
 	}
+
+	private var isDwelling: Bool { hasArrived == true && now <= call.departure.best.date }
 
 	private var upcomingDwell: String? {
 		guard call.hasPlannedDwell, let arrival = call.arrival?.best.date, now < arrival else { return nil }
@@ -40,20 +41,11 @@ struct CallState {
 		return label.isImminent ? String(localized: "Imminent") : label.text
 	}
 
-	private var dwellPlace: String {
-		switch lineType {
-		case .rail, .subway: String(localized: "À quai (train)", defaultValue: "À quai")
-		case .ferry: String(localized: "À quai (bateau)", defaultValue: "À quai")
-		case .tramway, .funicular: String(localized: "À quai")
-		case .bus, .trolley, .coach, .gondola, .unknown, nil: String(localized: "À l'arrêt")
-		}
-	}
-
 	var status: String? {
 		if isDwelling {
-			guard call.hasPlannedDwell else { return dwellPlace }
+			guard call.hasPlannedDwell else { return lineType.dwellPlace }
 			let minutes = Self.minutes(from: now, to: call.departure.best.date)
-			return minutes < 1 ? String(localized: "\(dwellPlace), départ imminent") : String(localized: "\(dwellPlace), départ dans \(minutes) minutes")
+			return minutes < 1 ? String(localized: "\(lineType.dwellPlace), départ imminent") : String(localized: "\(lineType.dwellPlace), départ dans \(minutes) minutes")
 		}
 		return switch kind {
 		case .skipped: isJourneyCanceled ? nil : String(localized: "Arrêt non desservi")
@@ -93,16 +85,5 @@ struct CallTime: View {
 			text: state.label(format), isRealtime: state.kind != .skipped && state.call.departure.expected != nil,
 			isStruck: state.kind == .skipped)
 			.foregroundStyle(state.accent)
-	}
-}
-
-struct DelayMark: View {
-	let minutes: Int
-
-	var body: some View {
-		Text(minutes > 0 ? "+\(minutes)'" : "-\(-minutes)'")
-			.font(.achemine(.caption, bold: true))
-			.foregroundStyle(minutes > 0 ? Color.doubtful : .cancelled)
-			.accessibilityLabel(minutes > 0 ? "Retard de \(minutes) min" : "Avance de \(-minutes) min")
 	}
 }

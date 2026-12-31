@@ -39,6 +39,46 @@ extension AppModel {
 		keep(\.sheetPlacement) { model, _ in model.recenterSheetSubject() }
 	}
 
+	func keepActivityInSync() {
+		keep(\.widgetSettings) { model, settings in
+			settings.save()
+			model.followActivity.refresh()
+		}
+		keep(\.followedDate) { model, date in
+			if let date { Task { await model.loadSchedule(of: date) } }
+		}
+		keep(\.followedJourney) { model, journey in
+			model.followActivity.show(journey)
+			if journey == .gone { model.closeSheet() }
+		}
+	}
+
+	private var followedDetails: Journey? { sheet.isFollowing ? activeJourney?.details.value : nil }
+	private var followedDate: JourneyDate? { followedDetails?.date }
+
+	private func loadSchedule(of date: JourneyDate) async {
+		await retry(every: 30) {
+			guard followedDate == date, followedSchedule?.date != date, let stopRef = followedDetails?.calls.first?.stopRef else { return true }
+			guard let found = await API.fetch(date.scheduledCalls(from: stopRef)) else { return nil }
+			if followedDate == date { followedSchedule = .init(date: date, calls: found.calls) }
+			return true
+		}
+	}
+
+	private var followedJourney: FollowedJourney {
+		guard sheet.isFollowing, let id = sheet.journeyId else { return .none }
+		switch live.journeys[id]?.details {
+		case .loaded(let journey):
+			let line = catalog.line(journey.lineId)
+			if journey.lineId != nil, line == nil { return .pending }
+			let scheduled = followedSchedule.flatMap { $0.date == journey.date ? $0.calls : nil } ?? []
+			let state = FollowAttributes.ContentState(journey, line: line, scheduled: scheduled, previous: followActivity.state(of: id))
+			return .running(id: id, state: state, seenAt: journey.position.recordedAt.date)
+		case .unavailable: return .gone
+		case .loading, nil: return .pending
+		}
+	}
+
 	private func keep<Value: Equatable & Sendable>(
 		_ value: KeyPath<AppModel, Value>, _ apply: @escaping (AppModel, Value) -> Void
 	) {

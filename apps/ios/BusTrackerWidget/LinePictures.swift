@@ -10,12 +10,23 @@ nonisolated enum LinePictures {
 				missing.insert(href)
 				continue
 			}
-			let scale = min(bounds.width / image.size.width, bounds.height / image.size.height) * 3
-			pictures[line.id] = await image.byPreparingThumbnail(
-				ofSize: .init(width: image.size.width * scale, height: image.size.height * scale))
+			pictures[line.id] = await image.byPreparingThumbnail(ofSize: thumbnailSize(of: image, fitting: bounds))
 		}
 		if !missing.isSubset(of: SharedImages.wanted) { SharedImages.wanted.formUnion(missing) }
 		return pictures
+	}
+
+	static func picture(_ href: String, fitting bounds: CGSize) -> UIImage? {
+		guard let image = UIImage(contentsOfFile: SharedImages.file(for: href).path(percentEncoded: false)) else {
+			if !SharedImages.wanted.contains(href) { SharedImages.wanted.insert(href) }
+			return nil
+		}
+		return image.preparingThumbnail(of: thumbnailSize(of: image, fitting: bounds))
+	}
+
+	private static func thumbnailSize(of image: UIImage, fitting bounds: CGSize) -> CGSize {
+		let scale = min(bounds.width / image.size.width, bounds.height / image.size.height) * 3
+		return .init(width: image.size.width * scale, height: image.size.height * scale)
 	}
 
 	static func icons(for lines: [Line]) async -> [Int: Data] {

@@ -49,6 +49,20 @@ Tout se choisit en modifiant le widget. Le toucher ouvre la station dans l'app (
 - L'app et ses widgets ne partagent que le groupe `group.fr.kevinbioj.bustracker` (`Shared/AppGroup.swift`) : favoris, pays et format des horaires (`WidgetSettings`), et pictogrammes de ligne (`SharedImages`). Une extension n'a pas droit à WebKit pour convertir les SVG : elle note ceux qui lui manquent, l'app les convertit à sa prochaine ouverture, avec ceux des arrêts favoris. D'ici là, le numéro s'affiche sur la couleur de la ligne.
 - Les fichiers de `BusTracker/` dont elle se sert sont cochés dans la cible `BusTrackerWidget`, aux mêmes conditions que pour la montre.
 
+## Activité en direct
+
+Suivre un véhicule affiche son activité sur l'écran verrouillé et dans l'île dynamique : ligne, destination, numéro de parc, numéro de voiture, retard, heure du relevé, et un thermomètre des trois prochains arrêts et du terminus, avec le nombre d'arrêts sautés entre les deux. Quand il reste moins de trois arrêts, les derniers desservis le complètent, à l'heure de leur passage, ou à l'heure théorique si la course n'a pas de temps réel. L'une ne va pas sans l'autre : arrêter le suivi ou fermer la fiche la retire, et l'app relancée reprend le suivi de l'activité encore affichée.
+
+- `BusTrackerWidget/` la dessine (`FollowActivityWidget.swift`, `Thermometer.swift`). iOS coupe ce qui dépasse 160 points de haut. L'activité est toujours en blanc sur noir : l'écran verrouillé peut la poser sur une carte noire en mode clair, où `Color.primary` serait invisible.
+- Les heures aux arrêts suivent le réglage « Format des horaires », celle du relevé « Heure de relevé », et les numéros de parc et de voiture n'apparaissent que si « Numéro de véhicule » et « Numéro de voiture » sont activés. Un train montre toujours le sien, qui est un numéro de train et non de parc, à défaut son code mission : l'app recopie ces réglages dans `WidgetSettings` dès qu'ils changent. iOS ne fait avancer seul que les décomptes et l'âge du relevé : le repère du véhicule, lui, ne bouge sur le tracé qu'à chaque mise à jour. L'île dynamique, trop étroite, se passe du numéro de voiture. Au-delà d'une heure, un décompte reste en minutes (« 65 min »). `.textVariant(.sizeDependent)` abrège « 12 minutes » en « 12 min » ; un décompte prend toute la largeur offerte, qu'un texte invisible lui réserve. `fixedSize` viderait l'activité entière.
+- `Journeys/FollowActivity.swift` la met à jour tant que l'app est ouverte. iOS suspend ensuite l'app : c'est le serveur qui prend le relais par APNs (`live-activity-service.ts`), avec le jeton que l'app lui confie (`POST /live-activities`).
+- `FollowAttributes.ContentState` et `live-activity-state.ts` écrivent le même JSON selon les mêmes règles : **les modifier ensemble**, en gardant les champs que lisent les versions déjà installées.
+- À quai, l'heure du premier arrêt est celle du départ, rappelée dans l'en-tête, toutes deux selon « Format des horaires ». Un départ à moins d'une minute y devient « imminent », ce que seule une mise à jour peut écrire (`isImminent`). Le véhicule reste à quai, même passé cette heure, tant que les données ne sont pas passées à l'arrêt suivant. Faute de place, l'heure de départ s'efface de l'en-tête. Le retard ne figure qu'en petit, à droite de l'heure du premier arrêt.
+- iOS anime une mise à jour en comparant les vues d'avant et d'après : chaque arrêt garde donc son identité, et le tracé est d'un seul tenant. Une vue créée ou retirée par une condition se fondrait au lieu de glisser.
+- Sans nouvelles depuis 5 minutes, l'activité se dit interrompue et remplace ses décomptes par des heures.
+
+Le serveur a besoin d'une clé APNs du compte développeur (« Sandbox & Production ») : `APNS_KEY` (le fichier `.p8` en base64, `base64 -i AuthKey_XXX.p8`), `APNS_KEY_ID` et `APNS_TEAM_ID`. **Sans elle, l'activité se fige dès que l'app passe en arrière-plan.**
+
 ## Mesure d'usage
 
 `App/Analytics.swift` envoie à PostHog, dans le projet du site :

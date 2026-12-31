@@ -3,10 +3,15 @@ import WidgetKit
 extension AppModel {
 	/// iOS ne rafraîchit de lui-même un widget que quelques fois par heure.
 	func updateWidgets() {
-		WidgetSettings(
-			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStations
-		).save()
+		widgetSettings.save()
 		WidgetCenter.shared.reloadAllTimelines()
+	}
+
+	var widgetSettings: WidgetSettings {
+		.init(
+			timeFormat: settings.timeFormat, countries: settings.countries, favoriteStops: settings.favoriteStations,
+			showsVehicleNumber: settings.showVehicleNumber, showsVoitureNumber: settings.showVoitureNumber,
+			recordedTimeFormat: settings.recordedTimeFormat)
 	}
 
 	@discardableResult

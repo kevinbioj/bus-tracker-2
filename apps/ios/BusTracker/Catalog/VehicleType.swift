@@ -30,3 +30,24 @@ nonisolated enum VehicleType: String, OpenEnum, CaseIterable, Sendable {
 		}
 	}
 }
+
+nonisolated extension VehicleType? {
+	static func known(_ types: VehicleType?...) -> VehicleType? { types.compactMap(\.self).first { $0 != .unknown } }
+
+	func title(number: String) -> String {
+		switch self {
+		case .rail: String(localized: "Train \(number)")
+		case let type?: String(localized: "\(type.label) n°\(number)")
+		case nil: String(localized: "Véhicule n°\(number)")
+		}
+	}
+
+	var dwellPlace: String {
+		switch self {
+		case .rail, .subway: String(localized: "À quai (train)", defaultValue: "À quai")
+		case .ferry: String(localized: "À quai (bateau)", defaultValue: "À quai")
+		case .tramway, .funicular: String(localized: "À quai")
+		case .bus, .trolley, .coach, .gondola, .unknown, nil: String(localized: "À l'arrêt")
+		}
+	}
+}

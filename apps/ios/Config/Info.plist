@@ -15,6 +15,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<key>PostHogKey</key>
 	<string>$(POSTHOG_KEY)</string>
 	<key>UIAppFonts</key>

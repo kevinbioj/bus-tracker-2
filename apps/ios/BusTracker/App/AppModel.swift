@@ -21,6 +21,8 @@ final class AppModel {
 	let realtime = RealtimeClient()
 	let location = LocationService()
 	let map = MapController()
+	@ObservationIgnored let followActivity = FollowActivity()
+	var followedSchedule: FollowedSchedule?
 
 	var tab = AppTab.map
 	var dataPath: [Route] = []
@@ -45,7 +47,9 @@ final class AppModel {
 		map.onSettle = { [unowned self] in moveNearbyToMapCenter() }
 		map.coveredInsets = { [unowned self] in covered(of: $0) }
 		map.onResize = { [unowned self] in keepSheetSubjectVisible() }
+		resumeFollow()
 		keepMapInSync()
+		keepActivityInSync()
 	}
 
 	private func receive(_ update: ServerMessage.Update) {
@@ -61,7 +65,7 @@ final class AppModel {
 		async let references: Void = loadReferences()
 		if !openedByLink {
 			// La demande d'accès à la position attend la fin de la présentation, qu'elle recouvrirait.
-			if !settings.hasSeenOnboarding { isOnboarding = true } else if settings.geolocateOnStart { await locate() }
+			if !settings.hasSeenOnboarding { isOnboarding = true } else if settings.geolocateOnStart, !sheet.isFollowing { await locate() }
 		}
 		await references
 	}
@@ -95,7 +99,7 @@ final class AppModel {
 		case .map(let viewport, let route, let filter):
 			showMap()
 			if let viewport { map.center(on: viewport, animated: false) }
-			if let route { showOnMap(route) }
+			if let route, !sheet.returnToFollowed(route) { showOnMap(route) }
 			switch filter {
 			case .network(let id): setFilter(.init(networkId: id))
 			case .lines(let ids):
@@ -178,6 +182,12 @@ final class AppModel {
 	func toggleFollow() {
 		sheet.following = sheet.isFollowing ? nil : sheet.journeyId.map { .init(journeyId: $0, zoom: max(map.zoom, 15)) }
 		if sheet.isFollowing { trackFollow() }
+	}
+
+	private func resumeFollow() {
+		guard let id = followActivity.journeyId else { return }
+		sheet.open(.journey(id))
+		sheet.following = .init(journeyId: id, zoom: 15)
 	}
 
 	private func mapTapped(_ target: MapController.Target?) {

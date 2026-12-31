@@ -65,6 +65,7 @@
 		B1000000000000000000005E /* BusTrackerWidget.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BusTrackerWidget.xcconfig; sourceTree = "<group>"; };
 		B1000000000000000000005F /* WidgetInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WidgetInfo.plist; sourceTree = "<group>"; };
 		B10000000000000000000060 /* BusTracker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BusTracker.entitlements; sourceTree = "<group>"; };
+		B10000000000000000000061 /* BusTrackerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BusTrackerWidget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -78,6 +79,7 @@
 				Journeys/CallState.swift,
 				Journeys/CallStatus.swift,
 				Journeys/CallTrack.swift,
+				Journeys/DelayMark.swift,
 				Journeys/JourneyCalls.swift,
 				Journeys/JourneyDirection.swift,
 				Journeys/JourneyFares.swift,
@@ -107,6 +109,8 @@
 				Catalog/Network.swift,
 				Catalog/VehicleType.swift,
 				Journeys/CallStatus.swift,
+				Journeys/DelayMark.swift,
+				Journeys/FollowAttributes.swift,
 				Journeys/JourneyDirection.swift,
 				Map/MarkerImage.swift,
 				Resources/Fonts/achemine_bold.ttf,
@@ -197,6 +201,7 @@
 				B10000000000000000000060 /* BusTracker.entitlements */,
 				B10000000000000000000014 /* BusTracker.xcconfig */,
 				B1000000000000000000002E /* BusTrackerWatch.xcconfig */,
+				B10000000000000000000061 /* BusTrackerWidget.entitlements */,
 				B1000000000000000000005E /* BusTrackerWidget.xcconfig */,
 				B10000000000000000000002 /* Info.plist */,
 				B1000000000000000000002F /* WatchInfo.plist */,
