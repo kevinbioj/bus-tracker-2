@@ -1,11 +1,13 @@
 use std::collections::HashMap;
 
-use super::feeds::tdg_resource;
+use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    constant, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, odbl, pysae, rt, source,
-    strip_bearing_and_use_label, zenbus,
+    after_last, constant, label_vehicle_ref, last_served_stop_name, last_stop_name, licence_ouverte_2, odbl, pysae, rt,
+    rt_polled, source, strip_bearing_and_use_label, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
+use crate::realtime::rt::TripDescriptor;
+use crate::static_gtfs::StaticGtfs;
 
 const AGDE_VEHICLES: &[(&str, &str)] = &[
     ("338850002", "109335"),
@@ -36,6 +38,22 @@ const LIO_AGENCIES: &[(&str, &str)] = &[
     (".liO 81", "LIO-81"),
     (".liO 82", "LIO-82"),
 ];
+
+const RTCA_TRACKED_LINES: &[&str] = &["1", "2", "3", "4", "5", "6", "7", "8"];
+
+fn rtca_route_id(route_id: &str, gtfs: &StaticGtfs) -> Option<String> {
+    gtfs.routes.iter().find(|route| &*route.name == route_id).map(|route| route.id.to_string())
+}
+
+fn rtca_stop_id(stop_id: &str, gtfs: &StaticGtfs) -> Option<String> {
+    let code = after_last(stop_id, ":");
+    gtfs.stops.iter().find(|stop| stop.code.as_deref() == Some(&*code)).map(|stop| stop.id.to_string())
+}
+
+fn map_rtca_trip(trip: &mut TripDescriptor, gtfs: &StaticGtfs) {
+    trip.trip_id = trip.trip_id.as_deref().map(|trip_id| after_last(trip_id, "C"));
+    trip.route_id = trip.route_id.as_deref().and_then(|route_id| rtca_route_id(route_id, gtfs));
+}
 
 pub fn configuration() -> Configuration {
     let mut airbus = pysae("airbus-tlz", "airbus-toulouse", None);
@@ -103,6 +121,45 @@ pub fn configuration() -> Configuration {
     beziers.get_network_ref = constant("BEEMOB");
     beziers.map_vehicle_position = Some(Box::new(strip_bearing_and_use_label));
 
+    let mut carcassonne = source(
+        "carcassonne",
+        licence_ouverte_2(),
+        "https://www.data.gouv.fr/api/1/datasets/r/941123b0-004e-4f48-81e7-8c62fb4f07aa",
+        vec![
+            rt(&tdg_proxy("rtca-carcassonne-gtfs-rt-trip-update")),
+            rt(&tdg_proxy("rtca-carcassonne-gtfs-rt-vehicle-position")),
+            rt_polled(&tdg_proxy("rtca-carcassonne-gtfs-rt-service-alert"), 120_000),
+        ],
+    );
+    carcassonne.mode = Mode::NoTu;
+    carcassonne.exclude_scheduled =
+        ExcludeScheduled::When(Box::new(|route| RTCA_TRACKED_LINES.contains(&&*route.name)));
+    carcassonne.max_vehicle_position_age_ms = Some(10 * 60_000);
+    carcassonne.get_network_ref = constant("RTCA");
+    carcassonne.map_trip_update = Some(Box::new(|mut trip_update, gtfs| {
+        map_rtca_trip(&mut trip_update.trip, gtfs);
+        for update in &mut trip_update.stop_time_update {
+            update.stop_id = update.stop_id.as_deref().and_then(|stop_id| rtca_stop_id(stop_id, gtfs));
+        }
+        Some(trip_update)
+    }));
+    carcassonne.map_vehicle_position = Some(Box::new(|mut vehicle, gtfs| {
+        map_rtca_trip(vehicle.trip.as_mut()?, gtfs);
+        vehicle.stop_id = vehicle.stop_id.as_deref().and_then(|stop_id| rtca_stop_id(stop_id, gtfs));
+        Some(vehicle)
+    }));
+    carcassonne.map_alert = Some(Box::new(|mut alert, gtfs| {
+        for entity in &mut alert.informed_entity {
+            if let Some(id) = entity.route_id.as_deref().and_then(|route_id| rtca_route_id(route_id, gtfs)) {
+                entity.route_id = Some(id);
+            }
+            if let Some(id) = entity.stop_id.as_deref().and_then(|stop_id| rtca_stop_id(stop_id, gtfs)) {
+                entity.stop_id = Some(id);
+            }
+        }
+        Some(alert)
+    }));
+
     let mut castres = zenbus("castres", "castreslignesurbaines", None, odbl());
     castres.exclude_scheduled = ExcludeScheduled::Never;
     castres.get_network_ref = constant("LIBELLUS");
@@ -153,10 +210,7 @@ pub fn configuration() -> Configuration {
         "https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/narbonne/exports/scolaires-sans-tad.zip",
         vec![
             rt("https://feed-citibus-narbonne.ratpdev.com/GTFS-RT/gtfs-rt.bin"),
-            super::shared::rt_polled(
-                "https://notify.ratpdev.com/api/networks/RD%20GRAND%20NARBONNE/alerts/gtfsrt",
-                120_000,
-            ),
+            rt_polled("https://notify.ratpdev.com/api/networks/RD%20GRAND%20NARBONNE/alerts/gtfsrt", 120_000),
         ],
     );
     narbonne.mode = Mode::NoTu;
@@ -210,7 +264,21 @@ pub fn configuration() -> Configuration {
         id: "occitanie",
         compute_delay_ms: 30_000,
         sources: vec![
-            airbus, agde, ales, arles, auch, bagnols, beziers, castres, lio, lunel, narbonne, pays_or, perpignan, sete,
+            airbus,
+            agde,
+            ales,
+            arles,
+            auch,
+            bagnols,
+            beziers,
+            carcassonne,
+            castres,
+            lio,
+            lunel,
+            narbonne,
+            pays_or,
+            perpignan,
+            sete,
         ],
     }
 }
