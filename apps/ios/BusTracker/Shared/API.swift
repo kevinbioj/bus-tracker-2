@@ -21,6 +21,10 @@ nonisolated struct Endpoint<Response: Decodable & Sendable>: Sendable {
 	}
 }
 
+nonisolated struct ItemList<Item: Decodable & Sendable>: Decodable, Sendable {
+	let items: [Item]
+}
+
 nonisolated struct Command: Sendable {
 	let request: URLRequest
 
@@ -47,50 +51,24 @@ nonisolated enum API {
 	}()
 
 	@concurrent
-	private static func get<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL?) async throws -> Response {
-		let (data, response) = try await session.data(from: endpoint.url)
-		guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-		let decoded = try JSONDecoder().decode(Response.self, from: data)
-		if let file { try? data.write(to: file, options: .atomic) }
-		return decoded
-	}
-
-	@concurrent
 	@discardableResult
 	static func send(_ command: Command) async -> Int? {
 		let response = try? await session.data(for: command.request).1
 		return (response as? HTTPURLResponse)?.statusCode
 	}
 
-	static func fetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? { await fetch(endpoint, keepingIn: nil) }
+	static func fetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? { await load(endpoint)?.response }
 
-	private static func fetch<Response>(_ endpoint: Endpoint<Response>, keepingIn file: URL?) async -> Response? {
+	@concurrent
+	static func load<Response>(_ endpoint: Endpoint<Response>) async -> (response: Response, data: Data)? {
 		do {
-			return try await get(endpoint, keepingIn: file)
+			let (data, response) = try await session.data(from: endpoint.url)
+			guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+			return (try JSONDecoder().decode(Response.self, from: data), data)
 		} catch {
 			if error is DecodingError { print("✘ Réponse illisible :", endpoint.url, error) }
 			return nil
 		}
-	}
-
-	/// `URLCache` n'écrit sur le disque que lorsqu'il le juge bon : une extension est souvent arrêtée avant.
-	@discardableResult
-	static func fetchOrRecall<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
-		await fetch(endpoint, keepingIn: file(for: endpoint)) ?? recall(endpoint)
-	}
-
-	static func recallOrFetch<Response>(_ endpoint: Endpoint<Response>) async -> Response? {
-		guard let known = recall(endpoint) else { return await fetchOrRecall(endpoint) }
-		Task { await fetchOrRecall(endpoint) }
-		return known
-	}
-
-	private static func recall<Response>(_ endpoint: Endpoint<Response>) -> Response? {
-		(try? Data(contentsOf: file(for: endpoint))).flatMap { try? JSONDecoder().decode(Response.self, from: $0) }
-	}
-
-	private static func file<Response>(for endpoint: Endpoint<Response>) -> URL {
-		AppGroup.caches.appending(path: "api-\(endpoint.url.absoluteString.digest)")
 	}
 }
 

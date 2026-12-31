@@ -19,9 +19,7 @@ class CallState(
 	private val lineType: VehicleType?,
 	private val isAdded: Boolean = false,
 	private val isJourneyCanceled: Boolean = false,
-	/** Le temps restant avant un arrêt déjà desservi ne voudrait rien dire : seule son heure s'affiche. */
 	private val isPast: Boolean = false,
-	/** Prochain arrêt de la course, ou celui où elle stationne. */
 	private val isCurrent: Boolean = false,
 	val isLast: Boolean,
 	/** Arrêt où l'on monte : seule l'heure de départ y compte. */
@@ -57,8 +55,11 @@ class CallState(
 
 	val isRealtime: Boolean get() = !isSkipped && call.departure.expected != null
 
-	fun label(format: TimeFormat): String =
-		if (isSkipped) time.aimed.localTime else time.best.label(if (isPast) TimeFormat.ABSOLUTE else format, now, imminent = string(R.string.due))
+	fun label(format: TimeFormat): String {
+		if (isSkipped) return time.aimed.localTime
+		val label = time.best.label(if (isPast) TimeFormat.ABSOLUTE else format, now)
+		return if (label.isImminent) string(R.string.due) else label.text
+	}
 
 	private val dwellPlace: String
 		get() = when (lineType) {

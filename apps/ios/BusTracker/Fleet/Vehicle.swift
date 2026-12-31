@@ -33,10 +33,7 @@ nonisolated struct Vehicle: Decodable, Equatable, Sendable, Identifiable {
 	var isOnline: Bool { activity.status == "online" }
 	var isArchived: Bool { archivedAt != nil }
 
-	/// Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne.
-	static func title(number: String, type: VehicleType?, line: Line?) -> String {
-		VehicleType?.known(type, line?.type).title(number: number)
-	}
+	func title(on line: Line?) -> String { VehicleType?.known(type, orOfLine: line?.type).title(number: number) }
 
 	func archivedLabel(in timeZone: TimeZone) -> String? {
 		archivedAt.map { String(localized: "Archivé le \($0.date.formatted(Date.dayPattern, in: timeZone))") }

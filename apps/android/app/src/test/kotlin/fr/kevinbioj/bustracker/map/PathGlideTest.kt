@@ -1,5 +1,7 @@
-package fr.kevinbioj.bustracker.journeys
+package fr.kevinbioj.bustracker.map
 
+import fr.kevinbioj.bustracker.journeys.EncodedJourneyPaths
+import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.support.Coordinate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

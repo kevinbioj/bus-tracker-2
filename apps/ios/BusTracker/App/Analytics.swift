@@ -39,8 +39,8 @@ extension AppModel {
 			"filter_type": filter.selectsLines ? "line" : "network",
 			"network_id": filter.networkId,
 			"network_name": catalog.network(filter.networkId)?.name,
-			"line_ids": filter.selectedLineIds,
-			"line_numbers": filter.selectedLineIds?.compactMap { catalog.line($0)?.number },
+			"line_ids": filter.lineIds,
+			"line_numbers": filter.lineIds?.compactMap { catalog.line($0)?.number },
 		])
 	}
 

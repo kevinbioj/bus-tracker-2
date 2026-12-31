@@ -6,14 +6,16 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import fr.kevinbioj.bustracker.support.Coordinate
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.all
+import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.has
-import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconPadding
 import org.maplibre.android.style.layers.PropertyFactory.symbolSortKey
 import org.maplibre.android.style.layers.PropertyValue
@@ -24,6 +26,8 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Geometry
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+
+internal const val SELECTED = "selected"
 
 /** Un style chargé, et ce qu'on y pose. Il disparaît avec lui : le suivant repart d'une feuille blanche. */
 class MapCanvas(
@@ -91,19 +95,27 @@ class MapCanvas(
 internal fun point(coordinate: Coordinate, build: MapCanvas.FeatureBuilder.() -> Unit) =
 	MapCanvas.FeatureBuilder(Point.fromLngLat(coordinate.longitude, coordinate.latitude)).apply(build)
 
+internal fun marker(coordinate: Coordinate, isSelected: Boolean, build: MapCanvas.FeatureBuilder.() -> Unit) = point(coordinate) {
+	set(SELECTED, isSelected)
+	build()
+}
+
 internal fun line(coordinates: List<Coordinate>, build: MapCanvas.FeatureBuilder.() -> Unit) =
 	MapCanvas.FeatureBuilder(LineString.fromLngLats(coordinates.map { Point.fromLngLat(it.longitude, it.latitude) })).apply(build)
 
 /** Image toujours dessinée, nommée par la propriété [image] ; les éléments qui n'en ont pas sont ignorés. */
-internal fun icons(id: String, source: String, image: String, vararg properties: PropertyValue<*>, filter: Expression = literal(true)): SymbolLayer =
+internal fun icons(id: String, source: String, image: String, vararg properties: PropertyValue<*>, isSelected: Boolean? = null): SymbolLayer =
 	SymbolLayer(id, source).withProperties(
 		iconImage(get(image)), iconAllowOverlap(true), iconIgnorePlacement(true), iconPadding(0f), *properties,
-	).withFilter(all(has(image), filter))
+	).withFilter(if (isSelected == null) has(image) else all(has(image), eq(get(SELECTED), isSelected)))
 
 /** Libellé que la carte masque quand il en chevauche un autre ; le plus petit `order` passe le premier. */
-internal fun labels(id: String, source: String, vararg properties: PropertyValue<*>, filter: Expression = literal(true)): SymbolLayer =
+internal fun labels(id: String, source: String, isSelected: Boolean, vararg properties: PropertyValue<*>): SymbolLayer =
 	SymbolLayer(id, source).withProperties(
 		iconImage(get("label")), iconAllowOverlap(false), iconIgnorePlacement(false), iconPadding(0f), symbolSortKey(get("order")), *properties,
-	).withFilter(all(has("label"), filter))
+	).withFilter(all(has("label"), eq(get(SELECTED), isSelected)))
+
+internal fun sideLabels(id: String, source: String, isSelected: Boolean): SymbolLayer =
+	labels(id, source, isSelected, iconAnchor(Property.ICON_ANCHOR_TOP_LEFT), iconOffset(get("offset")))
 
 internal fun css(color: Int): String = "#%06X".format(color and 0xFFFFFF)

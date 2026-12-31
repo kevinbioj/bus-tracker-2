@@ -25,12 +25,13 @@ class JourneyPathTest {
 
 	@Test
 	fun `une chaîne tronquée ne donne pas de tracé partiel`() {
-		assertEquals(emptyList<Coordinate>(), PathCodec.points("_p~iF~ps|U_ulL", 1e5))
+		assertEquals(emptyList<Coordinate>(), JourneyPath(EncodedJourneyPaths(EncodedJourneyPaths.Path("_p~iF~ps|U_ulL"))).coordinates)
 	}
 
 	@Test
 	fun `distances, dont une absente`() {
-		assertEquals(listOf(0.0, null, 2.5), PathCodec.distances("?!g{C", 3))
+		val path = corner("!?g{C")
+		assertEquals(0.75, path.progress(Coordinate(0.0, 0.0), traveled = 1.25), 1e-6)
 	}
 
 	@Test

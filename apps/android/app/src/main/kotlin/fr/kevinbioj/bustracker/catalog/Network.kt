@@ -78,6 +78,12 @@ data class Network(
 @Serializable
 data class NetworkNote(val id: Int, val title: String, val content: String? = null)
 
+@Serializable
+data class DataSource(val license: License? = null) {
+	@Serializable
+	data class License(val name: String)
+}
+
 val Network?.zoneOrDefault: ZoneId get() = this?.zone ?: ZoneId.systemDefault()
 
 object CatalogEndpoints {

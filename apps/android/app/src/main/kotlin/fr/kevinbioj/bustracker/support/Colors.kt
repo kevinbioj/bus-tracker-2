@@ -11,10 +11,6 @@ object Hue {
 	const val RED = 0xFFB91C1C.toInt()
 	const val BRIGHT_RED = 0xFFEF4444.toInt()
 	const val SKY = 0xFF0369A1.toInt()
-	const val GRAY = 0xFF6B7280.toInt()
-
-	/** Position de l'utilisateur, comme la montrent les autres cartes d'Android. */
-	const val LOCATION = 0xFF1A73E8.toInt()
 }
 
 /** Couleurs d'une ligne, telles que l'API les donne : hexadécimales, avec ou sans croisillon. */

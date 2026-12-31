@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.Direction
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.support.string
@@ -32,7 +32,7 @@ import java.time.ZoneId
 fun LineActivityCard(activity: LineActivity, zone: ZoneId) {
 	val navigate = LocalNavigate.current
 	val line = LocalModel.current.catalog.line(activity.lineId)
-	ColoredCard(line, minHeight = 38.dp, isCompact = true, onClick = { navigate(Route.Line(activity.lineId)) }) {
+	ColoredCard(line, minHeight = 38.dp, isCompact = true, onClick = { navigate(TabRoute.Line(activity.lineId)) }) {
 		Box(Modifier.widthIn(min = 44.dp), Alignment.Center) { LineBadge(line, 28.dp, 70.dp) }
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
 			val start = activity.startedAt.time(zone)
@@ -54,7 +54,7 @@ fun JourneyActivityCard(journey: JourneyActivity, zone: ZoneId, hasDetails: Bool
 	val line = LocalModel.current.catalog.line(journey.lineId)
 	ColoredCard(
 		line, minHeight = 54.dp, isCompact = true,
-		onClick = { navigate(if (hasDetails) Route.JourneyActivity(journey.id) else Route.Line(journey.lineId)) },
+		onClick = { navigate(if (hasDetails) TabRoute.JourneyActivity(journey.id) else TabRoute.Line(journey.lineId)) },
 	) {
 		Column(Modifier.widthIn(min = 48.dp), Arrangement.spacedBy(1.dp), Alignment.CenterHorizontally) {
 			LineBadge(line, 28.dp, 70.dp)

@@ -12,9 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.support.tick
 import kotlinx.coroutines.delay
@@ -27,6 +29,17 @@ class RowChip(val id: String, val folding: Folding, val content: @Composable (St
 	}
 
 	class State(val isFolded: Boolean, val isMeasured: Boolean, val toggle: (() -> Unit)?)
+}
+
+fun foldingChip(
+	id: String, symbol: ImageVector, label: String, tone: Tone, opticalOffset: Dp = 0.dp, open: (() -> Unit)? = null,
+) = RowChip(id, RowChip.Folding.WHEN_SHORT_OF_SPACE) { state ->
+	val openAndFold = {
+		open?.invoke()
+		state.toggle?.invoke() ?: Unit
+	}
+	val onClick = if (open == null || state.isFolded) state.toggle else openAndFold
+	Chip(label, symbol, tone, state.isFolded, label, opticalOffset = opticalOffset, opensDetails = open != null, onClick = onClick)
 }
 
 @Composable

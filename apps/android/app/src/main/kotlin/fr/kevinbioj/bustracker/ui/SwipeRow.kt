@@ -29,8 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.core.view.HapticFeedbackConstantsCompat
-import androidx.core.view.ViewCompat
+import fr.kevinbioj.bustracker.support.snap
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -55,8 +54,7 @@ fun SwipeRow(leading: SwipeAction? = null, trailing: SwipeAction? = null, conten
 	val state = rememberDraggableState { delta ->
 		val limit = threshold * 1.5f
 		val next = (offset.value + delta).coerceIn(if (trailing == null) 0f else -limit, if (leading == null) 0f else limit)
-		// Le cran se sent : au-delà, lâcher la rangée déclenche l'action.
-		if (!isArmed && abs(next) >= threshold) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE)
+		if (!isArmed && abs(next) >= threshold) view.snap()
 		scope.launch { offset.snapTo(next) }
 	}
 	Box(Modifier.fillMaxWidth()) {

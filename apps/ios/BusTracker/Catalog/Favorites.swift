@@ -16,6 +16,8 @@ extension AppModel {
 		}
 	}
 
+	func favorites(among networks: [Network]) -> [Network] { networks.filter { isFavorite(.network($0.id)) } }
+
 	func toggle(_ favorite: Favorite) {
 		switch favorite {
 		case .network(let id): settings.favoriteNetworks.formSymmetricDifference([id])

@@ -1,15 +1,11 @@
 import CoreLocation
 
-/// Station trouvée par son nom. Un quai n'y figure que faute de station à laquelle le rattacher.
 nonisolated struct StopResult: Decodable, Identifiable, Sendable {
 	struct LineDestinations: Decodable, Sendable {
 		@Lossy var direction: JourneyDirection?
 		fileprivate let destinations: [String]
 
-		var label: String {
-			let names = Terminus.names(of: destinations)
-			return destinations.compactMap { names[$0] }.uniqued(by: \.self).joined(separator: " / ")
-		}
+		var label: String { Terminus.label(of: destinations) }
 	}
 
 	struct Service: Identifiable, Sendable {
@@ -66,8 +62,27 @@ nonisolated struct StopResult: Decodable, Identifiable, Sendable {
 	}
 }
 
-nonisolated struct StopResults: Decodable, Sendable {
-	let items: [StopResult]
+nonisolated extension StopResult {
+	/// Limite de l'API, par requête.
+	private static let maximumRefs = 100
+
+	static func load(
+		_ refs: some Sequence<String>, with fetch: @escaping @Sendable (Endpoint<ItemList<StopResult>>) async -> ItemList<StopResult>?
+	) async -> [StopResult]? {
+		let refs = refs.sorted()
+		return await withTaskGroup(of: [StopResult]?.self) { group in
+			for start in stride(from: 0, to: refs.count, by: maximumRefs) {
+				let batch = Array(refs[start..<min(start + maximumRefs, refs.count)])
+				group.addTask { await fetch(.stops(batch))?.items }
+			}
+			var stops: [StopResult] = []
+			for await found in group {
+				guard let found else { return nil }
+				stops += found
+			}
+			return stops
+		}
+	}
 }
 
 nonisolated struct StopName: Sendable {
@@ -80,14 +95,13 @@ nonisolated struct StopName: Sendable {
 }
 
 nonisolated extension Endpoint {
-	/// L'API n'accepte que cent stations à la fois.
-	static func stops(_ refs: some Sequence<String>) -> Endpoint<StopResults> {
-		.init("stops", query: refs.sorted().prefix(100).map { URLQueryItem("ref", $0) })
+	static func stops(_ refs: [String]) -> Endpoint<ItemList<StopResult>> {
+		.init("stops", query: refs.map { URLQueryItem("ref", $0) })
 	}
 
-	static func platforms(of station: String) -> Endpoint<StopResults> { .init("stops", station, "platforms") }
+	static func platforms(of station: String) -> Endpoint<ItemList<StopResult>> { .init("stops", station, "platforms") }
 
-	static func stops(named name: StopName, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<StopResults> {
+	static func stops(named name: StopName, countries: Set<String>, near: CLLocationCoordinate2D?) -> Endpoint<ItemList<StopResult>> {
 		var parameters = [URLQueryItem("query", name.text), .init("countryCodes", countries.sorted().joined(separator: ","))]
 		if let near { parameters += [.init("latitude", near.latitude), .init("longitude", near.longitude)] }
 		return .init("stops", "search", query: parameters)

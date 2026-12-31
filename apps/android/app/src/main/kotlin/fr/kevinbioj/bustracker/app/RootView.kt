@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import fr.kevinbioj.bustracker.catalog.LocalCatalog
 import fr.kevinbioj.bustracker.filter.LiveLinesView
 import fr.kevinbioj.bustracker.fleet.JourneyActivityView
 import fr.kevinbioj.bustracker.fleet.LineView
@@ -39,6 +40,7 @@ import fr.kevinbioj.bustracker.search.SearchView
 import fr.kevinbioj.bustracker.settings.AboutView
 import fr.kevinbioj.bustracker.settings.AnnouncementsView
 import fr.kevinbioj.bustracker.settings.CountriesView
+import fr.kevinbioj.bustracker.settings.LocalSettings
 import fr.kevinbioj.bustracker.settings.OnboardingView
 import fr.kevinbioj.bustracker.settings.SettingsView
 import fr.kevinbioj.bustracker.stops.NearbyView
@@ -54,7 +56,7 @@ import fr.kevinbioj.bustracker.ui.scheme
 fun RootView(model: AppModel) {
 	val isDark = isSystemInDarkTheme()
 	SideEffect { model.isSystemDark = isDark }
-	CompositionLocalProvider(LocalModel provides model) { Content(model) }
+	CompositionLocalProvider(LocalModel provides model, LocalCatalog provides model.catalog, LocalSettings provides model.settings) { Content(model) }
 }
 
 @Composable
@@ -83,7 +85,7 @@ private fun Content(model: AppModel) {
 							LocalIsActive provides isSelected,
 							LocalBottomBarHeight provides tabBarHeight(hasAccessory = model.filter != null),
 							LocalNavigate provides { navigator.push(tab, it) },
-						) { StackHost(navigator.stack(tab), onBack = { navigator.pop(tab) }) { RouteView(it) } }
+						) { StackHost(navigator.stack(tab), onBack = { navigator.pop(tab) }) { TabScreen(it) } }
 					}
 				}
 			}
@@ -99,10 +101,7 @@ private fun Content(model: AppModel) {
 		) { TabBar() }
 
 		Sheet(navigator.sheet.takeIf { isSheetOpen }, navigator.sheetState, onDismiss = navigator::closeSheet) { routes ->
-			CompositionLocalProvider(LocalNavigate provides model::push) {
-				// Remplacer la racine ouvre une autre fiche, sans rien garder de la précédente.
-				key(routes.first()) { StackHost(routes, onBack = model::popSheet) { RouteView(it) } }
-			}
+			key(routes.first()) { StackHost(routes, onBack = model::popSheet) { SheetScreen(it) } }
 		}
 	}
 
@@ -110,24 +109,30 @@ private fun Content(model: AppModel) {
 }
 
 @Composable
-private fun RouteView(route: Route) {
+private fun TabScreen(route: TabRoute) {
 	when (route) {
-		Route.Map -> MapScreen()
-		Route.Data -> NetworksView()
-		Route.Settings -> SettingsView()
-		Route.Search -> SearchView()
-		is Route.Journey -> JourneyView(route.id)
-		is Route.Stop -> StopView(route.ref)
-		Route.Nearby -> NearbyView()
-		Route.LiveLines -> LiveLinesView()
-		is Route.Region -> RegionView(route.id)
-		is Route.Network -> NetworkView(route.id)
-		is Route.Line -> LineView(route.id)
-		is Route.Vehicle -> VehicleView(route.id)
-		is Route.JourneyActivity -> JourneyActivityView(route.id)
-		is Route.ScheduledJourney -> ScheduledJourneyView(route.stopRef, route.departure)
-		Route.Announcements -> AnnouncementsView()
-		Route.About -> AboutView()
-		Route.Countries -> CountriesView()
+		TabRoute.Map -> MapScreen()
+		TabRoute.Data -> NetworksView()
+		TabRoute.Settings -> SettingsView()
+		TabRoute.Search -> SearchView()
+		is TabRoute.Region -> RegionView(route.id)
+		is TabRoute.Network -> NetworkView(route.id)
+		is TabRoute.Line -> LineView(route.id)
+		is TabRoute.Vehicle -> VehicleView(route.id)
+		is TabRoute.JourneyActivity -> JourneyActivityView(route.id)
+		TabRoute.Announcements -> AnnouncementsView()
+		TabRoute.About -> AboutView()
+		TabRoute.Countries -> CountriesView()
+	}
+}
+
+@Composable
+private fun SheetScreen(route: SheetRoute) {
+	when (route) {
+		is SheetRoute.Journey -> JourneyView(route.id)
+		is SheetRoute.Stop -> StopView(route.ref)
+		SheetRoute.Nearby -> NearbyView()
+		SheetRoute.LiveLines -> LiveLinesView()
+		is SheetRoute.ScheduledJourney -> ScheduledJourneyView(route.stopRef, route.departure)
 	}
 }

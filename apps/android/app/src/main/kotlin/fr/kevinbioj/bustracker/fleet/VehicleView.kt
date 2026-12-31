@@ -39,7 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.ActivityLevel
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.attributions
@@ -115,7 +115,7 @@ fun VehicleView(id: Int) {
 		val position = vehicle.activity.position
 		val markerId = vehicle.activity.markerId
 		if (position != null && markerId != null) {
-			item(key = "live") { LivePreview(position.coordinate, catalog.line(vehicle.activity.lineId)) { model.showOnMap(Route.Journey(markerId)) } }
+			item(key = "live") { LivePreview(position.coordinate, catalog.line(vehicle.activity.lineId)) { model.showOnMap(SheetRoute.Journey(markerId)) } }
 		}
 		when (period) {
 			null -> message(string(R.string.this_vehicle_has_no_recorded_activity))

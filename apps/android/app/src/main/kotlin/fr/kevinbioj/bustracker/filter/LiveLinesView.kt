@@ -14,8 +14,8 @@ import fr.kevinbioj.bustracker.alerts.AlertsButton
 import fr.kevinbioj.bustracker.alerts.mergeAlerts
 import fr.kevinbioj.bustracker.app.AppTab
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.LineLabel
@@ -88,7 +88,6 @@ private data class LiveEntry(val journeyId: String, val title: String, val subti
 @Composable
 private fun LiveVehicles(filter: MapFilter) {
 	val model = LocalModel.current
-	val navigate = LocalNavigate.current
 	val lines = model.filteredLines
 	val network = model.catalog.network(filter.networkId)
 	val entries = rememberPolled(lines.map { it.id }, seconds = 10) {
@@ -112,10 +111,10 @@ private fun LiveVehicles(filter: MapFilter) {
 		if (entries.isEmpty()) message(string(R.string.no_identifiable_vehicle_is_running_on_this_line))
 		items(entries, { it.journeyId }) { entry ->
 			val history = entry.vehicleId?.let { id ->
-				SwipeAction(string(R.string.history), Symbols.history, Branding) { model.navigator.open(AppTab.DATA, Route.Vehicle(id)) }
+				SwipeAction(string(R.string.history), Symbols.history, Branding) { model.navigator.open(AppTab.DATA, TabRoute.Vehicle(id)) }
 			}
 			SwipeRow(trailing = history) {
-				ListRow(onClick = { navigate(Route.Journey(entry.journeyId)) }) {
+				ListRow(onClick = { model.push(SheetRoute.Journey(entry.journeyId)) }) {
 					if (lines.size > 1) LineBadge(entry.line, 28.dp, 60.dp)
 					Column(Modifier.weight(1f)) {
 						Text(entry.title, style = Type.titleMedium)
@@ -137,7 +136,6 @@ private data class OnlineJourney(
 	val departureTime: Timestamp? = null,
 )
 
-/** Les trains se suivent par leur course, le reste par son véhicule. */
 private suspend fun loadEntries(line: Line, zone: ZoneId, kinds: Set<PositionKind>): List<LiveEntry> =
 	if (line.type == VehicleType.RAIL) trains(line, zone, kinds) else vehicles(line, zone)
 

@@ -10,7 +10,13 @@ nonisolated struct LineEntity: AppEntity {
 	var icon: Data?
 
 	var displayRepresentation: DisplayRepresentation {
-		.init(title: "\(label)", subtitle: network.map { "\($0)" }, image: icon.map { .init(data: $0) })
+		.init(line: label, network: network, icon: icon)
+	}
+}
+
+nonisolated extension DisplayRepresentation {
+	init(line title: String, network: String?, icon: Data?) {
+		self.init(title: "\(title)", subtitle: network.map { "\($0)" }, image: icon.map { .init(data: $0) })
 	}
 }
 

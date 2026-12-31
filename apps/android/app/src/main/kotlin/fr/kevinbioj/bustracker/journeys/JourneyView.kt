@@ -14,7 +14,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.AppTab
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.attributions
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
 import fr.kevinbioj.bustracker.catalog.vehicleTitle
@@ -64,7 +64,6 @@ fun JourneyView(id: String) {
 		voitureNumber = journey?.voitureNumber,
 		girouette = when {
 			isMissing -> null
-			// Éteinte tant que la course n'est pas chargée, pour que rien ne se décale.
 			journey == null -> Girouette()
 			else -> journey.girouette ?: automaticGirouette(line, journey.headsign)
 		},
@@ -100,7 +99,7 @@ fun JourneyView(id: String) {
 		if (vehicle != null) {
 			JourneyVehicleView(title, vehicle) { id ->
 				showsVehicle = false
-				model.navigator.open(AppTab.DATA, Route.Vehicle(id))
+				model.navigator.open(AppTab.DATA, TabRoute.Vehicle(id))
 			}
 		}
 	}

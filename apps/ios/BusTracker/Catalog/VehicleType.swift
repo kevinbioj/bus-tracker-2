@@ -32,7 +32,10 @@ nonisolated enum VehicleType: String, OpenEnum, CaseIterable, Sendable {
 }
 
 nonisolated extension VehicleType? {
-	static func known(_ types: VehicleType?...) -> VehicleType? { types.compactMap(\.self).first { $0 != .unknown } }
+	/// Un véhicule que son réseau ne type pas, comme ceux de la SNCF, est du type de sa ligne.
+	static func known(_ type: VehicleType?, orOfLine lineType: VehicleType?) -> VehicleType? {
+		[type, lineType].compactMap(\.self).first { $0 != .unknown }
+	}
 
 	func title(number: String) -> String {
 		switch self {

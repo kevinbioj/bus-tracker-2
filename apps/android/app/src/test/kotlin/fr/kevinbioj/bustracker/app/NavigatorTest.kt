@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavigatorTest {
-	private val journey = Route.Journey("a")
+	private val journey = SheetRoute.Journey("a")
 
 	private fun following() = Navigator().apply {
 		openSheet(journey)
@@ -17,7 +17,7 @@ class NavigatorTest {
 	@Test
 	fun `follows the journey under a stop pushed over it`() {
 		val navigator = following()
-		navigator.pushSheet(Route.Stop("s"))
+		navigator.pushSheet(SheetRoute.Stop("s"))
 		assertTrue(navigator.isFollowing)
 		// La carte, elle, montre l'arrêt.
 		assertNull(navigator.accompanied)
@@ -28,7 +28,7 @@ class NavigatorTest {
 	@Test
 	fun `pauses while another journey is shown`() {
 		val navigator = following()
-		navigator.pushSheet(Route.Journey("b"))
+		navigator.pushSheet(SheetRoute.Journey("b"))
 		assertFalse(navigator.isFollowing)
 		navigator.popSheet()
 		assertTrue(navigator.isFollowing)
@@ -39,7 +39,8 @@ class NavigatorTest {
 		val navigator = following()
 		navigator.closeSheet()
 		assertNull(navigator.following)
-		navigator.openSheet(journey)
-		assertFalse(navigator.isFollowing)
+		val replaced = following()
+		replaced.openSheet(journey)
+		assertFalse(replaced.isFollowing)
 	}
 }

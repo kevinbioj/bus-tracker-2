@@ -16,6 +16,7 @@ import fr.kevinbioj.bustracker.catalog.FavoriteBarButton
 import fr.kevinbioj.bustracker.catalog.isFavorite
 import fr.kevinbioj.bustracker.catalog.starSymbol
 import fr.kevinbioj.bustracker.catalog.toggle
+import fr.kevinbioj.bustracker.support.retry
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
@@ -30,7 +31,7 @@ import fr.kevinbioj.bustracker.ui.section
 fun StopFavoriteButton(board: StopBoard) {
 	val station = board.stop
 	var platforms by remember(station.ref) { mutableStateOf(emptyList<StopResult>()) }
-	ActiveEffect(station.ref) { platforms = StopSearch.platforms(station) }
+	ActiveEffect(station.ref) { platforms = retry(seconds = 30) { StopSearch.platforms(station) } }
 	val platform = platforms.firstOrNull { it.ref == board.stopPoint?.ref }
 	when {
 		platform != null -> FavoriteBarButton(Favorite.Platform(platform.ref, station.ref))

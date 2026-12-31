@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -57,12 +58,17 @@ fun Chip(
 	isFolded: Boolean = false,
 	description: String? = null,
 	shape: Shape = CircleShape,
+	opticalOffset: Dp = 0.dp,
+	opensDetails: Boolean = false,
 	onClick: (() -> Unit)? = null,
 ) {
 	ChipBox(tone, description, padding = if (isFolded) 0.dp else 10.dp, shape = shape, onClick = onClick) {
-		if (symbol != null) Symbol(symbol, 17.dp, tone.content)
+		if (symbol != null) Symbol(symbol, 17.dp, tone.content, Modifier.offset(x = opticalOffset))
 		AnimatedVisibility(!isFolded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-			Text(text, Modifier.padding(start = if (symbol == null) 0.dp else 5.dp), tone.content, style = Type.labelLarge.semibold, maxLines = 1)
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				Text(text, Modifier.padding(start = if (symbol == null) 0.dp else 5.dp), tone.content, style = Type.labelLarge.semibold, maxLines = 1)
+				if (opensDetails) Symbol(Symbols.next, 16.dp, tone.content)
+			}
 		}
 	}
 }
@@ -79,7 +85,7 @@ fun ChipBox(
 ) {
 	Row(
 		Modifier.clip(shape).tappable(onClick = onClick).defaultMinSize(ChipSize, ChipSize).background(tone.fill).padding(horizontal = padding)
-			.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+			.then(if (description == null) Modifier else Modifier.semantics(mergeDescendants = true) { contentDescription = description }),
 		Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
 		Alignment.CenterVertically,
 		content,

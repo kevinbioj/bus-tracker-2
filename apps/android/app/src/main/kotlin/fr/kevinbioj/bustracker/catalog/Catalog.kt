@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.SharedLoads
 import fr.kevinbioj.bustracker.support.naturalOrder
@@ -12,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+
+val LocalCatalog = staticCompositionLocalOf<Catalog> { error("Référentiel absent") }
 
 class Catalog(scope: CoroutineScope) {
 	private companion object {
@@ -69,6 +72,13 @@ class Catalog(scope: CoroutineScope) {
 			loadedAt[id] = System.currentTimeMillis()
 			detailedNetworks[id] = network
 			lines.putAll(network.lines.orEmpty().associateBy { it.id })
+		}
+	}
+
+	suspend fun refreshNetwork(id: Int) {
+		retry(RETRY_SECONDS) {
+			loadNetwork(id, force = true)
+			network(id)?.lines
 		}
 	}
 

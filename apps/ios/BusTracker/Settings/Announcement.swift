@@ -18,7 +18,6 @@ final class Announcements {
 
 	func ensureLoaded() async { await retry(every: 5) { await load() } }
 
-	/// Rien en cas d'échec.
 	@discardableResult
 	func load() async -> Void? {
 		guard let loaded = await API.fetch(.announcements) else { return nil }

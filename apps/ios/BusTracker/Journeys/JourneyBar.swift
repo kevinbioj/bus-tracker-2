@@ -1,6 +1,20 @@
 import SwiftUI
 
-struct JourneyBar<Heading: View>: View {
+extension View {
+	func journeyToolbar(network: Network?, hasGirouette: Bool, @ViewBuilder heading: () -> some View) -> some View {
+		let heading = heading()
+		return toolbarBackground(Color.girouettePane, for: .navigationBar)
+			.toolbarBackgroundVisibility(hasGirouette ? .visible : .automatic, for: .navigationBar)
+			.toolbarColorScheme(hasGirouette ? .dark : nil, for: .navigationBar)
+			.toolbar {
+				// D'un seul tenant et toujours de la même taille : en pleine transition, la barre attend sinon la fin pour montrer
+				// ce que la course, une fois chargée, y ajoute.
+				ToolbarItem(placement: .principal) { JourneyBar(network: network, hasGirouette: hasGirouette) { heading } }
+			}
+	}
+}
+
+private struct JourneyBar<Heading: View>: View {
 	let network: Network?
 	let hasGirouette: Bool
 	@ViewBuilder let heading: Heading
@@ -13,10 +27,11 @@ struct JourneyBar<Heading: View>: View {
 		let isRoot = model.sheet.path.isEmpty
 		BarLayout(offset: isRoot ? max(barButtonWidth, model.sheetTrailingInset) / 2 : 0) {
 			ZStack {
-				if let network { networkButton(network).environment(\.colorScheme, hasGirouette ? .dark : colorScheme) }
+				if let network { networkButton(network) }
 			}
-			ZStack { heading }
+			ZStack { heading.foregroundStyle(hasGirouette ? Color.white : .primary) }
 		}
+		.environment(\.colorScheme, hasGirouette ? .dark : colorScheme)
 	}
 
 	private func networkButton(_ network: Network) -> some View {

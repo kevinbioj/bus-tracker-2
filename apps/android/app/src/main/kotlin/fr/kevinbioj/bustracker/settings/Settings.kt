@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.support.Coordinate
@@ -19,6 +20,8 @@ enum class MapTheme { AUTO, LIGHT, DARK }
 enum class MapBackground { STANDARD, SATELLITE }
 
 enum class PathDisplay { DISABLED, JOURNEYS, JOURNEYS_AND_LINES }
+
+val LocalSettings = staticCompositionLocalOf<Settings> { error("Réglages absents") }
 
 /** Préférences, avec les clés et les valeurs par défaut de l'app iOS. */
 class Settings(context: Context) {
@@ -44,10 +47,6 @@ class Settings(context: Context) {
 		return Stored(enumValues<T>().firstOrNull { it.name == saved } ?: fallback) { putString(key, it.name) }
 	}
 
-	/** Ce réglage était un booléen, faux par défaut : seul un choix de l'heure absolue est à reprendre. */
-	private fun timeFormat(key: String, formerKey: String) =
-		choice(key, if (preferences.getBoolean(formerKey, false)) TimeFormat.ABSOLUTE else TimeFormat.AUTO)
-
 	private fun <T> set(key: String, fallback: Set<T>, parse: (String) -> T?) =
 		Stored(preferences.getStringSet(key, null)?.mapNotNull(parse)?.toSet() ?: fallback) { value ->
 			putStringSet(key, value.map { it.toString() }.toSet())
@@ -70,8 +69,8 @@ class Settings(context: Context) {
 	var showStops by flag("show-stops", true)
 	var showStopLines by flag("show-stop-lines", true)
 	var showStopCode by flag("show-stop-code", false)
-	var timeFormat by timeFormat("time-format", formerKey = "absolute-times")
-	var recordedTimeFormat by timeFormat("recorded-time-format", formerKey = "absolute-recorded-time")
+	var timeFormat by choice("time-format", TimeFormat.AUTO)
+	var recordedTimeFormat by choice("recorded-time-format", TimeFormat.AUTO)
 	var showVoitureNumber by flag("show-voiture-number", false)
 	var showWheelchair by flag("show-wheelchair", false)
 	var showBikes by flag("show-bikes", false)
@@ -80,7 +79,6 @@ class Settings(context: Context) {
 	var favoriteNetworks by set("favorite-networks", emptySet()) { it.toIntOrNull() }
 	var favoriteLines by set("favorite-lines", emptySet()) { it.toIntOrNull() }
 
-	/** Références de stations. */
 	var favoriteStops by set("favorite-stops", emptySet()) { it }
 	var favoritePlatforms by map("favorite-platforms")
 	val favoriteStations: Set<String> get() = favoriteStops + favoritePlatforms.values

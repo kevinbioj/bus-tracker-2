@@ -146,6 +146,8 @@ private fun StopPicker(setup: WidgetSetup, onChoose: (StopResult) -> Unit) {
 
 private const val MaximumNetworksLength = 36
 
+private const val ChoicePause = 150L
+
 private fun WidgetSetup.origin(stop: StopResult): String? {
 	val names = stop.networks.mapNotNull { catalog.network(it.id)?.name }
 	val all = names.joinToString(", ")
@@ -241,7 +243,7 @@ private fun Preview(setup: WidgetSetup, configuration: WidgetConfiguration?) {
 	var content by remember { mutableStateOf<WidgetContent?>(null) }
 	ActiveEffect(configuration) {
 		if (configuration == null) return@ActiveEffect
-		delay(150)
+		delay(ChoicePause)
 		content = setup.widgets.preview(setup.kind, configuration)
 	}
 	val description = string(R.string.preview)

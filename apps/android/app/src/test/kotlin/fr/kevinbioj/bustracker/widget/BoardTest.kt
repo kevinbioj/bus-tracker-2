@@ -12,6 +12,7 @@ import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -69,20 +70,22 @@ class BoardTest {
 
 	@Test
 	fun `le nombre de rangs suit la hauteur`() {
-		assertEquals(4, fittingCount(14, 100f, 22f))
+		fun occupied(count: Int, height: Float) = count * 22f + (count - 1) * fittingSpacing(count, height, 22f)
+		val counts = (30..400).map { height ->
+			fittingCount(14, height.toFloat(), 22f).also { assertTrue(occupied(it, height.toFloat()) <= height + 0.01f) }
+		}
+		assertEquals((1..14).toList(), counts.distinct())
 		assertEquals(1, fittingCount(14, 10f, 22f))
 		assertEquals(2, fittingCount(2, 400f, 22f))
-		assertEquals(4f, fittingSpacing(4, 100f, 22f), 0.01f)
-		assertEquals(10f, fittingSpacing(2, 400f, 22f), 0.01f)
-		assertEquals(3f, fittingSpacing(1, 10f, 22f), 0.01f)
 	}
 
 	@Test
 	fun `le sens ne précise un choix que si le quai est partagé`() {
 		val apart = LineDirection.of(3, listOf(departure("A", 1, "1", Direction.OUTBOUND), departure("B", 2, "2", Direction.INBOUND)))
-		assertEquals(listOf("3|1|", "3|2|"), apart.map { it.id })
+		assertEquals(listOf(listOf("1") to null, listOf("2") to null), apart.map { it.platforms to it.direction })
 		val shared = LineDirection.of(3, listOf(departure("A", 1, "1", Direction.OUTBOUND), departure("B", 2, "1", Direction.INBOUND)))
-		assertEquals(listOf("3|1|OUTBOUND", "3|1|INBOUND"), shared.map { it.id })
+		assertEquals(listOf(Direction.OUTBOUND, Direction.INBOUND), shared.map { it.direction })
+		assertEquals(2, shared.map { it.id }.distinct().size)
 		assertEquals(listOf(LineDirection(3)), LineDirection.of(3, emptyList()))
 	}
 

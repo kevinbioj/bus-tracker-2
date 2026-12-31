@@ -23,7 +23,6 @@ import fr.kevinbioj.bustracker.realtime.LiveData
 import fr.kevinbioj.bustracker.realtime.RealtimeClient
 import fr.kevinbioj.bustracker.settings.Announcements
 import fr.kevinbioj.bustracker.settings.Settings
-import fr.kevinbioj.bustracker.stops.NearbySearch
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.Bounds
 import fr.kevinbioj.bustracker.support.Coordinate
@@ -36,10 +35,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/**
- * Réunit les morceaux de l'app et les actions qui en touchent plusieurs. Rien n'y est à « rafraîchir » : la carte et
- * les abonnements découlent de l'état, et le suivent d'eux-mêmes.
- */
 class AppModel(context: Context, private val scope: CoroutineScope, val settings: Settings, val catalog: Catalog) {
 	private companion object {
 		const val FOLLOW_MIN_ZOOM = 15.0
@@ -55,7 +50,6 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 
 	var isSystemDark by mutableStateOf(false)
 
-	/** Filtre posé sur la carte, qui ne se cadre dessus qu'une fois : un nouveau compte ne doit pas la déplacer. */
 	private class Framing(val filter: MapFilter) {
 		var isDone = false
 	}
@@ -96,7 +90,8 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 		}
 		observe({ map.camera.viewport?.viewpoint }) { viewpoint -> viewpoint?.let { settings.viewport = it } }
 		observe({ map.camera.viewport }) { nearby.mapSettled() }
-		observe({ Route.Nearby in navigator.sheet }) { isOpen -> if (isOpen) nearby.start() else nearby.stop() }
+		observe({ SheetRoute.Nearby in navigator.sheet }) { isOpen -> if (isOpen) nearby.start() else nearby.stop() }
+		observe({ (navigator.top == SheetRoute.Nearby) to navigator.coveredHeight }) { nearby.recenter() }
 		observe({ navigator.accompanied }) { it?.let(::accompany) }
 		observe({ live.neededNetworks(settings.showStopLines) }, catalog::ensureNetworks)
 		observe({ framing to settings.positionKinds }) { (framing, kinds) ->
@@ -169,7 +164,7 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 		navigator.isPickingFilter = false
 	}
 
-	fun showOnMap(route: Route) {
+	fun showOnMap(route: SheetRoute) {
 		showMap()
 		// Une feuille restée en grand cacherait ce qu'on vient montrer.
 		if (navigator.sheetState.detent == Detent.LARGE) navigator.sheetState.detent = Detent.MEDIUM
@@ -183,10 +178,6 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 		map.camera.center(coordinate, MapCamera.PLACE_ZOOM)
 	}
 
-	/**
-	 * Revient à la carte, dégagée, et n'y montre que ce qui passe le filtre. Fermer la feuille met fin au suivi d'un
-	 * véhicule : la carte se recadre donc même si ce filtre était déjà posé.
-	 */
 	private fun showOnMap(filter: MapFilter) {
 		navigator.closeSheet()
 		if (filter != this.filter) return filterBy(filter)
@@ -200,31 +191,29 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 
 	fun showNetworkOnMap(id: Int) = showOnMap(MapFilter(id))
 
-	fun openSheet(route: Route) = navigate(route) { navigator.openSheet(route) }
+	fun openSheet(route: SheetRoute) = navigate(route) { navigator.openSheet(route) }
 
-	fun push(route: Route) {
+	fun push(route: SheetRoute) {
 		navigate(route) { navigator.pushSheet(route) }
 		aimAt(route)
 	}
 
-	/** Revient à l'écran précédent de la feuille, et la carte avec lui. Un véhicule suivi la ramène déjà à lui. */
 	fun popSheet() {
 		navigator.popSheet()
 		if (navigator.accompanied == null) navigator.top?.let(::aimAt)
 	}
 
-	/** Revenir à un arrêt déjà affiché n'est pas une ouverture. */
-	private fun navigate(route: Route, change: () -> Unit) {
+	private fun navigate(route: SheetRoute, change: () -> Unit) {
 		val isAlreadyShown = navigator.top == route
 		change()
-		if (route is Route.Stop && !isAlreadyShown) scope.launch { trackStop(route.ref) }
+		if (route is SheetRoute.Stop && !isAlreadyShown) scope.launch { trackStop(route.ref) }
 	}
 
-	private fun aimAt(route: Route) {
+	private fun aimAt(route: SheetRoute) {
 		val (minZoom, position) = when (route) {
-			is Route.Journey -> 14.0 to { journeyPosition(route.id) }
-			is Route.Stop -> STOP_MIN_ZOOM to { live.board(route.ref).value?.coordinate }
-			else -> return
+			is SheetRoute.Journey -> 14.0 to { journeyPosition(route.id) }
+			is SheetRoute.Stop -> STOP_MIN_ZOOM to { live.board(route.ref).value?.coordinate }
+			SheetRoute.Nearby, SheetRoute.LiveLines, is SheetRoute.ScheduledJourney -> return
 		}
 		map.camera.aim(minZoom, isWanted = { route in navigator.sheet }, position = position)
 	}
@@ -267,15 +256,15 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 		when (target) {
 			is MapController.Target.Vehicle -> {
 				if (navigator.activeJourneyId == target.id && navigator.activeStopRef == null) return
-				openSheet(Route.Journey(target.id))
+				openSheet(SheetRoute.Journey(target.id))
 				map.camera.reveal(target.coordinate)
 			}
 			is MapController.Target.Stop -> {
-				openSheet(Route.Stop(target.ref))
+				openSheet(SheetRoute.Stop(target.ref))
 				map.camera.reveal(target.coordinate)
 			}
 			is MapController.Target.Call -> {
-				val route = Route.Stop(target.stopRef)
+				val route = SheetRoute.Stop(target.stopRef)
 				navigate(route) { navigator.consult(route) }
 				map.camera.reveal(target.coordinate)
 			}
@@ -286,14 +275,10 @@ class AppModel(context: Context, private val scope: CoroutineScope, val settings
 
 	// MARK: Filtre
 
-	fun filterBy(filter: MapFilter) = change(filter)
-
-	fun clearFilter() = change(null)
-
-	private fun change(filter: MapFilter?) {
+	fun filterBy(filter: MapFilter?) {
 		showMap()
 		if (filter == this.filter) return
-		if (navigator.sheet.firstOrNull() == Route.LiveLines) navigator.closeSheet()
+		if (navigator.sheet.firstOrNull() == SheetRoute.LiveLines) navigator.closeSheet()
 		framing = filter?.let(::Framing)
 		if (filter != null) scope.launch { trackFilter(filter) }
 	}

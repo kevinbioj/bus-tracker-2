@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.Network
@@ -37,10 +37,9 @@ fun BrowsedNetworkRow(network: Network) {
 		network, isDimmed = !network.hasVehiclesFeature,
 		trailing = mapAction(showOnMap),
 		menu = { MenuItem(string(R.string.view_the_whole_network), Symbols.mapOutline, onClick = showOnMap) },
-	) { navigate(Route.Network(network.id)) }
+	) { navigate(TabRoute.Network(network.id)) }
 }
 
-@Composable
 private fun mapAction(onClick: () -> Unit) = SwipeAction(string(R.string.map), Symbols.map, Branding, onClick)
 
 @Composable
@@ -49,7 +48,7 @@ fun LineRow(line: Line) {
 	val navigate = LocalNavigate.current
 	val showOnMap = { model.showOnMap(line) }
 	MenuRow(trailing = mapAction(showOnMap), menu = { MenuItem(string(R.string.view_on_the_map), Symbols.mapOutline, onClick = showOnMap) }) { openMenu ->
-		LineCard(line, onClick = { navigate(Route.Line(line.id)) }, onLongClick = openMenu)
+		LineCard(line, onClick = { navigate(TabRoute.Line(line.id)) }, onLongClick = openMenu)
 	}
 }
 

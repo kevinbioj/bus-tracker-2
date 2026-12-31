@@ -230,3 +230,11 @@ struct RichText: View {
 		}
 	}
 }
+
+extension View {
+	fileprivate func rasterized(scale: CGFloat) -> UIImage? {
+		let renderer = ImageRenderer(content: self)
+		renderer.scale = scale
+		return renderer.uiImage
+	}
+}

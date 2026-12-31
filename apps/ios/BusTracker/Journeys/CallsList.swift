@@ -4,7 +4,7 @@ struct CallsList: View {
 	let journey: Journey
 	let path: JourneyPath?
 	let line: Line?
-	@Binding var scheduled: JourneyCalls?
+	let scheduled: JourneyCalls?
 	@Environment(AppModel.self) private var model
 	@State private var isHooked = true
 	@State private var offset = ScrollOffset()
@@ -22,7 +22,7 @@ struct CallsList: View {
 		ScrollViewReader { reader in
 			ScrollView {
 				CallRows(
-					calls: calls, isAdded: journey.isAdded, passedCount: past.count, hasEarlierCalls: isPartial,
+					calls: calls, isAdded: journey.isAdded, progress: .tracked(passedCount: past.count, hasEarlierCalls: isPartial),
 					line: line, networkIds: [journey.networkId]
 				) { index in
 					if index == past.count {
@@ -50,6 +50,7 @@ struct CallsList: View {
 				maximumOffset = offset
 				if isHooked { showNext(reader) }
 			}
+			.onAppear { if isHooked { showNext(reader) } }
 			.onChange(of: past.count) { before, _ in
 				guard isHooked else { return }
 				if before == 0 { showNext(reader) } else { withAnimation(.smooth(duration: 0.6)) { showNext(reader) } }
@@ -58,14 +59,6 @@ struct CallsList: View {
 				guard isFollowing else { return }
 				isHooked = true
 				withAnimation(.smooth(duration: 0.6)) { showNext(reader) }
-			}
-		}
-		.task {
-			guard let endpoint = journey.calls.first.flatMap({ journey.date?.scheduledCalls(from: $0.stopRef) }) else { return }
-			await retry(every: 30) {
-				let found = await API.fetch(endpoint)
-				if let found, !Task.isCancelled { scheduled = found }
-				return found
 			}
 		}
 	}

@@ -25,9 +25,6 @@ import fr.kevinbioj.bustracker.support.stroke
 import fr.kevinbioj.bustracker.support.tramDrawing
 import kotlin.math.ceil
 import kotlin.math.max
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.expressions.Expression.eq
-import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
@@ -52,29 +49,27 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 		const val SOURCE = "bt-stops"
 	}
 
-	private val isSelected = eq(get("selected"), true)
-	private val isOther = eq(get("selected"), false)
+	var shown: List<DisplayedStop> = emptyList()
+		private set
 
-	val names = names("$SOURCE-labels", isOther).apply { minZoom = LABELS_MIN_ZOOM }
+	val names = sideLabels("$SOURCE-labels", SOURCE, isSelected = false).apply { minZoom = LABELS_MIN_ZOOM }
 
 	/** Toujours dessinées, les plaques comptent comme obstacles : le nom du voisin ne les recouvre pas. */
-	val signs = signs("$SOURCE-icons", scale = 1f, isOther).withProperties(iconIgnorePlacement(false))
-	val selectedSign = signs("$SOURCE-selected", SELECTED_SCALE, isSelected)
-	val selectedName = names("$SOURCE-selected-label", isSelected)
+	val signs = signs("$SOURCE-icons", scale = 1f, isSelected = false).withProperties(iconIgnorePlacement(false))
+	val selectedSign = signs("$SOURCE-selected", SELECTED_SCALE, isSelected = true)
+	val selectedName = sideLabels("$SOURCE-selected-label", SOURCE, isSelected = true)
 
-	private fun signs(id: String, scale: Float, filter: Expression): SymbolLayer = icons(
-		id, SOURCE, "icon", iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconOffset(arrayOf(0f, StopSignImage.TIP_MARGIN)), iconSize(scale), filter = filter,
+	private fun signs(id: String, scale: Float, isSelected: Boolean): SymbolLayer = icons(
+		id, SOURCE, "icon", iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconOffset(arrayOf(0f, StopSignImage.TIP_MARGIN)), iconSize(scale), isSelected = isSelected,
 	)
-
-	private fun names(id: String, filter: Expression): SymbolLayer =
-		labels(id, SOURCE, iconAnchor(Property.ICON_ANCHOR_TOP_LEFT), iconOffset(get("offset")), filter = filter)
 
 	init {
 		canvas.addSource(SOURCE)
 	}
 
 	suspend fun run() {
-		snapshotFlow { displayedStops(content, camera) }.collect { stops ->
+		snapshotFlow { displayedStops(content, camera.viewport?.zoom) }.collect { stops ->
+			shown = stops
 			canvas.show(SOURCE, stops.map(::feature))
 		}
 	}
@@ -82,8 +77,7 @@ internal class StopsLayer(private val content: MapContent, private val canvas: M
 	private fun feature(stop: DisplayedStop): MapCanvas.FeatureBuilder {
 		val name = StopNameImage(stop.name, badges(stop.lines), content.appearance.isDark, canvas.typeface)
 		val scale = if (stop.isSelected) SELECTED_SCALE else 1f
-		return point(stop.coordinate) {
-			set("selected", stop.isSelected)
+		return marker(stop.coordinate, stop.isSelected) {
 			set("icon", StopSignImage(stop.mode, stop.isSelected))
 			label(name, order = 0)
 			set("offset", StopSignImage.rightEdge(scale), StopSignImage.plateCenter(scale) - name.nameHeight / 2)

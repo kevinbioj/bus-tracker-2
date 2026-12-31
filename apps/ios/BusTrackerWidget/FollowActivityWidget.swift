@@ -41,6 +41,7 @@ struct FollowActivityWidget: Widget {
 struct Follow {
 	let state: FollowAttributes.ContentState
 	let isStale: Bool
+	let settings = WidgetSettings.current
 
 	init(_ state: FollowAttributes.ContentState, isStale: Bool) {
 		self.state = state
@@ -50,13 +51,15 @@ struct Follow {
 	private var lineColor: UIColor { state.line?.colors.background ?? .ink }
 	private var isBarelyVisible: Bool { lineColor.luma < 0.2 }
 
+	func countsDown(to stop: FollowAttributes.ContentState.Stop) -> Bool { !isStale && !settings.timeFormat.isAbsolute(stop.date, at: .now) }
+
 	var color: Color { Color(lineColor) }
 	var markColor: Color { Color(state.line?.colors.foreground ?? .white) }
 	var passedColor: Color { isBarelyVisible ? .white.opacity(0.2) : color.opacity(0.3) }
 	var outline: Color { isBarelyVisible ? .white.opacity(0.7) : .clear }
 }
 
-struct FollowView: View {
+private struct FollowView: View {
 	let follow: Follow
 
 	var body: some View {
@@ -120,13 +123,13 @@ private struct FollowStatus: View {
 
 	private var vehicle: Text? {
 		let isTrain = follow.state.type == .rail
-		let number = isTrain || WidgetSettings.current.showsVehicleNumber == true ? follow.state.vehicleNumber : nil
+		let number = isTrain || follow.settings.showsVehicleNumber ? follow.state.vehicleNumber : nil
 		guard let number else { return follow.state.missionCode.map { Text($0).font(.footnote.monospaced()) } }
 		return Text(isShort && !isTrain ? String(localized: "n°\(number)") : follow.state.type.title(number: number))
 	}
 
 	private var voiture: String? {
-		!isShort && WidgetSettings.current.showsVoitureNumber == true ? follow.state.voitureNumber : nil
+		!isShort && follow.settings.showsVoitureNumber ? follow.state.voitureNumber : nil
 	}
 
 	private var isDwelling: Bool { !isShort && follow.state.isAtStop && !follow.state.stops.isEmpty }
@@ -134,9 +137,9 @@ private struct FollowStatus: View {
 	@ViewBuilder private func dwell(withDeparture: Bool) -> some View {
 		let place = follow.state.lineType.dwellPlace
 		if withDeparture, follow.state.stops.count > 1, let stop = follow.state.stops.first {
-			if WidgetSettings.current.timeFormat.isAbsolute(stop.date, at: .now) {
+			if !follow.countsDown(to: stop) {
 				Text("\(place), départ à \(stop.localTime)")
-			} else if follow.state.isImminent == true || stop.date.timeIntervalSinceNow < 60 {
+			} else if follow.state.isImminent == true || stop.isImminent(at: .now) {
 				Text("\(place), départ imminent")
 			} else {
 				HStack(spacing: 3) {

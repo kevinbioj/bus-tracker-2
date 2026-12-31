@@ -1,9 +1,11 @@
 package fr.kevinbioj.bustracker.journeys
 
+import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.catalog.VehicleType
 import fr.kevinbioj.bustracker.support.InterfaceLanguage
 import fr.kevinbioj.bustracker.support.TimeFormat
 import fr.kevinbioj.bustracker.support.json
+import fr.kevinbioj.bustracker.support.string
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +35,8 @@ class JourneyTest {
 		assertEquals(PositionKind.SCHEDULED, decode(call("UNSCHEDULED", realtime)).positionKind)
 		assertEquals(PositionKind.ESTIMATED, decode(call(times = realtime)).positionKind)
 		assertEquals(PositionKind.ESTIMATED, decode(""","isAdded":true""").positionKind)
+		val located = decode(call(times = realtime)).let { it.copy(position = it.position.copy(type = PositionSource.GPS)) }
+		assertEquals(PositionKind.GPS, located.positionKind)
 	}
 
 	@Test
@@ -48,12 +52,22 @@ class JourneyTest {
 	@Test
 	fun `arriver tôt au premier arrêt n'est pas une avance, le départ fait foi`() {
 		val times = ""","expectedTime":"2026-12-23T14:10:00Z","aimedArrivalTime":"2026-12-23T14:10:00Z","expectedArrivalTime":"2026-12-23T13:55:00Z""""
-		fun state(now: String) =
-			CallState(decode(call(times = times)).calls.single(), VehicleType.TRAMWAY, isAdded = false, isCurrent = true, isLast = false, now = Instant.parse(now))
+		fun state(now: String, type: VehicleType = VehicleType.TRAMWAY) =
+			CallState(decode(call(times = times)).calls.single(), type, isAdded = false, isCurrent = true, isLast = false, now = Instant.parse(now))
 		assertNull(state("2026-12-23T13:50:00Z").delay)
 		assertEquals("14:10", state("2026-12-23T13:50:00Z").label(TimeFormat.ABSOLUTE))
 		assertNull(state("2026-12-23T13:50:00Z").note)
-		assertEquals("À quai", state("2026-12-23T14:00:00Z").note)
+		assertEquals(string(R.string.at_quay), state("2026-12-23T14:00:00Z").note)
+		assertEquals(string(R.string.at_stop), state("2026-12-23T14:00:00Z", VehicleType.BUS).note)
+	}
+
+	@Test
+	fun `un passage à moins d'une minute est imminent, sauf s'il est déjà desservi`() {
+		fun label(isPast: Boolean) = CallState(
+			decode(call(times = realtime)).calls.single(), VehicleType.BUS, isPast = isPast, isLast = false, now = Instant.parse("2026-12-23T14:11:30Z"),
+		).label(TimeFormat.RELATIVE)
+		assertEquals(string(R.string.due), label(isPast = false))
+		assertEquals("14:12", label(isPast = true))
 	}
 
 	@Test
@@ -82,7 +96,7 @@ class JourneyTest {
 		)
 		assertEquals(List(3) { "14:10" }, TimeFormat.entries.map(state(isJourneyCanceled = false)::label))
 		assertFalse(state(isJourneyCanceled = false).isRealtime)
-		assertEquals("Arrêt non desservi", state(isJourneyCanceled = false).note)
+		assertEquals(string(R.string.stop_not_served), state(isJourneyCanceled = false).note)
 		assertNull(state(isJourneyCanceled = true).note)
 	}
 

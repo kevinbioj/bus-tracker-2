@@ -50,9 +50,9 @@ class DisplayedStopsTest {
 
 	@Test
 	fun `une ligne filtrée montre ses quais de plus loin, sans rappeler les lignes`() {
-		val stops = displayedStops(Content(isLineFiltered = true), 13.5)
-		assertEquals(listOf("quai1", "quai2"), stops.map { it.ref })
-		assertTrue(stops.all { it.lines.isEmpty() })
+		val filtered = Content(isLineFiltered = true)
+		assertEquals(listOf(emptyList(), listOf("quai1", "quai2")), (100..180).map { refs(filtered, it / 10.0) }.distinct())
+		assertTrue(displayedStops(filtered, POINTS_MIN_ZOOM - 0.1).all { it.lines.isEmpty() })
 	}
 
 	@Test
@@ -63,7 +63,7 @@ class DisplayedStopsTest {
 
 	@Test
 	fun `un quai choisi désigne sa station quand on s'éloigne`() {
-		assertEquals(listOf("station"), selected(Content(selectedStop = SelectedStop("quai2", board("quai2"))), 14.9))
+		assertEquals(listOf("station"), selected(Content(selectedStop = SelectedStop("quai2", board("quai2"))), POINTS_MIN_ZOOM - 0.1))
 	}
 
 	@Test
@@ -88,7 +88,7 @@ class DisplayedStopsTest {
 	@Test
 	fun `le quai que montre le tracé d'une course n'a pas de plaque, celui d'en face la garde`() {
 		assertEquals(listOf("quai1"), refs(Content(servedStopIds = setOf("quai2")), 17.0))
-		assertTrue(refs(Content(servedStopIds = setOf("quai2")), 14.9).isEmpty())
+		assertTrue(refs(Content(servedStopIds = setOf("quai2")), POINTS_MIN_ZOOM - 0.1).isEmpty())
 		// Consulté, il se distingue sur le tracé lui-même.
 		val content = Content(servedStopIds = setOf("quai2"), selectedStop = SelectedStop("quai2", board("quai2")))
 		assertTrue(selected(content, 17.0).isEmpty())
@@ -99,14 +99,14 @@ class DisplayedStopsTest {
 		val traced = station.copy(stopPoints = points.map { it.copy(lines = listOf(StopPoint.LineRef(4, 1))) })
 		val content = Content(stops = listOf(traced), isLineFiltered = true, tracedLineIds = setOf(4), selectedStop = SelectedStop("station", board(null)))
 		assertTrue(refs(content, 17.0).isEmpty())
-		assertTrue(refs(content, 11.0).isEmpty())
+		assertTrue(refs(content, LINE_STOPS_MIN_ZOOM).isEmpty())
 	}
 
 	@Test
 	fun `les quais se chargent de plus loin pour situer les arrêts d'un tracé`() {
-		assertEquals(StopDetail.NONE, StopDetail.loaded(11.0, isLineFiltered = true))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(11.0, isLineFiltered = true, tracesLines = true))
-		assertEquals(StopDetail.STATIONS, StopDetail.loaded(14.0, isLineFiltered = false))
-		assertEquals(StopDetail.POINTS, StopDetail.loaded(14.0, isLineFiltered = false, tracesJourney = true))
+		assertEquals(StopDetail.NONE, StopDetail.loaded(LINE_STOPS_MIN_ZOOM, isLineFiltered = true))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(LINE_STOPS_MIN_ZOOM, isLineFiltered = true, tracesLines = true))
+		assertEquals(StopDetail.STATIONS, StopDetail.loaded(POINTS_MIN_ZOOM - 1, isLineFiltered = false))
+		assertEquals(StopDetail.POINTS, StopDetail.loaded(POINTS_MIN_ZOOM - 1, isLineFiltered = false, tracesJourney = true))
 	}
 }

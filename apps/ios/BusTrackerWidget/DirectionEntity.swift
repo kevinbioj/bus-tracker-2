@@ -10,13 +10,11 @@ nonisolated struct DirectionEntity: AppEntity {
 	var icon: Data?
 
 	private var title: String {
-		let names = Terminus.names(of: direction.destinations)
-		return names.isEmpty
-			? String(localized: "Toutes directions") : Set(names.values).sorted { $0.isOrdered(before: $1) }.joined(separator: " / ")
+		direction.destinations.isEmpty ? String(localized: "Toutes directions") : Terminus.label(of: direction.destinations)
 	}
 
 	var displayRepresentation: DisplayRepresentation {
-		.init(title: "\(title)", subtitle: network.map { "\($0)" }, image: icon.map { .init(data: $0) })
+		.init(line: title, network: network, icon: icon)
 	}
 }
 
@@ -50,12 +48,10 @@ nonisolated struct LineDirection: Codable, Sendable {
 
 	static func remember(_ directions: [LineDirection]) {
 		let all = stored.merging(directions.map { ($0.id, $0) }) { _, new in new }
-		AppGroup.defaults?.set(try? JSONEncoder().encode(all), forKey: key)
+		AppGroup.write(all, key)
 	}
 
-	private static var stored: [String: LineDirection] {
-		AppGroup.defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode([String: LineDirection].self, from: $0) } ?? [:]
-	}
+	private static var stored: [String: LineDirection] { AppGroup.read(key) ?? [:] }
 
 	static func load(_ line: Int, at stop: String) async -> [LineDirection] {
 		let departures = await API.fetch(.departures(from: stop, lines: [line]))?.departures ?? []

@@ -30,7 +30,7 @@ struct LineView: View {
 				}
 				Section {
 					ForEach(assignments?.vehicles ?? []) { assignment in
-						NavigationLink(value: Route.vehicle(assignment.id)) { row(assignment, model.catalog.timeZone(ofNetwork: line.networkId)) }
+						NavigationLink(value: DataRoute.vehicle(assignment.id)) { row(assignment, model.catalog.timeZone(ofNetwork: line.networkId)) }
 					}
 					if let assignments, assignments.vehicles.isEmpty {
 						EmptyRow("Aucun véhicule n'a été observé sur cette ligne à cette date.")

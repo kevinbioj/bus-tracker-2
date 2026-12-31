@@ -26,7 +26,7 @@ class DiskCache(context: Context, name: String) {
 			val draft = File.createTempFile("draft", null, directory)
 			draft.writeBytes(data)
 			draft.renameTo(file(key))
-		}.onFailure { Log.w("DiskCache", "Réponse non conservée", it) }
+		}.onFailure { Log.w("DiskCache", "Écriture impossible", it) }
 	}
 
 	suspend fun prune(maximumAge: Duration): Unit = withContext(Dispatchers.IO) {

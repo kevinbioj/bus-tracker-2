@@ -20,14 +20,14 @@ sealed interface ClientMessage {
 	fun encode(seq: Int): JsonObject
 
 	/** Emprise et filtre d'un abonnement. Des listes nulles ne filtrent rien. */
-	data class Area(val bounds: Bounds, val networkIds: List<Int>? = null, val lineIds: List<Int>? = null)
+	data class Area(val bounds: Bounds, val networkIds: List<Int>?, val lineIds: List<Int>?)
 
 	data class SubscribeMarkers(
 		val area: Area,
-		val positionTypes: List<PositionKind>? = null,
-		val countryCodes: List<String>? = null,
+		val positionTypes: List<PositionKind>?,
+		val countryCodes: List<String>?,
 		/** Course à garder même hors de l'emprise ou du filtre. */
-		val includeMarker: String? = null,
+		val includeMarker: String?,
 	) : ClientMessage {
 		override fun encode(seq: Int) = message("subscribe-markers") {
 			put("seq", seq)

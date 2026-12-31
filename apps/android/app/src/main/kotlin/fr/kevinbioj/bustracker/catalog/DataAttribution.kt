@@ -15,7 +15,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.ActiveEffect
@@ -23,13 +22,6 @@ import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
 import fr.kevinbioj.bustracker.ui.scheme
 import fr.kevinbioj.bustracker.ui.tappable
-import kotlinx.serialization.Serializable
-
-@Serializable
-data class DataSource(val license: License? = null) {
-	@Serializable
-	data class License(val name: String)
-}
 
 data class Attribution(val networks: List<String>, val licenses: String?) {
 	val text: String
@@ -58,7 +50,7 @@ fun attributionsOf(sourcesByNetwork: List<Pair<String, List<DataSource>>>): List
 
 @Composable
 fun rememberAttributions(networkIds: List<Int>): List<Attribution> {
-	val catalog = LocalModel.current.catalog
+	val catalog = LocalCatalog.current
 	ActiveEffect(networkIds) { networkIds.forEach { catalog.loadDataSources(it) } }
 	return attributionsOf(networkIds.mapNotNull { id -> catalog.network(id)?.let { it.name to catalog.dataSources(id) } })
 }

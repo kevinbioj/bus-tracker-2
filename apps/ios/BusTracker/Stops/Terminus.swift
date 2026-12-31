@@ -10,4 +10,9 @@ nonisolated enum Terminus {
 			for destination in variant.value { names[destination] = variant.value.count > 1 ? variant.key : destination }
 		}
 	}
+
+	static func label(of destinations: [String]) -> String {
+		let names = names(of: destinations)
+		return destinations.compactMap { names[$0] }.uniqued(by: \.self).joined(separator: " / ")
+	}
 }

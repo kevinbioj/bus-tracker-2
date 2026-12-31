@@ -117,7 +117,6 @@ class LiveData {
 		}
 		message.journey?.let { update ->
 			updateJourney(update.id) {
-				// Un nouveau tracé remplace l'ancien à son arrivée ; une course qui n'en a plus perd le sien.
 				val hasLostPath = update.details != null && update.details.pathRef == null
 				copy(details = details.updated(update.details), path = path.takeUnless { hasLostPath })
 			}

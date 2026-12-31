@@ -2,6 +2,8 @@ import ActivityKit
 import Foundation
 
 nonisolated struct FollowAttributes: ActivityAttributes {
+	static let updateLifetime: TimeInterval = 300
+
 	struct ContentState: Codable, Hashable, Sendable {
 		struct Line: Codable, Hashable, Sendable {
 			let number: String
@@ -21,6 +23,8 @@ nonisolated struct FollowAttributes: ActivityAttributes {
 			let isRealtime: Bool
 
 			var date: Date { .init(timeIntervalSince1970: TimeInterval(time)) }
+
+			func isImminent(at now: Date) -> Bool { date.timeIntervalSince(now) < 60 }
 		}
 
 		var line: Line?
@@ -41,7 +45,7 @@ nonisolated struct FollowAttributes: ActivityAttributes {
 		var isOver: Bool
 
 		var lineType: VehicleType? { line?.type.flatMap(VehicleType.init) }
-		var type: VehicleType? { .known(vehicleType.flatMap(VehicleType.init), lineType) }
+		var type: VehicleType? { .known(vehicleType.flatMap(VehicleType.init), orOfLine: lineType) }
 	}
 
 	let journeyId: String

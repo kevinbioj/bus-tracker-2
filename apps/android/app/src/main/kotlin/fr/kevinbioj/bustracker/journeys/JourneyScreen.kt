@@ -64,7 +64,6 @@ internal fun JourneyScreen(
 		subtitle = subtitle,
 		banner = girouette?.let { Banner(GirouettePane) { GirouetteView(it) } },
 		emblem = network?.let { { NetworkButton(it) } },
-		// Hors de la liste, qui s'ouvre au milieu de la desserte.
 		header = {
 			Column {
 				if (chips.isNotEmpty()) ChipRow(chips, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(30.dp))

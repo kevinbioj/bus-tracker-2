@@ -42,8 +42,6 @@ internal data class DisplayedStop(
 	val isSelected: Boolean,
 )
 
-internal fun displayedStops(content: StopsContent, camera: MapCamera): List<DisplayedStop> = displayedStops(content, camera.viewport?.zoom)
-
 internal fun displayedStops(content: StopsContent, settledZoom: Double?): List<DisplayedStop> {
 	val zoom = settledZoom ?: return emptyList()
 	val selectedRef = content.selectedStop?.ref
@@ -84,7 +82,6 @@ internal fun displayedStops(content: StopsContent, settledZoom: Double?): List<D
 	val isOnPath = selectedRef != null && stopIdOf(selectedRef) in servedStopIds ||
 		zoom >= LINE_STOPS_MIN_ZOOM && content.stops.any { it.ref == selectedArea && isTraced(it) }
 	if (board == null || isOnPath || stops.any { it.isSelected }) return stops
-	// L'arrêt consulté reste repérable à tout zoom.
 	return stops + DisplayedStop(
 		ref = selectedPoint ?: board.stop.ref,
 		coordinate = board.coordinate,

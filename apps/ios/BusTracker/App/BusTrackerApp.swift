@@ -23,11 +23,10 @@ struct BusTrackerApp: App {
 			switch phase {
 			case .active:
 				model.realtime.start()
-				Task { await model.convertWidgetImages() }
+				Task { await model.prepareWidgets() }
 			case .background:
 				model.realtime.stop()
-				model.updateWidgets()
-				Task { await model.keepFavoriteStopsForWidgets() }
+				Task { await model.refreshWidgets() }
 			default: break
 			}
 		}

@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.decodingEntities
 import fr.kevinbioj.bustracker.support.string
+import fr.kevinbioj.bustracker.ui.Type
 import fr.kevinbioj.bustracker.ui.browse
 import fr.kevinbioj.bustracker.ui.palette
 import fr.kevinbioj.bustracker.ui.rememberRemoteImage
@@ -157,8 +157,9 @@ fun String.richText(): List<RichTextBlock> {
 private val maximumWidth = 88.dp
 
 @Composable
-fun RichText(html: String, style: TextStyle) {
-	val catalog = LocalModel.current.catalog
+fun RichText(html: String) {
+	val style = Type.bodyLarge
+	val catalog = LocalCatalog.current
 	val blocks = remember(html) { html.richText() }
 	LaunchedEffect(blocks) {
 		catalog.ensureLines(blocks.flatMap { it.parts }.filterIsInstance<RichTextPart.LineEmbed>().map { it.id })
@@ -181,7 +182,7 @@ fun RichText(html: String, style: TextStyle) {
 
 @Composable
 private fun Paragraph(parts: List<RichTextPart>, style: TextStyle, modifier: Modifier = Modifier) {
-	val catalog = LocalModel.current.catalog
+	val catalog = LocalCatalog.current
 	val context = LocalContext.current
 	val linkStyles = TextLinkStyles(SpanStyle(color = scheme.primary, textDecoration = TextDecoration.Underline))
 	val height = with(LocalDensity.current) { 22.sp.toDp() }

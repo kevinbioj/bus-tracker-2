@@ -95,14 +95,6 @@ struct NavigationHeading<Badge: View>: View {
 	}
 }
 
-extension View {
-	func rasterized(scale: CGFloat) -> UIImage? {
-		let renderer = ImageRenderer(content: self)
-		renderer.scale = scale
-		return renderer.uiImage
-	}
-}
-
 struct CloseButton: View {
 	let action: () -> Void
 

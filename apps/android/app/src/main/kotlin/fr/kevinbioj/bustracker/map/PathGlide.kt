@@ -1,5 +1,6 @@
-package fr.kevinbioj.bustracker.journeys
+package fr.kevinbioj.bustracker.map
 
+import fr.kevinbioj.bustracker.journeys.JourneyPath
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.WorldPoint
 import fr.kevinbioj.bustracker.support.forEachProjection
@@ -12,7 +13,6 @@ private const val TOLERANCE = 30.0
 private const val LONGEST_GLIDE = 1000.0
 
 class PathGlide private constructor(private val path: JourneyPath, private val start: End, private val end: End) {
-	/** [length] : longueur du tracé jusqu'à ce point. [dx], [dy] : écart entre le point et le tracé. */
 	private class End(val length: Double, val dx: Double, val dy: Double)
 
 	private fun between(from: Double, to: Double, share: Double) = from + (to - from) * share
@@ -21,7 +21,6 @@ class PathGlide private constructor(private val path: JourneyPath, private val s
 
 	fun progress(share: Double): Double = length(share) / path.length
 
-	/** L'écart au tracé passe de celui du départ à celui de l'arrivée : ni l'un ni l'autre ne sont déplacés. */
 	fun coordinate(share: Double): Coordinate {
 		val point = path.pointAt(length(share))
 		return WorldPoint(point.x + between(start.dx, end.dx, share), point.y + between(start.dy, end.dy, share)).coordinate

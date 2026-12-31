@@ -17,6 +17,13 @@ extension Departure {
 	}
 }
 
+nonisolated extension Endpoint {
+	/// Au plus quinze départs atteignables à pied, les plus commodes d'abord.
+	fileprivate static func nearbyDepartures(around position: CLLocationCoordinate2D) -> Endpoint<NearbyDepartures> {
+		.init("stops", "nearby", query: [.init("latitude", position.latitude), .init("longitude", position.longitude)])
+	}
+}
+
 /// watchOS réserve les WebSockets à quelques usages (audio, appels) : la montre interroge donc l'API REST,
 /// là où l'iPhone reçoit ces départs en temps réel.
 @Observable

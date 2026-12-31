@@ -26,6 +26,11 @@ class WidgetViews(private val context: Context) {
 
 	class Actions(val open: PendingIntent, val refresh: PendingIntent)
 
+	private class RefreshButton(val id: Int, val symbol: Int, val progress: Int)
+
+	private val headerButton = RefreshButton(R.id.widget_refresh, R.id.widget_refresh_symbol, R.id.widget_refresh_progress)
+	private val messageButton = RefreshButton(R.id.widget_retry, R.id.widget_retry_symbol, R.id.widget_retry_progress)
+
 	private class Images(val themes: List<Boolean>) {
 		var bytes = 0L
 			private set
@@ -66,10 +71,8 @@ class WidgetViews(private val context: Context) {
 			setViewPadding(R.id.widget_content, padding, padding, padding, padding)
 			removeAllViews(R.id.widget_strips)
 			val strips = pictures.map { listOfNotNull(it.header) + it.rows }
-			for (index in strips.first().indices) {
-				val slack = if (index == 1) 2 else 1
-				addView(R.id.widget_strips, strip(strips.map { it[index] }, slack, images))
-			}
+			val paddings = topPaddings(strips.first())
+			for ((index, topPadding) in paddings.withIndex()) addView(R.id.widget_strips, strip(strips.map { it[index] }, topPadding, images))
 
 			show(R.id.widget_message, picture.message != null)
 			picture.message?.let { message ->
@@ -82,11 +85,10 @@ class WidgetViews(private val context: Context) {
 			show(R.id.widget_refresh, header != null && refresh != null)
 			show(R.id.widget_retry, header == null && refresh != null)
 			if (refresh != null) {
-				val isInHeader = header != null
-				val symbols = pictures.mapNotNull { it.refresh }
-				setPieces(if (isInHeader) R.id.widget_refresh_symbol else R.id.widget_retry_symbol, symbols, images)
-				show(if (isInHeader) R.id.widget_refresh_progress else R.id.widget_retry_progress, picture.isRefreshing)
-				setContentDescription(if (isInHeader) R.id.widget_refresh else R.id.widget_retry, picture.refreshDescription)
+				val button = if (header != null) headerButton else messageButton
+				setPieces(button.symbol, pictures.mapNotNull { it.refresh }, images)
+				show(button.progress, picture.isRefreshing)
+				setContentDescription(button.id, picture.refreshDescription)
 				if (header != null) {
 					val top = picture.padding + (header.leading.height - refresh.height) / 2
 					setViewPadding(
@@ -103,9 +105,23 @@ class WidgetViews(private val context: Context) {
 		}
 	}
 
-	private fun strip(themes: List<Strip>, slack: Int, images: Images) = RemoteViews(context.packageName, R.layout.widget_strip).apply {
+	private fun topPaddings(strips: List<Strip>): List<Int> {
+		val metrics = context.resources.displayMetrics
+		var bottom = 0f
+		var used = 0
+		return strips.map { strip ->
+			val pieces = listOfNotNull(strip.leading, strip.trailing)
+			val top = bottom + strip.topPadding
+			val padding = max(0, pixels(top) - used)
+			bottom = top + pieces.maxOf { it.height }
+			used += padding + pieces.maxOf { it.renderedHeight(metrics) }
+			padding
+		}
+	}
+
+	private fun strip(themes: List<Strip>, topPadding: Int, images: Images) = RemoteViews(context.packageName, R.layout.widget_strip).apply {
 		val strip = themes.first()
-		setViewPadding(R.id.widget_strip, 0, max(0, pixels(strip.topPadding) - slack), 0, 0)
+		setViewPadding(R.id.widget_strip, 0, topPadding, 0, 0)
 		setPieces(R.id.widget_strip_leading, themes.map { it.leading }, images)
 		setContentDescription(R.id.widget_strip_leading, strip.description)
 		show(R.id.widget_strip_trailing, strip.trailing != null)

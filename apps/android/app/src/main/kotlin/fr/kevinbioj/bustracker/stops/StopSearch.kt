@@ -8,6 +8,7 @@ import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.naturalOrder
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 
@@ -26,7 +27,7 @@ data class FavoriteStop(val favorite: Favorite, val stop: StopResult) {
 object StopSearch {
 	private const val MINIMUM_LENGTH = 2
 
-	/** Limite de l'API. */
+	/** Limite de l'API, par requête. */
 	private const val MAXIMUM_REFS = 100
 
 	@Serializable
@@ -40,7 +41,7 @@ object StopSearch {
 	suspend fun favorites(stations: Set<String>, platforms: Map<String, String>): List<FavoriteStop>? = coroutineScope {
 		val describedPlatforms = async { describe(platforms.keys) }
 		val describedStations = describe(stations + platforms.values)?.associateBy { it.ref } ?: return@coroutineScope null
-		val found = describedPlatforms.await().orEmpty().associateBy { it.ref }
+		val found = describedPlatforms.await()?.associateBy { it.ref } ?: return@coroutineScope null
 		val favorites = stations.mapNotNull { ref -> describedStations[ref]?.let { FavoriteStop(Favorite.Stop(ref), it) } } +
 			platforms.mapNotNull { (ref, station) ->
 				(found[ref] ?: describedStations[station])?.let { FavoriteStop(Favorite.Platform(ref, station), it) }
@@ -48,19 +49,19 @@ object StopSearch {
 		favorites.sortedWith(FavoriteStop.order)
 	}
 
-	suspend fun platforms(station: StopBoard.Stop): List<StopResult> {
+	suspend fun platforms(station: StopBoard.Stop): List<StopResult>? {
 		if (station.mode == VehicleType.RAIL || station.stopPoints.size < 2) return emptyList()
-		val platforms = API.fetch(Endpoint.of<Response>("stops", station.ref, "platforms"))?.items.orEmpty()
+		val platforms = API.fetch(Endpoint.of<Response>("stops", station.ref, "platforms"))?.items ?: return null
 		return platforms.takeIf { it.size > 1 && it.any(StopResult::hasDestinations) }.orEmpty()
 	}
 
 	/** Nulles si le serveur ne répond pas. Une station qui n'existe plus manque à l'appel. */
-	suspend fun describe(refs: Set<String>): List<StopResult>? {
-		if (refs.isEmpty()) return emptyList()
-		return API.fetch(endpoint(refs))?.items
+	suspend fun describe(refs: Set<String>): List<StopResult>? = coroutineScope {
+		val batches = refs.sorted().chunked(MAXIMUM_REFS).map { async { API.fetch(endpoint(it))?.items } }.awaitAll()
+		if (null in batches) null else batches.filterNotNull().flatten()
 	}
 
-	fun endpoint(refs: Set<String>) = Endpoint.of<Response>("stops", query = refs.sorted().take(MAXIMUM_REFS).map { "ref" to it })
+	fun endpoint(refs: Collection<String>) = Endpoint.of<Response>("stops", query = refs.map { "ref" to it })
 
 	private fun endpoint(query: String, countries: Set<String>, near: Coordinate?) = Endpoint.of<Response>(
 		"stops", "search",

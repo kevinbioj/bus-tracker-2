@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.journeys.JourneyPath
-import fr.kevinbioj.bustracker.journeys.PathGlide
 import fr.kevinbioj.bustracker.journeys.VehicleMarker
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.LineColors
@@ -24,7 +23,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
@@ -82,6 +80,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	}
 
 	private class Displayed(var marker: VehicleMarker) {
+		var label = ""
 		private var from = marker.coordinate
 		private var to = from
 		private var startedAt = 0L
@@ -137,7 +136,6 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	private var drawnDots: DrawnDots? = null
 	private var dotsShownAt: Long? = null
 
-	/** Vrai quand les véhicules, trop nombreux, ne sont plus que des points. */
 	var showsDots by mutableStateOf(false)
 		private set
 
@@ -150,7 +148,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		"$MARKERS-arrows", MARKERS, "arrow", symbolSortKey(get("stack")),
 		iconRotate(get("bearing")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
 		iconOpacity(
-			interpolate(linear(), zoom(), stop(10, switchCase(get("selected"), literal(1f), literal(0f))), stop(12, get("opacity"))),
+			interpolate(linear(), zoom(), stop(10, switchCase(get(SELECTED), literal(1f), literal(0f))), stop(12, get("opacity"))),
 		),
 	)
 	val markers = icons("$MARKERS-dots", MARKERS, "dot", symbolSortKey(get("stack")), iconOpacity(get("opacity")))
@@ -158,8 +156,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 	val selectedName = below("$MARKERS-selected-label", 14f, isSelected = true)
 
 	private fun below(id: String, distance: Float, isSelected: Boolean): SymbolLayer = labels(
-		id, MARKERS, iconAnchor(Property.ICON_ANCHOR_TOP), iconOffset(arrayOf(0f, distance)), iconOpacity(get("opacity")),
-		filter = eq(get("selected"), isSelected),
+		id, MARKERS, isSelected, iconAnchor(Property.ICON_ANCHOR_TOP), iconOffset(arrayOf(0f, distance)), iconOpacity(get("opacity")),
 	)
 
 	init {
@@ -181,7 +178,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 			// Au-delà de ce zoom, les autres véhicules y perdraient leurs libellés.
 			val favorsPath = input.dimsOthers && !content.isLineFiltered && (camera.viewport?.viewpoint?.zoom ?: 0.0) < LABELS_MIN_ZOOM
 			val limit = when {
-				drawnDots != null -> if (favorsPath) LEAVE_DOTS_AROUND_JOURNEY else LEAVE_DOTS
+				showsDots -> if (favorsPath) LEAVE_DOTS_AROUND_JOURNEY else LEAVE_DOTS
 				else -> if (favorsPath) ENTER_DOTS_AROUND_JOURNEY else ENTER_DOTS
 			}
 			val usesDots = input.markers.size > limit
@@ -208,11 +205,12 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		for ((id, marker) in markers) {
 			val known = displayed.getOrPut(id) { Displayed(marker) }
 			if (known.marker != marker) known.update(marker, now, LONGEST_MOVE / camera.worldSize, input.path.takeIf { id == input.selectedId })
+			val number = marker.vehicleNumber?.takeIf { input.showsNumbers }?.let { string(R.string.vehicle_number_short, it) }
+			known.label = listOfNotNull(marker.lineNumber, number).joinToString(" | ")
 		}
 		do {
 			// Un déplacement reste sous le dp d'une étape à l'autre : inutile de suivre l'affichage.
-			val numberTemplate = if (input.showsNumbers) string(R.string.vehicle_number_short) else null
-			canvas.show(MARKERS, displayed.values.map { feature(it, input, numberTemplate) })
+			canvas.show(MARKERS, displayed.values.map { feature(it, input) })
 			val isGliding = accompany(displayed[input.selectedId])
 			delay(if (isGliding) GLIDE_FRAME else FRAME)
 		} while (displayed.values.any { it.isMoving(System.currentTimeMillis() - FRAME) })
@@ -226,13 +224,11 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 		return isGliding
 	}
 
-	private fun feature(vehicle: Displayed, input: Input, numberTemplate: String?): MapCanvas.FeatureBuilder {
+	private fun feature(vehicle: Displayed, input: Input): MapCanvas.FeatureBuilder {
 		val marker = vehicle.marker
 		val isSelected = marker.id == input.selectedId
-		val text = listOfNotNull(marker.lineNumber, marker.vehicleNumber?.let { numberTemplate?.replace("%s", it) }).joinToString(" | ")
 		val now = System.currentTimeMillis()
-		return point(vehicle.position(now)) {
-			set("selected", isSelected)
+		return marker(vehicle.position(now), isSelected) {
 			set("opacity", if (input.dimsOthers && !isSelected) DIMMED_OPACITY else 1f)
 			set("stack", if (isSelected) Int.MAX_VALUE else marker.rank)
 			set("dot", DotImage(marker.colors, isSelected))
@@ -241,7 +237,7 @@ internal class VehiclesLayer(private val content: MapContent, private val canvas
 				set("arrow", ArrowImage(marker.colors, isSelected))
 			}
 			if (isSelected) set("glow", GlowImage(marker.colors))
-			if (text.isNotEmpty()) label(TagImage(text, marker.colors, canvas.typeface), order = -marker.rank)
+			if (vehicle.label.isNotEmpty()) label(TagImage(vehicle.label, marker.colors, canvas.typeface), order = -marker.rank)
 		}
 	}
 

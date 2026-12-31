@@ -38,7 +38,7 @@ fun AnnouncementsView() {
 			Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) {
 				if (announcement.isOutage) Chip(string(R.string.outage), tone = Tone.RED) else Chip(string(R.string.information), tone = Tone.SKY)
 				Text(announcement.title, style = Type.titleMedium)
-				announcement.content?.let { content -> RichText(content, Type.bodyLarge) }
+				announcement.content?.let { content -> RichText(content) }
 				Text(string(R.string.published_on, announcement.date.instant.format(string(R.string.long_day_pattern))), color = scheme.onSurfaceVariant, style = Type.bodySmall)
 			}
 		}

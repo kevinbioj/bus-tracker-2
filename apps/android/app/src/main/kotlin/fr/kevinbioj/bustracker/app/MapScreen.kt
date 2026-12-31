@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.filter.FilterPicker
-import fr.kevinbioj.bustracker.map.MapAppearance
 import fr.kevinbioj.bustracker.map.MapCamera
+import fr.kevinbioj.bustracker.map.MapStyle
 import fr.kevinbioj.bustracker.realtime.RealtimeClient
 import fr.kevinbioj.bustracker.settings.DisplayOptionsView
 import fr.kevinbioj.bustracker.support.Hue
@@ -84,7 +84,6 @@ fun MapScreen() {
 			modifier = Modifier.fillMaxSize(),
 		)
 		MapCenterMark(Modifier.align(Alignment.Center))
-		// La barre d'état reste lisible sur la carte.
 		val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 		Box(
 			Modifier.fillMaxWidth().height(statusBar + 16.dp)
@@ -128,7 +127,7 @@ private fun Controls(modifier: Modifier, openDisplayOptions: () -> Unit) {
 	Column(modifier.alpha(opacity), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
 		MapButton(string(R.string.display), Symbols.layers) { openDisplayOptions() }
 		MapButton(string(R.string.filter), Symbols.filter) { navigator.isPickingFilter = true }
-		MapButton(string(R.string.nearby_departures), Symbols.nearby) { model.openSheet(Route.Nearby) }
+		MapButton(string(R.string.nearby_departures), Symbols.nearby) { model.openSheet(SheetRoute.Nearby) }
 		val symbol = when (model.map.camera.target) {
 			MapCamera.Target.USER -> Symbols.locationFilled
 			MapCamera.Target.USER_HEADING -> Symbols.heading
@@ -180,7 +179,7 @@ private fun Attribution(modifier: Modifier) {
 	val context = LocalContext.current
 	val appearance = model.content.appearance
 	Text(
-		if (appearance == MapAppearance.SATELLITE) "© IGN · OpenStreetMap" else "© OpenStreetMap · OpenMapTiles",
+		MapStyle.credits(appearance),
 		modifier.tappable { context.browse("https://www.openstreetmap.org/copyright") },
 		color = if (appearance.isDark) Color(0xCCFFFFFF) else Color(0x99000000),
 		style = Type.labelSmall,

@@ -65,7 +65,7 @@ struct NetworkView: View {
 			await model.catalog.loadNetwork(id, force: true)
 			await loadVehicles()
 		}
-		.task { await model.catalog.loadNetwork(id, force: true) }
+		.task { await model.catalog.refreshNetwork(id) }
 		.task {
 			await model.catalog.loadNetwork(id)
 			await poll(every: Fleet.refreshInterval) { await loadVehicles() }

@@ -49,7 +49,6 @@ fun Symbol(
 @Composable
 fun Modifier.tappable(
 	description: String? = null,
-	isEnabled: Boolean = true,
 	ticks: Boolean = false,
 	role: Role = Role.Button,
 	onLongClick: (() -> Unit)? = null,
@@ -60,7 +59,6 @@ fun Modifier.tappable(
 	return combinedClickable(
 		interactionSource = null,
 		indication = LocalIndication.current,
-		enabled = isEnabled,
 		onClickLabel = description,
 		role = role,
 		onLongClick = onLongClick,
@@ -75,7 +73,6 @@ fun Modifier.tappable(
 fun BarButton(title: String, symbol: ImageVector, onClick: () -> Unit) =
 	IconButton(onClick) { Symbol(symbol, 24.dp, description = title) }
 
-/** C'est la rangée où il se trouve qui se touche, et non l'interrupteur seul. */
 @Composable
 fun Toggle(isOn: Boolean, isEnabled: Boolean = true) = Switch(
 	checked = isOn,

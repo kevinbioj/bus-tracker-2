@@ -127,3 +127,14 @@ private struct AlertsView: View {
 		}
 	}
 }
+
+extension String {
+	fileprivate var plainText: String {
+		replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
+			.replacing(/(?i)<li[^>]*>/, with: "• ")
+			.replacing(/<[^>]+>/, with: "")
+			.decodingEntities
+			.replacing(/\n{3,}/, with: "\n\n")
+			.trimmingCharacters(in: .whitespacesAndNewlines)
+	}
+}

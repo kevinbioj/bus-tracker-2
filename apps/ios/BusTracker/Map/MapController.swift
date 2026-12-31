@@ -18,6 +18,8 @@ final class MapController: NSObject {
 	private static let landmarks = MKPointOfInterestFilter(including: [
 		.airport, .hospital, .university, .stadium, .museum, .park, .nationalPark, .beach, .zoo,
 	])
+	/// En bas, la barre d'onglets surmontée du filtre actif.
+	private static let fittingMargins = UIEdgeInsets(top: 90, left: 40, bottom: 130, right: 40)
 	private static let edgeMargin: CGFloat = 8
 	private static let reach = 24.0
 	private static let advantage = 6.0
@@ -81,8 +83,8 @@ final class MapController: NSObject {
 		vehicles = VehicleLayer(mapView: mapView, labels: labels)
 		stops = StopLayer(mapView: mapView, labels: labels)
 		journeyPath = JourneyPathLayer(mapView: mapView)
-		calls = PathStopLayer(mapView: mapView, labels: labels, style: .journey)
-		lineStops = PathStopLayer(mapView: mapView, labels: labels, style: .lines)
+		calls = PathStopLayer(mapView: mapView, labels: labels, nameRank: MarkerRank.callName)
+		lineStops = PathStopLayer(mapView: mapView, labels: labels, nameRank: MarkerRank.lineStopName)
 		linePaths = LinePathLayer(mapView: mapView, stopLayer: lineStops)
 		super.init()
 		mapView.delegate = self
@@ -210,15 +212,16 @@ final class MapController: NSObject {
 		}
 	}
 
-	func fit(_ coordinates: [CLLocationCoordinate2D], clearingBottom margin: CGFloat) {
+	func fit(_ coordinates: [CLLocationCoordinate2D]) {
 		let rect = coordinates.map(MKMapPoint.init).reduce(MKMapRect.null) {
 			$0.union(.init(origin: $1, size: .init(width: 1, height: 1)))
 		}
 		let minimum = Double(mapView.bounds.width) * Viewport.mapPointsPerPoint(atZoom: 15)
 		let padded = rect.insetBy(dx: min(0, (rect.width - minimum) / 2), dy: min(0, (rect.height - minimum) / 2))
-		let bottom = max(margin, covered.bottom)
+		var margins = Self.fittingMargins
+		margins.bottom = max(margins.bottom, covered.bottom)
 		let center = MKMapPoint(x: padded.midX, y: padded.midY).coordinate
-		mapView.setVisibleMapRect(padded, edgePadding: .init(top: 90, left: 40, bottom: bottom, right: 40), animated: isNear(center))
+		mapView.setVisibleMapRect(padded, edgePadding: margins, animated: isNear(center))
 	}
 
 	var visibleCenter: CLLocationCoordinate2D { mapView.convert(visibleMiddle, toCoordinateFrom: mapView) }

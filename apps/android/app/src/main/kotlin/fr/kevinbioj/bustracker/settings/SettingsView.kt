@@ -2,28 +2,23 @@ package fr.kevinbioj.bustracker.settings
 
 import android.net.Uri
 import android.os.Build
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.BuildConfig
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.journeys.PositionKind
 import fr.kevinbioj.bustracker.journeys.tint
 import fr.kevinbioj.bustracker.support.API
@@ -95,8 +90,8 @@ fun SettingsView() {
 	Screen(string(R.string.settings), isLarge = true, isGrouped = true) {
 		section(
 			rows = arrayOf(
-				{ LinkRow(string(R.string.news), Symbols.megaphone, badge = model.unreadCount) { navigate(Route.Announcements) } },
-				{ LinkRow(string(R.string.about), Symbols.info) { navigate(Route.About) } },
+				{ LinkRow(string(R.string.news), Symbols.megaphone, badge = model.unreadCount) { navigate(TabRoute.Announcements) } },
+				{ LinkRow(string(R.string.about), Symbols.info) { navigate(TabRoute.About) } },
 			),
 		)
 		section(
@@ -107,7 +102,7 @@ fun SettingsView() {
 						settings.geolocateOnStart = it
 					}
 				},
-				{ LinkRow(string(R.string.countries_to_display), value = settings.countries.sorted().joinToString(" ", transform = ::flag)) { navigate(Route.Countries) } },
+				{ LinkRow(string(R.string.countries_to_display), value = settings.countries.sorted().joinToString(" ", transform = ::flag)) { navigate(TabRoute.Countries) } },
 			),
 		)
 		mapSettings(settings)
@@ -163,7 +158,7 @@ fun AboutView() {
 				Arrangement.spacedBy(8.dp),
 				Alignment.CenterHorizontally,
 			) {
-				Image(painterResource(R.drawable.logo), null, Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)))
+				AppLogo(96.dp)
 				Text("Bus Tracker", style = Type.titleLarge)
 				Text(
 					string(R.string.about_summary),

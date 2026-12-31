@@ -30,10 +30,6 @@ class Polled<T : Any>(private val load: suspend () -> T?) {
 	}
 }
 
-/**
- * Interroge le serveur tant que l'écran est visible, et aussitôt que l'une des [keys] change ; la dernière réponse
- * reste affichée en attendant la suivante.
- */
 @Composable
 fun <T : Any> rememberPolled(vararg keys: Any?, seconds: Int = 20, load: suspend () -> T?): Polled<T> {
 	val currentLoad by rememberUpdatedState(load)

@@ -68,23 +68,18 @@ class Banner(val color: Color, val content: @Composable () -> Unit)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen(
-	/** Texte simple ou `AnnotatedString`, comme le sous-titre ; sans lui, la recherche tient lieu de barre. */
 	title: CharSequence?,
 	subtitle: CharSequence? = null,
 	titleBadge: (@Composable () -> Unit)? = null,
-	/** Toucher le titre ou le sous-titre ; sans effet sur un grand titre. */
 	onTitleClick: (() -> Unit)? = null,
 	isLarge: Boolean = false,
-	/** Fond teinté, pour des groupes de rangées ; une feuille impose le sien. */
 	isGrouped: Boolean = false,
 	banner: Banner? = null,
 	emblem: (@Composable () -> Unit)? = null,
 	actions: (@Composable RowScope.() -> Unit)? = null,
 	search: Search? = null,
-	/** Ce qui reste en place sous la barre quand la liste défile. */
 	header: (@Composable () -> Unit)? = null,
 	footer: (@Composable () -> Unit)? = null,
-	/** Message centré, à la place d'un contenu vide. */
 	overlay: (@Composable () -> Unit)? = null,
 	onRefresh: (suspend () -> Unit)? = null,
 	state: LazyListState = rememberLazyListState(),
@@ -94,13 +89,8 @@ fun Screen(
 	val sheet = LocalSheet.current
 	val background = sheet?.color ?: if (isGrouped) scheme.surfaceContainer else scheme.surface
 	val isScrolled by remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 } }
-	val lifted = when {
-		// La teinte s'arrêterait sous la poignée, qui n'appartient pas à l'écran.
-		sheet?.handleHeight == 0.dp -> background
-		sheet == null && !isGrouped -> scheme.surfaceContainer
-		else -> scheme.surfaceContainerHigh
-	}
-	val barColor by animateColorAsState(if (isScrolled) lifted else background, label = "bar")
+	val scrolledBarColor = sheet?.scrolledBarColor ?: if (isGrouped) scheme.surfaceContainerHigh else scheme.surfaceContainer
+	val barColor by animateColorAsState(if (isScrolled) scrolledBarColor else background, label = "bar")
 	val collapse = if (isLarge) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
 	val bottomInset = maxOf(
 		LocalBottomBarHeight.current,
@@ -191,7 +181,6 @@ private fun Bar(
 	val back = LocalBack.current
 	val dismiss = LocalDismiss.current
 	val insets = if (LocalSheet.current == null) TopAppBarDefaults.windowInsets else WindowInsets(0)
-	// C'est l'écran qui teinte la barre, avec ce qu'il y accroche.
 	val colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
 	val navigationIcon = @Composable { if (back != null) BarButton(string(R.string.back), Symbols.back, back) }
 	val allActions: @Composable RowScope.() -> Unit = {

@@ -13,7 +13,7 @@ struct DetailSheetView: View {
 	var body: some View {
 		@Bindable var model = model
 		let girouette = model.girouette(for: model.sheet.top)
-		let path = model.sheetPath
+		let path = model.sheet.path
 		SheetLayout(minimumStackHeight: minimumStackHeight) {
 			if let girouette {
 				JourneyGirouette(content: girouette)
@@ -27,11 +27,11 @@ struct DetailSheetView: View {
 			// Superposées, l'ancienne pile et la nouvelle ne se partagent pas la hauteur pendant le fondu.
 			ZStack {
 				// Chemin figé : la pile remplacée se viderait sinon sous les yeux pendant son fondu.
-				NavigationStack(path: .init(get: { path }, set: { model.sheetPath = $0 })) {
+				NavigationStack(path: .init(get: { path }, set: { model.sheet.replacePath(with: $0) })) {
 					Group {
 						if let root = model.sheet.root { screen(root).id(root) }
 					}
-					.navigationDestination(for: Route.self) {
+					.navigationDestination(for: SheetRoute.self) {
 						// Le fond du système reste translucide pendant que la feuille se replie : l'écran recouvert se lirait au travers.
 						screen($0).background(Color(.systemBackground))
 					}
@@ -50,16 +50,34 @@ struct DetailSheetView: View {
 		.presentationDragIndicator(.visible)
 	}
 
-	private func screen(_ route: Route) -> some View {
-		RouteView(route: route)
+	private func screen(_ route: SheetRoute) -> some View {
+		SheetScreen(route: route)
 			.safeAreaPadding(.bottom, overflow(of: route))
 			.navigationBarTitleDisplayMode(.inline)
-			.toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { model.closeSheet() } } }
+			.toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { model.sheet.close() } } }
 	}
 
 	/// La girouette compte même une fois sa course recouverte, qui bougerait sinon.
-	private func overflow(of route: Route) -> CGFloat {
+	private func overflow(of route: SheetRoute) -> CGFloat {
 		max(0, minimumStackHeight - height) + (model.hasGirouette(route) ? girouetteHeight : 0)
+	}
+}
+
+private struct SheetScreen: View {
+	let route: SheetRoute
+
+	var body: some View {
+		Group {
+			switch route {
+			case .journey(let id): JourneyView(id: id)
+			case .stop(let ref): StopView(ref: ref)
+			case .nearby: NearbyView()
+			case .liveLines: LiveLinesView()
+			case .scheduledJourney(let journey): ScheduledJourneyView(journey: journey)
+			}
+		}
+		.readableWidth()
+		.presentingInfoSheets()
 	}
 }
 

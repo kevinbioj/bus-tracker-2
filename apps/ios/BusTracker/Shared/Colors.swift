@@ -3,8 +3,6 @@ import SwiftUI
 nonisolated extension UIColor {
 	static let branding = UIColor(hex: "8B1A4B")!
 	static let ink = UIColor(hex: "18181B")!
-	static let stopSign = UIColor(hex: "1E2A4A")!
-	static let girouettePane = UIColor(hex: "1D1D1B")!
 
 	var luma: CGFloat {
 		var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
@@ -46,7 +44,6 @@ nonisolated enum Palette {
 
 extension Color {
 	static let branding = Color(uiColor: .branding)
-	static let girouettePane = Color(uiColor: .girouettePane)
 	#if os(watchOS)
 	/// UIKit ne nomme pas sur la montre ces couleurs du système.
 	static let systemBackground = Color.black

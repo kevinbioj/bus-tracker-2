@@ -31,9 +31,10 @@ nonisolated struct Journey: Decodable, Equatable, Sendable {
 		let designation: String?
 		@Lossy var airConditioning: AirConditioning?
 		let usbPorts: Bool?
+
+		func title(on line: Line?) -> String { VehicleType?.known(type, orOfLine: line?.type).title(number: number) }
 	}
 
-	let id: String
 	let lineId: Int?
 	let networkId: Int
 	private let destination: String?

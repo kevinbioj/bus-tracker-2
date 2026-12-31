@@ -1,4 +1,3 @@
-import CoreLocation
 import SwiftUI
 
 nonisolated struct Departure: Decodable, Equatable, Sendable {
@@ -42,17 +41,9 @@ nonisolated struct NearbyDepartures: Decodable, Sendable {
 	let departures: [Departure]
 }
 
-nonisolated extension Endpoint {
-	/// Au plus quinze départs atteignables à pied, les plus commodes d'abord.
-	static func nearbyDepartures(around position: CLLocationCoordinate2D) -> Endpoint<NearbyDepartures> {
-		.init("stops", "nearby", query: [.init("latitude", position.latitude), .init("longitude", position.longitude)])
-	}
-}
-
 nonisolated extension Departure {
 	var isSkipped: Bool { callStatus == .skipped }
 	var isRealtime: Bool { !isSkipped && expectedTime != nil }
-	fileprivate var isDoubtful: Bool { !isSkipped && potentiallyCanceled }
 
 	var time: Timestamp { isSkipped ? aimedTime : expectedTime ?? aimedTime }
 
@@ -61,24 +52,40 @@ nonisolated extension Departure {
 	var headsign: String { destination ?? stopName }
 	var distanceLabel: String? { distance.map(\.distanceLabel) }
 
-	func note(onPlatform: Bool = false) -> String? {
-		if isSkipped { return canceled ? String(localized: "Course supprimée") : String(localized: "Arrêt non desservi") }
-		if isDoubtful { return String(localized: "Potentiellement supprimée") }
-		if temporary { return relocated && !onPlatform ? String(localized: "Arrêt déplacé") : String(localized: "Arrêt provisoire") }
+	private enum Notice { case canceled, notServed, doubtful, relocated, temporary }
+
+	private var notice: Notice? {
+		if isSkipped { return canceled ? .canceled : .notServed }
+		if potentiallyCanceled { return .doubtful }
+		if temporary { return relocated ? .relocated : .temporary }
 		return nil
 	}
 
+	func note(onPlatform: Bool = false) -> String? {
+		switch notice {
+		case .canceled: String(localized: "Course supprimée")
+		case .notServed: String(localized: "Arrêt non desservi")
+		case .doubtful: String(localized: "Potentiellement supprimée")
+		case .relocated where !onPlatform: String(localized: "Arrêt déplacé")
+		case .relocated, .temporary: String(localized: "Arrêt provisoire")
+		case nil: nil
+		}
+	}
+
 	var journeyNote: String? {
-		let concernsStopOnly = isSkipped ? !canceled : relocated && !isDoubtful
-		return concernsStopOnly ? nil : note()
+		switch notice {
+		case .notServed, .relocated: nil
+		case .canceled, .doubtful, .temporary, nil: note()
+		}
 	}
 }
 
 extension Departure {
 	var accent: Color {
-		if isSkipped { return .cancelled }
-		if isDoubtful { return .doubtful }
-		if callStatus == .unscheduled { return .extraCall }
-		return isRealtime ? .onTime : .primary
+		switch notice {
+		case .canceled, .notServed: .cancelled
+		case .doubtful: .doubtful
+		case .relocated, .temporary, nil: callStatus == .unscheduled ? .extraCall : isRealtime ? .onTime : .primary
+		}
 	}
 }

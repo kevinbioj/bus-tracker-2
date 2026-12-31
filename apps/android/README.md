@@ -33,7 +33,7 @@ Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme da
 - `ui/` : le thème, et les composants de Material 3 tels que les écrans s'en servent. Seules la feuille de la carte, à trois hauteurs, et la pile d'écrans sont faites maison. Ne connaît rien des transports.
 - `map/` : la carte, hors de Compose. Un fichier par couche (source, style, images, calcul) ; `MapCamera` est seule à la déplacer.
 - `realtime/` : connexion, messages, et `LiveData`, dernier état reçu.
-- `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
+- `app/` : `AppModel` porte l'état et les actions qui touchent plusieurs domaines, `Navigator` sait où l'on est, `NearbySearch` accorde les départs à proximité et la carte. Un onglet empile des `TabRoute`, la feuille de la carte des `SheetRoute`. Les écrans lisent `AppModel`, qui n'en connaît aucun ; `RootView` est seul à tous les connaître.
 - `BusTrackerApplication` crée une fois pour toutes ce que l'app et ses widgets partagent : réglages, référentiel et images.
 
 Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et ce que le serveur envoie (`Subscriptions`) découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.

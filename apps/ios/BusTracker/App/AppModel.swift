@@ -11,9 +11,6 @@ enum MapModal: Hashable, Identifiable {
 
 @Observable
 final class AppModel {
-	/// Surmontée du filtre actif.
-	private static let tabBarHeight: CGFloat = 130
-
 	let settings = Settings()
 	let catalog = Catalog()
 	let announcements = Announcements()
@@ -22,10 +19,9 @@ final class AppModel {
 	let location = LocationService()
 	let map = MapController()
 	@ObservationIgnored let followActivity = FollowActivity()
-	var followedSchedule: FollowedSchedule?
 
 	var tab = AppTab.map
-	var dataPath: [Route] = []
+	var dataPath: [DataRoute] = []
 	var sheet = DetailSheet()
 	var isDocked = false
 	var windowHeight: CGFloat = 0
@@ -37,6 +33,7 @@ final class AppModel {
 	private(set) var filter: MapFilter?
 	private(set) var filterCount: Int?
 	var boardDirections: [String: BoardDirection] = [:]
+	var schedules: [JourneyDate: JourneyCalls] = [:]
 	var scheduledGirouettes: [ScheduledJourney: Remote<Girouette>] = [:]
 
 	init() {
@@ -49,7 +46,19 @@ final class AppModel {
 		map.onResize = { [unowned self] in keepSheetSubjectVisible() }
 		resumeFollow()
 		keepMapInSync()
+		keepSchedulesInSync()
 		keepActivityInSync()
+		keepWidgetsInSync()
+	}
+
+	func keep<Value: Equatable & Sendable>(_ value: KeyPath<AppModel, Value>, _ apply: @escaping (AppModel, Value) -> Void) {
+		Task {
+			var last: Value?
+			for await current in Observations({ self[keyPath: value] }) where current != last {
+				last = current
+				apply(self, current)
+			}
+		}
 	}
 
 	private func receive(_ update: ServerMessage.Update) {
@@ -113,7 +122,7 @@ final class AppModel {
 		}
 	}
 
-	func showData(_ route: Route?) {
+	func showData(_ route: DataRoute?) {
 		tab = .data
 		if let route { dataPath = [route] }
 	}
@@ -131,7 +140,7 @@ final class AppModel {
 			guard newValue == nil, let modal else { return }
 			switch modal {
 			case .onboarding: finishOnboarding()
-			case .details: closeSheet()
+			case .details: sheet.close()
 			case .tool: tool = nil
 			}
 		}
@@ -139,11 +148,12 @@ final class AppModel {
 
 	var isDetailSheetOpen: Bool { sheet.root != nil && !isDocked }
 
-	/// Largeur de carte que recouvre la fiche ancrée.
-	var dockedWidth: CGFloat { isDocked && sheet.root != nil ? DetailSheet.dockedWidth + 2 * DetailSheet.dockedMargin : 0 }
+	var hasDockedSheet: Bool { isDocked && sheet.root != nil }
+	var showsDockedFilter: Bool { isDocked && filter != nil }
+	var dockedCover: CGFloat { hasDockedSheet ? DetailSheet.dockedWidth + 2 * DetailSheet.dockedMargin : 0 }
 
 	func covered(of mapSize: CGSize) -> UIEdgeInsets {
-		.init(top: 0, left: dockedWidth, bottom: isDetailSheetOpen ? sheet.height(in: mapSize) : 0, right: 0)
+		.init(top: 0, left: dockedCover, bottom: isDetailSheetOpen ? sheet.height(in: mapSize) : 0, right: 0)
 	}
 
 	private func showMap() {
@@ -151,43 +161,31 @@ final class AppModel {
 		tool = nil
 	}
 
-	func openSheet(_ route: Route) { navigate(to: route) { $0.open(route) } }
+	func openSheet(_ route: SheetRoute) { navigate(to: route) { $0.open(route) } }
 
-	func push(_ route: Route) { navigate(to: route) { $0.push(route) } }
+	func push(_ route: SheetRoute) { navigate(to: route) { $0.push(route) } }
 
-	private func navigate(to route: Route, _ change: (inout DetailSheet) -> Void) {
+	private func navigate(to route: SheetRoute, _ change: (inout DetailSheet) -> Void) {
 		let isAlreadyShown = sheet.top == route
 		change(&sheet)
 		if !isAlreadyShown, case .stop(let ref) = route { trackStop(ref) }
 	}
 
-	/// SwiftUI les dépile de lui-même au retour.
-	var sheetPath: [Route] {
-		get { sheet.path }
-		set {
-			let isReturning = newValue.count < sheet.path.count
-			sheet.path = newValue
-			if isReturning, sheet.top != sheet.following.map({ .journey($0.journeyId) }) { sheet.awaitingCenter = sheet.top }
-		}
-	}
-
-	func closeSheet() { sheet.close() }
-
-	func showOnMap(_ route: Route) {
+	func showOnMap(_ route: SheetRoute) {
 		showMap()
 		openSheet(route)
 		sheet.awaitingCenter = route
 	}
 
 	func toggleFollow() {
-		sheet.following = sheet.isFollowing ? nil : sheet.journeyId.map { .init(journeyId: $0, zoom: max(map.zoom, 15)) }
+		sheet.following = sheet.isFollowing ? nil : sheet.journeyId.map { .init(journeyId: $0, zoom: max(map.zoom, DetailSheet.Following.minimumZoom)) }
 		if sheet.isFollowing { trackFollow() }
 	}
 
 	private func resumeFollow() {
 		guard let id = followActivity.journeyId else { return }
 		sheet.open(.journey(id))
-		sheet.following = .init(journeyId: id, zoom: 15)
+		sheet.following = .init(journeyId: id, zoom: DetailSheet.Following.minimumZoom)
 	}
 
 	private func mapTapped(_ target: MapController.Target?) {
@@ -200,7 +198,7 @@ final class AppModel {
 			openSheet(.stop(ref))
 			map.reveal(coordinate)
 		case .call(let stopRef, let coordinate):
-			let route = Route.stop(stopRef)
+			let route = SheetRoute.stop(stopRef)
 			navigate(to: route) { $0.consult(route) }
 			map.reveal(coordinate)
 		case nil: sheet.detent = DetailSheet.compact
@@ -214,7 +212,7 @@ final class AppModel {
 		guard self.filter != filter else { return }
 		self.filter = filter
 		filterCount = nil
-		if sheet.root == .liveLines { closeSheet() }
+		if sheet.root == .liveLines { sheet.close() }
 		guard let filter else { return }
 		Task {
 			await catalog.loadNetwork(filter.networkId, force: true)
@@ -234,14 +232,14 @@ final class AppModel {
 	}
 
 	private func showAlone(_ filter: MapFilter) {
-		closeSheet()
+		sheet.close()
 		guard self.filter == filter else { return setFilter(filter) }
 		showMap()
 		Task { await fit(filter) }
 	}
 
 	var filteredNetwork: Network? { catalog.network(filter?.networkId) }
-	var filteredLines: [Line] { (filter?.lineIds.compactMap(catalog.line) ?? []).inNetworkOrder() }
+	var filteredLines: [Line] { (filter?.lineIds?.compactMap(catalog.line) ?? []).inNetworkOrder() }
 
 	func recount() async {
 		guard let filter else { return }
@@ -262,14 +260,14 @@ final class AppModel {
 		let coordinates = (await pathBounds?.corners ?? []) + markers.filter(\.isLocated).map(\.coordinate)
 		guard self.filter == filter, !sheet.isFollowing else { return }
 		if !coordinates.isEmpty {
-			map.fit(coordinates, clearingBottom: Self.tabBarHeight)
+			map.fit(coordinates)
 		} else if let viewport = catalog.network(filter.networkId)?.embedMapCenter.flatMap(Viewport.init(longitudeLatitudeZoom:)) {
 			map.center(on: viewport)
 		}
 	}
 
 	func showPlace(_ coordinate: CLLocationCoordinate2D) {
-		closeSheet()
+		sheet.close()
 		showMap()
 		map.center(on: .place(at: coordinate))
 	}

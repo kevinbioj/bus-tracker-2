@@ -63,7 +63,7 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 		}
 	override val tracedLineIds: Set<Int> get() = if (settings.showStops) linePaths.mapTo(HashSet()) { it.id } else emptySet()
 	override val servedStopIds: Set<String>
-		get() = journey?.drawnCalls.orEmpty().mapTo(HashSet()) { stopIdOf(it.stopRef) }
+		get() = journey?.calls.orEmpty().mapTo(HashSet()) { stopIdOf(it.stopRef) }
 	override val journey: DrawnJourney?
 		get() {
 			if (settings.pathDisplay == PathDisplay.DISABLED) return null
@@ -72,6 +72,7 @@ class DisplayedContent(private val model: AppModel) : MapContent {
 			val line = model.catalog.line(details.lineId)
 			// Attendre les couleurs évite un tracé noir, puis de la bonne couleur.
 			if (line == null && details.lineId != null) return null
-			return DrawnJourney(details, state.path, line?.colors ?: LineColors(), line?.type == VehicleType.RAIL, settings.showJourneyStops)
+			val calls = if (settings.showJourneyStops) details.calls.filter { it.coordinate != null } else emptyList()
+			return DrawnJourney(details, state.path, line?.colors ?: LineColors(), line?.type == VehicleType.RAIL, calls)
 		}
 }

@@ -19,7 +19,7 @@ fun AppModel.subscriptions(): List<Subscription<*>> = listOf(
 		{
 			map.camera.viewport?.let {
 				val detail = if (!showsStops) StopDetail.NONE else StopDetail.loaded(
-					it.zoom, filter?.isByLine == true, tracesLines = content.tracedLineIds.isNotEmpty(), tracesJourney = content.servedStopIds.isNotEmpty(),
+					it.zoom, content.isLineFiltered, tracesLines = content.tracedLineIds.isNotEmpty(), tracesJourney = content.servedStopIds.isNotEmpty(),
 				)
 				stopsMessage(it.bounds, filter, detail)
 			}

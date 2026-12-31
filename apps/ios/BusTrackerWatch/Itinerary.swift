@@ -4,7 +4,7 @@ nonisolated extension Departure {
 	var callsEndpoint: Endpoint<JourneyCalls>? {
 		if let trackedJourneyId { return .init("vehicle-journeys", trackedJourneyId) }
 		guard let stopAreaRef else { return nil }
-		return JourneyDate(journeyRef, on: serviceDate)?.scheduledCalls(from: stopAreaRef)
+		return date?.scheduledCalls(from: stopAreaRef)
 	}
 }
 
@@ -15,8 +15,8 @@ final class Itinerary {
 	private(set) var boardingOrder: Int?
 	private var isTracked = false
 
-	/// Jusqu'à l'annulation de la tâche. Le départ est relu à chaque fois : une course théorique peut être prise en
-	/// charge entre-temps par un véhicule, et l'identifiant d'une course suivie changer avec lui.
+	/// Une course théorique peut être prise en charge entre-temps par un véhicule, et l'identifiant d'une course suivie changer
+	/// avec lui.
 	func follow(_ departure: () -> Departure) async {
 		await poll(every: Freshness.refreshInterval) {
 			let departure = departure()
@@ -25,7 +25,7 @@ final class Itinerary {
 			guard let endpoint = departure.callsEndpoint else { return }
 			let found = await API.fetch(endpoint)
 			guard !Task.isCancelled else { return }
-			let known = found.flatMap { $0.calls.isEmpty ? nil : $0 }
+			let known = found?.unlessEmpty
 			if let known {
 				if boardingOrder == nil { boardingOrder = departure.order(in: known.calls) }
 				self.isTracked = isTracked

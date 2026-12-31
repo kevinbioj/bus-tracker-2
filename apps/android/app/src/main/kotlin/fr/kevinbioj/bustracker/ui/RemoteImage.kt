@@ -46,9 +46,9 @@ class ImageStore(context: Context, scope: CoroutineScope) {
 
 	fun cached(href: String): Remote<ImageBitmap> = memory.get(href)?.let { Remote.Loaded(it) } ?: Remote.Loading
 
-	/** À appeler depuis le fil principal. Nulle si l'image est introuvable ou illisible. */
-	suspend fun image(href: String): ImageBitmap? =
+	suspend fun image(href: String): ImageBitmap? = withContext(Dispatchers.Main.immediate) {
 		memory.get(href) ?: loads.get(href) { load(href)?.asImageBitmap()?.also { memory.put(href, it) } }
+	}
 
 	private suspend fun load(href: String): Bitmap? {
 		val url = href.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null

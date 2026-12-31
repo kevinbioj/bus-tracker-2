@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension AppModel {
+	var departureNetworkIds: Set<Int> {
+		let departures = (consultedStop?.board?.departures ?? []) + (live.nearby.value ?? [])
+		return Set(departures.compactMap(\.lineNetworkId))
+	}
+}
+
 struct DepartureRows: View {
 	let departures: [Departure]
 	var stopRef: String?
@@ -20,16 +27,16 @@ struct DepartureRows: View {
 		.listRowBackground(Color.clear)
 	}
 
-	private func route(to departure: Departure) -> Route? {
+	private func route(to departure: Departure) -> SheetRoute? {
 		if let journeyId = departure.trackedJourneyId { return .journey(journeyId) }
-		return ScheduledJourney(departure, from: stopRef ?? departure.stopAreaRef ?? departure.stopRef).map(Route.scheduledJourney)
+		return ScheduledJourney(departure, from: stopRef ?? departure.stopAreaRef ?? departure.stopRef).map(SheetRoute.scheduledJourney)
 	}
 }
 
 private struct DepartureRow: View {
 	let departure: Departure
 	let line: Line?
-	let route: Route?
+	let route: SheetRoute?
 	let isArrivals: Bool
 	let onPlatform: Bool
 	let settings: Settings
@@ -56,9 +63,7 @@ private struct DepartureRow: View {
 			if let platform = departure.platformName { PlatformBadge(code: platform) }
 			VStack(alignment: .trailing, spacing: 1) {
 				TimelineView(.periodic(from: .now, by: 5)) { timeline in
-					TimeMark(
-						text: departure.timeLabel(settings.timeFormat, now: timeline.date).text, isRealtime: departure.isRealtime,
-						isStruck: departure.isSkipped)
+					DepartureTime(departure: departure, format: settings.timeFormat, now: timeline.date)
 						.font(.achemine(.subheadline, bold: true))
 				}
 				if let note = departure.note(onPlatform: onPlatform) { Text(note).font(.achemine(.caption2, bold: true)) }

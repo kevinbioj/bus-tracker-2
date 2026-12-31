@@ -1,20 +1,27 @@
 import SwiftUI
 
+enum CallProgress {
+	case tracked(passedCount: Int, hasEarlierCalls: Bool)
+	case scheduled(boardingOrder: Int?, isCanceled: Bool)
+
+	fileprivate var passedCount: Int? { if case .tracked(let count, _) = self { count } else { nil } }
+	fileprivate var hasEarlierCalls: Bool { if case .tracked(_, let hasEarlierCalls) = self { hasEarlierCalls } else { false } }
+	fileprivate var boardingOrder: Int? { if case .scheduled(let order, _) = self { order } else { nil } }
+	fileprivate var isCanceled: Bool { if case .scheduled(_, let isCanceled) = self { isCanceled } else { false } }
+}
+
 struct CallRows<RowBackground: View>: View {
 	let calls: [Call]
 	let isAdded: Bool
-	var isJourneyCanceled = false
-	/// Nombre d'arrêts déjà desservis. Rien si personne ne suit la course : seule l'heure dit alors ceux qui le sont.
-	var passedCount: Int?
-	var boardingOrder: Int?
-	var hasEarlierCalls = false
+	let progress: CallProgress
 	let line: Line?
 	let networkIds: [Int]
 	@ViewBuilder let rowBackground: (_ index: Int) -> RowBackground
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let color = line.map { Color($0.colors.background) } ?? .secondary
+		let color = line.trackColor
+		let (passedCount, boardingOrder) = (progress.passedCount, progress.boardingOrder)
 		let next = passedCount ?? calls.firstIndex { $0.stopOrder == boardingOrder } ?? 0
 		VStack(spacing: 0) {
 			TimelineView(.periodic(from: .now, by: 5)) { timeline in
@@ -24,10 +31,10 @@ struct CallRows<RowBackground: View>: View {
 						let hasPassed = passedCount.map { index < $0 } ?? call.departure.best.hasPassed(at: timeline.date)
 						CallRow(
 							state: .init(
-								call: call, lineType: line?.type, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled,
+								call: call, lineType: line?.type, isAdded: isAdded, isJourneyCanceled: progress.isCanceled,
 								isCurrent: index == passedCount ?? 0, isLast: index == calls.count - 1,
 								isBoarding: call.stopOrder == boardingOrder, now: timeline.date),
-							isFirst: index == 0, hasPrevious: index > 0 || hasEarlierCalls, color: color,
+							isFirst: index == 0, hasPrevious: index > 0 || progress.hasEarlierCalls, color: color,
 							format: hasPassed ? .absolute : model.settings.timeFormat, fade: .init(index: index, next: next))
 							.background { rowBackground(index) }
 					}
@@ -42,11 +49,13 @@ struct CallRows<RowBackground: View>: View {
 }
 
 extension CallRows where RowBackground == EmptyView {
-	init(calls: [Call], isAdded: Bool, isJourneyCanceled: Bool, boardingOrder: Int?, line: Line?, networkIds: [Int]) {
-		self.init(
-			calls: calls, isAdded: isAdded, isJourneyCanceled: isJourneyCanceled, boardingOrder: boardingOrder, line: line,
-			networkIds: networkIds) { _ in }
+	init(calls: [Call], isAdded: Bool, progress: CallProgress, line: Line?, networkIds: [Int]) {
+		self.init(calls: calls, isAdded: isAdded, progress: progress, line: line, networkIds: networkIds) { _ in }
 	}
+}
+
+extension Line? {
+	var trackColor: Color { map { Color($0.colors.background) } ?? .secondary }
 }
 
 extension View {
@@ -81,7 +90,9 @@ private struct CallRow: View {
 
 	private var row: some View {
 		HStack(spacing: 12) {
-			CallTrack(state: state, isFirst: isFirst, hasPrevious: hasPrevious, color: color, fade: fade)
+			CallTrack(
+				kind: state.kind, isEmphasized: state.isEmphasized, isFirst: isFirst, isLast: state.isLast, hasPrevious: hasPrevious, color: color,
+				fade: fade)
 			// Sans l'aplatir, le verre de la feuille rend aux textes toute leur force.
 			HStack(spacing: 12) { content }.compositingGroup().opacity(fade.row)
 		}
@@ -93,13 +104,9 @@ private struct CallRow: View {
 	@ViewBuilder private var content: some View {
 		VStack(alignment: .leading, spacing: 1) {
 			HStack(spacing: 5) {
-				Text(state.call.stopName)
-					.font(.achemine(.callout, bold: state.isEmphasized))
-					.strikethrough(state.kind == .skipped)
-					.foregroundStyle(state.kind == .skipped ? .secondary : .primary)
-					.lineLimit(2)
+				CallName(name: state.call.stopName, kind: state.kind, font: .achemine(.callout, bold: state.isEmphasized))
 				if let platform = state.call.platformName { PlatformBadge(code: platform) }
-				if let flag = state.flag { Image(systemName: flag.symbol).font(.caption).foregroundStyle(.secondary).accessibilityLabel(flag.label) }
+				CallFlagMark(state: state, font: .caption)
 			}
 			if let details { Text(details).font(.achemine(.caption)).foregroundStyle(.secondary) }
 		}

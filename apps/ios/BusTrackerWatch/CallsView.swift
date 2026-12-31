@@ -61,18 +61,13 @@ private struct CallRow: View {
 
 	var body: some View {
 		HStack(spacing: 8) {
-			CallTrack(state: state, isFirst: isFirst, hasPrevious: hasPrevious, color: color)
+			CallTrack(
+				kind: state.kind, isEmphasized: state.isEmphasized, isFirst: isFirst, isLast: state.isLast, hasPrevious: hasPrevious, color: color)
 			VStack(alignment: .leading, spacing: 1) {
 				HStack(spacing: 5) {
-					Text(state.call.stopName)
-						.font(.achemine(.subheadline, bold: state.isEmphasized))
-						.strikethrough(state.kind == .skipped)
-						.foregroundStyle(state.kind == .skipped ? .secondary : .primary)
-						.lineLimit(2)
+					CallName(name: state.call.stopName, kind: state.kind, font: .achemine(.subheadline, bold: state.isEmphasized))
 					if let platform = state.call.platformName { PlatformBadge(code: platform).fixedSize() }
-					if let flag = state.flag {
-						Image(systemName: flag.symbol).font(.caption2).foregroundStyle(.secondary).accessibilityLabel(flag.label)
-					}
+					CallFlagMark(state: state, font: .caption2)
 				}
 				HStack(spacing: 5) {
 					CallTime(state: state, format: .auto).font(.achemine(.footnote, bold: true))

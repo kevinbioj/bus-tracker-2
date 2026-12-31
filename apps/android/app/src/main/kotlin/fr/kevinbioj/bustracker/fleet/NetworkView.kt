@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
@@ -84,7 +85,7 @@ fun NetworkView(id: Int) {
 	var showsArchived by remember { mutableStateOf(false) }
 
 	// Les véhicules en ligne par ligne, livrés avec le réseau, doivent être ceux de l'instant.
-	ActiveEffect(id) { model.catalog.loadNetwork(id, force = true) }
+	ActiveEffect(id) { model.catalog.refreshNetwork(id) }
 
 	Screen(
 		title = network?.name.orEmpty(),
@@ -168,10 +169,10 @@ private fun VehicleRow(vehicle: Vehicle, zone: ZoneId) {
 	val navigate = LocalNavigate.current
 	val line = if (vehicle.isOnline) model.catalog.line(vehicle.activity.lineId) else null
 	val locate = vehicle.activity.markerId?.let { id ->
-		SwipeAction(string(R.string.locate), Symbols.locationFilled, Branding) { model.showOnMap(Route.Journey(id)) }
+		SwipeAction(string(R.string.locate), Symbols.locationFilled, Branding) { model.showOnMap(SheetRoute.Journey(id)) }
 	}
 	SwipeRow(trailing = locate) {
-		ColoredCard(line, spacing = 10.dp, onClick = { navigate(Route.Vehicle(vehicle.id)) }) {
+		ColoredCard(line, spacing = 10.dp, onClick = { navigate(TabRoute.Vehicle(vehicle.id)) }) {
 			Symbol(vehicle.type.symbol, 24.dp)
 			Text(vehicle.number, Modifier.widthIn(min = 58.dp), style = Type.titleLarge.bold.digits, maxLines = 1)
 			Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {

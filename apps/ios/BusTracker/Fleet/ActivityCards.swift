@@ -43,8 +43,8 @@ struct JourneyActivityCard: View {
 				}
 				.frame(minWidth: 48)
 				VStack(alignment: .leading, spacing: 0) {
-					endpoint(journey.origin, timeZone)
-					endpoint(journey.terminus, timeZone)
+					endpoint(journey.origin)
+					endpoint(journey.terminus)
 					HStack(spacing: 4) {
 						Image(systemName: "eye")
 						Text(journey.ongoing
@@ -60,7 +60,7 @@ struct JourneyActivityCard: View {
 		.linked(to: hasDetails ? .journeyActivity(journey.id) : .line(journey.lineId))
 	}
 
-	private func endpoint(_ endpoint: JourneyActivity.Endpoint, _ timeZone: TimeZone) -> some View {
+	private func endpoint(_ endpoint: JourneyActivity.Endpoint) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 8) {
 			Text(endpoint.aimedTime.time(in: timeZone)).font(.achemine(.subheadline, bold: true))
 			Text(endpoint.name ?? String(localized: "Arrêt inconnu")).font(.achemine(.subheadline)).lineLimit(1)

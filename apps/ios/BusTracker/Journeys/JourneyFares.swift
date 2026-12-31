@@ -17,9 +17,16 @@ nonisolated struct JourneyFares: Decodable, Equatable, Sendable {
 	}
 
 	struct Media: Decodable, Hashable, Sendable {
-		let type: MediaType
-		let name: String?
+		struct Method: Hashable, Sendable {
+			let type: MediaType
+			let name: String?
+		}
+
+		private let type: MediaType
+		private let name: String?
 		let amount: Double
+
+		var method: Method { .init(type: type, name: name) }
 	}
 
 	struct Fare: Decodable, Equatable, Sendable {
@@ -46,7 +53,7 @@ nonisolated struct JourneyFares: Decodable, Equatable, Sendable {
 
 	func zoneIds(at stopOrder: Int) -> [String] { calls.first { $0.stopOrder == stopOrder }?.zoneIds ?? [] }
 
-	func range(boardingAt stopOrder: Int? = nil) -> PriceRange? {
+	func range(boardingAt stopOrder: Int?) -> PriceRange? {
 		let reachable = stopOrder.map(amounts(boardingAt:)) ?? []
 		return .init(of: reachable.isEmpty ? fares.map(\.amount) : reachable, currency: fares.first?.currency)
 	}
@@ -60,8 +67,8 @@ nonisolated struct JourneyFares: Decodable, Equatable, Sendable {
 }
 
 nonisolated struct PriceRange: Equatable, Sendable {
-	let lower: Double
-	let upper: Double
+	private let lower: Double
+	private let upper: Double
 	let currency: String
 
 	init?(of amounts: [Double], currency: String?) {

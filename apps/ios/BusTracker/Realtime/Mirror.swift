@@ -3,7 +3,6 @@ nonisolated struct Changes<Item: Decodable & Sendable>: Decodable, Sendable {
 	let seq: Int
 	let upsert: [Item]
 	let remove: [String]
-	/// Posé par `RealtimeClient` quand ces différences partent de zéro, et non de ce qui avait été reçu.
 	var replacesEverything = false
 
 	private enum CodingKeys: CodingKey { case seq, upsert, remove }

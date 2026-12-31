@@ -5,7 +5,7 @@ import android.util.Log
 import fr.kevinbioj.bustracker.support.API
 import fr.kevinbioj.bustracker.support.DiskCache
 import fr.kevinbioj.bustracker.support.Endpoint
-import fr.kevinbioj.bustracker.support.json
+import fr.kevinbioj.bustracker.support.decode
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,7 +33,7 @@ class ResponseCache(context: Context) {
 	private suspend fun <T : Any> recall(endpoint: Endpoint<T>): T? = cache.read(endpoint.url.toString())?.let { decode(endpoint, it) }
 
 	private suspend fun <T : Any> decode(endpoint: Endpoint<T>, body: ByteArray): T? = withContext(Dispatchers.Default) {
-		runCatching { json.decodeFromString(endpoint.response, body.decodeToString()) }
+		runCatching { endpoint.decode(body) }
 			.onFailure { Log.w("Widgets", "Réponse illisible", it) }
 			.getOrNull()
 	}

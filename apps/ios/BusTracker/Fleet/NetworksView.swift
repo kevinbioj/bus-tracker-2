@@ -12,25 +12,14 @@ struct NetworksView: View {
 	var body: some View {
 		@Bindable var settings = model.settings
 		let networks = model.browsedNetworks
-		let (regions, others) = model.catalog.byRegion(networks)
 		List {
-			let favorites = networks.filter { model.isFavorite(.network($0.id)) }
-			if !favorites.isEmpty {
-				Section(title: "Réseaux favoris") { ForEach(favorites) { NetworkRow(network: $0) } }
-			}
-			if !networks.isEmpty {
-				Section(title: "Régions", footer: settings.onlyNetworksWithHistory
+			NetworkSections(
+				networks: networks,
+				regionsFooter: settings.onlyNetworksWithHistory
 					? "Seuls les réseaux avec historique des véhicules sont affichés."
-					: "Les réseaux sans historique des véhicules apparaissent en grisé."
-				) {
-					ForEach(regions, id: \.region.id) { region, networks in
-						NavigationLink(value: Route.region(region.id)) { RegionLabel(region: region, networks: networks) }
-					}
-				}
-				if !others.isEmpty {
-					Section(title: "Autres réseaux") { ForEach(others) { NetworkRow(network: $0) } }
-				}
-			}
+					: "Les réseaux sans historique des véhicules apparaissent en grisé.",
+				link: DataRoute.region
+			) { NetworkRow(network: $0) }
 		}
 		.overlay {
 			if model.catalog.failed {
@@ -61,7 +50,6 @@ struct RegionView: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		List(model.browsedNetworks.filter { $0.regionId == id }) { NetworkRow(network: $0) }
-			.navigationTitle(model.catalog.region(id)?.name ?? "")
+		RegionNetworks(id: id, networks: model.browsedNetworks) { NetworkRow(network: $0) }
 	}
 }

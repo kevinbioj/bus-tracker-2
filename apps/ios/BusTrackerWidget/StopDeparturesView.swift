@@ -21,7 +21,7 @@ struct StopDeparturesView: View {
 		} else {
 			FittingRows(items: upcoming, rowHeight: isSmall ? stackedRowHeight : singleRowHeight) { passage in
 				PassageRow(
-					passage: passage, date: entry.date, isRealtime: entry.isRealtime(passage, on: board), isStacked: isSmall)
+					passage: passage, label: entry.time(of: passage), isRealtime: entry.isRealtime(passage, on: board), isStacked: isSmall)
 			}
 		}
 	}
@@ -29,7 +29,7 @@ struct StopDeparturesView: View {
 
 private struct PassageRow: View {
 	let passage: Passage
-	let date: Date
+	let label: TimeText
 	let isRealtime: Bool
 	let isStacked: Bool
 
@@ -73,7 +73,7 @@ private struct PassageRow: View {
 	}
 
 	private var time: some View {
-		TimeLabel(departure: passage.departure, date: date, isRealtime: isRealtime)
+		TimeLabel(departure: passage.departure, time: label, isRealtime: isRealtime)
 			.font(.achemine(isStacked ? .footnote : .subheadline, bold: true))
 	}
 }

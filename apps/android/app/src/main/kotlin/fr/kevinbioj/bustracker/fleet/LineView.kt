@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.CatalogEndpoints
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.zoneOrDefault
@@ -83,7 +83,7 @@ fun LineView(id: Int) {
 		if (assignments == null) return@Screen
 		if (assignments.vehicles.isEmpty()) message(string(R.string.no_vehicle_was_seen_on_this_line_on))
 		items(assignments.vehicles, { it.id }) { assignment ->
-			ListRow({ navigate(Route.Vehicle(assignment.id)) }, minHeight = 64.dp) {
+			ListRow({ navigate(TabRoute.Vehicle(assignment.id)) }, minHeight = 64.dp) {
 				Text(assignment.number, Modifier.widthIn(min = 58.dp), style = Type.titleMedium.digits)
 				Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
 					assignment.designation?.let { Text(it, style = Type.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }

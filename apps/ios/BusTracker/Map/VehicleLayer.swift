@@ -5,7 +5,7 @@ final class VehicleLayer {
 	nonisolated struct Style: Equatable, Sendable {
 		var selectedId: String?
 		var showsNumbers = false
-		var labelMinimumZoom = 13.0
+		var labelMinimumZoom = 0.0
 		var showsOnlySelected = false
 	}
 
@@ -30,7 +30,6 @@ final class VehicleLayer {
 	private static let glideDuration = 1.5
 	private static let dotsHandover = Duration.milliseconds(400)
 
-	var path: JourneyPath?
 	struct GlideFrame {
 		let coordinate: CLLocationCoordinate2D
 		let heading: Double?
@@ -38,6 +37,7 @@ final class VehicleLayer {
 		let progress: Double?
 	}
 
+	var path: JourneyPath?
 	var onGlide: (GlideFrame) -> Void = { _ in }
 	var isGliding: Bool { clock.isRunning }
 	var selectedCoordinate: CLLocationCoordinate2D? { style.selectedId.flatMap { vehicles[$0]?.coordinate } }

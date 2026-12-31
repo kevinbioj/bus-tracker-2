@@ -29,7 +29,7 @@ class JourneyFaresTest {
 
 	@Test
 	fun appliesASingleFareWithoutZones() {
-		val flat = JourneyFares(fares = listOf(fares.fares.first().copy(from = null, to = null)))
-		assertEquals(PriceRange(1.5, 1.5, "EUR"), flat.range(boardingOrder = 1))
+		val flat = fares.copy(calls = fares.calls.map { it.copy(zoneIds = emptyList()) }, fares = fares.fares + fares.fares.first().copy(from = null, to = null, amount = 1.6))
+		assertEquals(PriceRange(1.6, 1.6, "EUR"), flat.range(boardingOrder = 1))
 	}
 }

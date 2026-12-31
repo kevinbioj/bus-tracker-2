@@ -2,14 +2,13 @@ import SwiftUI
 
 struct JourneyGirouette: View {
 	struct Content {
-		let route: Route
+		let route: SheetRoute
 		let girouette: Girouette
 	}
 
 	let content: Content
 
 	var body: some View {
-		// D'un véhicule à l'autre, seul l'afficheur change : le fond, lui, reste noir pendant le fondu.
 		ZStack { GirouetteView(girouette: content.girouette).id(content.route).transition(.opacity) }
 			.padding(.horizontal, 16)
 			.padding(.top, 20)
@@ -32,17 +31,11 @@ nonisolated extension Departure {
 }
 
 extension AppModel {
-	func hasGirouette(_ route: Route) -> Bool {
-		switch route {
-		case .journey(let id): live.journeys[id]?.details.isUnavailable != true
-		case .scheduledJourney: true
-		default: false
-		}
-	}
+	func hasGirouette(_ route: SheetRoute) -> Bool { girouette(of: route) != nil }
 
-	func girouette(for route: Route?) -> JourneyGirouette.Content? {
-		guard let route, hasGirouette(route) else { return nil }
-		return .init(route: route, girouette: girouette(of: route))
+	func girouette(for route: SheetRoute?) -> JourneyGirouette.Content? {
+		guard let route, let girouette = girouette(of: route) else { return nil }
+		return .init(route: route, girouette: girouette)
 	}
 
 	func loadGirouette(of journey: ScheduledJourney, from endpoint: Endpoint<LineGirouette>?) async {
@@ -55,10 +48,14 @@ extension AppModel {
 		}
 	}
 
-	private func girouette(of route: Route) -> Girouette {
+	private func girouette(of route: SheetRoute) -> Girouette? {
 		switch route {
 		case .journey(let id):
-			return live.journeys[id]?.details.value.map { $0.girouette(line: catalog.line($0.lineId)) } ?? .off
+			switch live.journeys[id]?.details {
+			case .loaded(let journey): return journey.girouette(line: catalog.line(journey.lineId))
+			case .loading, nil: return .off
+			case .unavailable: return nil
+			}
 		case .scheduledJourney(let journey):
 			switch scheduledGirouettes[journey] {
 			case .loaded(let girouette): return girouette
@@ -67,15 +64,15 @@ extension AppModel {
 				return .automatic(line: catalog.line(departure.lineId), destination: departure.headsign)
 			case .loading, nil: return .off
 			}
-		default: return .off
+		case .stop, .nearby, .liveLines: return nil
 		}
 	}
 }
 
-extension View {
-	func girouetteToolbar(_ hasGirouette: Bool) -> some View {
-		toolbarBackground(Color.girouettePane, for: .navigationBar)
-			.toolbarBackgroundVisibility(hasGirouette ? .visible : .automatic, for: .navigationBar)
-			.toolbarColorScheme(hasGirouette ? .dark : nil, for: .navigationBar)
-	}
+nonisolated extension UIColor {
+	static let girouettePane = UIColor(hex: "1D1D1B")!
+}
+
+extension Color {
+	static let girouettePane = Color(uiColor: .girouettePane)
 }

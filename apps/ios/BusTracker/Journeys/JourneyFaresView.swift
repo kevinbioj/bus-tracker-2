@@ -3,27 +3,30 @@ import SwiftUI
 struct JourneyFaresView: View {
 	let fares: JourneyFares
 	let calls: [Call]
+	let isAdded: Bool
 	let line: Line?
 	@State private var topInset: CGFloat = 0
 
 	var body: some View {
 		HalfSheet(title: "Tarifs") {
 			List {
-				Section("Prix") { ForEach(Array(fares.fares.enumerated()), id: \.offset) { FareRow(fare: $1, fares: fares) } }
+				Section(title: "Prix") { ForEach(Array(fares.fares.enumerated()), id: \.offset) { FareRow(fare: $1, fares: fares) } }
 				let methods = fares.paymentMethods
 				if !methods.isEmpty {
-					Section("Moyens de paiement") {
+					Section(title: "Moyens de paiement") {
 						ForEach(methods, id: \.self) { PaymentRow(method: $0) }
-						if UIDevice.current.userInterfaceIdiom == .phone, methods.contains(where: { $0.type == .bankCard }) { WalletButton() }
+						if UIDevice.current.userInterfaceIdiom == .phone, methods.contains(where: { $0.media.type == .bankCard }) { WalletButton() }
 					}
 				}
 				if !groups.isEmpty {
-					Section("Zones tarifaires") {
+					Section(title: "Zones tarifaires") {
 						VStack(spacing: 0) {
 							ForEach(groups, id: \.id) { group in
 								VStack(spacing: 0) {
 									ForEach(group.calls, id: \.stopOrder) { call in
-										FareCallRow(call: call, isFirst: call.stopOrder == calls.first?.stopOrder, isLast: call.stopOrder == calls.last?.stopOrder, color: color)
+										FareCallRow(
+											name: call.stopName, kind: call.kind(isAdded: isAdded), isFirst: call.stopOrder == calls.first?.stopOrder,
+											isLast: call.stopOrder == calls.last?.stopOrder, color: line.trackColor)
 									}
 								}
 								.padding(.trailing, ZoneBand.width + 12)
@@ -37,8 +40,6 @@ struct JourneyFaresView: View {
 			.onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.top) { topInset = $1 }
 		}
 	}
-
-	private var color: Color { line.map { Color($0.colors.background) } ?? .secondary }
 
 	private struct Group {
 		let zoneIds: [String]
@@ -88,9 +89,9 @@ private struct PaymentRow: View {
 
 	var body: some View {
 		HStack(spacing: 12) {
-			Image(systemName: method.type.symbol).foregroundStyle(.secondary).frame(width: 24)
+			Image(systemName: method.media.type.symbol).foregroundStyle(.secondary).frame(width: 24)
 			VStack(alignment: .leading, spacing: 1) {
-				Text(method.name ?? method.type.label).font(.achemine(.callout))
+				Text(method.media.name ?? method.media.type.label).font(.achemine(.callout))
 				if let restriction = method.restriction {
 					Text("Uniquement à \(restriction)").font(.achemine(.caption)).foregroundStyle(.secondary)
 				}
@@ -113,20 +114,16 @@ private struct WalletButton: View {
 }
 
 private struct FareCallRow: View {
-	let call: Call
+	let name: String
+	let kind: CallKind
 	let isFirst: Bool
 	let isLast: Bool
 	let color: Color
 
 	var body: some View {
-		let state = CallState(call: call, lineType: nil, isAdded: false, isCurrent: false, isLast: isLast, now: .now)
 		HStack(spacing: 12) {
-			CallTrack(state: state, isFirst: isFirst, hasPrevious: false, color: color)
-			Text(call.stopName)
-				.font(.achemine(.callout))
-				.strikethrough(state.kind == .skipped)
-				.foregroundStyle(state.kind == .skipped ? .secondary : .primary)
-				.lineLimit(2)
+			CallTrack(kind: kind, isEmphasized: isLast, isFirst: isFirst, isLast: isLast, hasPrevious: false, color: color)
+			CallName(name: name, kind: kind, font: .achemine(.callout))
 				.padding(.vertical, 6)
 				.frame(maxWidth: .infinity, alignment: .leading)
 		}
@@ -173,29 +170,23 @@ extension JourneyFares {
 
 extension JourneyFares {
 	fileprivate struct PaymentMethod: Hashable {
-		let type: MediaType
-		let name: String?
+		let media: Media.Method
 		let ownPrice: String?
 		let restriction: String?
 	}
 
 	fileprivate var paymentMethods: [PaymentMethod] {
 		let paid = fares.filter { $0.amount > 0 }
-		var seen: [Media] = []
-		for media in paid.flatMap(\.media) where !seen.contains(where: { $0.type == media.type && $0.name == media.name }) { seen.append(media) }
-		return seen.map { media in
-			let isSame = { (other: Media) in other.type == media.type && other.name == media.name }
-			let accepting = paid.filter { $0.media.contains(where: isSame) }
-			let own = accepting.flatMap { fare in fare.media.filter { isSame($0) && $0.amount != fare.amount }.map { fare.label($0.amount) } }
+		return paid.flatMap(\.media).map(\.method).uniqued(by: \.self).map { method in
+			let accepting = paid.filter { $0.media.contains { $0.method == method } }
+			let own = accepting.flatMap { fare in
+				fare.media.filter { $0.method == method && $0.amount != fare.amount }.map { fare.label($0.amount) }
+			}
 			return .init(
-				type: media.type, name: media.name, ownPrice: own.isEmpty ? nil : own.uniqued.formatted(.list(type: .or)),
-				restriction: accepting.count == paid.count ? nil : accepting.map { $0.label() }.uniqued.formatted(.list(type: .and)))
+				media: method, ownPrice: own.isEmpty ? nil : own.uniqued(by: \.self).formatted(.list(type: .or)),
+				restriction: accepting.count == paid.count ? nil : accepting.map { $0.label() }.uniqued(by: \.self).formatted(.list(type: .and)))
 		}
 	}
-}
-
-extension [String] {
-	fileprivate var uniqued: [String] { reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
 }
 
 extension JourneyFares.MediaType {

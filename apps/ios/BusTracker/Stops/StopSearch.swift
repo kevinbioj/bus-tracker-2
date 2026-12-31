@@ -4,7 +4,7 @@ import SwiftUI
 extension AppModel {
 	private static let surroundingsMinimumZoom = 8.0
 
-	var searchOrigin: CLLocationCoordinate2D? {
+	private var searchOrigin: CLLocationCoordinate2D? {
 		location.coordinate ?? (map.zoom >= Self.surroundingsMinimumZoom ? map.region.center : nil)
 	}
 
@@ -16,10 +16,9 @@ extension AppModel {
 	func loadFavoriteStops() async -> [FavoriteStop]? {
 		let platforms = settings.favoritePlatforms
 		if settings.favoriteStations.isEmpty { return [] }
-		async let describedStations = API.fetch(.stops(settings.favoriteStations))
-		async let describedPlatforms = platforms.isEmpty ? nil : API.fetch(.stops(platforms.keys))
-		guard let stations = await describedStations?.items else { return nil }
-		let found = await describedPlatforms?.items ?? []
+		async let describedStations = StopResult.load(settings.favoriteStations, with: API.fetch)
+		async let describedPlatforms = StopResult.load(platforms.keys, with: API.fetch)
+		guard let stations = await describedStations, let found = await describedPlatforms else { return nil }
 		let favorites = stations.filter { settings.favoriteStops.contains($0.ref) }.map { FavoriteStop(favorite: .stop($0.ref), stop: $0) }
 			+ platforms.compactMap { ref, station in
 				let stop = found.first { $0.ref == ref } ?? stations.first { $0.ref == station }
@@ -78,38 +77,5 @@ struct StopResultRow: View {
 		}
 		.tint(.primary)
 		.favoriteActions(favorite)
-	}
-}
-
-private struct NetworkLines: View {
-	let network: Network?
-	let lines: [Line]
-
-	var body: some View {
-		if lines.isEmpty {
-			NetworkLogo(network: network).stopLogoFrame()
-		} else {
-			FlowLayout(spacing: 4) {
-				ForEach(lines) { LineBadge(line: $0, height: LineBadge.stopHeight, maxWidth: 72) }
-			}
-			.beside(NetworkLogo(network: network))
-		}
-	}
-}
-
-extension LineBadge {
-	static let stopHeight: CGFloat = 22
-}
-
-extension NetworkLogo {
-	fileprivate func stopLogoFrame() -> some View { frame(width: 44, height: LineBadge.stopHeight) }
-}
-
-extension View {
-	func beside(_ logo: NetworkLogo) -> some View {
-		HStack(alignment: .top, spacing: 8) {
-			logo.stopLogoFrame()
-			padding(.leading, 9).overlay(alignment: .leading) { Rectangle().fill(Color(.separator)).frame(width: 1) }
-		}
 	}
 }

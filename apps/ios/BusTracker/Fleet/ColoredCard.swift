@@ -28,7 +28,7 @@ struct ColoredCard<Content: View>: View {
 
 extension View {
 	/// Lien de navigation sans le chevron, qui sortirait de la carte colorée.
-	func linked(to route: Route) -> some View {
+	func linked(to route: DataRoute) -> some View {
 		background { NavigationLink(value: route) { EmptyView() }.opacity(0) }
 	}
 }

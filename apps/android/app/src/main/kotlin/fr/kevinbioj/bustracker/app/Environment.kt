@@ -5,5 +5,4 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 val LocalModel = staticCompositionLocalOf<AppModel> { error("Modèle absent") }
 
-/** Empile un écran là où se trouve l'appelant : dans son onglet, ou dans la feuille de la carte. */
-val LocalNavigate = compositionLocalOf<(Route) -> Unit> { error("Aucune pile d'écrans ici") }
+val LocalNavigate = compositionLocalOf<(TabRoute) -> Unit> { error("Aucun onglet ici") }

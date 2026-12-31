@@ -1695,6 +1695,22 @@
         }
       }
     },
+    "Ce lieu est introuvable pour le moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ort ist derzeit nicht auffindbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This place cannot be found right now."
+          }
+        }
+      }
+    },
     "Ce véhicule n'a aucune activité enregistrée." : {
       "localizations" : {
         "de" : {

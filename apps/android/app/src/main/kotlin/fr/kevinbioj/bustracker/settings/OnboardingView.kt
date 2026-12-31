@@ -1,6 +1,5 @@
 package fr.kevinbioj.bustracker.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,10 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -95,7 +91,7 @@ fun OnboardingView() {
 private fun Welcome() = Column(
 	Modifier.fillMaxWidth().padding(top = 48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally,
 ) {
-	Image(painterResource(R.drawable.logo), null, Modifier.size(112.dp).clip(RoundedCornerShape(26.dp)))
+	AppLogo(112.dp)
 	Text(string(R.string.welcome_to_bus_tracker), Modifier.semantics { heading() }, style = Type.headlineMedium, textAlign = TextAlign.Center)
 	Text(string(R.string.onboarding_welcome), style = Type.bodyLarge, textAlign = TextAlign.Center)
 	Text(
@@ -157,7 +153,6 @@ private fun Header(symbol: ImageVector, title: String) {
 	Text(title, Modifier.semantics { heading() }, style = Type.headlineMedium)
 }
 
-/** Ce qu'encadrent deux paires d'astérisques est en gras. */
 @Composable
 private fun Paragraph(text: String) = Text(
 	buildAnnotatedString {
@@ -167,10 +162,3 @@ private fun Paragraph(text: String) = Text(
 	},
 	style = Type.bodyLarge,
 )
-
-private val PositionKind.summary: String
-	get() = when (this) {
-		PositionKind.GPS -> string(R.string.position_gps_summary)
-		PositionKind.ESTIMATED -> string(R.string.position_estimated_summary)
-		PositionKind.SCHEDULED -> string(R.string.position_scheduled_summary)
-	}

@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.Favorite
 import fr.kevinbioj.bustracker.catalog.FavoriteMark
 import fr.kevinbioj.bustracker.catalog.FavoriteRow
@@ -42,7 +42,7 @@ private val MaximumBadgeWidth = 72.dp
 fun StopResultRow(stop: StopResult, favorite: Favorite = Favorite.Stop(stop.ref)) {
 	val model = LocalModel.current
 	FavoriteRow(favorite) { openMenu ->
-		ListRow({ model.showOnMap(Route.Stop(stop.ref)) }, openMenu) {
+		ListRow({ model.showOnMap(SheetRoute.Stop(stop.ref)) }, openMenu) {
 			Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
 				Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
 					Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {

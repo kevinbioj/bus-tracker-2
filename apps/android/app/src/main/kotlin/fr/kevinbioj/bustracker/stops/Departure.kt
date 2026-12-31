@@ -9,6 +9,7 @@ import fr.kevinbioj.bustracker.journeys.OnDemand
 import fr.kevinbioj.bustracker.support.Coordinate
 import fr.kevinbioj.bustracker.support.Endpoint
 import fr.kevinbioj.bustracker.support.TimeFormat
+import fr.kevinbioj.bustracker.support.TimeText
 import fr.kevinbioj.bustracker.support.Timestamp
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.Palette
@@ -60,33 +61,44 @@ data class Departure(
 }
 
 val Departure.isSkipped: Boolean get() = callStatus == CallStatus.SKIPPED
-private val Departure.isDoubtful: Boolean get() = !isSkipped && potentiallyCanceled
 val Departure.isRealtime: Boolean get() = !isSkipped && expectedTime != null
 
-fun Departure.timeLabel(format: TimeFormat, now: Instant): String =
+fun Departure.timeLabel(format: TimeFormat, now: Instant): TimeText =
 	time.label(if (isSkipped) TimeFormat.ABSOLUTE else format, now)
 
-fun Departure.accent(palette: Palette, neutral: Color): Color =
-	if (isDoubtful) palette.doubtful else callStatus.color(isRealtime, palette, neutral)
+private enum class Notice { CANCELED, NOT_SERVED, DOUBTFUL, RELOCATED, TEMPORARY }
 
-fun Departure.note(onPlatform: Boolean = false): String? = when {
-	isSkipped -> if (canceled) string(R.string.trip_cancelled) else string(R.string.stop_not_served)
-	isDoubtful -> string(R.string.possibly_cancelled)
-	temporary -> if (relocated && !onPlatform) string(R.string.stop_moved) else string(R.string.temporary_stop)
-	else -> null
+private val Departure.notice: Notice?
+	get() = when {
+		isSkipped -> if (canceled) Notice.CANCELED else Notice.NOT_SERVED
+		potentiallyCanceled -> Notice.DOUBTFUL
+		temporary -> if (relocated) Notice.RELOCATED else Notice.TEMPORARY
+		else -> null
+	}
+
+fun Departure.accent(palette: Palette, neutral: Color): Color =
+	if (notice == Notice.DOUBTFUL) palette.doubtful else callStatus.color(isRealtime, palette, neutral)
+
+fun Departure.note(onPlatform: Boolean = false): String? = when (notice) {
+	Notice.CANCELED -> string(R.string.trip_cancelled)
+	Notice.NOT_SERVED -> string(R.string.stop_not_served)
+	Notice.DOUBTFUL -> string(R.string.possibly_cancelled)
+	Notice.RELOCATED -> if (onPlatform) string(R.string.temporary_stop) else string(R.string.stop_moved)
+	Notice.TEMPORARY -> string(R.string.temporary_stop)
+	null -> null
 }
 
-fun Departure.noteColor(palette: Palette): Color = when {
-	isSkipped -> palette.cancelled
-	isDoubtful -> palette.doubtful
-	else -> palette.extraCall
+fun Departure.noteColor(palette: Palette): Color = when (notice) {
+	Notice.CANCELED, Notice.NOT_SERVED -> palette.cancelled
+	Notice.DOUBTFUL -> palette.doubtful
+	Notice.RELOCATED, Notice.TEMPORARY, null -> palette.extraCall
 }
 
 /** Sous la destination d'une course, un arrêt supprimé ou déplacé semblerait la concerner tout entière. */
 val Departure.journeyNote: String?
-	get() {
-		val concernsStopOnly = if (isSkipped) !canceled else relocated && !isDoubtful
-		return if (concernsStopOnly) null else note()
+	get() = when (notice) {
+		Notice.NOT_SERVED, Notice.RELOCATED -> null
+		Notice.CANCELED, Notice.DOUBTFUL, Notice.TEMPORARY, null -> note()
 	}
 
 @Serializable

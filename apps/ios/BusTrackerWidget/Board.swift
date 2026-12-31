@@ -25,6 +25,11 @@ nonisolated extension Endpoint {
 	}
 }
 
+extension [Line] {
+	/// Changer d'arrêt ne vide pas ce choix : celui d'une autre station ne compte plus.
+	func mayInclude(_ id: Int) -> Bool { isEmpty || contains { $0.id == id } }
+}
+
 struct PicturedLine {
 	let line: Line
 	var picture: UIImage?
@@ -87,9 +92,7 @@ struct Board {
 	}
 
 	static func load(_ stop: String, directions: [LineDirection], among served: [Line]) async -> Board? {
-		let known = Set(served.map(\.id))
-		// Changer d'arrêt ne vide pas ce choix : celui d'une autre station ne compte plus.
-		let selected = directions.filter { $0.stop == stop && (served.isEmpty || known.contains($0.line)) }
+		let selected = directions.filter { $0.stop == stop && served.mayInclude($0.line) }
 		let wholeLines = Set(selected.filter(\.platforms.isEmpty).map(\.line))
 		var linesByPlatform: [String: Set<Int>] = [:]
 		for direction in selected where !wholeLines.contains(direction.line) {

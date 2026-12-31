@@ -117,7 +117,7 @@ private fun LinePicker(networkId: Int) {
 	var selection by remember {
 		mutableStateOf(model.filter?.takeIf { it.networkId == networkId }?.lineIds.orEmpty().toSet())
 	}
-	LaunchedEffect(networkId) { model.catalog.loadNetwork(networkId, force = true) }
+	LaunchedEffect(networkId) { model.catalog.refreshNetwork(networkId) }
 
 	val lines = remember(network, query) {
 		network?.lines.orEmpty().filter { it.isActive && it.number.matches(query) }.sortedWith(Line.order)

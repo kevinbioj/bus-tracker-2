@@ -42,7 +42,6 @@ object Analytics {
 		PostHog.setPersonProperties(userPropertiesToSet = mapOf(platform))
 	}
 
-	/** Une propriété nulle est inconnue : elle n'est pas envoyée. */
 	fun capture(event: String, vararg properties: Pair<String, Any?>) {
 		val known = buildMap { for ((name, value) in properties) if (value != null) put(name, value) }
 		PostHog.capture(event, properties = known)

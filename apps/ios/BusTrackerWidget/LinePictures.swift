@@ -3,25 +3,15 @@ import UIKit
 nonisolated enum LinePictures {
 	static func load(_ lines: some Sequence<Line>, fitting bounds: CGSize) async -> [Int: UIImage] {
 		var pictures: [Int: UIImage] = [:]
-		var missing: Set<String> = []
 		for line in lines {
-			guard let href = line.cartridgeHref else { continue }
-			guard let image = UIImage(contentsOfFile: SharedImages.file(for: href).path(percentEncoded: false)) else {
-				missing.insert(href)
-				continue
-			}
+			guard let image = line.cartridgeHref.flatMap(SharedImages.image) else { continue }
 			pictures[line.id] = await image.byPreparingThumbnail(ofSize: thumbnailSize(of: image, fitting: bounds))
 		}
-		if !missing.isSubset(of: SharedImages.wanted) { SharedImages.wanted.formUnion(missing) }
 		return pictures
 	}
 
 	static func picture(_ href: String, fitting bounds: CGSize) -> UIImage? {
-		guard let image = UIImage(contentsOfFile: SharedImages.file(for: href).path(percentEncoded: false)) else {
-			if !SharedImages.wanted.contains(href) { SharedImages.wanted.insert(href) }
-			return nil
-		}
-		return image.preparingThumbnail(of: thumbnailSize(of: image, fitting: bounds))
+		SharedImages.image(for: href).flatMap { $0.preparingThumbnail(of: thumbnailSize(of: $0, fitting: bounds)) }
 	}
 
 	private static func thumbnailSize(of image: UIImage, fitting bounds: CGSize) -> CGSize {
@@ -49,8 +39,8 @@ nonisolated enum LinePictures {
 		}
 	}
 
-	/// La même que sur la carte, à côté des arrêts. Pas de `ImageRenderer` ici : il charge le pilote graphique de l'iPhone dans
-	/// l'extension, qu'on soupçonne de s'arrêter à ce moment-là sur certains modèles.
+	/// Pas de `ImageRenderer` ici : il charge le pilote graphique de l'iPhone dans l'extension, qu'on soupçonne de s'arrêter à ce
+	/// moment-là sur certains modèles.
 	@MainActor private static func pill(_ line: Line) -> UIImage {
 		TagDrawing.line(line.shortNumber, colors: line.colors, maximumTextWidth: 32).draw()
 	}

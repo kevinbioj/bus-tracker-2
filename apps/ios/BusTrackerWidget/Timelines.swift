@@ -13,6 +13,7 @@ struct DeparturesEntry: TimelineEntry {
 	let date: Date
 	var stopRef: String?
 	let content: Content
+	var timeFormat = TimeFormat.auto
 
 	func isRealtime(_ passage: Passage, on board: Board) -> Bool {
 		passage.departure.isRealtime && date.timeIntervalSince(board.loadedAt) <= Self.refreshInterval
@@ -22,7 +23,11 @@ struct DeparturesEntry: TimelineEntry {
 
 	func age(of board: Board) -> String { TimeText.minutes(Int(date.timeIntervalSince(board.loadedAt) / 60)).text }
 
-	static func sample(_ board: Board) -> DeparturesEntry { .init(date: .now, content: .board(board)) }
+	func time(of passage: Passage) -> TimeText { passage.departure.timeLabel(timeFormat, now: date) }
+
+	static func sample(_ board: Board) -> DeparturesEntry {
+		.init(date: .now, content: .board(board), timeFormat: WidgetSettings.current.timeFormat)
+	}
 
 	static func unconfigured(_ hint: String, stopRef: String? = nil) -> Timeline<DeparturesEntry> {
 		.init(
@@ -42,7 +47,10 @@ struct DeparturesEntry: TimelineEntry {
 		let nextMinute = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60 + 60)
 		let minutes = stride(from: nextMinute, to: end, by: 60)
 		let stale = [board.loadedAt.addingTimeInterval(staleAge)].filter { $0 > now && $0 < end }
-		var entries = ([now] + minutes + stale).sorted().map { DeparturesEntry(date: $0, stopRef: ref, content: .board(board)) }
+		let timeFormat = WidgetSettings.current.timeFormat
+		var entries = ([now] + minutes + stale).sorted().map {
+			DeparturesEntry(date: $0, stopRef: ref, content: .board(board), timeFormat: timeFormat)
+		}
 		// La dernière entrée reste affichée : elle ne doit pas laisser croire à des départs passés.
 		entries.append(.init(date: end, stopRef: ref, content: .unavailable))
 
@@ -81,8 +89,7 @@ struct LineDeparturesProvider: AppIntentTimelineProvider {
 			return DeparturesEntry.unconfigured(String(localized: "Maintenez le widget appuyé pour choisir un arrêt et une ligne."))
 		}
 		let served = await Board.lines(servedAt: stop)
-		// Changer d'arrêt ne vide pas le choix de la ligne.
-		guard let line = intent.line?.id, served.isEmpty || served.contains(where: { $0.id == line }) else {
+		guard let line = intent.line?.id, served.mayInclude(line) else {
 			return DeparturesEntry.unconfigured(String(localized: "Maintenez le widget appuyé pour choisir une ligne de cet arrêt."), stopRef: stop)
 		}
 		return await DeparturesEntry.timeline(of: .load(stop, line: line, among: served), at: stop)

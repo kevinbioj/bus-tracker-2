@@ -49,7 +49,7 @@ class PathStopsTest {
 	@Test
 	fun `un tronc commun n'a qu'une pilule, en travers de toutes ses lignes`() {
 		val stop = place(lines(street, street, street), platform("a", at(-20, 8), 1, 2, 3), platform("b", at(20, -8), 1, 2, 3)).single()
-		assertEquals(8f, stop.span, 0.2f)
+		assertEquals(2 * PathsLayer.LINE_WIDTH, stop.span, 0.2f)
 		assertEquals(90f, abs(stop.angle), 0.5f)
 		assertEquals(0f, stop.shiftX, 0.2f)
 		assertEquals(0f, stop.shiftY, 0.2f)
@@ -60,8 +60,8 @@ class PathStopsTest {
 	@Test
 	fun `la pilule ne couvre que les lignes qui s'arrêtent`() {
 		val stop = place(lines(street, street, street), platform("a", at(0, 5), 1, 2)).single()
-		assertEquals(4f, stop.span, 0.2f)
-		assertEquals(2f, abs(stop.shiftX), 0.2f)
+		assertEquals(PathsLayer.LINE_WIDTH, stop.span, 0.2f)
+		assertEquals(PathsLayer.LINE_WIDTH / 2, abs(stop.shiftX), 0.2f)
 	}
 
 	@Test
@@ -69,7 +69,7 @@ class PathStopsTest {
 		val stop = place(lines(street, street), platform("a", at(0, 5), 2)).single()
 		assertEquals(0f, stop.span, 0f)
 		// À droite d'un tracé qui va vers l'est : au sud, donc vers le bas de l'écran.
-		assertEquals(2f, stop.shiftY, 0.2f)
+		assertEquals(PathsLayer.LINE_WIDTH / 2, stop.shiftY, 0.2f)
 		assertEquals(stop.colors.background, stop.edge)
 		assertTrue(stop.isNarrow)
 	}

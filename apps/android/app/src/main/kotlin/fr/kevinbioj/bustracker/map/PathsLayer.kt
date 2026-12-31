@@ -53,14 +53,12 @@ internal class PathsLayer(
 			lineColor(toColor(get("color"))), lineWidth(width), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND), *properties,
 		).withFilter(eq(get("role"), role.name))
 
-	/** Du dessous vers le dessus, comme [journey]. */
 	val lines = listOf(
 		layer(LINES, Role.LINE_CASING, 6f, lineOffset(get("offset"))),
 		layer(LINES, Role.LINE, LINE_WIDTH, lineOffset(get("offset"))),
 	)
 	val journey = journeyLayers("")
 
-	/** Le même tracé, à poser par-dessus les points des véhicules, qui le noieraient. */
 	val journeyAboveDots = journeyLayers("-above-dots")
 
 	private fun journeyLayers(suffix: String) = listOf(

@@ -53,7 +53,7 @@ class Widgets(
 		WidgetKind.entries.firstOrNull { component(it) == provider }
 	}
 
-	fun sizes(id: Int): List<SizeF> = WidgetViews.sizes(manager.getAppWidgetOptions(id))
+	private fun sizes(id: Int): List<SizeF> = WidgetViews.sizes(manager.getAppWidgetOptions(id))
 
 	fun update(ids: Collection<Int>? = null, isForced: Boolean = false, isTick: Boolean = false): Job = scope.launch {
 		mutex.withLock {
@@ -128,7 +128,7 @@ class Widgets(
 	}
 
 	private suspend fun picture(line: Line): Bitmap? = line.cartridgeHref?.let { href ->
-		withTimeoutOrNull(MAXIMUM_PICTURE_LOADING) { withContext(Dispatchers.Main) { images.image(href) } }?.asAndroidBitmap()
+		withTimeoutOrNull(MAXIMUM_PICTURE_LOADING) { images.image(href) }?.asAndroidBitmap()
 	}
 
 	private fun moment(date: Instant, isRefreshing: Boolean = false) =
@@ -158,9 +158,9 @@ class Widgets(
 
 	fun configuration(id: Int): WidgetConfiguration? = configurations[id]
 
-	fun configure(id: Int, configuration: WidgetConfiguration): Job {
+	fun configure(id: Int, configuration: WidgetConfiguration) {
 		configurations[id] = configuration
-		return update(listOf(id), isForced = true)
+		update(listOf(id), isForced = true)
 	}
 
 	fun restored(ids: List<Pair<Int, Int>>) = configurations.move(ids)
@@ -172,9 +172,9 @@ class Widgets(
 		}
 	}
 
-	fun publishPreviews(): Job? {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
-		return scope.launch {
+	fun publishPreviews() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+		scope.launch {
 			val version = "${BuildConfig.VERSION_CODE}-${interfaceLocale.language}-${context.resources.configuration.fontScale}"
 			val category = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
 			val published = manager.getInstalledProvidersForPackage(context.packageName, null).filter { it.generatedPreviewCategories and category != 0 }

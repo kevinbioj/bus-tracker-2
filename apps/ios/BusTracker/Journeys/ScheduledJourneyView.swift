@@ -5,9 +5,8 @@ struct ScheduledJourney: Hashable {
 	let departure: Departure
 	fileprivate let date: JourneyDate
 
-	/// Rien si l'API ne désigne pas la course.
 	init?(_ departure: Departure, from stopRef: String) {
-		guard let date = JourneyDate(departure.journeyRef, on: departure.serviceDate) else { return nil }
+		guard let date = departure.date else { return nil }
 		self.stopRef = stopRef
 		self.departure = departure
 		self.date = date
@@ -34,17 +33,10 @@ struct ScheduledJourneyView: View {
 		let departure = model.departure(of: journey)
 		let line = model.catalog.line(departure.lineId)
 		let networkIds = line?.networkId.map { [$0] } ?? []
-		VStack(spacing: 0) {
-			VStack(alignment: .leading, spacing: 12) {
-				ScheduledLamps(departure: departure, scheduled: loaded.value, alerts: alerts, networkIds: networkIds)
-				if let line {
-					ActionButton(title: "Voir la ligne", symbol: "point.topleft.down.to.point.bottomright.curvepath") { model.showAlone(line) }
-				}
-			}
-			.padding(.horizontal, 16)
-			.padding(.top, 8)
-			.padding(.bottom, 12)
-			.contentShape(.rect)
+		JourneyLayout {
+			ScheduledLamps(departure: departure, scheduled: loaded.value, alerts: alerts, networkIds: networkIds)
+			if let line { ShowLineButton(line: line) }
+		} content: {
 			// Toujours là, même vide : une liste qui surgit en pleine transition efface le titre jusqu'à la fin de celle-ci.
 			list(loaded.value ?? .init(), departure, line: line, networkIds: networkIds)
 				.overlay {
@@ -60,14 +52,8 @@ struct ScheduledJourneyView: View {
 		.loadingNotes(of: networkIds)
 		.loadingDataSources(of: networkIds)
 		.navigationTitle(departure.headsign)
-		.girouetteToolbar(true)
-		.toolbar {
-			// D'un seul tenant : à part, le logo n'apparaît qu'une fois l'écran en place, et le titre s'efface en l'attendant.
-			ToolbarItem(placement: .principal) {
-				JourneyBar(network: model.catalog.network(line?.networkId), hasGirouette: true) {
-					heading(departure).foregroundStyle(.white).environment(\.colorScheme, .dark)
-				}
-			}
+		.journeyToolbar(network: model.catalog.network(line?.networkId), hasGirouette: true) {
+			heading(departure)
 		}
 		.task(id: departure.girouetteEndpoint?.url) {
 			await model.loadGirouette(of: journey, from: departure.girouetteEndpoint)
@@ -84,7 +70,7 @@ struct ScheduledJourneyView: View {
 			await poll(every: loaded.value == nil ? 10 : 15) {
 				let found = await API.fetch(endpoint)
 				if Task.isCancelled { return }
-				loaded.receive(found.flatMap { $0.calls.isEmpty ? nil : $0.recalling(loaded.value) })
+				loaded.receive(found?.unlessEmpty?.recalling(loaded.value))
 			}
 		}
 	}
@@ -94,7 +80,7 @@ struct ScheduledJourneyView: View {
 		let identity = mission ?? departure.journeyNumber.map { Text($0) }
 		let note = departure.journeyNote.map { Text($0).foregroundStyle(departure.accent) }
 		return NavigationHeading(title: identity ?? note ?? Text(verbatim: ""), subtitle: identity == nil ? nil : note) {
-			if model.settings.showVoitureNumber, let number = departure.voitureNumber { VoitureChip(number: number) }
+			VoitureChip(number: departure.voitureNumber)
 		}
 	}
 
@@ -104,8 +90,8 @@ struct ScheduledJourneyView: View {
 		return ScrollViewReader { reader in
 			ScrollView {
 				CallRows(
-					calls: calls, isAdded: journey.isAdded, isJourneyCanceled: departure.canceled, boardingOrder: boardingOrder, line: line,
-					networkIds: networkIds)
+					calls: calls, isAdded: journey.isAdded, progress: .scheduled(boardingOrder: boardingOrder, isCanceled: departure.canceled),
+					line: line, networkIds: networkIds)
 			}
 			.onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
 			// La feuille change encore de hauteur en s'ouvrant : l'arrêt reste en tête tant qu'on n'a pas fait défiler la liste.

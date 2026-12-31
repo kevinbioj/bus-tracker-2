@@ -98,14 +98,11 @@ private struct TintablePill<Colored: View>: View {
 
 struct TimeLabel: View {
 	let departure: Departure
-	let date: Date
+	let time: TimeText
 	let isRealtime: Bool
 
-	static func label(_ departure: Departure, at date: Date) -> TimeText { departure.timeLabel(WidgetSettings.current.timeFormat, now: date) }
-
 	var body: some View {
-		let label = Self.label(departure, at: date)
-		TimeMark(text: label.value, spokenText: label.text, isRealtime: isRealtime, isStruck: departure.isSkipped)
+		TimeMark(text: time.value, spokenText: time.text, isRealtime: isRealtime, isStruck: departure.isSkipped)
 			.foregroundStyle(isRealtime || !departure.isRealtime ? departure.accent : .primary)
 			.fixedSize()
 	}
@@ -131,7 +128,7 @@ struct NoDeparture: View {
 	let end: Date
 
 	var body: some View {
-		Text("Aucun départ avant \(end.formatted("HH:mm")).").font(.achemine(.footnote)).foregroundStyle(.secondary).frame(maxHeight: .infinity)
+		Text("Aucun départ avant \(end.formatted(Date.timePattern)).").font(.achemine(.footnote)).foregroundStyle(.secondary).frame(maxHeight: .infinity)
 	}
 }
 
@@ -181,7 +178,6 @@ struct RefreshButton: View {
 		}
 		.buttonStyle(.plain)
 		.fixedSize()
-		// Repris à la mise en page : la zone de toucher déborde sur ce qui entoure le bouton.
 		.padding(-Self.touchMargin)
 		.accessibilityLabel("Actualiser")
 	}

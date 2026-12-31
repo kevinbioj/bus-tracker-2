@@ -2,22 +2,33 @@ import ActivityKit
 import Foundation
 
 nonisolated enum FollowedJourney: Equatable, Sendable {
-	case none, pending, gone
-	case running(id: String, state: FollowAttributes.ContentState, seenAt: Date)
+	case none, pending
+	case running(id: String, state: FollowAttributes.ContentState)
 }
 
-struct FollowedSchedule {
-	let date: JourneyDate
-	let calls: [Call]
+extension AppModel {
+	func keepActivityInSync() {
+		keep(\.followedJourney) { $0.followActivity.show($1) }
+	}
+
+	private var followedJourney: FollowedJourney {
+		guard sheet.isFollowing, let id = sheet.journeyId else { return .none }
+		switch live.journeys[id]?.details {
+		case .loaded(let journey):
+			let line = catalog.line(journey.lineId)
+			if journey.lineId != nil, line == nil { return .pending }
+			let scheduled = schedule(of: journey)?.calls ?? []
+			return .running(id: id, state: .init(journey, line: line, scheduled: scheduled, previous: followActivity.state(of: id)))
+		case .unavailable: return .none
+		case .loading, nil: return .pending
+		}
+	}
 }
 
 final class FollowActivity {
-	private static let lifetime = 300.0
-	private static let confirmationInterval = 60.0
 	private static let registrationRetryDelay = 10.0
 
 	private var activity: Activity<FollowAttributes>?
-	private var updatedAt = Date.distantPast
 	private var registration: Task<Void, Never>?
 	private var token: String?
 
@@ -34,8 +45,8 @@ final class FollowActivity {
 	func show(_ journey: FollowedJourney) {
 		switch journey {
 		case .pending: break
-		case .none, .gone: stop()
-		case .running(let id, let state, _):
+		case .none: stop()
+		case .running(let id, let state):
 			if id != journeyId {
 				stop()
 				start(id, state)
@@ -63,20 +74,16 @@ final class FollowActivity {
 
 	private func update(_ state: FollowAttributes.ContentState) {
 		guard let activity else { return }
-		guard state != activity.content.state || updatedAt.timeIntervalSinceNow < -Self.confirmationInterval else { return }
 		let content = content(state)
 		Task { await activity.update(content) }
 	}
 
 	func refresh() {
-		guard let activity else { return }
-		let content = content(activity.content.state)
-		Task { await activity.update(content) }
+		if let state = activity?.content.state { update(state) }
 	}
 
 	private func content(_ state: FollowAttributes.ContentState) -> ActivityContent<FollowAttributes.ContentState> {
-		updatedAt = .now
-		return .init(state: state, staleDate: .now.addingTimeInterval(Self.lifetime))
+		.init(state: state, staleDate: .now.addingTimeInterval(FollowAttributes.updateLifetime))
 	}
 
 	private func stop() {
@@ -105,10 +112,9 @@ final class FollowActivity {
 	}
 
 	private static func register(_ token: String, for journeyId: String) async {
-		while !Task.isCancelled {
+		await retry(every: registrationRetryDelay) {
 			let status = await API.send(.registerActivity(token: token, journeyId: journeyId))
-			if let status, status < 500 || status == 501 { return }
-			try? await Task.sleep(for: .seconds(registrationRetryDelay))
+			return status.flatMap { $0 < 500 || $0 == 501 ? $0 : nil }
 		}
 	}
 }
@@ -137,6 +143,7 @@ extension FollowAttributes.ContentState {
 		let firstShown = shownServed.first ?? calls.first
 		let startsAtOrigin = firstShown?.stopOrder == (served.first ?? calls.first)?.stopOrder && (!scheduled.isEmpty || firstShown?.stopOrder == 0)
 		let isAtStop = states.first?.isStopped(after: previous) ?? false
+		let stops = shown.map { Stop($0.call, at: $0.time) }
 		self.init(
 			line: line.map {
 				.init(number: $0.shortNumber, cartridgeHref: $0.cartridgeHref, color: $0.color, textColor: $0.textColor, type: $0.type?.rawValue)
@@ -146,9 +153,8 @@ extension FollowAttributes.ContentState {
 			delay: states.first?.delay, departedAt: served.last.map { Int($0.departure.best.date.timeIntervalSince1970) },
 			recordedAt: Int(journey.position.recordedAt.date.timeIntervalSince1970),
 			passedStops: shownServed.map { Stop($0, at: $0.departure) },
-			stops: shown.map { Stop($0.call, at: $0.time) }, hiddenStopCount: states.count - shown.count, startsAtOrigin: startsAtOrigin,
-			isAtStop: isAtStop,
-			isImminent: isAtStop && (states.first?.time.best.date.timeIntervalSince(now) ?? .infinity) < 60, isOver: false)
+			stops: stops, hiddenStopCount: states.count - shown.count, startsAtOrigin: startsAtOrigin,
+			isAtStop: isAtStop, isImminent: isAtStop && stops.first?.isImminent(at: now) == true, isOver: false)
 	}
 }
 

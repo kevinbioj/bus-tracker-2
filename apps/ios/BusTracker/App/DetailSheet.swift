@@ -8,22 +8,24 @@ struct DetailSheet {
 	static let dockedMargin: CGFloat = 12
 	static let dockingWidth: CGFloat = 740
 
-	private(set) var root: Route?
-	var path: [Route] = []
+	private(set) var root: SheetRoute?
+	private(set) var path: [SheetRoute] = []
 	/// Change quand une autre fiche remplace des écrans empilés : les dépiler jouerait l'animation du retour.
 	private(set) var stackId = 0
 	var detent = Self.compact
 	var nearbyOrigin: NearbyOrigin?
-	var awaitingCenter: Route?
+	var awaitingCenter: SheetRoute?
 	var following: Following?
 
 	struct Following: Equatable {
+		static let minimumZoom = 15.0
+
 		let journeyId: String
 		var zoom: Double
 	}
 
-	private var stack: [Route] { (root.map { [$0] } ?? []) + path }
-	var top: Route? { path.last ?? root }
+	private var stack: [SheetRoute] { (root.map { [$0] } ?? []) + path }
+	var top: SheetRoute? { path.last ?? root }
 	var isCompact: Bool { detent == Self.compact }
 
 	var journeyId: String? { stack.compactMap(\.journeyId).last }
@@ -33,7 +35,9 @@ struct DetailSheet {
 
 	var isFollowing: Bool { following != nil && following?.journeyId == journeyId }
 
-	mutating func open(_ route: Route) {
+	var showsFollowed: Bool { following.map { top == .journey($0.journeyId) } ?? false }
+
+	mutating func open(_ route: SheetRoute) {
 		if route == root {
 			path = []
 			return
@@ -44,19 +48,26 @@ struct DetailSheet {
 
 	mutating func close() { self = .init(stackId: stackId) }
 
-	mutating func push(_ route: Route) {
+	mutating func push(_ route: SheetRoute) {
 		path.append(route)
-		detent = route.isOnMap ? .medium : .large
+		detent = .medium
 		awaitingCenter = route
 	}
 
-	mutating func consult(_ stop: Route) {
+	/// SwiftUI dépile les écrans de lui-même au retour.
+	mutating func replacePath(with path: [SheetRoute]) {
+		let isReturning = path.count < self.path.count
+		self.path = path
+		if isReturning, !showsFollowed { awaitingCenter = top }
+	}
+
+	mutating func consult(_ stop: SheetRoute) {
 		path.removeSubrange((path.lastIndex { $0.journeyId != nil } ?? -1) + 1..<path.count)
 		path.append(stop)
 		detent = .medium
 	}
 
-	mutating func returnToFollowed(_ route: Route) -> Bool {
+	mutating func returnToFollowed(_ route: SheetRoute) -> Bool {
 		guard isFollowing, route.journeyId == journeyId, let index = stack.lastIndex(of: route) else { return false }
 		path = Array(path.prefix(index))
 		return true

@@ -15,6 +15,8 @@ nonisolated struct JourneyCalls: Decodable, Sendable {
 		}
 	}
 
+	var unlessEmpty: JourneyCalls? { calls.isEmpty ? nil : self }
+
 	func recalling(_ known: JourneyCalls?) -> JourneyCalls {
 		guard let known else { return self }
 		let knownCalls = Dictionary(known.calls.map { ($0.stopOrder, $0) }) { first, _ in first }
@@ -41,6 +43,7 @@ nonisolated struct JourneyDate: Hashable, Sendable {
 }
 
 nonisolated extension Departure {
+	var date: JourneyDate? { .init(journeyRef, on: serviceDate) }
 	fileprivate var delay: TimeInterval? { expectedTime.map { $0.date.timeIntervalSince(aimedTime.date) } }
 
 	func order(in calls: [Call]) -> Int? {

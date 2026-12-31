@@ -5,7 +5,7 @@ struct NetworkRow: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		NavigationLink(value: Route.network(network.id)) {
+		NavigationLink(value: DataRoute.network(network.id)) {
 			NetworkLabel(network: network).opacity(network.hasVehiclesFeature ? 1 : 0.6)
 		}
 		.favoriteSwipe(.network(network.id))
@@ -29,7 +29,7 @@ struct LineRow: View {
 
 struct LineCard: View {
 	let line: Line
-	var showsNetwork = false
+	var subtitle: String?
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -38,15 +38,14 @@ struct LineCard: View {
 				LineBadge(line: line, height: 38, maxWidth: 88).frame(minWidth: 52)
 				VStack(alignment: .leading, spacing: 1) {
 					Text(line.label).font(.achemine(.headline, bold: true)).lineLimit(1)
-					Text(status).font(.achemine(.subheadline)).lineLimit(1)
+					Text(subtitle ?? status).font(.achemine(.subheadline)).lineLimit(1)
 				}
 			}
 		}
 	}
 
 	private var status: String {
-		if showsNetwork, let network = model.catalog.network(line.networkId) { return network.name }
-		return line.archivedLabel(in: model.catalog.timeZone(ofNetwork: line.networkId))
+		line.archivedLabel(in: model.catalog.timeZone(ofNetwork: line.networkId))
 			?? String(localized: "\(line.vehicleCount) véhicules en ligne")
 	}
 }

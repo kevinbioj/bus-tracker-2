@@ -42,7 +42,6 @@ private val Shift = 32.dp
 
 private const val HANDOVER = 0.3f
 
-/** Pile d'écrans, racine comprise : le nouveau relaie le précédent dans un léger glissement, et le garde vivant derrière lui. */
 @Composable
 fun <T> StackHost(path: List<T>, onBack: () -> Unit, content: @Composable (T) -> Unit) {
 	val shown = remember { mutableStateListOf<T>().also { it.addAll(path) } }

@@ -1,5 +1,9 @@
 import UIKit
 
+extension UIColor {
+	fileprivate static let stopSign = UIColor(hex: "1E2A4A")!
+}
+
 enum StopSign {
 	static let size = CGSize(width: 24, height: 32)
 	static let plate = CGRect(x: 2, y: 2, width: 20, height: 20)

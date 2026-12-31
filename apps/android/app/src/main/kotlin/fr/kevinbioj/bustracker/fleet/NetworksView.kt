@@ -6,7 +6,7 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.AppModel
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.TabRoute
 import fr.kevinbioj.bustracker.catalog.Network
 import fr.kevinbioj.bustracker.catalog.networks
 import fr.kevinbioj.bustracker.catalog.regions
@@ -57,7 +57,7 @@ fun NetworksView() {
 			regions,
 			if (settings.onlyNetworksWithHistory) string(R.string.networks_with_history_only)
 			else string(R.string.networks_without_history_greyed),
-		) { region -> navigate(Route.Region(region.id)) }
+		) { region -> navigate(TabRoute.Region(region.id)) }
 		networks(string(R.string.other_networks), others) { BrowsedNetworkRow(it) }
 	}
 }

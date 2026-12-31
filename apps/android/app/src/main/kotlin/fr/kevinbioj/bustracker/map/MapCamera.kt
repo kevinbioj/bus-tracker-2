@@ -158,11 +158,10 @@ class MapCamera(
 	// MARK: Commandes
 
 	private fun run(target: Target = Target.NOTHING, block: suspend (MapLibreMap) -> Unit) {
-		val previous = command?.apply { cancel() }
+		command?.cancel()
+		follow = null
 		this.target = target
 		command = scope.launch {
-			// Un suivi défait en partant ce que le suivant met en place.
-			previous?.join()
 			val map = ready.await()
 			val user = map.locationComponent
 			if (!target.isUser && user.isLocationComponentActivated && user.cameraMode != CameraMode.NONE) user.cameraMode = CameraMode.NONE
@@ -211,15 +210,12 @@ class MapCamera(
 	fun follow(zoom: Double, isWanted: () -> Boolean, position: () -> Pair<Coordinate, Double?>?) = run { map ->
 		val follow = Follow(map, zoom)
 		this.follow = follow
-		try {
-			snapshotFlow { Triple(isWanted(), position(), coveredHeight()) }.takeWhile { it.first }.mapNotNull { it.second }
-				.collect { (coordinate, bearing) ->
-					// Une animation ramènerait au zoom d'avant celui que les doigts sont en train de régler.
-					if (!follow.isCarried) follow.moveTo(coordinate, bearing, isAnimated = !isScaling)
-				}
-		} finally {
-			this.follow = null
-		}
+		snapshotFlow { Triple(isWanted(), position(), coveredHeight()) }.takeWhile { it.first }.mapNotNull { it.second }
+			.collect { (coordinate, bearing) ->
+				// Une animation ramènerait au zoom d'avant celui que les doigts sont en train de régler.
+				if (!follow.isCarried) follow.moveTo(coordinate, bearing, isAnimated = !isScaling)
+			}
+		this.follow = null
 	}
 
 	private inner class Follow(private val map: MapLibreMap, var zoom: Double) {
@@ -232,7 +228,6 @@ class MapCamera(
 	private var follow: Follow? = null
 	private var isScaling = false
 
-	/** En suivi, seul reste le zoom, autour du milieu de ce qui est visible : là où se tient le véhicule. */
 	internal suspend fun reserve(isReserved: Boolean) {
 		val settings = ready.await().uiSettings
 		settings.isScrollGesturesEnabled = !isReserved

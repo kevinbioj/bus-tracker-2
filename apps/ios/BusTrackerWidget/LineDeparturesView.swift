@@ -41,14 +41,14 @@ struct LineDeparturesView: View {
 	}
 
 	private func width(of passages: [Passage]) -> Double {
-		let hasHours = passages.contains { !TimeLabel.label($0.departure, at: entry.date).isInMinutes }
+		let hasHours = passages.contains { !entry.time(of: $0).isInMinutes }
 		return hasHours ? hoursWidth : minutesWidth
 	}
 
 	@ViewBuilder private func row(_ destination: Board.Destination, on board: Board, widths: ArraySlice<Double>) -> some View {
 		let times = HStack(spacing: 6) {
 			ForEach(Array(zip(destination.passages, widths)), id: \.0.id) { passage, width in
-				TimeLabel(departure: passage.departure, date: entry.date, isRealtime: entry.isRealtime(passage, on: board))
+				TimeLabel(departure: passage.departure, time: entry.time(of: passage), isRealtime: entry.isRealtime(passage, on: board))
 					.frame(width: width, alignment: .trailing)
 			}
 		}

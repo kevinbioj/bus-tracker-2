@@ -10,8 +10,7 @@ import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.alerts.alertsChip
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.attributions
 import fr.kevinbioj.bustracker.catalog.notesChip
 import fr.kevinbioj.bustracker.catalog.rememberAttributions
@@ -26,6 +25,7 @@ import fr.kevinbioj.bustracker.ui.Screen
 import fr.kevinbioj.bustracker.ui.Segmented
 import fr.kevinbioj.bustracker.ui.Symbols
 import fr.kevinbioj.bustracker.ui.Tone
+import fr.kevinbioj.bustracker.ui.foldingChip
 import fr.kevinbioj.bustracker.ui.message
 import fr.kevinbioj.bustracker.ui.rememberNow
 
@@ -83,17 +83,17 @@ private fun StopHeader(key: BoardKey, board: StopBoard?) {
 	}
 }
 
-private fun accessibilityChip(isAccessible: Boolean?) = RowChip("wheelchair", RowChip.Folding.WHEN_SHORT_OF_SPACE) { state ->
+private fun accessibilityChip(isAccessible: Boolean?): RowChip {
 	val label = when (isAccessible) {
 		true -> string(R.string.accessible)
 		false -> string(R.string.not_accessible)
 		null -> string(R.string.unknown)
 	}
-	Chip(label, Symbols.wheelchair, Tone.of(isAccessible), state.isFolded, label, onClick = state.toggle)
+	return foldingChip("wheelchair", Symbols.wheelchair, label, Tone.of(isAccessible))
 }
 
 private fun stationChip(ref: String) = RowChip("station", RowChip.Folding.WHEN_ANOTHER_EXPANDS) { state ->
-	val navigate = LocalNavigate.current
+	val model = LocalModel.current
 	val label = string(R.string.view_station)
-	Chip(label, Symbols.signpost, isFolded = state.isFolded, description = label, shape = MaterialTheme.shapes.small) { navigate(Route.Stop(ref)) }
+	Chip(label, Symbols.signpost, isFolded = state.isFolded, description = label, shape = MaterialTheme.shapes.small) { model.push(SheetRoute.Stop(ref)) }
 }

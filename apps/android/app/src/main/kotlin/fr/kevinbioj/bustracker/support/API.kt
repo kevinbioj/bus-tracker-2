@@ -27,6 +27,8 @@ class Endpoint<T : Any>(val url: HttpUrl, val response: KSerializer<T>) {
 	}
 }
 
+fun <T : Any> Endpoint<T>.decode(body: ByteArray): T = json.decodeFromString(response, body.decodeToString())
+
 /** Réessaie à intervalle régulier jusqu'à une réponse : un démarrage hors ligne laisserait sinon l'écran vide. */
 suspend fun <T : Any> retry(seconds: Int, attempt: suspend () -> T?): T {
 	while (true) {
@@ -52,7 +54,7 @@ object API {
 		.build()
 
 	suspend fun <T : Any> fetch(endpoint: Endpoint<T>): T? = attempt(endpoint.url) { body ->
-		withContext(Dispatchers.Default) { json.decodeFromString(endpoint.response, body.decodeToString()) }
+		withContext(Dispatchers.Default) { endpoint.decode(body) }
 	}
 
 	suspend fun download(url: HttpUrl): ByteArray? = attempt(url) { it }

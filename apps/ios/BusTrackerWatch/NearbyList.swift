@@ -32,11 +32,9 @@ private struct PassageList: View {
 				VStack(spacing: 6) {
 					ForEach(upcoming) { passage in
 						Group {
-							if passage.departure.callsEndpoint != nil {
-								NavigationLink(value: passage) { PassageCard(passage: passage, now: timeline.date) }.buttonStyle(.plain)
-							} else {
-								PassageCard(passage: passage, now: timeline.date)
-							}
+							let isLink = passage.departure.callsEndpoint != nil
+							let card = PassageCard(passage: passage, isLink: isLink, now: timeline.date)
+							if isLink { NavigationLink(value: passage) { card }.buttonStyle(.plain) } else { card }
 						}
 						.transition(.asymmetric(insertion: .opacity, removal: removal))
 					}
@@ -61,6 +59,7 @@ private struct PassageList: View {
 
 private struct PassageCard: View {
 	let passage: Passage
+	let isLink: Bool
 	let now: Date
 
 	var body: some View {
@@ -70,7 +69,7 @@ private struct PassageCard: View {
 				LinePill(line: passage.line, height: 24, maxWidth: 76)
 				if let onDemand = departure.onDemand { OnDemandMark(onDemand: onDemand) }
 				Spacer(minLength: 0)
-				TimeMark(text: departure.timeLabel(.auto, now: now).text, isRealtime: departure.isRealtime, isStruck: departure.isSkipped)
+				DepartureTime(departure: departure, format: .auto, now: now)
 					.font(.achemine(.headline, bold: true))
 					.fixedSize()
 					.foregroundStyle(departure.accent)
@@ -78,7 +77,7 @@ private struct PassageCard: View {
 			if let code = departure.missionCode { MissionCode(code: code) }
 			HStack(spacing: 4) {
 				Text(departure.headsign).font(.achemine(.subheadline, bold: true)).lineLimit(2)
-				if departure.callsEndpoint != nil {
+				if isLink {
 					Spacer(minLength: 0)
 					Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
 				}

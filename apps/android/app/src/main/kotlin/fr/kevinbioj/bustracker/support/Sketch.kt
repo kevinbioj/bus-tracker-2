@@ -14,8 +14,12 @@ abstract class Sketch {
 
 	abstract fun draw(canvas: Canvas)
 
+	fun renderedHeight(metrics: DisplayMetrics): Int = pixels(height, metrics)
+
+	private fun pixels(length: Float, metrics: DisplayMetrics) = max(1, ceil(length * metrics.density).toInt())
+
 	fun render(metrics: DisplayMetrics): Bitmap {
-		val bitmap = createBitmap(max(1, ceil(width * metrics.density).toInt()), max(1, ceil(height * metrics.density).toInt()))
+		val bitmap = createBitmap(pixels(width, metrics), pixels(height, metrics))
 		bitmap.density = metrics.densityDpi
 		val canvas = Canvas(bitmap)
 		canvas.scale(metrics.density, metrics.density)

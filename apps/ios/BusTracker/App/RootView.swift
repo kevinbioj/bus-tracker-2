@@ -3,7 +3,7 @@ import SwiftUI
 struct RootView: View {
 	@Environment(AppModel.self) private var model
 
-	private var showsDockedDetails: Bool { model.isDocked && model.tab == .map && model.sheet.root != nil }
+	private var showsDockedDetails: Bool { model.hasDockedSheet && model.tab == .map }
 
 	var body: some View {
 		@Bindable var model = model
@@ -11,8 +11,8 @@ struct RootView: View {
 			Tab("Carte", systemImage: "map.fill", value: AppTab.map) { MapScreen() }
 			Tab("Données", systemImage: "list.bullet.rectangle.portrait.fill", value: AppTab.data) {
 				NavigationStack(path: $model.dataPath) {
-					NetworksView().readableWidth().navigationDestination(for: Route.self) { route in
-						RouteView(route: route).id(route)
+					NetworksView().readableWidth().navigationDestination(for: DataRoute.self) { route in
+						DataScreen(route: route).id(route)
 					}
 				}
 			}
@@ -59,22 +59,17 @@ private struct DockedDetails: View {
 	}
 }
 
-struct RouteView: View {
-	let route: Route
+private struct DataScreen: View {
+	let route: DataRoute
 
 	var body: some View {
 		Group {
 			switch route {
-			case .journey(let id): JourneyView(id: id)
-			case .stop(let ref): StopView(ref: ref)
-			case .nearby: NearbyView()
-			case .liveLines: LiveLinesView()
 			case .region(let id): RegionView(id: id)
 			case .network(let id): NetworkView(id: id)
 			case .line(let id): LineView(id: id)
 			case .vehicle(let id): VehicleView(id: id)
 			case .journeyActivity(let id): JourneyActivityView(id: id)
-			case .scheduledJourney(let journey): ScheduledJourneyView(journey: journey)
 			}
 		}
 		.readableWidth()

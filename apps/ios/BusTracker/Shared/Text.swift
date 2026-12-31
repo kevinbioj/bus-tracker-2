@@ -26,15 +26,6 @@ nonisolated extension String {
 			.map(String.init)
 	}
 
-	var plainText: String {
-		replacing(/(?i)<(br|\/p|\/li|\/h\d|\/div)[^>]*>/, with: "\n")
-			.replacing(/(?i)<li[^>]*>/, with: "• ")
-			.replacing(/<[^>]+>/, with: "")
-			.decodingEntities
-			.replacing(/\n{3,}/, with: "\n\n")
-			.trimmingCharacters(in: .whitespacesAndNewlines)
-	}
-
 	var decodingEntities: String {
 		var text = replacing(/&#(\d+);/) { match in
 			UInt32(match.1).flatMap(Unicode.Scalar.init).map { String(Character($0)) } ?? ""

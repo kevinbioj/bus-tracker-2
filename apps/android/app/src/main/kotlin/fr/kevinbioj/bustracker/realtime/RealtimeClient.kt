@@ -43,7 +43,7 @@ class RealtimeClient(
 	private val onOpen: () -> Unit,
 	private val onMessage: (ServerMessage) -> Unit,
 ) {
-	enum class Status { CLOSED, CONNECTING, OPEN, INCOMPATIBLE }
+	enum class Status { CLOSED, OPEN, INCOMPATIBLE }
 
 	private companion object {
 		const val PROTOCOL_VERSION = 1
@@ -68,8 +68,7 @@ class RealtimeClient(
 		loop = scope.launch {
 			var attempts = 0
 			while (isActive) {
-				status = Status.CONNECTING
-				status = connect()
+				connect()
 				if (status == Status.INCOMPATIBLE) return@launch
 				attempts = if (status == Status.OPEN) 0 else attempts + 1
 				status = Status.CLOSED
@@ -84,25 +83,23 @@ class RealtimeClient(
 		if (status != Status.INCOMPATIBLE) status = Status.CLOSED
 	}
 
-	private suspend fun connect(): Status = coroutineScope {
+	private suspend fun connect() = coroutineScope {
 		val frames = Channel<String>(Channel.UNLIMITED)
 		val socket = client.newWebSocket(Request.Builder().url(API.REALTIME).build(), FrameListener(frames))
-		var reached = Status.CLOSED
 		try {
 			for (frame in frames) {
 				val message = decode(frame) ?: continue
 				if (message.type != "hello") {
 					onMessage(message)
 				} else if (message.version != PROTOCOL_VERSION) {
-					return@coroutineScope Status.INCOMPATIBLE
+					status = Status.INCOMPATIBLE
+					return@coroutineScope
 				} else {
-					reached = Status.OPEN
-					status = reached
+					status = Status.OPEN
 					onOpen()
 					for (subscription in subscriptions) launch { subscription.sendTo(socket) }
 				}
 			}
-			reached
 		} finally {
 			coroutineContext.job.cancelChildren()
 			socket.close(NORMAL_CLOSURE, null)

@@ -16,8 +16,10 @@ struct CallFade {
 }
 
 struct CallTrack: View {
-	let state: CallState
+	let kind: CallKind
+	let isEmphasized: Bool
 	let isFirst: Bool
+	let isLast: Bool
 	let hasPrevious: Bool
 	let color: Color
 	var fade = CallFade()
@@ -34,15 +36,15 @@ struct CallTrack: View {
 						.opacity(isFirst ? 1 : 0)
 				}
 				.animation(.easeOut(duration: 0.8), value: hasPrevious)
-				Rectangle().fill(state.isLast ? .clear : color).padding(.bottom, -1)
+				Rectangle().fill(isLast ? .clear : color).padding(.bottom, -1)
 			}
 			.frame(width: 4)
-			if state.kind == .skipped {
+			if kind == .skipped {
 				Image(systemName: "xmark.circle.fill").foregroundStyle(.white, Color.cancelled).font(.system(size: 14))
 			} else {
-				let size: CGFloat = state.isEmphasized ? 14 : 11
+				let size: CGFloat = isEmphasized ? 14 : 11
 				Circle()
-					.fill(state.kind == .extra ? Color.extraCall : Color.systemBackground)
+					.fill(kind == .extra ? Color.extraCall : Color.systemBackground)
 					.stroke(color, lineWidth: 3)
 					.frame(width: size, height: size)
 			}

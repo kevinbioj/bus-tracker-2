@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.LineBadge
 import fr.kevinbioj.bustracker.catalog.NetworkLogo
 import fr.kevinbioj.bustracker.catalog.NotesButton
@@ -41,7 +41,7 @@ fun FilterAccessory() {
 		Alignment.CenterVertically,
 	) {
 		Row(
-			Modifier.weight(1f).fillMaxHeight().tappable { model.showOnMap(Route.LiveLines) }.padding(start = 16.dp),
+			Modifier.weight(1f).fillMaxHeight().tappable { model.showOnMap(SheetRoute.LiveLines) }.padding(start = 16.dp),
 			Arrangement.spacedBy(12.dp),
 			Alignment.CenterVertically,
 		) {
@@ -56,6 +56,6 @@ fun FilterAccessory() {
 			}
 		}
 		NotesButton(rememberNotes(listOfNotNull(network?.id))) { open -> BarButton(string(R.string.network_notes), Symbols.info, open) }
-		BarButton(string(R.string.remove_filter), Symbols.close, model::clearFilter)
+		BarButton(string(R.string.remove_filter), Symbols.close, { model.filterBy(null) })
 	}
 }

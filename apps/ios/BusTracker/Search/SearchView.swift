@@ -9,6 +9,7 @@ struct SearchView: View {
 	@State private var places = PlaceSearch()
 	@State private var stops: [StopResult] = []
 	@State private var favoriteStops: [FavoriteStop] = []
+	@State private var isPlaceMissing = false
 
 	private var searchedNetworks: [Int] {
 		Array(model.settings.favoriteNetworks.union([model.filter?.networkId].compactMap { $0 })).sorted()
@@ -38,7 +39,7 @@ struct SearchView: View {
 
 	var body: some View {
 		let networks = model.displayedNetworks
-		let suggested = networks.filter { model.isFavorite(.network($0.id)) }
+		let suggested = model.favorites(among: networks)
 		List {
 			if query.isEmpty {
 				let stops = favoriteStops.filter { model.isFavorite($0.favorite) }
@@ -91,6 +92,7 @@ struct SearchView: View {
 			if let loaded = await retry(every: 5, model.loadFavoriteStops) { favoriteStops = loaded }
 		}
 		.task { model.catalog.ensureNetworks(searchedNetworks) }
+		.alert("Ce lieu est introuvable pour le moment.", isPresented: $isPlaceMissing) {}
 	}
 
 	private func row(_ network: Network) -> some View {
@@ -100,13 +102,16 @@ struct SearchView: View {
 	}
 
 	private func row(_ line: Line) -> some View {
-		Button { model.showAlone(line) } label: { LineCard(line: line, showsNetwork: true) }
+		Button { model.showAlone(line) } label: { LineCard(line: line, subtitle: model.catalog.network(line.networkId)?.name) }
 			.buttonStyle(.plain)
 			.cardRow()
 	}
 
 	private func show(_ completion: MKLocalSearchCompletion) async {
-		guard let item = try? await MKLocalSearch(request: .init(completion: completion)).start().mapItems.first else { return }
+		guard let item = try? await MKLocalSearch(request: .init(completion: completion)).start().mapItems.first else {
+			isPlaceMissing = true
+			return
+		}
 		model.showPlace(item.location.coordinate)
 	}
 }
@@ -124,6 +129,7 @@ private final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
 
 	func search(_ query: String, near region: MKCoordinateRegion) {
 		guard query.count >= 3 else {
+			completer.cancel()
 			results = []
 			return
 		}

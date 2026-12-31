@@ -1,9 +1,9 @@
 import SwiftUI
 
 extension AppModel {
-	func loadPlatforms(of station: StopBoard.Stop) async -> [StopResult] {
+	func loadPlatforms(of station: StopBoard.Stop) async -> [StopResult]? {
 		if station.mode == .rail || station.stopPoints.count < 2 { return [] }
-		let platforms = await API.fetch(.platforms(of: station.ref))?.items ?? []
+		guard let platforms = await API.fetch(.platforms(of: station.ref))?.items else { return nil }
 		return platforms.count > 1 && platforms.contains(where: \.hasDestinations) ? platforms : []
 	}
 
@@ -81,46 +81,5 @@ private struct FavoritePlatformsView: View {
 		.buttonStyle(.plain)
 		.accessibilityAddTraits(isFavorite ? .isSelected : [])
 		.sensoryFeedback(.selection, trigger: isFavorite)
-	}
-}
-
-struct PlatformLines: View {
-	let platform: StopResult
-	var limit = Int.max
-	var showsLogos = true
-	@Environment(AppModel.self) private var model
-
-	var body: some View {
-		let services = platform.services
-		let shown = Array(services.prefix(limit))
-		VStack(alignment: .leading, spacing: 6) {
-			ForEach(platform.networks) { network in
-				let rows = shown.filter { $0.networkId == network.id }
-				if !rows.isEmpty {
-					let grid = grid(rows, last: shown.last?.id, hiddenCount: services.count - shown.count)
-					if showsLogos { grid.beside(NetworkLogo(network: model.catalog.network(network.id))) } else { grid }
-				}
-			}
-		}
-	}
-
-	private func grid(_ services: [StopResult.Service], last: String?, hiddenCount: Int) -> some View {
-		Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
-			ForEach(services) { service in
-				GridRow {
-					LineBadge(line: service.line, height: LineBadge.stopHeight, maxWidth: 72)
-					HStack(spacing: 10) {
-						Text(service.destination).font(.achemine(.subheadline)).lineLimit(1)
-						if hiddenCount > 0, service.id == last {
-							Text("+ \(hiddenCount)")
-								.font(.achemine(.subheadline, bold: true))
-								.foregroundStyle(.secondary)
-								.fixedSize()
-								.accessibilityLabel(hiddenCount == 1 ? "et une autre ligne" : "et \(hiddenCount) autres lignes")
-						}
-					}
-				}
-			}
-		}
 	}
 }

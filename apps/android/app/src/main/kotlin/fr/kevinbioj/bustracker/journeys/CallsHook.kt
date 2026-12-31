@@ -23,8 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.core.view.HapticFeedbackConstantsCompat
-import androidx.core.view.ViewCompat
+import fr.kevinbioj.bustracker.support.snap
 import kotlin.math.abs
 import kotlinx.coroutines.flow.drop
 
@@ -48,7 +47,7 @@ fun rememberCallsHook(index: Int, list: LazyListState, isFollowing: Boolean): Fl
 	}
 	LaunchedEffect(hook) {
 		snapshotFlow { hook.isInPlace }.drop(1).collect {
-			if (it && !hook.isHooked) ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE)
+			if (it && !hook.isHooked) view.snap()
 		}
 	}
 	// La feuille change de hauteur, en s'ouvrant comme quand on la tire.

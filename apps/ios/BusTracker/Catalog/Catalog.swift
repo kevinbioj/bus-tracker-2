@@ -54,6 +54,13 @@ final class Catalog {
 		await networkLoads.value(for: id) { await self.fetchNetwork(id) }
 	}
 
+	func refreshNetwork(_ id: Int) async {
+		await retry(every: Self.retryInterval) {
+			await loadNetwork(id, force: true)
+			return network(id)?.lines
+		}
+	}
+
 	private func fetchNetwork(_ id: Int) async {
 		guard var network = await API.fetch(.network(id)) else { return }
 		let lines = (network.lines ?? []).map { line in

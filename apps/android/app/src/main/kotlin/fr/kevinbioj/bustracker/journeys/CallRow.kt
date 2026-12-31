@@ -25,12 +25,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.stops.PlatformBadge
 import fr.kevinbioj.bustracker.ui.LocalSheet
@@ -61,17 +61,36 @@ class CallFade(index: Int, next: Int) {
 }
 
 @Composable
-fun CallRow(
+fun CallRow(state: CallState, line: Line?, isFirst: Boolean, hasPrevious: Boolean, fade: CallFade, modifier: Modifier = Modifier) {
+	val model = LocalModel.current
+	CallLayout(
+		state, line, isFirst, hasPrevious, if (state.isEmphasized) Type.bodyLarge.bold else Type.bodyLarge,
+		modifier.tappable { model.push(SheetRoute.Stop(state.call.stopRef)) }, fade,
+	) {
+		TimeMark(
+			state.label(model.settings.timeFormat), state.accent, Type.bodyLarge,
+			isRealtime = state.isRealtime, isStruck = state.isSkipped,
+		)
+		state.delay?.let { delay ->
+			Text(
+				if (delay > 0) "+$delay'" else "$delay'",
+				color = if (delay > 0) palette.doubtful else palette.cancelled, style = Type.bodySmall.semibold.digits,
+			)
+		}
+	}
+}
+
+@Composable
+fun CallLayout(
 	state: CallState,
 	line: Line?,
 	isFirst: Boolean,
-	/** Un arrêt précède celui-ci, affiché ou déjà desservi. */
 	hasPrevious: Boolean,
-	fade: CallFade = CallFade.NONE,
+	nameStyle: TextStyle,
 	modifier: Modifier = Modifier,
-	showsTimes: Boolean = true,
+	fade: CallFade = CallFade.NONE,
+	trailing: (@Composable () -> Unit)? = null,
 ) {
-	val navigate = LocalNavigate.current
 	val settings = LocalModel.current.settings
 	val call = state.call
 	val backdrop = LocalSheet.current?.color ?: scheme.surface
@@ -83,7 +102,7 @@ fun CallRow(
 	val below by animateFloatAsState(fade.below, tween(600), label = "below")
 
 	Row(
-		modifier.tappable(onClick = if (showsTimes) ({ navigate(Route.Stop(call.stopRef)) }) else null).padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
+		modifier.padding(horizontal = 16.dp).fillMaxWidth().defaultMinSize(minHeight = 48.dp).drawBehind {
 			val width = 4.dp.toPx()
 			val left = 8.dp.toPx() - width / 2
 			val middle = size.height / 2
@@ -122,7 +141,6 @@ fun CallRow(
 			} else {
 				Box(
 					Modifier.size(if (state.isEmphasized) 17.dp else 14.dp)
-						// Sous le rond estompé, un fond opaque cache la barre.
 						.background(backdrop, CircleShape)
 						.alpha(alpha)
 						.background(if (state.status == CallStatus.UNSCHEDULED) palette.extraCall else scheme.surface, CircleShape)
@@ -134,7 +152,7 @@ fun CallRow(
 			Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
 				Text(
 					call.stopName, Modifier.weight(1f, fill = false), if (state.isSkipped) scheme.onSurfaceVariant else scheme.onSurface,
-					style = if (state.isEmphasized && showsTimes) Type.bodyLarge.bold else Type.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+					style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
 					textDecoration = TextDecoration.LineThrough.takeIf { state.isSkipped },
 				)
 				call.platformName?.let { PlatformBadge(it) }
@@ -142,17 +160,6 @@ fun CallRow(
 			}
 			if (details.isNotEmpty()) Text(details, color = scheme.onSurfaceVariant, style = Type.bodySmall)
 		}
-		if (showsTimes) Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) {
-			TimeMark(
-				state.label(settings.timeFormat), state.accent, Type.bodyLarge,
-				isRealtime = state.isRealtime, isStruck = state.isSkipped,
-			)
-			state.delay?.let { delay ->
-				Text(
-					if (delay > 0) "+$delay'" else "$delay'",
-					color = if (delay > 0) palette.doubtful else palette.cancelled, style = Type.bodySmall.semibold.digits,
-				)
-			}
-		}
+		if (trailing != null) Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.End) { trailing() }
 	}
 }

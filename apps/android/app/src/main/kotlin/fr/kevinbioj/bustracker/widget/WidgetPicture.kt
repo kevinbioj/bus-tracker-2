@@ -7,10 +7,9 @@ import fr.kevinbioj.bustracker.stops.isRealtime
 import fr.kevinbioj.bustracker.stops.isSkipped
 import fr.kevinbioj.bustracker.stops.note
 import fr.kevinbioj.bustracker.stops.timeLabel
-import fr.kevinbioj.bustracker.support.MINUTES_UNIT
 import fr.kevinbioj.bustracker.support.Sketch
 import fr.kevinbioj.bustracker.support.TimeFormat
-import fr.kevinbioj.bustracker.support.durationLabel
+import fr.kevinbioj.bustracker.support.TimeText
 import fr.kevinbioj.bustracker.support.minutesBetween
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.support.time
@@ -74,7 +73,7 @@ class WidgetPainter(
 		RefreshPiece(age, fonts.regular, 12 * scale, color, showsArrow = !moment.isRefreshing)
 
 	private fun paint(board: Board): WidgetPicture {
-		val age = if (moment.isFrozen) board.loadedAt.time() else durationLabel(minutesBetween(board.loadedAt, now))
+		val age = if (moment.isFrozen) board.loadedAt.time() else TimeText.Minutes(minutesBetween(board.loadedAt, now)).text
 		val refresh = refreshPiece(age.takeUnless { isSmall }, if (board.isStale(now)) colors.doubtful else colors.secondary)
 		val header = header(board, refresh)
 		val room = height - header.leading.height - HEADER_SPACING
@@ -87,7 +86,7 @@ class WidgetPainter(
 	}
 
 	private fun header(board: Board, refresh: Sketch): Strip {
-		val line = board.line?.takeIf { kind == WidgetKind.LINE }
+		val line = board.line
 		val spacing = if (kind == WidgetKind.STOP) 6f else if (isSmall) 5f else 8f
 		val mark = line?.let { if (isSmall) mark(it, 18f, 44f) else mark(it, MARK_HEIGHT, MARK_WIDTH) }
 		val room = width - refresh.width - 2 * spacing - (mark?.let { it.width + spacing } ?: 0f)
@@ -178,7 +177,7 @@ class WidgetPainter(
 	private val timeSize get() = (if (isSmall) 13 else 15) * scale
 
 	private fun columnWidth(passages: List<Passage>, board: Board): Float {
-		val hasHours = passages.any { !isInMinutes(it.departure) }
+		val hasHours = passages.any { !it.departure.timeLabel(format, now).isInMinutes }
 		return max((if (hasHours) 50 else 30) * scale, passages.maxOfOrNull { time(it, board, timeSize).width } ?: 0f)
 	}
 
@@ -197,11 +196,9 @@ class WidgetPainter(
 		val isRealtime = board.isRealtime(passage, now)
 		val color = if (isRealtime || !departure.isRealtime) colors.accent(departure) else colors.label
 		return TimePiece(
-			departure.timeLabel(format, now).removeSuffix(MINUTES_UNIT), fonts.bold, size, color, isRealtime, isStruck = departure.isSkipped,
+			departure.timeLabel(format, now).value, fonts.bold, size, color, isRealtime, isStruck = departure.isSkipped,
 		)
 	}
-
-	private fun isInMinutes(departure: Departure) = departure.timeLabel(format, now).endsWith(MINUTES_UNIT)
 
 	private fun describe(passage: Passage): String {
 		val departure = passage.departure
@@ -212,7 +209,7 @@ class WidgetPainter(
 	}
 
 	private fun describeTime(departure: Departure) =
-		listOfNotNull(departure.timeLabel(format, now), departure.note()).joinToString(", ")
+		listOfNotNull(departure.timeLabel(format, now).text, departure.note()).joinToString(", ")
 
 	private companion object {
 		const val SMALL_WIDTH = 240f

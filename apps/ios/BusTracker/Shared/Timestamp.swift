@@ -71,7 +71,7 @@ nonisolated struct Timestamp: Decodable, Hashable, Sendable {
 		return try? Date(String(text), strategy: .iso8601)
 	}
 
-	func time(in timeZone: TimeZone) -> String { date.formatted("HH:mm", in: timeZone) }
+	func time(in timeZone: TimeZone) -> String { date.formatted(Date.timePattern, in: timeZone) }
 
 	/// À l'heure dite, un véhicule est encore là : il a une minute pour partir.
 	func hasPassed(at now: Date) -> Bool { date < now.addingTimeInterval(-60) }
@@ -95,6 +95,8 @@ nonisolated extension Date {
 	static let dayMonthPattern = localizedPattern("ddMM")
 	static let longDayPattern = localizedPattern("dMMMMyyyy")
 	static let isoDayPattern = "yyyy-MM-dd"
+	static let timePattern = "HH:mm"
+	static let preciseTimePattern = "HH:mm:ss"
 
 	private static func localizedPattern(_ template: String) -> String {
 		DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: .interface) ?? template

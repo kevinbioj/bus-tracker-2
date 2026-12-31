@@ -63,7 +63,5 @@ data class SelectedStop(val ref: String, val board: StopBoard?) {
 data class DrawnLine(val id: Int, val isRail: Boolean, val colors: LineColors, val segments: List<List<Coordinate>>)
 
 data class DrawnJourney(
-	val journey: Journey, val path: JourneyPath?, val colors: LineColors, val isRail: Boolean, private val showsCalls: Boolean,
-) {
-	val drawnCalls: List<Call> get() = if (showsCalls) journey.calls.filter { it.coordinate != null } else emptyList()
-}
+	val journey: Journey, val path: JourneyPath?, val colors: LineColors, val isRail: Boolean, val calls: List<Call>,
+)

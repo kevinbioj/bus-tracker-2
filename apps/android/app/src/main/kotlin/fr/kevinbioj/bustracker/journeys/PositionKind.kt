@@ -21,24 +21,26 @@ import fr.kevinbioj.bustracker.ui.section
 
 /** D'où vient une position, du plus fiable au moins fiable. */
 enum class PositionKind(
-	@StringRes private val labelId: Int, @StringRes private val titleId: Int, val tone: Tone, @StringRes private val explanationId: Int,
+	@StringRes private val labelId: Int, @StringRes private val titleId: Int, val tone: Tone, @StringRes private val summaryId: Int,
+	@StringRes private val explanationId: Int,
 ) {
 	GPS(
 		R.string.position_gps, R.string.position_gps_title, Tone.GREEN,
-		R.string.position_gps_explanation,
+		R.string.position_gps_summary, R.string.position_gps_explanation,
 	),
 	ESTIMATED(
 		R.string.position_estimated, R.string.position_estimated_title, Tone.ORANGE,
-		R.string.position_estimated_explanation,
+		R.string.position_estimated_summary, R.string.position_estimated_explanation,
 	),
 	SCHEDULED(
 		R.string.position_scheduled, R.string.position_scheduled_title, Tone.RED,
-		R.string.position_scheduled_explanation,
+		R.string.position_scheduled_summary, R.string.position_scheduled_explanation,
 	),
 	;
 
 	val label: String get() = string(labelId)
 	val title: String get() = string(titleId)
+	val summary: String get() = string(summaryId)
 	val explanation: String get() = string(explanationId)
 }
 

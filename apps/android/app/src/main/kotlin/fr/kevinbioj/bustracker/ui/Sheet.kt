@@ -70,19 +70,17 @@ class SheetState {
 }
 
 /** Feuille où se trouve un écran. [handleHeight] : place à laisser à la poignée, posée par-dessus son contenu. */
-class SheetSurface(val color: Color, val handleHeight: Dp)
+class SheetSurface(val color: Color, val scrolledBarColor: Color, val handleHeight: Dp)
 
 val LocalSheet = compositionLocalOf<SheetSurface?> { null }
 
 val LocalDismiss = compositionLocalOf<(() -> Unit)?> { null }
 
-/** Position de la feuille pendant qu'on la tire ou qu'elle rejoint un arrêt. Tout s'y mesure en pixels. */
 private class SheetMotion(
 	private val scope: CoroutineScope,
 	private val state: SheetState,
 	private val heights: Map<Detent, Float>,
 	private val visible: Animatable<Float, *>,
-	/** Une feuille qui redescend ne se rattrape plus. */
 	private val isHeld: () -> Boolean,
 	private val onDismiss: () -> Unit,
 ) : NestedScrollConnection {
@@ -117,7 +115,6 @@ private class SheetMotion(
 		scope.launch { settleAt(nearest, -velocity) }
 	}
 
-	// La liste ne défile qu'une fois la feuille en grand ; revenue en haut, elle rend la main à la feuille.
 	override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
 		if (source != NestedScrollSource.UserInput || available.y >= 0 || height >= largest) return Offset.Zero
 		val used = max(available.y, height - largest)
@@ -132,7 +129,6 @@ private class SheetMotion(
 	}
 
 	override suspend fun onPreFling(available: Velocity): Velocity {
-		// Amenée à un arrêt par le doigt seul, elle n'a plus qu'à s'en souvenir.
 		heights.entries.firstOrNull { abs(it.value - height) < 1f }?.let {
 			if (isHeld()) state.detent = it.key
 			return Velocity.Zero
@@ -202,6 +198,7 @@ fun <T : Any> Sheet(item: T?, state: SheetState, onDismiss: () -> Unit, content:
 @Composable
 private fun BoxWithConstraintsScope.Panel(motion: SheetMotion, content: @Composable () -> Unit) {
 	val color = BottomSheetDefaults.ContainerColor
+	val scrolledBarColor = scheme.surfaceContainerHigh
 	Surface(
 		Modifier.align(Alignment.BottomCenter)
 			.layout { measurable, constraints ->
@@ -217,7 +214,7 @@ private fun BoxWithConstraintsScope.Panel(motion: SheetMotion, content: @Composa
 		color = color,
 		shadowElevation = 6.dp,
 	) {
-		CompositionLocalProvider(LocalSheet provides remember(color) { SheetSurface(color, handleHeight = 20.dp) }, content = content)
+		CompositionLocalProvider(LocalSheet provides remember(color, scrolledBarColor) { SheetSurface(color, scrolledBarColor, handleHeight = 20.dp) }, content = content)
 		// Un gris moyen se voit aussi bien sur un fond clair que sur un fronton noir.
 		Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
 			Box(Modifier.padding(top = 8.dp).size(32.dp, 4.dp).background(Color(0xB3808080), CircleShape))
@@ -250,7 +247,7 @@ fun ModalSheet(isPresented: Boolean, onDismiss: () -> Unit, isTall: Boolean = fa
 		contentWindowInsets = { WindowInsets(0) },
 	) {
 		CompositionLocalProvider(
-			LocalSheet provides remember(color) { SheetSurface(color, handleHeight = 0.dp) },
+			LocalSheet provides remember(color) { SheetSurface(color, scrolledBarColor = color, handleHeight = 0.dp) },
 			LocalDismiss provides onDismiss,
 			LocalBack provides null,
 			LocalBottomBarHeight provides 0.dp,

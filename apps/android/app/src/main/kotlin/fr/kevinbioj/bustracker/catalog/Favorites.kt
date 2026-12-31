@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
-import fr.kevinbioj.bustracker.app.LocalModel
+import fr.kevinbioj.bustracker.settings.LocalSettings
 import fr.kevinbioj.bustracker.settings.Settings
 import fr.kevinbioj.bustracker.support.string
 import fr.kevinbioj.bustracker.ui.BarButton
@@ -19,7 +19,6 @@ sealed interface Favorite {
 	data class Network(val id: Int) : Favorite
 	data class Line(val id: Int) : Favorite
 
-	/** [ref] : celle d'une station. */
 	data class Stop(val ref: String) : Favorite
 	data class Platform(val ref: String, val station: String) : Favorite
 }
@@ -58,12 +57,12 @@ fun starSymbol(isFavorite: Boolean): ImageVector = if (isFavorite) Symbols.star 
 
 @Composable
 fun FavoriteMark(favorite: Favorite) {
-	if (LocalModel.current.settings.isFavorite(favorite)) Symbol(Symbols.star, 16.dp, favoriteColor, description = string(R.string.favorite))
+	if (LocalSettings.current.isFavorite(favorite)) Symbol(Symbols.star, 16.dp, favoriteColor, description = string(R.string.favorite))
 }
 
 @Composable
 fun FavoriteBarButton(favorite: Favorite) {
-	val settings = LocalModel.current.settings
+	val settings = LocalSettings.current
 	val isFavorite = settings.isFavorite(favorite)
 	BarButton(toggleTitle(isFavorite), starSymbol(isFavorite)) { settings.toggle(favorite) }
 }
@@ -75,7 +74,7 @@ fun FavoriteRow(
 	menu: @Composable () -> Unit = {},
 	content: @Composable (openMenu: () -> Unit) -> Unit,
 ) {
-	val settings = LocalModel.current.settings
+	val settings = LocalSettings.current
 	val isFavorite = settings.isFavorite(favorite)
 	val toggle = { settings.toggle(favorite) }
 	MenuRow(

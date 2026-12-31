@@ -6,19 +6,15 @@ import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.fill
 import fr.kevinbioj.bustracker.support.stroke
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.Property
-import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconRotate
 import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
@@ -46,41 +42,24 @@ internal class PathStopsLayer(private val source: String, private val canvas: Ma
 		iconRotate(get("angle")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconOffset(get("shift")),
 		iconSize(interpolate(linear(), zoom(), stop(10, get("farSize")), stop(14, 1f))),
 	)
-	val names = names("$source-labels", isSelected = false).apply { minZoom = LABELS_MIN_ZOOM }
-	val selectedName = names("$source-selected-label", isSelected = true)
-
-	private fun names(id: String, isSelected: Boolean) =
-		labels(id, source, iconAnchor(Property.ICON_ANCHOR_TOP_LEFT), iconOffset(get("offset")), filter = eq(get("selected"), isSelected))
+	val names = sideLabels("$source-labels", source, isSelected = false).apply { minZoom = LABELS_MIN_ZOOM }
+	val selectedName = sideLabels("$source-selected-label", source, isSelected = true)
 
 	init {
 		canvas.addSource(source)
 	}
 
-	suspend fun runCalls(content: MapContent) = coroutineScope {
-		launch { snapshotFlow { content.journey?.isRail == true }.collect(::nameFrom) }
-		snapshotFlow { displayedCalls(content) }.collect(::show)
-	}
-
-	suspend fun runLines(content: MapContent, camera: MapCamera, bundle: () -> List<BundledLine>) = coroutineScope {
-		launch { snapshotFlow { content.linePaths.let { lines -> lines.isNotEmpty() && lines.all { it.isRail } } }.collect(::nameFrom) }
-		snapshotFlow { lineStopsInput(content, camera, bundle()) }.collectLatest { input ->
-			show(withContext(Dispatchers.Default) { input?.let(::placeLineStops).orEmpty() })
+	suspend fun run(stops: Flow<List<PathStop>>, isRail: () -> Boolean) = coroutineScope {
+		launch { snapshotFlow(isRail).collect { names.minZoom = if (it) RAIL_LABELS_MIN_ZOOM else LABELS_MIN_ZOOM } }
+		stops.collect {
+			shown = it
+			canvas.show(source, it.map(::feature))
 		}
-	}
-
-	private fun nameFrom(isRail: Boolean) {
-		names.minZoom = if (isRail) RAIL_LABELS_MIN_ZOOM else LABELS_MIN_ZOOM
-	}
-
-	private fun show(stops: List<PathStop>) {
-		shown = stops
-		canvas.show(source, stops.map(::feature))
 	}
 
 	private fun feature(stop: PathStop): MapCanvas.FeatureBuilder {
 		val scale = if (stop.isSelected) SELECTED_SCALE else if (stop.isNarrow) NARROW_SCALE else 1f
-		return point(stop.coordinate) {
-			set("selected", stop.isSelected)
+		return marker(stop.coordinate, stop.isSelected) {
 			set("icon", PathStopImage(stop.edge, stop.center, stop.status, stop.span, scale))
 			set("angle", stop.angle)
 			set("shift", stop.shiftX, stop.shiftY)

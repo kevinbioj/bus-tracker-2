@@ -10,7 +10,6 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.support.Coordinate
-import fr.kevinbioj.bustracker.support.Hue
 import fr.kevinbioj.bustracker.support.Viewpoint
 import fr.kevinbioj.bustracker.support.tick
 import kotlin.coroutines.resume
@@ -31,10 +30,6 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
-/**
- * Tient la carte et tout ce qui y est posé. Les marqueurs ne passent pas par Compose : ce sont des couches de la
- * carte, qui suivent [content] chacune de leur côté.
- */
 class MapController(
 	private val context: Context,
 	private val scope: CoroutineScope,
@@ -51,21 +46,26 @@ class MapController(
 		data class Call(val stopRef: String, val coordinate: Coordinate) : Target
 	}
 
+	private class TouchableLayers(
+		val vehicles: VehiclesLayer, val stops: StopsLayer, val lineStops: PathStopsLayer, val calls: PathStopsLayer,
+	)
+
 	private companion object {
 		/** Rayon, en dp, dans lequel un marqueur est touché. */
 		const val TOUCH_RADIUS = 24.0
 
 		/** Avance, en dp, de ce qui prime à distance comparable. */
 		const val ADVANTAGE = 6.0
+
+		/** Position de l'utilisateur, comme la montrent les autres cartes d'Android. */
+		const val LOCATION_COLOR = 0xFF1A73E8.toInt()
 	}
 
 	val mapView: MapView
 	val camera: MapCamera
 	private val typeface = context.resources.getFont(R.font.achemine_bold)
 	private var isDisplayed by mutableStateOf(false)
-	private var calls: PathStopsLayer? = null
-	private var lineStops: PathStopsLayer? = null
-	private var vehicles: VehiclesLayer? = null
+	private var layers: TouchableLayers? = null
 
 	init {
 		MapLibre.getInstance(context)
@@ -106,10 +106,11 @@ class MapController(
 	private suspend fun display(map: MapLibreMap, appearance: MapAppearance) = coroutineScope {
 		val style = map.loadStyle(MapStyle.load(context, appearance))
 		val canvas = MapCanvas(style, typeface)
-		val calls = PathStopsLayer("bt-calls", canvas).also { calls = it }
-		val lineStops = PathStopsLayer("bt-line-stops", canvas).also { lineStops = it }
+		val calls = PathStopsLayer("bt-calls", canvas)
+		val lineStops = PathStopsLayer("bt-line-stops", canvas)
 		val stops = StopsLayer(content, canvas, camera)
-		val vehicles = VehiclesLayer(content, canvas, camera).also { vehicles = it }
+		val vehicles = VehiclesLayer(content, canvas, camera)
+		layers = TouchableLayers(vehicles, stops, lineStops, calls)
 		val paths = PathsLayer(content, canvas, { vehicles.glidingProgress }, { vehicles.showsDots })
 
 		// Les tracés passent sous les noms de rues.
@@ -123,8 +124,10 @@ class MapController(
 		).forEach(style::addLayer)
 		isDisplayed = true
 
-		launch { calls.runCalls(content) }
-		launch { lineStops.runLines(content, camera) { paths.bundle } }
+		launch { calls.run(callsOnPath(content)) { content.journey?.isRail == true } }
+		launch {
+			lineStops.run(stopsOnLines(content, camera) { paths.bundle }) { content.linePaths.let { lines -> lines.isNotEmpty() && lines.all { it.isRail } } }
+		}
 		launch { stops.run() }
 		// Avant les tracés, qui attendent de lui où couper celui de la course.
 		launch { vehicles.run() }
@@ -145,9 +148,9 @@ class MapController(
 	private fun showUser(map: MapLibreMap, style: Style) {
 		// Le point garde le bleu du système : aux couleurs de l'app, il passerait pour un véhicule.
 		val options = LocationComponentOptions.builder(context)
-			.foregroundTintColor(Hue.LOCATION)
-			.bearingTintColor(Hue.LOCATION)
-			.accuracyColor(Hue.LOCATION)
+			.foregroundTintColor(LOCATION_COLOR)
+			.bearingTintColor(LOCATION_COLOR)
+			.accuracyColor(LOCATION_COLOR)
 			.accuracyAlpha(0.12f)
 			.trackingGesturesManagement(false)
 			.enableStaleState(false)
@@ -164,6 +167,7 @@ class MapController(
 	}
 
 	private fun select(map: MapLibreMap, location: LatLng) {
+		val layers = layers ?: return onTap(null)
 		val density = context.resources.displayMetrics.density
 		val point = map.projection.toScreenLocation(location)
 
@@ -175,16 +179,16 @@ class MapController(
 
 		val vehicle = nearest(content.vehicles.values, 0f) { it.coordinate }
 		val stop = listOfNotNull(
-			nearest(displayedStops(content, camera), StopSignImage.plateCenter(1f)) { it.coordinate }
+			nearest(layers.stops.shown, StopSignImage.plateCenter(1f)) { it.coordinate }
 				?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
-			nearest(lineStops?.shown.orEmpty(), 0f) { it.coordinate }?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
+			nearest(layers.lineStops.shown, 0f) { it.coordinate }?.let { (stop, distance) -> Target.Stop(stop.ref, stop.coordinate) to distance },
 		).minByOrNull { it.second }
-		val call = nearest(calls?.shown.orEmpty(), 0f) { it.coordinate }
+		val call = nearest(layers.calls.shown, 0f) { it.coordinate }
 		val closest = minOf(vehicle?.second ?: Double.POSITIVE_INFINITY, stop?.second ?: Double.POSITIVE_INFINITY)
 		val target = when {
 			// Les arrêts de la course affichée passent en premier. Parmi des points, il y a toujours un véhicule plus près du
 			// doigt : ils l'emportent alors dès qu'ils sont à portée.
-			call != null && (vehicles?.showsDots == true || call.second <= closest + ADVANTAGE) ->
+			call != null && (layers.vehicles.showsDots || call.second <= closest + ADVANTAGE) ->
 				Target.Call(call.first.ref, call.first.coordinate)
 			// À distance comparable, le véhicule l'emporte sur les autres arrêts : il est dessiné par-dessus.
 			vehicle != null && vehicle.second <= (stop?.second ?: Double.POSITIVE_INFINITY) + ADVANTAGE ->

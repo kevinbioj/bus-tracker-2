@@ -32,25 +32,23 @@ class TimestampTest {
 	@Test
 	fun `libellés de période`() {
 		assertEquals("Décembre 2026", monthLabel("2026-12"))
-		assertEquals("mer.", weekday("2026-12-23"))
-		assertEquals("23", dayNumber("2026-12-23"))
 	}
 
 	@Test
 	fun `compte à rebours`() {
 		val now = Instant.parse("2026-12-23T13:00:30Z")
 		fun at(time: String, format: TimeFormat = TimeFormat.RELATIVE) =
-			Timestamp.parse("2026-12-23T${time}Z").label(format, now, imminent = "Imminent")
-		assertEquals("Imminent", at("13:01:29"))
+			Timestamp.parse("2026-12-23T${time}Z").label(format, now).text
+		assertEquals("< 1 min", at("13:01:29"))
 		assertEquals("1 min", at("13:01:30"))
 		assertEquals("59 min", at("13:59:30"))
 		assertEquals("1h00", at("14:00:30"))
 		assertEquals("1h05", at("14:05:30"))
-		assertEquals("Imminent", at("12:50:00"))
+		assertEquals("< 1 min", at("12:50:00"))
 		assertEquals("12:50", at("12:50:00", format = TimeFormat.ABSOLUTE))
 		assertEquals("59 min", at("14:00:29", format = TimeFormat.AUTO))
 		assertEquals("14:00", at("14:00:30", format = TimeFormat.AUTO))
-		assertEquals("Imminent", at("12:50:00", format = TimeFormat.AUTO))
+		assertEquals("< 1 min", at("12:50:00", format = TimeFormat.AUTO))
 	}
 
 	@Test

@@ -11,14 +11,12 @@ struct FilterPicker: View {
 
 	var body: some View {
 		let networks = model.displayedNetworks
-		let favorites = networks.filter { model.isFavorite(.network($0.id)) }
 		let favoriteLines = favoriteLines(in: networks)
 		NavigationStack(path: $path) {
 			List {
 				if query.isEmpty {
 					if !favoriteLines.isEmpty { Section(title: "Lignes favorites") { ForEach(favoriteLines, content: row) } }
-					if !favorites.isEmpty { Section(title: "Réseaux favoris") { ForEach(favorites, content: row) } }
-					regions(of: networks)
+					NetworkSections(networks: networks, link: Step.region, row: row)
 				} else {
 					Section(title: "Résultats") { ForEach(networks.filter { $0.matches(query) }, content: row) }
 				}
@@ -28,7 +26,8 @@ struct FilterPicker: View {
 			.navigationBarTitleDisplayMode(.inline)
 			.navigationDestination(for: Step.self) { step in
 				switch step {
-				case .region(let id): region(id)
+				case .region(let id):
+					RegionNetworks(id: id, networks: networks, row: row).navigationBarTitleDisplayMode(.inline).dismissButton()
 				case .network(let id): LinePicker(networkId: id)
 				}
 			}
@@ -41,26 +40,6 @@ struct FilterPicker: View {
 			path = [region.map { .region($0.id) }, .network(networkId)].compactMap { $0 }
 		}
 		.task { model.catalog.ensureLines(model.settings.favoriteLines) }
-	}
-
-	@ViewBuilder
-	private func regions(of networks: [Network]) -> some View {
-		let (regions, others) = model.catalog.byRegion(networks)
-		if !regions.isEmpty {
-			Section(title: "Régions") {
-				ForEach(regions, id: \.region.id) { region, networks in
-					NavigationLink(value: Step.region(region.id)) { RegionLabel(region: region, networks: networks) }
-				}
-			}
-		}
-		if !others.isEmpty { Section(title: "Autres réseaux") { ForEach(others, content: row) } }
-	}
-
-	private func region(_ id: Int) -> some View {
-		List(model.displayedNetworks.filter { $0.regionId == id }, rowContent: row)
-			.navigationTitle(model.catalog.region(id)?.name ?? "")
-			.navigationBarTitleDisplayMode(.inline)
-			.dismissButton()
 	}
 
 	private func favoriteLines(in networks: [Network]) -> [Line] {
@@ -117,7 +96,7 @@ private struct LinePicker: View {
 		}
 		.task {
 			if model.filter?.networkId == networkId { selection = Set(model.filter?.lineIds ?? []) }
-			await model.catalog.loadNetwork(networkId, force: true)
+			await model.catalog.refreshNetwork(networkId)
 		}
 		.sensoryFeedback(.selection, trigger: selection)
 	}

@@ -1,5 +1,6 @@
 package fr.kevinbioj.bustracker.map
 
+import androidx.compose.runtime.snapshotFlow
 import fr.kevinbioj.bustracker.journeys.CallStatus
 import fr.kevinbioj.bustracker.stops.StopMarker
 import fr.kevinbioj.bustracker.stops.stopIdOf
@@ -12,6 +13,11 @@ import fr.kevinbioj.bustracker.support.isDark
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.withContext
 
 /** Plus loin, le serveur ne regarderait qu'une partie des stations de l'écran, et leurs points se toucheraient. */
 internal const val LINE_STOPS_MIN_ZOOM = 9.0
@@ -47,10 +53,12 @@ internal data class PathStop(
 	val isSelected: Boolean,
 )
 
-internal fun displayedCalls(content: MapContent): List<PathStop> {
+internal fun callsOnPath(content: MapContent): Flow<List<PathStop>> = snapshotFlow { displayedCalls(content) }
+
+private fun displayedCalls(content: MapContent): List<PathStop> {
 	val drawn = content.journey ?: return emptyList()
 	val consulted = content.selectedStop?.ref?.let(::stopIdOf)
-	return drawn.drawnCalls.mapNotNull { call ->
+	return drawn.calls.mapNotNull { call ->
 		val coordinate = call.coordinate ?: return@mapNotNull null
 		PathStop(
 			ref = call.stopRef,
@@ -94,9 +102,13 @@ internal data class LineStopsInput(
 	val worldSize: Double,
 )
 
-internal fun lineStopsInput(content: MapContent, camera: MapCamera, bundle: List<BundledLine>): LineStopsInput? {
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun stopsOnLines(content: MapContent, camera: MapCamera, bundle: () -> List<BundledLine>): Flow<List<PathStop>> =
+	snapshotFlow { lineStopsInput(content, camera, bundle()) }
+		.mapLatest { input -> withContext(Dispatchers.Default) { input?.let(::placeLineStops).orEmpty() } }
+
+private fun lineStopsInput(content: MapContent, camera: MapCamera, bundle: List<BundledLine>): LineStopsInput? {
 	val zoom = camera.viewport?.zoom ?: return null
-	// Les tracés d'un filtre retiré restent en mémoire le temps que les suivants soient rangés.
 	val lineIds = content.tracedLineIds
 	val lines = bundle.filter { it.line.id in lineIds }
 	if (zoom < LINE_STOPS_MIN_ZOOM || lines.isEmpty()) return null

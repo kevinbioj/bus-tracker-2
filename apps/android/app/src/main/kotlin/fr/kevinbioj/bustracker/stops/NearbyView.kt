@@ -14,7 +14,6 @@ import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
 import fr.kevinbioj.bustracker.support.Remote
 import fr.kevinbioj.bustracker.support.string
-import fr.kevinbioj.bustracker.ui.ActiveEffect
 import fr.kevinbioj.bustracker.ui.BarButton
 import fr.kevinbioj.bustracker.ui.Loading
 import fr.kevinbioj.bustracker.ui.Screen
@@ -27,12 +26,9 @@ import fr.kevinbioj.bustracker.ui.scheme
 @Composable
 fun NearbyView() {
 	val model = LocalModel.current
-	// Une feuille qui redescend montre encore ce qu'elle contenait.
 	var state by remember { mutableStateOf(model.live.nearby) }
 	model.live.nearby?.let { state = it }
 	val now by rememberNow()
-
-	ActiveEffect(model.navigator.coveredHeight) { model.nearby.recenter() }
 
 	Screen(
 		title = string(R.string.nearby_departures),

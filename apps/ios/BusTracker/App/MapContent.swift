@@ -1,6 +1,7 @@
 import MapKit
 
 extension AppModel {
+	private static let vehicleLabelsMinimumZoom = 13.0
 	private static let stopsMinimumZoom = 13.5
 	/// Plus tôt que sur le web : un écran de téléphone montre moins de terrain au même zoom.
 	private static let stopPointsMinimumZoom = 15.0
@@ -37,58 +38,7 @@ extension AppModel {
 			if let vehicle { model.follow(vehicle) } else { model.map.stopFollowing() }
 		}
 		keep(\.sheetPlacement) { model, _ in model.recenterSheetSubject() }
-	}
-
-	func keepActivityInSync() {
-		keep(\.widgetSettings) { model, settings in
-			settings.save()
-			model.followActivity.refresh()
-		}
-		keep(\.followedDate) { model, date in
-			if let date { Task { await model.loadSchedule(of: date) } }
-		}
-		keep(\.followedJourney) { model, journey in
-			model.followActivity.show(journey)
-			if journey == .gone { model.closeSheet() }
-		}
-	}
-
-	private var followedDetails: Journey? { sheet.isFollowing ? activeJourney?.details.value : nil }
-	private var followedDate: JourneyDate? { followedDetails?.date }
-
-	private func loadSchedule(of date: JourneyDate) async {
-		await retry(every: 30) {
-			guard followedDate == date, followedSchedule?.date != date, let stopRef = followedDetails?.calls.first?.stopRef else { return true }
-			guard let found = await API.fetch(date.scheduledCalls(from: stopRef)) else { return nil }
-			if followedDate == date { followedSchedule = .init(date: date, calls: found.calls) }
-			return true
-		}
-	}
-
-	private var followedJourney: FollowedJourney {
-		guard sheet.isFollowing, let id = sheet.journeyId else { return .none }
-		switch live.journeys[id]?.details {
-		case .loaded(let journey):
-			let line = catalog.line(journey.lineId)
-			if journey.lineId != nil, line == nil { return .pending }
-			let scheduled = followedSchedule.flatMap { $0.date == journey.date ? $0.calls : nil } ?? []
-			let state = FollowAttributes.ContentState(journey, line: line, scheduled: scheduled, previous: followActivity.state(of: id))
-			return .running(id: id, state: state, seenAt: journey.position.recordedAt.date)
-		case .unavailable: return .gone
-		case .loading, nil: return .pending
-		}
-	}
-
-	private func keep<Value: Equatable & Sendable>(
-		_ value: KeyPath<AppModel, Value>, _ apply: @escaping (AppModel, Value) -> Void
-	) {
-		Task {
-			var last: Value?
-			for await current in Observations({ self[keyPath: value] }) where current != last {
-				last = current
-				apply(self, current)
-			}
-		}
+		keep(\.hasLostFollowed) { if $1 { $0.sheet.close() } }
 	}
 
 	// MARK: Serveur
@@ -108,7 +58,7 @@ extension AppModel {
 		}
 		guard let area = map.visibleArea else { return subscriptions }
 		let networkIds = filter.map { [$0.networkId] }
-		let lineIds = filter?.selectedLineIds
+		let lineIds = filter?.lineIds
 		let margin = 0.1
 		subscriptions.markers = .init(
 			bounds: area.bounds.widened(by: margin), networkIds: networkIds, lineIds: lineIds,
@@ -126,28 +76,25 @@ extension AppModel {
 		return subscriptions
 	}
 
-	/// Sans les lignes de ces réseaux, `DepartureRows` masquerait leurs départs.
 	private var shownNetworkIds: Set<Int> {
-		var ids = Set([activeJourney?.details.value?.networkId].compactMap { $0 })
+		var ids = departureNetworkIds.union(consultedStop?.board?.stop.networkIds ?? [])
+		if let id = activeJourney?.details.value?.networkId { ids.insert(id) }
 		if settings.showStopLines {
 			for stop in live.stops.items.values { for point in stop.stopPoints { ids.formUnion(point.lines.map(\.networkId)) } }
 		}
-		if let board = consultedStop?.board { ids.formUnion(board.stop.networkIds + board.departures.compactMap(\.lineNetworkId)) }
-		ids.formUnion((live.nearby.value ?? []).compactMap(\.lineNetworkId))
 		return ids
 	}
 
 	// MARK: Carte
 
-	private var activeJourney: LiveData.JourneyState? { sheet.journeyId.flatMap { live.journeys[$0] } }
+	var activeJourney: LiveData.JourneyState? { sheet.journeyId.flatMap { live.journeys[$0] } }
 
 	private var mapStyle: MapStyle { .init(theme: settings.mapTheme, background: settings.mapBackground) }
 
 	private var vehicleStyle: VehicleLayer.Style {
-		var style = VehicleLayer.Style(selectedId: sheet.journeyId, showsNumbers: settings.showVehicleNumber)
-		if filter?.selectsLines == true { style.labelMinimumZoom = 0 }
-		style.showsOnlySelected = sheet.isFollowing
-		return style
+		.init(
+			selectedId: sheet.journeyId, showsNumbers: settings.showVehicleNumber,
+			labelMinimumZoom: filter?.selectsLines == true ? 0 : Self.vehicleLabelsMinimumZoom, showsOnlySelected: sheet.isFollowing)
 	}
 
 	private var stopMarks: [StopMark] {
@@ -254,8 +201,7 @@ extension AppModel {
 	// MARK: Caméra
 
 	private var dockedMargins: UIEdgeInsets {
-		guard isDocked else { return .zero }
-		return .init(top: 0, left: dockedWidth, bottom: filter == nil ? 0 : DockedFilter.reservedHeight, right: 0)
+		.init(top: 0, left: dockedCover, bottom: showsDockedFilter ? DockedFilter.reservedHeight : 0, right: 0)
 	}
 
 	/// Plier ou déplier un iPhone Duo change la place de la fiche, qui pourrait recouvrir ce dont elle parle.
@@ -278,13 +224,13 @@ extension AppModel {
 		return viewport(of: sheet.awaitingCenter)
 	}
 
-	private func viewport(of route: Route?) -> Viewport? {
+	private func viewport(of route: SheetRoute?) -> Viewport? {
 		switch route {
 		case .journey(let id):
 			live.journeys[id]?.details.value.map { .init(center: $0.position.coordinate, zoom: 14) }
 		case .stop(let ref):
 			board(ref).map { .init(center: $0.coordinate, zoom: Self.consultedStopZoom) }
-		default: nil
+		case .nearby, .liveLines, .scheduledJourney, nil: nil
 		}
 	}
 
@@ -302,9 +248,9 @@ extension AppModel {
 
 	/// Rien pendant qu'on consulte un arrêt empilé sur la fiche : la carte le montre, et revient au véhicule avec elle.
 	private var followedVehicle: FollowedVehicle? {
-		guard sheet.isFollowing, let following = sheet.following, sheet.top == .journey(following.journeyId),
-			let position = activeJourney?.details.value?.position
-		else { return nil }
+		guard sheet.showsFollowed, let following = sheet.following, let position = activeJourney?.details.value?.position else { return nil }
 		return .init(position: position, zoom: following.zoom)
 	}
+
+	private var hasLostFollowed: Bool { sheet.isFollowing && activeJourney?.details.isUnavailable == true }
 }

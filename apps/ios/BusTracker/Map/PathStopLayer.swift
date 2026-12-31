@@ -17,13 +17,8 @@ nonisolated struct PathStopMark: Equatable, Sendable {
 }
 
 final class PathStopLayer {
-	enum Style {
-		case journey
-		case lines
-	}
-
 	fileprivate struct Context {
-		let style: Style
+		let nameRank: (Int) -> MarkerRank
 		let zoom: Double
 		let heading: Double
 
@@ -32,18 +27,18 @@ final class PathStopLayer {
 
 	private let mapView: MKMapView
 	private let labels: LabelLayout
-	private let style: Style
+	private let nameRank: (Int) -> MarkerRank
 	private let dots: AnnotationSet<PathStopAnnotation>
 	/// À part des points : dans une desserte, les véhicules passent entre les deux.
 	private let names: AnnotationSet<PathStopAnnotation>
 	private var annotations: [PathStopAnnotation] { Array(dots.all) + names.all }
 	private var drawn: Context?
-	private var context: Context { .init(style: style, zoom: mapView.zoom, heading: mapView.shownHeading) }
+	private var context: Context { .init(nameRank: nameRank, zoom: mapView.zoom, heading: mapView.shownHeading) }
 
-	init(mapView: MKMapView, labels: LabelLayout, style: Style) {
+	init(mapView: MKMapView, labels: LabelLayout, nameRank: @escaping (_ order: Int) -> MarkerRank) {
 		self.mapView = mapView
 		self.labels = labels
-		self.style = style
+		self.nameRank = nameRank
 		dots = .init(mapView: mapView)
 		names = .init(mapView: mapView)
 		mapView.register(PathStopView.self)
@@ -119,12 +114,7 @@ private final class PathStopNameView: LabeledAnnotationView, PathStopDrawnView {
 	func configure(_ mark: PathStopMark, _ context: PathStopLayer.Context) {
 		labelMinimumZoom = mark.labelMinimumZoom
 		let x = (mark.isSelected ? 20 : 17) + context.length(of: mark.span) / 2
-		rank =
-			switch context.style {
-			case _ where mark.isSelected: .selectedStopName(order: mark.order)
-			case .journey: .callName(order: mark.order)
-			case .lines: .lineStopName(order: mark.order)
-			}
+		rank = mark.isSelected ? .selectedStopName(order: mark.order) : context.nameRank(mark.order)
 		setLabel(TagDrawing(text: mark.name, colors: mark.colors, isMuted: mark.kind == .skipped).image, at: .init(x: x, y: -1))
 	}
 }
@@ -138,7 +128,6 @@ private final class PathStopView: LabeledAnnotationView, PathStopDrawnView {
 		super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
 		frame.size = Self.size
 		dotLayer.frame = bounds
-		// Seule la colonne du milieu s'étire : le disque devient une pilule.
 		dotLayer.contentsCenter = .init(x: 0.48, y: 0, width: 0.04, height: 1)
 		addLayerBelowLabel(dotLayer)
 	}

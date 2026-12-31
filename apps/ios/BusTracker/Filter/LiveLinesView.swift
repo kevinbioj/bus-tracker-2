@@ -11,7 +11,7 @@ struct LiveLinesView: View {
 		.toolbar {
 			ToolbarItem(placement: .topBarLeading) {
 				Button("Changer de ligne", systemImage: "line.3.horizontal.decrease") {
-					model.closeSheet()
+					model.sheet.close()
 					model.tool = .filter
 				}
 			}
@@ -99,12 +99,10 @@ private struct LiveVehiclesList: View {
 		.contentShape(.rect)
 	}
 
-	/// Rien si une ligne manque à l'appel.
 	private func load() async -> [Entry]? {
 		let timeZone = model.catalog.timeZone(ofNetwork: model.filter?.networkId)
 		var loaded: [Entry] = []
 		for line in lines {
-			// Les trains se suivent par leur course, le reste par son véhicule.
 			guard let entries = line.type == .rail ? await trains(on: line, timeZone) : await vehicles(on: line, timeZone) else { return nil }
 			loaded += entries
 		}

@@ -52,7 +52,7 @@ struct VehicleView: View {
 	}
 
 	private func title(_ vehicle: Vehicle) -> String {
-		Vehicle.title(number: vehicle.number, type: vehicle.type, line: model.catalog.line(vehicle.activity.lineId))
+		vehicle.title(on: model.catalog.line(vehicle.activity.lineId))
 	}
 
 	private func loadVehicle() async {
@@ -117,8 +117,6 @@ struct VehicleView: View {
 		.buttonStyle(.plain)
 	}
 
-	// MARK: Par mois
-
 	@ViewBuilder private func monthActivities(_ vehicle: Vehicle, _ shownMonth: String) -> some View {
 		Section {
 			ForEach(timeline?.timeline ?? []) { day in
@@ -140,8 +138,6 @@ struct VehicleView: View {
 			MonthPicker(months: vehicle.activeMonths, selection: .init(get: { shownMonth }, set: { month = $0 }))
 		}
 	}
-
-	// MARK: Par jour
 
 	@ViewBuilder private func dayActivities(_ vehicle: Vehicle) -> some View {
 		Section {

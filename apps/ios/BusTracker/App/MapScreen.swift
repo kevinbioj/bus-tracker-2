@@ -11,9 +11,9 @@ struct MapScreen: View {
 			.overlay { if model.sheet.isNearbyAroundMap { NearbyMark().transition(.opacity) } }
 			.animation(.smooth(duration: 0.2), value: model.sheet.isNearbyAroundMap)
 			.overlay(alignment: .bottom) {
-				if model.isDocked, model.filter != nil {
+				if model.showsDockedFilter {
 					DockedFilter()
-						.padding(.leading, model.dockedWidth)
+						.padding(.leading, model.dockedCover)
 						.padding(.trailing, MapButton.size + 2 * Self.controlMargin)
 						.transition(.opacity)
 				}

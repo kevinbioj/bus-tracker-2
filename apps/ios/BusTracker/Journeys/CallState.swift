@@ -68,11 +68,34 @@ struct CallState {
 		}
 	}
 
-	var flag: (symbol: String, label: String)? {
+	fileprivate var flag: (symbol: String, label: String)? {
 		if !isLast, let onDemand = call.onDemand { return (onDemand.symbol, onDemand.label) }
 		if call.isPickupOnly { return ("arrow.up.right", String(localized: "Montée uniquement")) }
 		if call.isDropOffOnly { return ("arrow.down.right", String(localized: "Descente uniquement")) }
 		return nil
+	}
+}
+
+struct CallName: View {
+	let name: String
+	let kind: CallKind
+	let font: Font
+
+	var body: some View {
+		Text(name)
+			.font(font)
+			.strikethrough(kind == .skipped)
+			.foregroundStyle(kind == .skipped ? .secondary : .primary)
+			.lineLimit(2)
+	}
+}
+
+struct CallFlagMark: View {
+	let state: CallState
+	let font: Font
+
+	var body: some View {
+		if let flag = state.flag { Image(systemName: flag.symbol).font(font).foregroundStyle(.secondary).accessibilityLabel(flag.label) }
 	}
 }
 

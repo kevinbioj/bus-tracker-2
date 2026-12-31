@@ -20,8 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.kevinbioj.bustracker.R
 import fr.kevinbioj.bustracker.app.LocalModel
-import fr.kevinbioj.bustracker.app.LocalNavigate
-import fr.kevinbioj.bustracker.app.Route
+import fr.kevinbioj.bustracker.app.SheetRoute
 import fr.kevinbioj.bustracker.catalog.Catalog
 import fr.kevinbioj.bustracker.catalog.Line
 import fr.kevinbioj.bustracker.catalog.LineBadge
@@ -43,24 +42,22 @@ import kotlin.math.roundToInt
 
 fun LazyListScope.departures(
 	departures: List<Departure>, catalog: Catalog, now: Instant, isArrivals: Boolean = false, onPlatform: Boolean = false,
-	/** Station ou quai du tableau ; sans lui, chaque départ vient de sa propre station. */
 	stopRef: String? = null,
 ) {
-	// Sans sa ligne, un passage n'aurait qu'un « ? » pour pictogramme.
 	val rows = departures.mapNotNull { departure -> catalog.line(departure.lineId)?.let { departure to it } }
 	items(rows) { (departure, line) ->
-		val navigate = LocalNavigate.current
+		val model = LocalModel.current
 		val route = departure.route(stopRef ?: departure.stopAreaRef ?: departure.stopRef)
-		val description = if (route is Route.Journey) string(R.string.locates_the_vehicle_on_the_map) else string(R.string.shows_the_stops_served)
-		Box(Modifier.tappable(description, onClick = route?.let { { navigate(it) } })) { DepartureRow(departure, line, route, now, isArrivals, onPlatform) }
+		val description = if (route is SheetRoute.Journey) string(R.string.locates_the_vehicle_on_the_map) else string(R.string.shows_the_stops_served)
+		Box(Modifier.tappable(description, onClick = route?.let { { model.push(it) } })) { DepartureRow(departure, line, route, now, isArrivals, onPlatform) }
 	}
 }
 
-private fun Departure.route(stopRef: String): Route? =
-	trackedJourneyId?.let(Route::Journey) ?: date?.let { Route.ScheduledJourney(stopRef, this) }
+private fun Departure.route(stopRef: String): SheetRoute? =
+	trackedJourneyId?.let(SheetRoute::Journey) ?: date?.let { SheetRoute.ScheduledJourney(stopRef, this) }
 
 @Composable
-private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
+private fun DepartureRow(departure: Departure, line: Line, route: SheetRoute?, now: Instant, isArrivals: Boolean, onPlatform: Boolean) {
 	val settings = LocalModel.current.settings
 	val accent = departure.accent(palette, scheme.onSurface)
 	val note = departure.note(onPlatform)
@@ -98,7 +95,7 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 		departure.platformName?.let { PlatformBadge(it) }
 		Column(horizontalAlignment = Alignment.End) {
 			TimeMark(
-				departure.timeLabel(settings.timeFormat, now), accent, Type.bodyMedium,
+				departure.timeLabel(settings.timeFormat, now).text, accent, Type.bodyMedium,
 				isRealtime = departure.isRealtime, isStruck = departure.isSkipped,
 			)
 			if (note != null) {
@@ -107,7 +104,7 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 				Text(aimedTime, color = accent.copy(alpha = 0.55f), style = Type.labelSmall.digits, textDecoration = TextDecoration.LineThrough)
 			}
 		}
-		Symbol(Symbols.locate, 16.dp, scheme.onSurfaceVariant, Modifier.alpha(if (route is Route.Journey) 1f else 0f))
+		Symbol(Symbols.locate, 16.dp, scheme.onSurfaceVariant, Modifier.alpha(if (route is SheetRoute.Journey) 1f else 0f))
 	}
 }
 

@@ -81,7 +81,7 @@ fun JourneyFaresView(fares: JourneyFares, calls: List<Call>, line: Line?) {
 							val isFirst = call.stopOrder == calls.first().stopOrder
 							val isLast = call.stopOrder == calls.last().stopOrder
 							val state = CallState(call, line?.type, isLast = isLast, now = now)
-							CallRow(state, line, isFirst, hasPrevious = !isFirst, showsTimes = false)
+							CallLayout(state, line, isFirst, hasPrevious = !isFirst, nameStyle = Type.bodyLarge)
 						}
 					}
 					ZoneBand(fares.zoneName(zoneIds), list, key)

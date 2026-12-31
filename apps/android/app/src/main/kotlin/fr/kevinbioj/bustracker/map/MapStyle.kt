@@ -21,6 +21,9 @@ object MapStyle {
 		"&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM" +
 		"&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
 
+	fun credits(appearance: MapAppearance): String =
+		if (appearance == MapAppearance.SATELLITE) "© IGN · OpenStreetMap" else "© OpenStreetMap · OpenMapTiles"
+
 	private class Palette(
 		val land: String, val water: String, val green: String, val wood: String, val residential: String, val hospital: String,
 		val school: String, val shops: String, val building: String, val buildingEdge: String, val road: String,

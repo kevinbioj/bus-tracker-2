@@ -40,10 +40,8 @@ data class Timestamp(val instant: Instant, val localTime: String) {
 		return Timestamp(instant + duration, moved.toString().take(5))
 	}
 
-	fun label(format: TimeFormat, now: Instant, imminent: String = LESS_THAN_A_MINUTE): String {
-		if (format.isAbsolute(instant, now)) return localTime
-		return durationLabel(minutesBetween(now, instant), imminent)
-	}
+	fun label(format: TimeFormat, now: Instant): TimeText =
+		if (format.isAbsolute(instant, now)) TimeText.Clock(localTime) else TimeText.Minutes(minutesBetween(now, instant))
 
 	object Serializer : KSerializer<Timestamp> {
 		override val descriptor = PrimitiveSerialDescriptor("Timestamp", PrimitiveKind.STRING)
@@ -58,13 +56,24 @@ data class Timestamp(val instant: Instant, val localTime: String) {
 	}
 }
 
-const val MINUTES_UNIT = " min"
-private const val LESS_THAN_A_MINUTE = "< 1$MINUTES_UNIT"
+sealed interface TimeText {
+	val value: String
+	val isInMinutes: Boolean get() = false
+	val isImminent: Boolean get() = false
+	val text: String get() = if (isInMinutes) "$value min" else value
 
-fun durationLabel(minutes: Long, imminent: String = LESS_THAN_A_MINUTE): String = when {
-	minutes < 1 -> imminent
-	minutes < 60 -> "$minutes$MINUTES_UNIT"
-	else -> "${minutes / 60}h${(minutes % 60).toString().padStart(2, '0')}"
+	data class Clock(override val value: String) : TimeText
+
+	data class Minutes(private val minutes: Long) : TimeText {
+		override val isInMinutes: Boolean get() = minutes < 60
+		override val isImminent: Boolean get() = minutes < 1
+		override val value: String
+			get() = when {
+				isImminent -> "< 1"
+				isInMinutes -> "$minutes"
+				else -> "${minutes / 60}h${(minutes % 60).toString().padStart(2, '0')}"
+			}
+	}
 }
 
 fun Timestamp?.time(zone: ZoneId): String = this?.instant?.time(zone) ?: "--:--"
