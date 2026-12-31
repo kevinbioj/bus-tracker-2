@@ -116,5 +116,5 @@ private fun DepartureRow(departure: Departure, line: Line, route: Route?, now: I
 	}
 }
 
-private fun distanceLabel(meters: Double): String =
+fun distanceLabel(meters: Double): String =
 	if (meters >= 1000) String.format(interfaceLocale, "%.1f km", meters / 1000) else "${(meters / 10).roundToInt() * 10} m"

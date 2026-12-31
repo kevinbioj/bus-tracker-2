@@ -8,6 +8,7 @@
 	<string name="accessibility">Accessibilité</string>
 	<string name="accessibility_of_stops_and_trips">Accessibilité des arrêts et des courses</string>
 	<string name="accessible">Accessible</string>
+	<string name="add_the_widget">Ajouter le widget</string>
 	<string name="add_to_favorites">Mettre en favori</string>
 	<string name="additional_service">Service renforcé</string>
 	<string name="additional_stop">Desserte supplémentaire</string>
@@ -15,6 +16,7 @@
 	<string name="air_conditioning">Climatisation</string>
 	<string name="air_conditioning_absent">Absente</string>
 	<string name="air_conditioning_out_of_service">Climatisation hors-service</string>
+	<string name="all_directions">Toutes directions</string>
 	<string name="all_networks">Tous les réseaux</string>
 	<string name="all_operators">Tous les opérateurs</string>
 	<string name="all_types">Tous les types</string>
@@ -39,6 +41,8 @@
 	<string name="cancelled_short">Supp.</string>
 	<string name="cash">Espèces</string>
 	<string name="change_line">Changer de ligne</string>
+	<string name="choose_a_line">Choisir une ligne</string>
+	<string name="choose_a_stop">Choisir un arrêt</string>
 	<string name="clear">Effacer</string>
 	<string name="close">Fermer</string>
 	<string name="contactless_bank_card">Carte bancaire sans contact</string>
@@ -118,6 +122,7 @@
 	<string name="my_location">Ma position</string>
 	<string name="nearby_departures">Départs à proximité</string>
 	<string name="nearby_departures_are_unavailable">Les départs à proximité sont indisponibles.</string>
+	<string name="nearby_stops">Arrêts à proximité</string>
 	<string name="need_help">Besoin d\'aide ?</string>
 	<string name="network_line_stop_or_place">Réseau, ligne, arrêt ou lieu</string>
 	<string name="network_notes">Notes du réseau</string>
@@ -133,12 +138,14 @@
 	<string name="no_activity_was_recorded_on_this_day">Aucune activité n\'a été enregistrée ce jour.</string>
 	<string name="no_air_conditioning">Climatisation absente</string>
 	<string name="no_arrival_within_the_next_two_hours">Aucune arrivée dans les deux prochaines heures.</string>
+	<string name="no_departure_before">Aucun départ avant %s.</string>
 	<string name="no_departure_within_the_next_two_hours">Aucun passage dans les deux prochaines heures.</string>
 	<string name="no_departure_within_walking_reach_in_the_next">Aucun départ atteignable à pied dans les deux prochaines heures.</string>
 	<string name="no_identifiable_vehicle_is_running_on_this_line">Aucun véhicule identifiable ne circule sur la ligne.</string>
 	<string name="no_line_matches_this_search">Aucune ligne ne correspond à cette recherche.</string>
 	<string name="no_news_for_now">Aucune actualité pour le moment</string>
 	<string name="no_service">Service interrompu</string>
+	<string name="no_stop_matches_this_search">Aucun arrêt ne correspond à cette recherche.</string>
 	<string name="no_vehicle_is_running_on_these_lines">Aucun véhicule ne circule sur ces lignes</string>
 	<string name="no_vehicle_matches_these_criteria">Aucun véhicule ne correspond à ces critères.</string>
 	<string name="no_vehicle_was_seen_on_this_line_on">Aucun véhicule n\'a été observé sur cette ligne à cette date.</string>
@@ -196,6 +203,7 @@
 	<string name="position_scheduled_summary">Approximation calculée avec les horaires prévus, sans tenir compte des retards.</string>
 	<string name="position_scheduled_title">Position théorique</string>
 	<string name="possibly_cancelled">Potentiellement supprimée</string>
+	<string name="preview">Aperçu</string>
 	<string name="previous_month">Mois précédent</string>
 	<string name="prices">Prix</string>
 	<string name="published_on">Publiée le %s</string>
@@ -203,6 +211,7 @@
 	<string name="reconnecting">Reconnexion…</string>
 	<string name="recorded_time">Heure de relevé</string>
 	<string name="reduced_service">Service réduit</string>
+	<string name="refresh">Actualiser</string>
 	<string name="regions">Régions</string>
 	<string name="relative_time">Heure relative</string>
 	<string name="remove_filter">Retirer le filtre</string>
@@ -210,8 +219,10 @@
 	<string name="results">Résultats</string>
 	<string name="run_number">Numéro de voiture</string>
 	<string name="satellite">Satellite</string>
+	<string name="save">Enregistrer</string>
 	<string name="search_for_a_line">Rechercher une ligne</string>
 	<string name="search_for_a_network_or_city">Rechercher un réseau ou une ville</string>
+	<string name="search_for_a_stop">Rechercher un arrêt</string>
 	<string name="search_hint">Un réseau, un arrêt, une ville, une adresse, ou une ligne de vos réseaux favoris. Pour un autre réseau, précisez son nom : « LiA 15 ».</string>
 	<string name="search_prompt">Rechercher</string>
 	<string name="search_title">Recherche</string>
@@ -304,6 +315,14 @@
 	<string name="whether_bikes_are_allowed">Prise en charge des vélos</string>
 	<string name="whole_station">Toute la station</string>
 	<string name="whole_trip">Toute la course</string>
+	<string name="widget_all_lines">Sans choix, toutes les lignes sont affichées.</string>
+	<string name="widget_choose_a_line">Touchez pour choisir une ligne de cet arrêt.</string>
+	<string name="widget_choose_a_stop">Touchez pour choisir un arrêt.</string>
+	<string name="widget_line">Ligne à un arrêt</string>
+	<string name="widget_line_description">Les deux prochains passages d\'une ligne à un arrêt, vers chacune de ses destinations.</string>
+	<string name="widget_stop">Prochains départs</string>
+	<string name="widget_stop_description">Les prochains départs d\'un arrêt, toutes lignes confondues ou dans les directions de votre choix.</string>
+	<string name="widget_unavailable">Départs indisponibles pour le moment.</string>
 	<string name="working">Fonctionnelle</string>
 	<string name="your_feedback">Vos retours</string>
 	<string name="zone_name">Zone %s</string>

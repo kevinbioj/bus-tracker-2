@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@android:id/background"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@drawable/widget_background"
+	android:clipToOutline="true"
+	tools:targetApi="31">
+
+	<LinearLayout
+		android:id="@+id/widget_content"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:orientation="vertical">
+
+		<LinearLayout
+			android:id="@+id/widget_strips"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+		<LinearLayout
+			android:id="@+id/widget_message"
+			android:layout_width="match_parent"
+			android:layout_height="0dp"
+			android:layout_weight="1"
+			android:gravity="center"
+			android:orientation="vertical"
+			android:visibility="gone">
+
+			<ImageView
+				android:id="@+id/widget_message_text"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				tools:ignore="ContentDescription" />
+
+			<FrameLayout
+				android:id="@+id/widget_retry"
+				android:layout_width="48dp"
+				android:layout_height="48dp"
+				android:visibility="gone">
+
+				<ImageView
+					android:id="@+id/widget_retry_symbol"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_gravity="center"
+					android:importantForAccessibility="no" />
+
+				<ProgressBar
+					android:id="@+id/widget_retry_progress"
+					android:layout_width="14dp"
+					android:layout_height="14dp"
+					android:layout_gravity="center"
+					android:indeterminateTint="@color/widget_secondary"
+					android:visibility="gone" />
+			</FrameLayout>
+		</LinearLayout>
+	</LinearLayout>
+
+	<FrameLayout
+		android:id="@+id/widget_refresh"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="top|end"
+		android:visibility="gone"
+		tools:ignore="RtlHardcoded">
+
+		<ImageView
+			android:id="@+id/widget_refresh_symbol"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="end|center_vertical"
+			android:importantForAccessibility="no" />
+
+		<ProgressBar
+			android:id="@+id/widget_refresh_progress"
+			android:layout_width="12dp"
+			android:layout_height="12dp"
+			android:layout_gravity="end|center_vertical"
+			android:indeterminateTint="@color/widget_secondary"
+			android:visibility="gone" />
+	</FrameLayout>
+</FrameLayout>

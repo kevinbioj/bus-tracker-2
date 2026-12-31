@@ -37,6 +37,16 @@ Un paquet par domaine, modèles, adresses de l'API et écrans ensemble, comme da
 
 Rien n'est à « rafraîchir ». Ce que la carte montre (`DisplayedContent`) et ce que le serveur envoie (`Subscriptions`) découlent de l'état observable et suivent ses changements. Un réglage qui touche la carte n'a donc qu'à être lu dans `DisplayedContent`.
 
+## Widgets
+
+Les deux de l'app iOS, « Prochains départs » et « Ligne à un arrêt », avec le même rendu, dans `widget/` :
+
+- **Dessin** : Android refuse à un widget toute autre police que les siennes. `WidgetPainter` compose donc chaque rang en image (`WidgetDrawing.kt`, `WidgetPicture.kt`), en clair et en sombre, que `WidgetViews` pose dans une vue du système. Un changement de présentation sur iOS s'y reporte à la main.
+- **Minutes** : `Widgets` programme une alarme par minute, qui ne réveille pas le téléphone. Android la retarde jusqu'à 75 % de son délai : `tickTrigger` la demande plus tôt pour que cette limite tombe sur la minute. En économie d'énergie, qui bloque ces alarmes, le widget affiche des heures et non des minutes.
+- **Relevé** : toutes les 15 minutes, 30 sans départ, gardé dans `ResponseCache` pour redessiner sans réseau. Le bouton du widget passe par `WidgetRefreshJob` si le réseau lui est refusé.
+- **Configuration** : `WidgetConfigurationActivity`, ouverte à l'ajout, puis par le crayon du lanceur à partir d'Android 12.
+- **Aperçus du sélecteur** : générés par l'app à partir d'Android 15 (`publishPreviews`). Avant, ce sont les images `widget_*_preview.png`, à refaire si la présentation change.
+
 ## Ce qui diffère d'iOS
 
 - **Fond de carte** : Plans n'existe pas sur Android. `MapStyle` reprend le style du site, lu dans `apps/client/public/map-styles`, avec les teintes de Plans.

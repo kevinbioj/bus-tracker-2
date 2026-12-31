@@ -37,5 +37,41 @@
 				<data android:scheme="bustracker" />
 			</intent-filter>
 		</activity>
+
+		<activity
+			android:name=".widget.WidgetConfigurationActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+			android:excludeFromRecents="true"
+			android:exported="true"
+			android:taskAffinity=""
+			android:windowSoftInputMode="adjustResize">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+			</intent-filter>
+		</activity>
+
+		<receiver android:name=".widget.StopDeparturesWidget" android:exported="false" android:label="@string/widget_stop">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+			</intent-filter>
+			<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_stop" />
+		</receiver>
+		<receiver android:name=".widget.LineDeparturesWidget" android:exported="false" android:label="@string/widget_line">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+			</intent-filter>
+			<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_line" />
+		</receiver>
+		<service
+			android:name=".widget.WidgetRefreshJob"
+			android:exported="false"
+			android:permission="android.permission.BIND_JOB_SERVICE" />
+		<receiver android:name=".widget.WidgetReceiver" android:exported="false">
+			<intent-filter>
+				<action android:name="android.intent.action.LOCALE_CHANGED" />
+				<action android:name="android.intent.action.TIME_SET" />
+				<action android:name="android.intent.action.TIMEZONE_CHANGED" />
+			</intent-filter>
+		</receiver>
 	</application>
 </manifest>

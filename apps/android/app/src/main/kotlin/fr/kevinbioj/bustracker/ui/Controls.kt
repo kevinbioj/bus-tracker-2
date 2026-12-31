@@ -111,8 +111,8 @@ fun <T> Segmented(options: List<Pair<T, String>>, selection: T, modifier: Modifi
 }
 
 @Composable
-fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-	Button(onClick, modifier.heightIn(min = 48.dp)) { Text(title) }
+fun PrimaryButton(title: String, modifier: Modifier = Modifier, isEnabled: Boolean = true, onClick: () -> Unit) =
+	Button(onClick, modifier.heightIn(min = 48.dp), isEnabled) { Text(title) }
 
 @Composable
 fun ActionButton(

@@ -47,9 +47,13 @@ data class StopResult(
 	val networks: List<ServingNetwork>,
 	val platformCode: String? = null,
 	val temporary: Boolean = false,
+	private val latitude: Double? = null,
+	private val longitude: Double? = null,
 ) {
 	@Serializable
 	data class ServingNetwork(val id: Int, val lines: List<ServedLine>)
+
+	val coordinate: Coordinate? get() = latitude?.let { latitude -> longitude?.let { Coordinate(latitude, it) } }
 
 	val hasDestinations: Boolean get() = networks.any { network -> network.lines.any { it.directions.isNotEmpty() } }
 
@@ -111,7 +115,7 @@ object StopSearch {
 	private const val MAXIMUM_REFS = 100
 
 	@Serializable
-	private data class Response(val items: List<StopResult>)
+	data class Response(val items: List<StopResult>)
 
 	/** Les arrêts des environs de [near] d'abord. Vide si rien ne correspond, ou si le serveur ne répond pas. */
 	suspend fun search(query: String, countries: Set<String>, near: Coordinate?): List<StopResult> {
@@ -137,10 +141,12 @@ object StopSearch {
 	}
 
 	/** Nulles si le serveur ne répond pas. Une station qui n'existe plus manque à l'appel. */
-	private suspend fun describe(refs: Set<String>): List<StopResult>? {
+	suspend fun describe(refs: Set<String>): List<StopResult>? {
 		if (refs.isEmpty()) return emptyList()
-		return API.fetch(Endpoint.of<Response>("stops", query = refs.sorted().take(MAXIMUM_REFS).map { "ref" to it }))?.items
+		return API.fetch(endpoint(refs))?.items
 	}
+
+	fun endpoint(refs: Set<String>) = Endpoint.of<Response>("stops", query = refs.sorted().take(MAXIMUM_REFS).map { "ref" to it })
 
 	private fun endpoint(query: String, countries: Set<String>, near: Coordinate?) = Endpoint.of<Response>(
 		"stops", "search",

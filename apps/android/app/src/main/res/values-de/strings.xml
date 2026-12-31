@@ -7,6 +7,7 @@
 	<string name="accessibility">Barrierefreiheit</string>
 	<string name="accessibility_of_stops_and_trips">Barrierefreiheit von Haltestellen und Fahrten</string>
 	<string name="accessible">Barrierefrei</string>
+	<string name="add_the_widget">Widget hinzufügen</string>
 	<string name="add_to_favorites">Zu Favoriten hinzufügen</string>
 	<string name="additional_service">Zusätzlicher Betrieb</string>
 	<string name="additional_stop">Zusätzliche Bedienung</string>
@@ -14,6 +15,7 @@
 	<string name="air_conditioning">Klimaanlage</string>
 	<string name="air_conditioning_absent">Nicht vorhanden</string>
 	<string name="air_conditioning_out_of_service">Klimaanlage außer Betrieb</string>
+	<string name="all_directions">Alle Richtungen</string>
 	<string name="all_networks">Alle Netze</string>
 	<string name="all_operators">Alle Betreiber</string>
 	<string name="all_types">Alle Typen</string>
@@ -38,6 +40,8 @@
 	<string name="cancelled_short">Entf.</string>
 	<string name="cash">Bargeld</string>
 	<string name="change_line">Linie wechseln</string>
+	<string name="choose_a_line">Linie auswählen</string>
+	<string name="choose_a_stop">Haltestelle auswählen</string>
 	<string name="clear">Löschen</string>
 	<string name="close">Schließen</string>
 	<string name="contactless_bank_card">Kontaktlose Bankkarte</string>
@@ -117,6 +121,7 @@
 	<string name="my_location">Mein Standort</string>
 	<string name="nearby_departures">Abfahrten in der Nähe</string>
 	<string name="nearby_departures_are_unavailable">Abfahrten in der Nähe sind nicht verfügbar.</string>
+	<string name="nearby_stops">Haltestellen in der Nähe</string>
 	<string name="need_help">Brauchen Sie Hilfe?</string>
 	<string name="network_line_stop_or_place">Netz, Linie, Haltestelle oder Ort</string>
 	<string name="network_notes">Erläuterungen zum Netz</string>
@@ -132,12 +137,14 @@
 	<string name="no_activity_was_recorded_on_this_day">An diesem Tag wurde keine Aktivität erfasst.</string>
 	<string name="no_air_conditioning">Keine Klimaanlage</string>
 	<string name="no_arrival_within_the_next_two_hours">Keine Ankunft in den nächsten zwei Stunden.</string>
+	<string name="no_departure_before">Keine Abfahrt vor %s.</string>
 	<string name="no_departure_within_the_next_two_hours">Keine Abfahrt in den nächsten zwei Stunden.</string>
 	<string name="no_departure_within_walking_reach_in_the_next">Keine zu Fuß erreichbare Abfahrt in den nächsten zwei Stunden.</string>
 	<string name="no_identifiable_vehicle_is_running_on_this_line">Auf dieser Linie ist kein identifizierbares Fahrzeug unterwegs.</string>
 	<string name="no_line_matches_this_search">Keine Linie entspricht dieser Suche.</string>
 	<string name="no_news_for_now">Derzeit keine News</string>
 	<string name="no_service">Kein Betrieb</string>
+	<string name="no_stop_matches_this_search">Keine Haltestelle entspricht dieser Suche.</string>
 	<string name="no_vehicle_is_running_on_these_lines">Auf diesen Linien sind keine Fahrzeuge im Einsatz</string>
 	<string name="no_vehicle_matches_these_criteria">Kein Fahrzeug entspricht diesen Kriterien.</string>
 	<string name="no_vehicle_was_seen_on_this_line_on">An diesem Tag wurde auf dieser Linie kein Fahrzeug beobachtet.</string>
@@ -195,6 +202,7 @@
 	<string name="position_scheduled_summary">Näherung, berechnet anhand der geplanten Fahrzeiten, ohne Berücksichtigung von Verspätungen.</string>
 	<string name="position_scheduled_title">Fahrplanbasierte Position</string>
 	<string name="possibly_cancelled">Möglicherweise ausgefallen</string>
+	<string name="preview">Vorschau</string>
 	<string name="previous_month">Vorheriger Monat</string>
 	<string name="prices">Preise</string>
 	<string name="published_on">Veröffentlicht am %s</string>
@@ -202,6 +210,7 @@
 	<string name="reconnecting">Verbindung wird wiederhergestellt…</string>
 	<string name="recorded_time">Zeitangabe der letzten Position</string>
 	<string name="reduced_service">Eingeschränkter Betrieb</string>
+	<string name="refresh">Aktualisieren</string>
 	<string name="regions">Regionen</string>
 	<string name="relative_time">Relative Uhrzeit</string>
 	<string name="remove_filter">Filter entfernen</string>
@@ -209,8 +218,10 @@
 	<string name="results">Ergebnisse</string>
 	<string name="run_number">Kursnummer</string>
 	<string name="satellite">Satellit</string>
+	<string name="save">Speichern</string>
 	<string name="search_for_a_line">Linie suchen</string>
 	<string name="search_for_a_network_or_city">Verkehrsnetz oder Stadt suchen</string>
+	<string name="search_for_a_stop">Haltestelle suchen</string>
 	<string name="search_hint">Ein Netz, eine Haltestelle, eine Stadt, eine Adresse oder eine Linie Ihrer Favoritennetze. Geben Sie bei einem anderen Netz dessen Namen an: „LiA 15“.</string>
 	<string name="search_prompt">Suchen</string>
 	<string name="search_title">Suche</string>
@@ -303,6 +314,14 @@
 	<string name="whether_bikes_are_allowed">Fahrradmitnahme</string>
 	<string name="whole_station">Gesamte Station</string>
 	<string name="whole_trip">Gesamte Fahrt</string>
+	<string name="widget_all_lines">Ohne Auswahl werden alle Linien angezeigt.</string>
+	<string name="widget_choose_a_line">Tippen Sie, um eine Linie dieser Haltestelle auszuwählen.</string>
+	<string name="widget_choose_a_stop">Tippen Sie, um eine Haltestelle auszuwählen.</string>
+	<string name="widget_line">Linie an einer Haltestelle</string>
+	<string name="widget_line_description">Die nächsten zwei Abfahrten einer Linie an einer Haltestelle, zu jedem ihrer Ziele.</string>
+	<string name="widget_stop">Nächste Abfahrten</string>
+	<string name="widget_stop_description">Die nächsten Abfahrten einer Haltestelle, für alle Linien oder in den Richtungen Ihrer Wahl.</string>
+	<string name="widget_unavailable">Abfahrten derzeit nicht verfügbar.</string>
 	<string name="working">Funktionsfähig</string>
 	<string name="your_feedback">Ihr Feedback</string>
 	<string name="zone_name">Zone %s</string>

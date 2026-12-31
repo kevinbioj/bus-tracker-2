@@ -15,9 +15,12 @@ object Analytics {
 	/** Distingue les apps du site, qui partage le même projet PostHog et ne renseigne pas cette propriété. */
 	private val platform = "app_platform" to "android"
 
+	private var isStarted = false
+
 	/** Le lancement est ensuite relevé par le SDK (`Application Opened`). */
 	fun start(context: Context) {
-		if (BuildConfig.POSTHOG_KEY.isEmpty()) return
+		if (BuildConfig.POSTHOG_KEY.isEmpty() || isStarted) return
+		isStarted = true
 		val config = PostHogAndroidConfig(
 			projectToken = BuildConfig.POSTHOG_KEY,
 			host = "https://eu.i.posthog.com",

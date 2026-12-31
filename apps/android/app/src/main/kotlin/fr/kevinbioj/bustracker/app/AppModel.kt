@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
  * Réunit les morceaux de l'app et les actions qui en touchent plusieurs. Rien n'y est à « rafraîchir » : la carte et
  * les abonnements découlent de l'état, et le suivent d'eux-mêmes.
  */
-class AppModel(context: Context) {
+class AppModel(context: Context, val images: ImageStore) {
 	private companion object {
 		const val FOLLOW_MIN_ZOOM = 15.0
 
@@ -54,7 +54,6 @@ class AppModel(context: Context) {
 	val settings = Settings(context)
 	val catalog = Catalog(scope)
 	val announcements = Announcements()
-	val images = ImageStore(context, scope)
 	val location = LocationService(context)
 	val navigator = Navigator()
 	val live = LiveData()
