@@ -86,6 +86,7 @@ La CI ne lance que Biome et SonarQube : ni tests, ni `cargo fmt`. Les exécuter 
 - L'import des réseaux, lignes et véhicules et l'enregistrement de l'activité passent par des **fonctions SQL** définies dans `apps/server/drizzle/*.sql` : les modifier demande une nouvelle migration écrite à la main. La dernière migration qui redéfinit une fonction fait foi.
 - `journey_activity` est partitionnée par mois, ce que `schema.ts` ne montre pas.
 - Un réseau créé automatiquement a sa référence pour nom et `hasVehiclesFeature` à faux (pas de parc ni d'historique). Aucune route de l'API ne modifie nom, couleurs, région ou `activityLevel` : Kevin les renseigne à la main en base. Après l'ajout d'un réseau, rappeler cette étape.
+- Activités en direct de l'app iOS : poussées par le serveur via APNs (`core/services/live-activity-service.ts`), seulement si `APNS_KEY`, `APNS_KEY_ID` et `APNS_TEAM_ID` sont renseignées. Leur état JSON est décodé par l'app : voir `apps/ios/README.md`.
 - Fonctionnalités sous drapeau PostHog : `air-conditioning`, `journey-activities`. Sans clé PostHog, le client les active toutes et le serveur aucune.
 - Textes de l'interface : `apps/client/messages/{fr,en,de}.json` (Paraglide), à compléter dans les trois langues. Le serveur les utilise aussi. Les apps mobiles ont les leurs, dans les trois langues également : `apps/ios/BusTracker/Resources/Localizable.xcstrings` et `apps/android/app/src/main/res/values{,-en,-de}/strings.xml`.
 - Ne pas éditer les fichiers générés : `src/paraglide/`, `routeTree.gen.ts`.

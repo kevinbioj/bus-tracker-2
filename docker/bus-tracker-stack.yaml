@@ -79,6 +79,9 @@ services:
       - POSTHOG_HOST=${POSTHOG_HOST:-}
       - POSTHOG_FEATURE_FLAGS_KEY=${POSTHOG_FEATURE_FLAGS_KEY:-}
       - REPORT_HASH_SECRET=${REPORT_HASH_SECRET:-}
+      - APNS_KEY=${APNS_KEY:-}
+      - APNS_KEY_ID=${APNS_KEY_ID:-}
+      - APNS_TEAM_ID=${APNS_TEAM_ID:-}
     secrets:
       - database_password
     deploy:

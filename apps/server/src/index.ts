@@ -8,6 +8,7 @@ import { migrateDatabase } from "./core/database/migrate.js";
 import { startDataSourceSync } from "./core/services/data-source-service.js";
 import { startJourneyActivityPartitionMaintenance } from "./core/services/journey-activity-partition-service.js";
 import { startLineDestinationCleanup } from "./core/services/line-destination-service.js";
+import { startLiveActivityPushes } from "./core/services/live-activity-service.js";
 import { startStopAreaInvalidation } from "./core/services/stop-area-service.js";
 import { startVehicleReportCleanup } from "./core/services/vehicle-report-service.js";
 import { storeJourneys, withdrawJourneys } from "./core/store/journey-store.js";
@@ -26,6 +27,7 @@ await migrateDatabase();
 await startVehicleReportCleanup();
 await startLineDestinationCleanup();
 await startJourneyActivityPartitionMaintenance();
+startLiveActivityPushes();
 
 function startVehicleWorker() {
 	console.log("► Starting vehicle worker.");

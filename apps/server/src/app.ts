@@ -9,6 +9,7 @@ import { editorRoutes } from "./controllers/editors.js";
 import { girouetteRoutes } from "./controllers/girouettes.js";
 import { journeyActivityRoutes } from "./controllers/journey-activities.js";
 import { lineRoutes } from "./controllers/lines.js";
+import { liveActivityRoutes } from "./controllers/live-activities.js";
 import { networkNoteRoutes } from "./controllers/network-notes.js";
 import { networkRoutes } from "./controllers/networks.js";
 import { pageHeadRoutes } from "./controllers/page-head.js";
@@ -63,6 +64,7 @@ export function createApp() {
 	app.route("/", girouetteRoutes);
 	app.route("/", journeyActivityRoutes);
 	app.route("/", lineRoutes);
+	app.route("/", liveActivityRoutes);
 	app.route("/", networkNoteRoutes);
 	app.route("/", networkRoutes);
 	app.route("/", pageHeadRoutes);
