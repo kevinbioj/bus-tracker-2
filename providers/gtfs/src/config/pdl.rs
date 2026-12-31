@@ -2,8 +2,8 @@ use regex::Regex;
 
 use super::feeds::{tdg_proxy, tdg_resource};
 use super::shared::{
-    constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, licence_ouverte_2,
-    odbl, pysae, rt, rt_polled, source, zenbus,
+    constant, detach_hubup_service_trips, label_vehicle_ref, last_served_stop_name, licence_ouverte_2, odbl, pysae, rt,
+    rt_polled, source, zenbus,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
 use crate::util::js::{js_number, number_to_string};
@@ -195,14 +195,15 @@ pub fn configuration() -> Configuration {
     );
     saint_nazaire.get_network_ref = constant("SAINT-NAZAIRE");
 
-    // let mut saumur = source(
-    //     "saumur",
-    //     odbl(),
-    //     "https://mobi-iti-pdl.okina.fr/static/mobiiti_saumur_val_de_loire/gtfs_imported-id_saumur.zip",
-    //     vec![],
-    // );
-    // saumur.get_network_ref = constant("OGALO");
-    // saumur.get_destination = Some(last_stop_name());
+    let mut saumur = pysae("saumur", "saumur", None);
+    saumur.get_network_ref = constant("SAUMUR");
+    saumur.get_destination = Some(Box::new(|journey, _| {
+        let journey = journey?;
+        match journey.headsign().and_then(|headsign| headsign.split_once(" - ")) {
+            Some((_, destination)) => Some(destination.to_owned()),
+            None => journey.last_served_stop_name(),
+        }
+    }));
 
     let mut yole = pysae("yole", "challans", licence_ouverte_2());
     yole.get_network_ref = constant("YOLE");
@@ -229,7 +230,7 @@ pub fn configuration() -> Configuration {
             reso,
             roche,
             saint_nazaire,
-            // saumur,
+            saumur,
             yole,
         ],
     }
