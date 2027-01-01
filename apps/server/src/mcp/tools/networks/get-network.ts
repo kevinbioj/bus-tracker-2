@@ -1,4 +1,5 @@
 import {
+	type DataSourceEquipmentFeed,
 	type DataSourceLicense,
 	type DataSourceRealtimeFeed,
 	type DataSourceStaticFeed,
@@ -80,6 +81,14 @@ export const getNetworkTool = defineTool({
 							.describe("EMPTY is normal outside service hours. FROZEN: the feed answers but stopped being updated."),
 					}),
 				),
+				equipmentFeeds: z
+					.array(
+						z.object({
+							href: z.string(),
+							license: z.object({ name: z.string(), url: z.string().optional() }).optional(),
+						}),
+					)
+					.describe("Datasets giving the status of station lifts and escalators."),
 				license: z.object({ name: z.string(), url: z.string().optional() }).nullable(),
 				authenticated: z.boolean(),
 				lastSeenAt: z.string(),
@@ -135,6 +144,7 @@ export const getNetworkTool = defineTool({
 					source.health.interruptedSince && toLocalTime(source.health.interruptedSince, network.timezone),
 				staticFeed: source.staticFeed as DataSourceStaticFeed,
 				realtimeFeeds: source.realtimeFeeds as DataSourceRealtimeFeed[],
+				equipmentFeeds: source.equipmentFeeds as DataSourceEquipmentFeed[],
 				license: source.license as DataSourceLicense | null,
 				authenticated: source.authenticated,
 				lastSeenAt: toLocalTime(source.lastSeenAt, network.timezone),

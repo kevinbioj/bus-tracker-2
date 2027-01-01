@@ -1,7 +1,8 @@
 use regex::Regex;
 
-use super::shared::{constant, rt, source};
+use super::shared::{constant, env_key, rt, source};
 use super::{Configuration, Mode};
+use crate::equipments::EquipmentFeed;
 
 pub fn configuration() -> Configuration {
     let trip_id_pattern = Regex::new(r"^[0-9]+_[^_]+_([0-9]{3})[0-9]{5}$").unwrap();
@@ -13,6 +14,7 @@ pub fn configuration() -> Configuration {
         vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/tcl/")],
     );
     tcl.gtfs.filter_trips = Some(Box::new(|view| &*view.route.id != "T36"));
+    tcl.equipments = env_key("GRANDLYON_USERNAME").map(|_| EquipmentFeed::Tcl);
     tcl.mode = Mode::NoTu;
     tcl.append_trip_update_information = true;
     tcl.get_network_ref = constant("TCL");

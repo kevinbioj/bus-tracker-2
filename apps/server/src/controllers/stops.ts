@@ -6,6 +6,7 @@ import { findScheduledJourney } from "../core/services/journey-calls-service.js"
 import { buildNearbyDepartures } from "../core/services/nearby-departures-service.js";
 import { resolveStop } from "../core/services/stop-area-service.js";
 import { buildStopAlerts, buildStopDepartures } from "../core/services/stop-board-service.js";
+import { findStopEquipments } from "../core/services/stop-equipment-service.js";
 import { findStopMarkers } from "../core/services/stop-markers-service.js";
 import {
 	describePlatforms,
@@ -146,5 +147,10 @@ export const stopRoutes = new Hono()
 	.get("/stops/:ref/alerts", createParamValidator(getStopParams), async (c) => {
 		const { ref } = c.req.valid("param");
 		const items = orNotFound(await buildStopAlerts(ref), `No stop area was found for ref "${ref}".`);
+		return c.json({ items, at: Temporal.Now.instant() });
+	})
+	.get("/stops/:ref/equipments", createParamValidator(getStopParams), async (c) => {
+		const { ref } = c.req.valid("param");
+		const items = orNotFound(await findStopEquipments(ref), `No stop area was found for ref "${ref}".`);
 		return c.json({ items, at: Temporal.Now.instant() });
 	});

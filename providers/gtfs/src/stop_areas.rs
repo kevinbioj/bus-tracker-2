@@ -747,5 +747,6 @@ async fn try_publish(redis: &mut ConnectionManager, provider_id: &str, source: &
         stale_refs.len(),
         stale_stop_refs.len()
     ));
+    source.state.lock().unwrap().stop_area_refs = manifests.into_iter().map(|manifest| manifest.reference).collect();
     Ok(fingerprint(&st, &realtime_areas, &served))
 }

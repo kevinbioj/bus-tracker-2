@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use crate::departures::StopDeparture;
+use crate::equipments::EquipmentFeed;
 use crate::http::Auth;
 use crate::journeys::journey::{Call, CallStatus, Journey};
 use crate::journeys::published::VehicleJourney;
@@ -187,6 +188,7 @@ pub struct SourceOptions {
     pub static_auth: Option<Auth>,
     pub realtime_resources: Vec<RealtimeResource>,
     pub license: Option<License>,
+    pub equipments: Option<EquipmentFeed>,
     pub publish_unserved_platforms: Option<Box<dyn Fn(&StaticGtfs, &StopArea) -> bool + Send + Sync>>,
     pub gtfs: ImportOptions,
     pub append_trip_update_information: bool,
@@ -227,6 +229,7 @@ impl SourceOptions {
             static_auth: None,
             realtime_resources: Vec::new(),
             license: None,
+            equipments: None,
             publish_unserved_platforms: None,
             gtfs: ImportOptions::default(),
             append_trip_update_information: false,

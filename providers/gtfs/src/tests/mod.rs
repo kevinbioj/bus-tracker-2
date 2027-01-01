@@ -1,5 +1,6 @@
 mod compute;
 mod departures;
+mod equipments;
 mod fares;
 mod health;
 mod staleness;

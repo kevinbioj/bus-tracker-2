@@ -8,6 +8,7 @@ use super::shared::{
     pysae, rt, rt_polled, source, split_nth_or_undefined, strip_bearing_and_use_label,
 };
 use super::{Configuration, ExcludeScheduled, Mode};
+use crate::equipments::EquipmentFeed;
 use crate::static_gtfs::RouteType;
 use crate::util::js::{js_number, number_to_string};
 
@@ -209,6 +210,7 @@ pub fn configuration() -> Configuration {
         ],
     );
     rennes.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| route.route_type != RouteType::Subway));
+    rennes.equipments = Some(EquipmentFeed::Star);
     rennes.mode = Mode::NoTu;
     rennes.get_network_ref = constant("STAR");
     rennes.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 1)));

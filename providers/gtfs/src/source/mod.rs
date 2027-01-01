@@ -41,6 +41,7 @@ pub struct SourceState {
     pub service_alerts: Vec<(String, Alert)>,
     pub modified_journey_keys: indexmap::IndexSet<JourneyKey>,
     pub realtime_stop_areas: IndexMap<Arc<str>, crate::static_gtfs::StopArea>,
+    pub stop_area_refs: Vec<String>,
 }
 
 pub struct Source {

@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 use redis::aio::ConnectionManager;
 use serde_json::{Map, Value, json};
 
+use crate::config::License;
 use crate::health::static_health;
 use crate::source::Source;
 use crate::util::json::to_json;
@@ -11,6 +12,15 @@ use crate::util::time::{instant_string, now_ms};
 
 /// Au-delà d'un certain silence, le serveur considère le provider comme arrêté.
 const HEARTBEAT_MS: i64 = 300_000;
+
+fn license_value(license: &License) -> Value {
+    let mut value = Map::new();
+    value.insert("name".into(), json!(license.name));
+    if let Some(url) = &license.url {
+        value.insert("url".into(), json!(url));
+    }
+    Value::Object(value)
+}
 
 pub fn build_manifest(provider_id: &str, source: &Source, now: i64) -> Map<String, Value> {
     let state = source.state.lock().unwrap();
@@ -33,8 +43,10 @@ pub fn build_manifest(provider_id: &str, source: &Source, now: i64) -> Map<Strin
             (Value::Object(feed), redacted.redacted)
         })
         .collect();
-    let carries_credential =
-        source.options.static_auth.is_some() || static_feed.redacted || realtime.iter().any(|(_, redacted)| *redacted);
+    let carries_credential = source.options.static_auth.is_some()
+        || static_feed.redacted
+        || realtime.iter().any(|(_, redacted)| *redacted)
+        || source.options.equipments.is_some_and(|feed| feed.is_authenticated());
 
     let mut static_value = Map::new();
     static_value.insert("href".into(), Value::String(static_feed.href));
@@ -60,13 +72,24 @@ pub fn build_manifest(provider_id: &str, source: &Source, now: i64) -> Map<Strin
     manifest.insert("networkRefs".into(), json!(source.network_refs(&state)));
     manifest.insert("staticFeed".into(), Value::Object(static_value));
     manifest.insert("realtimeFeeds".into(), Value::Array(realtime.into_iter().map(|(feed, _)| feed).collect()));
+    if let Some(feed) = source.options.equipments {
+        let license = feed.license().as_ref().map(license_value);
+        let feeds: Vec<Value> = feed
+            .datasets()
+            .iter()
+            .map(|href| {
+                let mut value = Map::new();
+                value.insert("href".into(), json!(href));
+                if let Some(license) = &license {
+                    value.insert("license".into(), license.clone());
+                }
+                Value::Object(value)
+            })
+            .collect();
+        manifest.insert("equipmentFeeds".into(), Value::Array(feeds));
+    }
     if let Some(license) = &source.options.license {
-        let mut value = Map::new();
-        value.insert("name".into(), json!(license.name));
-        if let Some(url) = &license.url {
-            value.insert("url".into(), json!(url));
-        }
-        manifest.insert("license".into(), Value::Object(value));
+        manifest.insert("license".into(), license_value(license));
     }
     manifest.insert("authenticated".into(), json!(carries_credential));
     manifest

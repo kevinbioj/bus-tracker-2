@@ -4,6 +4,7 @@ use super::shared::{
     constant, constant_operator, label_vehicle_ref, licence_mobilites, no_vehicle_ref, pysae, rt, rt_polled, source,
     zenbus,
 };
+use crate::equipments::EquipmentFeed;
 use crate::journeys::journey::CallStatus;
 use crate::static_gtfs::RouteType;
 
@@ -116,6 +117,7 @@ pub fn configuration() -> Configuration {
             rt_polled("http://gtfsidfm.clarifygdps.com/gtfs-rt-alerts-idfm", 120_000),
         ],
     );
+    idfm.equipments = Some(EquipmentFeed::Idfm);
     idfm.append_trip_update_information = true;
     idfm.publish_unserved_platforms =
         Some(Box::new(|gtfs, area| area.stops.iter().any(|&stop| gtfs.stop(stop).id.contains(":monomodalStopPlace:"))));

@@ -1,4 +1,10 @@
-import type { CallOnDemand, StopAreaMode, StopCallDirection, VehicleJourneyLineType } from "@bus-tracker/contracts";
+import type {
+	CallOnDemand,
+	StopAreaMode,
+	StopCallDirection,
+	StopEquipment,
+	VehicleJourneyLineType,
+} from "@bus-tracker/contracts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { LngLatBounds } from "react-map-gl/maplibre";
 
@@ -196,6 +202,20 @@ export const GetStopDeparturesQuery = (
 					searchParams: toSearchParams({ direction }, { lineId: lineIds }),
 				})
 				.then((response) => response.json<StopDepartures>()),
+	});
+
+export const GetStopEquipmentsQuery = (stopRef: string | null) =>
+	queryOptions({
+		enabled: stopRef !== null,
+		retry: false,
+		refetchInterval: 300_000,
+		staleTime: 60_000,
+		queryKey: ["stop-equipments", stopRef],
+		queryFn: () =>
+			client
+				.get(`/stops/${encodeURIComponent(stopRef!)}/equipments`)
+				.then((response) => response.json<{ items: StopEquipment[] }>())
+				.then(({ items }) => items),
 	});
 
 export type NearbyPosition = { latitude: number; longitude: number };

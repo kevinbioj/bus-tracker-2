@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::config::shared::{last_served_stop_name, odbl, rt, rt_polled, source, split_nth_or_undefined};
 use crate::config::{Configuration, ExcludeScheduled};
+use crate::equipments::EquipmentFeed;
 use crate::realtime::rt::{EntitySelector, TripDescriptor};
 use crate::util::js::js_slice;
 
@@ -57,6 +58,7 @@ pub fn configuration() -> Configuration {
             rt_polled("https://proxy.transport.data.gouv.fr/resource/sncf-gtfs-rt-service-alerts", 120_000),
         ],
     );
+    sncf.equipments = Some(EquipmentFeed::Sncf);
     sncf.exclude_scheduled = ExcludeScheduled::Always;
     sncf.gtfs.filter_trips = Some(Box::new(|view| !EXCLUDED_ROUTES.contains(&&*view.route.id)));
     let ids = internal_ids.clone();

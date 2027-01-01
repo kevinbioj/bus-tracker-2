@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
-import { ExternalLinkIcon, LockIcon, RadioTowerIcon, ScaleIcon, TableIcon } from "lucide-react";
+import { ArrowUpDownIcon, ExternalLinkIcon, LockIcon, RadioTowerIcon, ScaleIcon, TableIcon } from "lucide-react";
 
-import type { DataSource, DataSourceRealtimeEntityType } from "~/api/data-sources";
+import type { DataSource, DataSourceLicense, DataSourceRealtimeEntityType } from "~/api/data-sources";
 import { Link } from "~/components/ui/link";
 import * as m from "~/paraglide/messages";
 import {
@@ -25,8 +25,33 @@ export function getEntityTypeLabel(entityType: DataSourceRealtimeEntityType) {
 	return m.attributions_entity_vehicle_positions();
 }
 
+function LicenseChip({ license }: Readonly<{ license: DataSourceLicense }>) {
+	return (
+		<span
+			className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+			title={m.attributions_license()}
+		>
+			<ScaleIcon aria-label={m.attributions_license()} className="size-3" />
+			{license.url === undefined ? (
+				license.name
+			) : (
+				<Link
+					className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-2"
+					external
+					href={license.url}
+					rel="noreferrer"
+					target="_blank"
+				>
+					{license.name}
+					<ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
+				</Link>
+			)}
+		</span>
+	);
+}
+
 export function DataSourceItem({ dataSource, withHealth = false }: Readonly<DataSourceItemProps>) {
-	const { staticFeed, realtimeFeeds, license } = dataSource;
+	const { staticFeed, realtimeFeeds, equipmentFeeds, license } = dataSource;
 	const { interruptedSince } = dataSource.health;
 	// Une fois la collecte interrompue, le dernier état connu des flux ne dit plus rien du présent.
 	const withFeedHealth = withHealth && interruptedSince === null;
@@ -47,28 +72,7 @@ export function DataSourceItem({ dataSource, withHealth = false }: Readonly<Data
 						{m.attributions_authenticated()}
 					</span>
 				)}
-				{license !== null && (
-					<span
-						className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-						title={m.attributions_license()}
-					>
-						<ScaleIcon aria-label={m.attributions_license()} className="size-3" />
-						{license.url === undefined ? (
-							license.name
-						) : (
-							<Link
-								className="inline-flex items-center gap-1 underline decoration-dotted underline-offset-2"
-								external
-								href={license.url}
-								rel="noreferrer"
-								target="_blank"
-							>
-								{license.name}
-								<ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
-							</Link>
-						)}
-					</span>
-				)}
+				{license !== null && <LicenseChip license={license} />}
 			</div>
 
 			{withHealth && interruptedSince !== null && <InterruptedHealth since={interruptedSince} />}
@@ -116,6 +120,23 @@ export function DataSourceItem({ dataSource, withHealth = false }: Readonly<Data
 					</ul>
 				)}
 			</div>
+
+			{equipmentFeeds.length > 0 && (
+				<div className="space-y-1">
+					<h4 className="flex items-center gap-1.5 text-sm font-semibold">
+						<ArrowUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
+						{m.attributions_equipment_feeds()}
+					</h4>
+					<ul className="space-y-1 text-sm">
+						{equipmentFeeds.map((feed) => (
+							<li className="flex flex-wrap items-center gap-x-2 gap-y-1" key={feed.href}>
+								<FeedLink href={feed.href} />
+								{feed.license !== undefined && <LicenseChip license={feed.license} />}
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
 		</div>
 	);
 }

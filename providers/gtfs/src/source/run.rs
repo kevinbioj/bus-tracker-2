@@ -7,6 +7,7 @@ use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 
 use crate::alerts::AlertPublisher;
 use crate::data_sources::DataSourcesPublisher;
+use crate::equipments::EquipmentPublisher;
 use crate::journeys::compute::compute;
 use crate::journeys::paths::JourneyPathPublisher;
 use crate::journeys::published;
@@ -86,6 +87,7 @@ struct SourceLoop {
     line_paths: LinePathPublisher,
     stop_areas: StopAreaPublisher,
     alerts: AlertPublisher,
+    equipments: EquipmentPublisher,
 }
 
 async fn run_source(provider: Arc<Provider>, source: Arc<Source>, redis: ConnectionManager) {
@@ -100,6 +102,7 @@ async fn run_source(provider: Arc<Provider>, source: Arc<Source>, redis: Connect
         line_paths: LinePathPublisher::default(),
         stop_areas: StopAreaPublisher::default(),
         alerts: AlertPublisher::default(),
+        equipments: EquipmentPublisher::default(),
     };
     runner.run().await;
 }
@@ -150,6 +153,7 @@ impl SourceLoop {
                     std::process::exit(1);
                 }
             }
+            self.equipments.publish(&mut self.redis, &self.source).await;
             let duration = now_ms() - started;
             let wait = (self.provider.compute_delay_ms - duration).clamp(MIN_WAIT_MS, MAX_WAIT_MS);
             tokio::time::sleep(Duration::from_millis(wait as u64)).await;
@@ -187,6 +191,7 @@ impl SourceLoop {
     async fn iterate(&mut self) {
         if self.provider.take_resync(&self.source) {
             self.alerts.reset();
+            self.equipments.reset();
             self.publish_inventory().await;
         }
         if let Err(error) = self.compute_and_publish().await {

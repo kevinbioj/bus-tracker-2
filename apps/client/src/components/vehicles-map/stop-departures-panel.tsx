@@ -12,8 +12,9 @@ import { useMap } from "~/adapters/maplibre-gl/map";
 import { GetNetworkQuery } from "~/api/networks";
 import { isRealtimeAvailable, sendRealtimeMessage, useRealtimeStatus } from "~/api/realtime";
 import { GetStopAlertsQuery } from "~/api/service-alerts";
-import { GetStopDeparturesQuery } from "~/api/stops";
+import { GetStopDeparturesQuery, GetStopEquipmentsQuery } from "~/api/stops";
 import { ServiceAlertsButton } from "~/components/service-alerts/service-alerts-button";
+import { StopEquipmentsButton } from "~/components/stop-equipments/stop-equipments-button";
 import { TapTooltip } from "~/components/tap-tooltip";
 import { Button } from "~/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "~/components/ui/drawer";
@@ -60,7 +61,9 @@ function useStopDepartures({ networkId, lineIds }: StopDeparturesPanelProps) {
 	}, [connected, selectedRef, direction, lineIds]);
 
 	const { data, isError, isPending } = useQuery(GetStopDeparturesQuery(selectedRef, direction, lineIds, realtime));
-	const { data: alerts } = useQuery(GetStopAlertsQuery(selectedRef, realtime));
+	const { data: alerts = [] } = useQuery(GetStopAlertsQuery(selectedRef, realtime));
+	const { data: equipments = [] } = useQuery(GetStopEquipmentsQuery(selectedRef));
+	const hasOutage = equipments.some(({ status }) => status === "OUT_OF_SERVICE");
 	// Les lignes des réseaux de la station, pour leur numéro, leurs couleurs et leur pictogramme : une
 	// requête au plus toutes les 5 min par réseau, souvent déjà en cache — le module de filtre fait la
 	// même. Une gare peut en réunir plusieurs (TER, Intercités, TGV…), et une ligne peut relever d'un
@@ -178,7 +181,8 @@ function useStopDepartures({ networkId, lineIds }: StopDeparturesPanelProps) {
 		// Point à montrer sur la carte : le quai choisi, la station sinon.
 		location: data === undefined ? undefined : (stopPoint ?? data.stop),
 		rows,
-		alerts: alerts ?? [],
+		alerts: hasOutage ? alerts.filter(({ effect }) => effect !== "ACCESSIBILITY_ISSUE") : alerts,
+		equipments,
 		isError,
 		isLoading: isPending || areLinesPending,
 	};
@@ -315,6 +319,7 @@ function StopDeparturesControl(props: Readonly<StopDeparturesPanelProps>) {
 		wheelchairStatus,
 		rows,
 		alerts,
+		equipments,
 		isError,
 		isLoading,
 	} = useStopDepartures(props);
@@ -360,6 +365,7 @@ function StopDeparturesControl(props: Readonly<StopDeparturesPanelProps>) {
 						wheelchairStatus={wheelchairStatus}
 					/>
 				</div>
+				<StopEquipmentsButton equipments={equipments} />
 				<ServiceAlertsButton alerts={alerts} scope="stop" withLabel />
 				{reversible && <ReverseDirectionButton direction={direction} toggleDirection={toggleDirection} />}
 				<Button
@@ -413,6 +419,7 @@ function StopDeparturesDrawer(props: Readonly<StopDeparturesPanelProps>) {
 		location,
 		rows,
 		alerts,
+		equipments,
 		isError,
 		isLoading,
 	} = useStopDepartures(props);
@@ -478,6 +485,7 @@ function StopDeparturesDrawer(props: Readonly<StopDeparturesPanelProps>) {
 							/>
 						</DrawerTitle>
 					</div>
+					<StopEquipmentsButton className="mt-1.5" equipments={equipments} />
 					<ServiceAlertsButton alerts={alerts} className="mt-1.5" scope="stop" withLabel />
 					{reversible && <ReverseDirectionButton direction={direction} toggleDirection={toggleDirection} touch />}
 					<DrawerClose

@@ -29,6 +29,11 @@ export type DataSourceLicense = {
 	url?: string;
 };
 
+export type DataSourceEquipmentFeed = {
+	href: string;
+	license?: DataSourceLicense;
+};
+
 export type DataSource = {
 	id: number;
 	kind: "GTFS";
@@ -37,6 +42,7 @@ export type DataSource = {
 	networkRefs: string[];
 	staticFeed: DataSourceStaticFeed;
 	realtimeFeeds: DataSourceRealtimeFeed[];
+	equipmentFeeds: DataSourceEquipmentFeed[];
 	license: DataSourceLicense | null;
 	authenticated: boolean;
 	health: { status: DataSourceStatus | null; interruptedSince: string | null };

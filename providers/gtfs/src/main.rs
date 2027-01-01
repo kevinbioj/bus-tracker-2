@@ -4,6 +4,7 @@ mod alerts;
 mod config;
 mod data_sources;
 mod departures;
+mod equipments;
 mod geometry;
 mod health;
 mod http;

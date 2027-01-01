@@ -65,6 +65,13 @@ export const dataSourceLicenseSchema = type({
 
 export type DataSourceLicense = typeof dataSourceLicenseSchema.infer;
 
+export const dataSourceEquipmentFeedSchema = type({
+	href: "string",
+	"license?": dataSourceLicenseSchema,
+});
+
+export type DataSourceEquipmentFeed = typeof dataSourceEquipmentFeedSchema.infer;
+
 /**
  * Inventaire d'une source de données telle qu'elle est réellement consommée par un provider.
  * Publié périodiquement par le provider, persisté par le serveur, affiché en attributions.
@@ -83,6 +90,7 @@ export const dataSourceManifestSchema = type({
 	networkRefs: "string[]",
 	staticFeed: dataSourceStaticFeedSchema,
 	realtimeFeeds: dataSourceRealtimeFeedSchema.array(),
+	"equipmentFeeds?": dataSourceEquipmentFeedSchema.array(),
 	"license?": dataSourceLicenseSchema,
 	/**
 	 * Vrai si la source requiert une authentification, qu'elle passe par des en-têtes ou par une clé

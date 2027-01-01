@@ -295,6 +295,7 @@ export const dataSourcesTable = pgTable(
 		staticFeed: jsonb("static_feed").notNull(),
 		/** `[{ href, entityTypes }]` des flux GTFS-RT. */
 		realtimeFeeds: jsonb("realtime_feeds").notNull(),
+		equipmentFeeds: jsonb("equipment_feeds").notNull().default([]),
 		license: jsonb("license"),
 		authenticated: boolean("authenticated").notNull().default(false),
 		/**

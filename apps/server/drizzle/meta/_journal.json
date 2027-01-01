@@ -407,6 +407,13 @@
 			"when": 1797753385309,
 			"tag": "0057_journey_activity_completion",
 			"breakpoints": true
+		},
+		{
+			"idx": 58,
+			"version": "7",
+			"when": 1798826472089,
+			"tag": "0058_equipment_feeds",
+			"breakpoints": true
 		}
 	]
 }
