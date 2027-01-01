@@ -175,6 +175,9 @@ pub fn configuration() -> Configuration {
         Some(journey.last_served_stop_name().unwrap_or_else(|| "Destination inconnue".to_owned()))
     }));
 
+    let mut cherbourg_rennes = pysae("cherbourg-rennes", "lr-cherbourg-rennes", None);
+    cherbourg_rennes.get_network_ref = constant("CAP-COTENTIN");
+
     let semo_positions: Arc<Mutex<HashMap<String, SemoPosition>>> = Arc::new(Mutex::new(HashMap::new()));
     let mut semo = cityway(
         "semo",
@@ -389,6 +392,7 @@ pub fn configuration() -> Configuration {
         nomad,
         lia,
         cap_cotentin,
+        cherbourg_rennes,
         semo,
         transurbain,
         deepmob,
