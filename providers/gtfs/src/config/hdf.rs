@@ -126,6 +126,18 @@ pub fn configuration() -> Configuration {
     clermont.mode = Mode::NoTu;
     clermont.get_network_ref = constant("CLERMONT-60");
 
+    let mut estrees = cityway(
+        "estrees",
+        licence_ouverte_2(),
+        &oisemob_static("HOPLA"),
+        vec![rt(&oisemob("vehicule-tc-tr", "HOPLA", "gtfs-rt")), rt(&oisemob("horaire-tc-tr", "HOPLA", "gtfs-rt"))],
+    );
+    estrees.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| route.id.ends_with("TAD")));
+    estrees.mode = Mode::NoTu;
+    estrees.get_network_ref = constant("ESTREES");
+    estrees.get_vehicle_ref = Some(Box::new(slice_three));
+    estrees.get_destination = Some(Box::new(|journey, _| split_nth(journey?.headsign()?, " - ", 0)));
+
     let mut flandres = source(
         "coeur-flandres",
         licence_ouverte_2(),
@@ -305,6 +317,7 @@ pub fn configuration() -> Configuration {
             creil,
             douai,
             dunkerque,
+            estrees,
             laon,
             lens,
             noyon,
