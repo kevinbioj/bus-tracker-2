@@ -409,6 +409,14 @@ export async function resolvePageHead(path: string, search: URLSearchParams, loc
 		};
 	}
 
+	if (normalizedPath === "/support") {
+		return {
+			title: m.support_page_title({}, { locale }),
+			description: m.page_description_support({}, { locale }),
+			canonicalPath: "/support",
+		};
+	}
+
 	if (normalizedPath === "/data") return resolveDataHead(search, locale);
 
 	if (normalizedPath === "/admin" || normalizedPath.startsWith("/admin/")) {

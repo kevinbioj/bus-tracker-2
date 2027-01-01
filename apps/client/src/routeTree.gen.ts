@@ -14,6 +14,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAttributionsRouteImport } from './routes/_app/attributions'
 import { Route as AppLegalRouteImport } from './routes/_app/legal'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as EmbedNetworkIdRouteImport } from './routes/embed/$networkId'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppDataIndexRouteImport } from './routes/_app/data/index'
@@ -58,6 +59,11 @@ const AppAttributionsRoute = AppAttributionsRouteImport.update({
 const AppLegalRoute = AppLegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
 const EmbedNetworkIdRoute = EmbedNetworkIdRouteImport.update({
@@ -184,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRouteWithChildren
   '/attributions': typeof AppAttributionsRoute
   '/legal': typeof AppLegalRoute
+  '/support': typeof AppSupportRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
   '/admin/': typeof AppAdminIndexRoute
   '/data/': typeof AppDataIndexRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/attributions': typeof AppAttributionsRoute
   '/legal': typeof AppLegalRoute
+  '/support': typeof AppSupportRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
   '/': typeof AppIndexRoute
   '/admin': typeof AppAdminIndexRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/attributions': typeof AppAttributionsRoute
   '/_app/legal': typeof AppLegalRoute
+  '/_app/support': typeof AppSupportRoute
   '/embed/$networkId': typeof EmbedNetworkIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/attributions'
     | '/legal'
+    | '/support'
     | '/embed/$networkId'
     | '/admin/'
     | '/data/'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
   to:
     | '/attributions'
     | '/legal'
+    | '/support'
     | '/embed/$networkId'
     | '/'
     | '/admin'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/attributions'
     | '/_app/legal'
+    | '/_app/support'
     | '/embed/$networkId'
     | '/_app/'
     | '/_app/admin/'
@@ -385,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof AppLegalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRoute
     }
     '/embed/$networkId': {
@@ -578,6 +597,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppAttributionsRoute: typeof AppAttributionsRoute
   AppLegalRoute: typeof AppLegalRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppIndexRoute: typeof AppIndexRoute
   AppDataIndexRoute: typeof AppDataIndexRoute
   AppDataNetworksNetworkIdRoute: typeof AppDataNetworksNetworkIdRoute
@@ -593,6 +613,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppAttributionsRoute: AppAttributionsRoute,
   AppLegalRoute: AppLegalRoute,
+  AppSupportRoute: AppSupportRoute,
   AppIndexRoute: AppIndexRoute,
   AppDataIndexRoute: AppDataIndexRoute,
   AppDataNetworksNetworkIdRoute: AppDataNetworksNetworkIdRoute,
