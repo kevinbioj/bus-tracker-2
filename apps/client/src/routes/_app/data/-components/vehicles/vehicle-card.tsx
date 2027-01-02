@@ -10,12 +10,20 @@ import {
 	TbFireExtinguisher as FireExtinguisherIcon,
 	TbSkull as SkullIcon,
 } from "react-icons/tb";
-import { match, P } from "ts-pattern";
+import { match } from "ts-pattern";
 import { GetNetworkQuery } from "~/api/networks";
 
 import type { Vehicle } from "~/api/vehicles";
 import { useLine } from "~/hooks/use-line";
-import { BusIcon, CoachIcon, GondolaIcon, ShipIcon, TramwayIcon, TrolleybusIcon } from "~/icons/means-of-transport";
+import {
+	BusIcon,
+	CoachIcon,
+	GondolaIcon,
+	ShipIcon,
+	SubwayIcon,
+	TramwayIcon,
+	TrolleybusIcon,
+} from "~/icons/means-of-transport";
 import { Zzz } from "~/icons/zzz";
 import * as m from "~/paraglide/messages";
 import { dayjsTz } from "~/utils/timezone";
@@ -120,7 +128,14 @@ export function VehicleCard({ vehicle }: Readonly<{ vehicle: Vehicle }>) {
 		>
 			<div className="flex justify-center">
 				{match(vehicle.type)
-					.with(P.union("SUBWAY", "TRAMWAY"), () => (
+					.with("SUBWAY", () => (
+						<SubwayIcon
+							aria-hidden="true"
+							className="my-auto size-6 sm:size-8"
+							style={{ fill: line?.color ?? undefined }}
+						/>
+					))
+					.with("TRAMWAY", () => (
 						<TramwayIcon
 							aria-hidden="true"
 							className="my-auto size-6 sm:size-8"

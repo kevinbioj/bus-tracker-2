@@ -73,6 +73,18 @@ export function TramwayIcon(props: Readonly<IconProps>) {
 	);
 }
 
+export function SubwayIcon(props: Readonly<IconProps>) {
+	return (
+		<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0.00 0.00 100.00 100.00" {...props}>
+			<path
+				fill="currentColor"
+				fillRule="evenodd"
+				d="M 50 0 A 50 50 0 0 1 50 100 A 50 50 0 0 1 50 0 Z M 56.42 18.39 C 62.02 18.96 71.23 21.39 74.2 26.9 Q 75.17 28.71 75.17 32.12 Q 75.17 46.66 75.15 61.19 C 75.14 67.34 74.08 71.5 68.19 73.58 A 0.39 0.39 0 0 0 68.07 74.25 L 73.78 79 A 1.36 1.35 -47 0 1 73.85 81.04 L 73.25 81.6 L 72.36 81.6 L 63.77 74.43 Q 63.5 74.2 63.13 74.2 L 37.01 74.2 A 1.16 1.12 -63.6 0 0 36.29 74.46 L 27.62 81.6 L 26.68 81.6 Q 24.77 80.21 26.28 78.98 Q 29.18 76.59 31.94 74.22 A 0.38 0.38 0 0 0 31.83 73.58 C 26.03 71.55 24.85 67.49 24.85 61.43 Q 24.83 46.61 24.83 31.79 Q 24.83 28.56 25.77 26.85 C 28.66 21.51 37.97 18.93 43.51 18.47 Z M 60.35 27.86 A 0.99 0.99 0 0 0 59.35 26.87 L 40.65 26.87 A 0.99 0.99 0 0 0 39.65 27.86 L 39.65 30.3 A 0.99 0.99 0 0 0 40.65 31.29 L 59.35 31.29 A 0.99 0.99 0 0 0 60.35 30.3 L 60.35 27.86 Z M 67.76 37.23 A 3 3 0 0 0 64.76 34.24 L 35.24 34.24 A 3 3 0 0 0 32.24 37.23 L 32.24 47.52 A 3 3 0 0 0 35.24 50.52 L 64.76 50.52 A 3 3 0 0 0 67.76 47.52 L 67.76 37.23 Z M 41.08 62.35 A 4.4 4.4 0 0 0 36.67 57.95 A 4.4 4.4 0 0 0 32.27 62.35 A 4.4 4.4 0 0 0 36.67 66.75 A 4.4 4.4 0 0 0 41.08 62.35 Z M 67.72 62.35 A 4.4 4.4 0 0 0 63.31 57.95 A 4.4 4.4 0 0 0 58.91 62.35 A 4.4 4.4 0 0 0 63.31 66.75 A 4.4 4.4 0 0 0 67.72 62.35 Z"
+			/>
+		</svg>
+	);
+}
+
 export function ShipIcon(props: Readonly<IconProps>) {
 	return (
 		<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 576 512" {...props}>
@@ -108,7 +120,8 @@ export function MeansOfTransportIcon({
 	type,
 }: Readonly<{ className?: string; type?: VehicleJourneyLineType }>) {
 	return match(type)
-		.with("SUBWAY", "TRAMWAY", "RAIL", "FUNICULAR", () => <TramwayIcon className={className} />)
+		.with("SUBWAY", () => <SubwayIcon className={className} />)
+		.with("TRAMWAY", "RAIL", "FUNICULAR", () => <TramwayIcon className={className} />)
 		.with("TROLLEY", () => <TrolleybusIcon className={className} />)
 		.with("COACH", () => <CoachIcon className={className} />)
 		.with("FERRY", () => <ShipIcon className={className} />)

@@ -1,11 +1,20 @@
 import { match } from "ts-pattern";
 
 import type { Vehicle } from "~/api/vehicles";
-import { BusIcon, CoachIcon, GondolaIcon, ShipIcon, TramwayIcon, TrolleybusIcon } from "~/icons/means-of-transport";
+import {
+	BusIcon,
+	CoachIcon,
+	GondolaIcon,
+	ShipIcon,
+	SubwayIcon,
+	TramwayIcon,
+	TrolleybusIcon,
+} from "~/icons/means-of-transport";
 
 export function VehicleTypeTile({ type }: Readonly<{ type: Vehicle["type"] }>) {
 	const Icon = match(type)
-		.with("SUBWAY", "TRAMWAY", "RAIL", () => TramwayIcon)
+		.with("SUBWAY", () => SubwayIcon)
+		.with("TRAMWAY", "RAIL", () => TramwayIcon)
 		.with("TROLLEY", () => TrolleybusIcon)
 		.with("COACH", () => CoachIcon)
 		.with("FERRY", () => ShipIcon)

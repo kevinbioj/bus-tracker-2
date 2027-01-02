@@ -10,7 +10,15 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
-import { BusIcon, CoachIcon, GondolaIcon, ShipIcon, TramwayIcon, TrolleybusIcon } from "~/icons/means-of-transport";
+import {
+	BusIcon,
+	CoachIcon,
+	GondolaIcon,
+	ShipIcon,
+	SubwayIcon,
+	TramwayIcon,
+	TrolleybusIcon,
+} from "~/icons/means-of-transport";
 import * as m from "~/paraglide/messages";
 import { scrollBackToStickyToolbar } from "~/routes/_app/data/-components/networks/sticky-toolbar";
 import { VehiclesTable } from "~/routes/_app/data/-components/vehicles/vehicles-table";
@@ -28,6 +36,10 @@ const vehicleTypeOptions = {
 			</>
 		),
 		icon: null,
+	},
+	SUBWAY: {
+		label: () => m.vehicle_type_subway(),
+		icon: <SubwayIcon className="size-5" />,
 	},
 	TRAMWAY: {
 		label: () => m.vehicle_type_tramway(),

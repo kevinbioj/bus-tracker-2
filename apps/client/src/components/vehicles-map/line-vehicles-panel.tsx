@@ -14,7 +14,15 @@ import { GetLineOnlineJourneysQuery, GetLineOnlineVehiclesQuery, type LineOnline
 import { Drawer, DrawerContent, DrawerTitle } from "~/components/ui/drawer";
 import { useDisplayedPositionTypes } from "~/components/vehicles-map/displayed-position-types";
 import { registerMapBottomOverlay } from "~/components/vehicles-map/map-bottom-overlay";
-import { BusIcon, CoachIcon, GondolaIcon, ShipIcon, TramwayIcon, TrolleybusIcon } from "~/icons/means-of-transport";
+import {
+	BusIcon,
+	CoachIcon,
+	GondolaIcon,
+	ShipIcon,
+	SubwayIcon,
+	TramwayIcon,
+	TrolleybusIcon,
+} from "~/icons/means-of-transport";
 import * as m from "~/paraglide/messages";
 import { dayjsTz } from "~/utils/timezone";
 
@@ -67,7 +75,8 @@ type LineVehiclesListProps = {
 function VehicleTypeIcon({ type }: Readonly<{ type: LineVehicles[number]["type"] }>) {
 	const className = "size-5";
 	return match(type)
-		.with("SUBWAY", "TRAMWAY", "RAIL", () => <TramwayIcon className={className} />)
+		.with("SUBWAY", () => <SubwayIcon className={className} />)
+		.with("TRAMWAY", "RAIL", () => <TramwayIcon className={className} />)
 		.with("TROLLEY", () => <TrolleybusIcon className={className} />)
 		.with("COACH", () => <CoachIcon className={className} />)
 		.with("FERRY", () => <ShipIcon className={className} />)
