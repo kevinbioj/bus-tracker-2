@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use super::shared::{constant, licence_ouverte_2, pad_start, rt, source};
 use super::{Configuration, Mode, PassedCallDetection};
+use crate::equipments::EquipmentFeed;
 use crate::journeys::journey::CallStatus;
 use crate::static_gtfs::RouteType;
 use crate::util::js::js_number;
@@ -81,6 +82,7 @@ pub fn configuration() -> Configuration {
     );
     astuce.mode = Mode::NoTu;
     astuce.passed_call_detection = PassedCallDetection::Vehicle;
+    astuce.equipments = Some(EquipmentFeed::Tcar);
     astuce.gtfs.post_load = Some(Box::new(|gtfs| {
         if let Some(&metro) = gtfs.route_by_id.get("TCAR:90") {
             gtfs.routes[metro as usize].route_type = RouteType::Subway;

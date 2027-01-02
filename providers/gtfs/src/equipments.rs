@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::config::License;
-use crate::config::shared::{env_key, env_or_undefined, licence_mobilites, odbl};
+use crate::config::shared::{env_key, env_or_undefined, licence_mobilites, licence_ouverte_2, odbl};
 use crate::source::Source;
 use crate::util::js::ref_part;
 use crate::util::json::to_json;
@@ -31,11 +31,14 @@ const STAR_EQUIPMENTS_URL: &str = "https://data.rennesmetropole.fr/api/explore/v
 const TCL_OUTAGES_URL: &str =
     "https://data.grandlyon.com/fr/datapusher/ws/rdata/tcl_sytral.tclalerteaccessibilite/all.json?maxfeatures=-1";
 
+const TCAR_EQUIPMENTS_URL: &str = "https://gtfs.bus-tracker.fr/gtfs-rt/tcar/equipments.json";
+
 #[derive(Clone, Copy)]
 pub enum EquipmentFeed {
     Sncf,
     Idfm,
     Star,
+    Tcar,
     Tcl,
 }
 
@@ -51,6 +54,7 @@ impl EquipmentFeed {
                 "https://data.explore.star.fr/explore/dataset/tco-metro-equipements-etat-tr/",
                 "https://data.rennesmetropole.fr/explore/dataset/equipements-des-stations-de-metro-du-reseau-star/",
             ],
+            EquipmentFeed::Tcar => &[TCAR_EQUIPMENTS_URL],
             EquipmentFeed::Tcl => &[
                 "https://data.grandlyon.com/portail/fr/jeux-de-donnees/alerte-accessibilite-reseau-transports-commun-lyonnais/info",
             ],
@@ -61,6 +65,7 @@ impl EquipmentFeed {
         match self {
             EquipmentFeed::Sncf | EquipmentFeed::Star => odbl(),
             EquipmentFeed::Idfm | EquipmentFeed::Tcl => licence_mobilites(),
+            EquipmentFeed::Tcar => licence_ouverte_2(),
         }
     }
 
@@ -69,7 +74,7 @@ impl EquipmentFeed {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum EquipmentType {
     Elevator,
@@ -77,7 +82,7 @@ pub enum EquipmentType {
     MovingWalkway,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum EquipmentStatus {
     InService,
@@ -85,7 +90,7 @@ pub enum EquipmentStatus {
     Unknown,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum OutageCause {
     Failure,
@@ -151,6 +156,24 @@ pub struct StarEquipment {
     nom: Option<String>,
     idstation: Option<String>,
     stop_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TcarEquipments {
+    equipments: Vec<TcarEquipment>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TcarEquipment {
+    id: String,
+    #[serde(rename = "type")]
+    kind: EquipmentType,
+    stop_id: String,
+    name: String,
+    status: EquipmentStatus,
+    cause: Option<OutageCause>,
+    description: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -294,6 +317,22 @@ pub fn star_equipments(equipments: Vec<StarEquipment>, statuses: Vec<StarStatus>
     by_area
 }
 
+pub fn tcar_equipments(equipments: Vec<TcarEquipment>) -> EquipmentsByArea {
+    let mut by_area = EquipmentsByArea::new();
+    for equipment in equipments {
+        by_area.entry(equipment.stop_id).or_default().push(Equipment {
+            id: equipment.id,
+            kind: equipment.kind,
+            status: equipment.status,
+            name: Some(equipment.name),
+            description: equipment.description,
+            cause: equipment.cause,
+            expected_return_at: None,
+        });
+    }
+    by_area
+}
+
 fn capitalized(text: String) -> String {
     let mut characters = text.chars();
     characters.next().map(|first| first.to_uppercase().chain(characters).collect()).unwrap_or_default()
@@ -371,6 +410,7 @@ async fn load(feed: EquipmentFeed) -> anyhow::Result<EquipmentsByArea> {
             let (equipments, statuses) = tokio::try_join!(fetch(STAR_EQUIPMENTS_URL), fetch(STAR_STATUSES_URL))?;
             star_equipments(equipments, statuses)
         }
+        EquipmentFeed::Tcar => tcar_equipments(fetch::<TcarEquipments>(TCAR_EQUIPMENTS_URL).await?.equipments),
         EquipmentFeed::Tcl => {
             let request = crate::http::get(TCL_OUTAGES_URL)
                 .basic_auth(env_or_undefined("GRANDLYON_USERNAME"), env_key("GRANDLYON_PASSWORD"));
@@ -400,7 +440,9 @@ pub fn equipments_by_ref<'a>(
 pub fn forget_statuses(equipments: &mut EquipmentsByArea) {
     for equipment in equipments.values_mut().flatten() {
         equipment.status = EquipmentStatus::Unknown;
-        equipment.cause = None;
+        if equipment.cause.take().is_some() {
+            equipment.description = None;
+        }
         equipment.expected_return_at = None;
     }
 }

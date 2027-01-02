@@ -4,7 +4,7 @@ use super::support::{at, realtime_source};
 use crate::data_sources::build_manifest;
 use crate::equipments::{
     EquipmentFeed, equipments_by_ref, forget_statuses, idfm_equipments, sncf_equipments, star_equipments,
-    tcl_equipments,
+    tcar_equipments, tcl_equipments,
 };
 
 fn refs(values: &[&str]) -> Vec<String> {
@@ -97,6 +97,35 @@ fn keeps_star_equipments_but_not_their_status_once_it_is_outdated() {
             { "id": "d", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Ascenseur 1 P+R Italie" },
             { "id": "a", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai vers La Poterie" },
             { "id": "b", "type": "ESCALATOR", "status": "UNKNOWN" },
+        ])
+    );
+}
+
+#[test]
+fn reads_tcar_equipments_and_drops_the_outage_details_once_outdated() {
+    let equipments = serde_json::from_value(json!([
+        { "id": "1CMR6", "type": "ELEVATOR", "stopId": "TCAR:ST:JOFFR", "stopName": "Joffre-Mutualité", "name": "Quai direction Georges Braque / Technopôle", "status": "IN_SERVICE" },
+        { "id": "1CMR5", "type": "ELEVATOR", "stopId": "TCAR:ST:JOFFR", "stopName": "Joffre-Mutualité", "name": "Quai direction Boulingrin", "status": "OUT_OF_SERVICE", "cause": "FAILURE", "description": "Autres stations" },
+    ]))
+    .unwrap();
+    let stop_area_refs = refs(&["ASTUCE:StopArea:TCARxSTxJOFFR", "ASTUCE:StopArea:TCARxSTxEUROP"]);
+    let mut equipments = tcar_equipments(equipments);
+    let published = equipments_by_ref(&equipments, &stop_area_refs);
+    assert_eq!(published.len(), 1);
+    assert_eq!(
+        serde_json::to_value(&published[0].1).unwrap(),
+        json!([
+            { "id": "1CMR5", "type": "ELEVATOR", "status": "OUT_OF_SERVICE", "name": "Quai direction Boulingrin", "description": "Autres stations", "cause": "FAILURE" },
+            { "id": "1CMR6", "type": "ELEVATOR", "status": "IN_SERVICE", "name": "Quai direction Georges Braque / Technopôle" },
+        ])
+    );
+    forget_statuses(&mut equipments);
+    let published = equipments_by_ref(&equipments, &stop_area_refs);
+    assert_eq!(
+        serde_json::to_value(&published[0].1).unwrap(),
+        json!([
+            { "id": "1CMR5", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai direction Boulingrin" },
+            { "id": "1CMR6", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai direction Georges Braque / Technopôle" },
         ])
     );
 }
