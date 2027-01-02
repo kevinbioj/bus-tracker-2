@@ -67,12 +67,15 @@ fn keeps_star_equipments_but_not_their_status_once_it_is_outdated() {
         { "id": "a", "type": "ASCENSEUR", "nom": "Quai vers La Poterie", "stop_id": "7-15012" },
         { "id": "b", "type": "Escalator", "nom": null, "stop_id": "7-15012" },
         { "id": "c", "type": "Escalier", "nom": "Fixe", "stop_id": "7-15012" },
-        { "id": "d", "type": "Ascenseur", "nom": "Parc relais", "stop_id": null },
+        { "id": "d", "type": "Ascenseur Parking Relais", "nom": "Ascenseur 1 P+R  Italie", "idstation": "15012", "stop_id": null },
+        { "id": "e", "type": "Ascenseur", "nom": "Sans station", "idstation": null, "stop_id": null },
+        { "id": "7", "type": null, "nom": null, "idstation": null, "stop_id": null },
     ]))
     .unwrap();
     let statuses = serde_json::from_value(json!([
-        { "idequipement": "a", "etat": "Indisponible" },
-        { "idequipement": "b", "etat": "En fonctionnement" },
+        { "idequipement": "a", "etat": ["Indisponible"] },
+        { "idequipement": "b", "etat": ["En fonctionnement"] },
+        { "idequipement": "d", "etat": ["Indisponible"] },
     ]))
     .unwrap();
     let stop_area_refs = refs(&["STAR:StopArea:7-15012"]);
@@ -81,6 +84,7 @@ fn keeps_star_equipments_but_not_their_status_once_it_is_outdated() {
     assert_eq!(
         serde_json::to_value(&published[0].1).unwrap(),
         json!([
+            { "id": "d", "type": "ELEVATOR", "status": "OUT_OF_SERVICE", "name": "Ascenseur 1 P+R Italie" },
             { "id": "a", "type": "ELEVATOR", "status": "OUT_OF_SERVICE", "name": "Quai vers La Poterie" },
             { "id": "b", "type": "ESCALATOR", "status": "IN_SERVICE" },
         ])
@@ -90,6 +94,7 @@ fn keeps_star_equipments_but_not_their_status_once_it_is_outdated() {
     assert_eq!(
         serde_json::to_value(&published[0].1).unwrap(),
         json!([
+            { "id": "d", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Ascenseur 1 P+R Italie" },
             { "id": "a", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai vers La Poterie" },
             { "id": "b", "type": "ESCALATOR", "status": "UNKNOWN" },
         ])

@@ -140,7 +140,7 @@ pub struct IdfmLift {
 #[derive(Deserialize)]
 pub struct StarStatus {
     idequipement: String,
-    etat: Option<String>,
+    etat: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -149,6 +149,7 @@ pub struct StarEquipment {
     #[serde(rename = "type")]
     kind: Option<String>,
     nom: Option<String>,
+    idstation: Option<String>,
     stop_id: Option<String>,
 }
 
@@ -266,16 +267,19 @@ fn type_of(label: &str) -> Option<EquipmentType> {
 }
 
 pub fn star_equipments(equipments: Vec<StarEquipment>, statuses: Vec<StarStatus>) -> EquipmentsByArea {
-    let statuses: HashMap<String, Option<String>> =
-        statuses.into_iter().map(|status| (status.idequipement, status.etat)).collect();
+    let statuses: HashMap<String, String> = statuses
+        .into_iter()
+        .filter_map(|status| Some((status.idequipement, status.etat?.into_iter().next()?)))
+        .collect();
     let mut by_area = EquipmentsByArea::new();
     for equipment in equipments {
-        let (Some(area), Some(kind)) = (equipment.stop_id, equipment.kind.as_deref().and_then(type_of)) else {
+        let area = equipment.stop_id.or_else(|| Some(format!("7-{}", equipment.idstation?)));
+        let (Some(area), Some(kind)) = (area, equipment.kind.as_deref().and_then(type_of)) else {
             continue;
         };
         by_area.entry(area).or_default().push(Equipment {
             kind,
-            status: match statuses.get(&equipment.id).and_then(Option::as_deref) {
+            status: match statuses.get(&equipment.id).map(String::as_str) {
                 Some("En fonctionnement") => EquipmentStatus::InService,
                 Some("Indisponible") => EquipmentStatus::OutOfService,
                 _ => EquipmentStatus::Unknown,
