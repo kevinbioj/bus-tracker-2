@@ -209,11 +209,28 @@ pub fn configuration() -> Configuration {
             rt_polled("https://proxy.transport.data.gouv.fr/resource/star-rennes-integration-gtfs-rt-alerts", 120_000),
         ],
     );
-    rennes.exclude_scheduled = ExcludeScheduled::When(Box::new(|route| route.route_type != RouteType::Subway));
-    rennes.equipments = Some(EquipmentFeed::Star);
+    rennes.gtfs.filter_trips = Some(Box::new(|view| view.route.route_type != RouteType::Subway));
+    rennes.exclude_scheduled = ExcludeScheduled::Always;
     rennes.mode = Mode::NoTu;
     rennes.get_network_ref = constant("STAR");
     rennes.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 1)));
+
+    let mut rennes_metro = source(
+        "rennes-metro",
+        odbl(),
+        "https://eu.ftp.opendatasoft.com/star/gtfs/GTFS_STAR_BUS_METRO_EN_COURS.zip",
+        vec![rt("https://gtfs.bus-tracker.fr/gtfs-rt/star/trip-updates")],
+    );
+    rennes_metro.gtfs.filter_trips = Some(Box::new(|view| view.route.route_type == RouteType::Subway));
+    rennes_metro.gtfs.ignore_blocks = true;
+    rennes_metro.exclude_scheduled = ExcludeScheduled::Always;
+    rennes_metro.equipments = Some(EquipmentFeed::Star);
+    rennes_metro.get_ahead_time = Some(Box::new(|journey| {
+        let is_identified = journey.is_some_and(|journey| journey.vehicle_descriptor().is_some());
+        if is_identified { 180.0 } else { 0.0 }
+    }));
+    rennes_metro.get_network_ref = constant("STAR");
+    rennes_metro.map_line_ref = Some(Box::new(|line_ref| split_nth_or_undefined(line_ref, "-", 1)));
 
     let mut saint_brieuc = source(
         "saint-brieuc",
@@ -295,6 +312,7 @@ pub fn configuration() -> Configuration {
             quimper,
             quimperle,
             rennes,
+            rennes_metro,
             saint_brieuc,
             saint_malo,
             oceane,
