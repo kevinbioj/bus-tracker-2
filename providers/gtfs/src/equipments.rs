@@ -407,7 +407,12 @@ async fn load(feed: EquipmentFeed) -> anyhow::Result<EquipmentsByArea> {
             sncf_equipments(equipments, stations)
         }
         EquipmentFeed::Star => {
-            let (equipments, statuses) = tokio::try_join!(fetch(STAR_EQUIPMENTS_URL), fetch(STAR_STATUSES_URL))?;
+            let mut request = crate::http::get(STAR_STATUSES_URL);
+            if let Some(key) = env_key("STAR_API_KEY") {
+                request = request.header("Authorization", format!("Apikey {key}"));
+            }
+            let (equipments, statuses) =
+                tokio::try_join!(fetch(STAR_EQUIPMENTS_URL), read(STAR_STATUSES_URL, request))?;
             star_equipments(equipments, statuses)
         }
         EquipmentFeed::Tcar => tcar_equipments(fetch::<TcarEquipments>(TCAR_EQUIPMENTS_URL).await?.equipments),
