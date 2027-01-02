@@ -105,7 +105,7 @@ fn keeps_star_equipments_but_not_their_status_once_it_is_outdated() {
 fn reads_tcar_equipments_and_drops_the_outage_details_once_outdated() {
     let equipments = serde_json::from_value(json!([
         { "id": "1CMR6", "type": "ELEVATOR", "stopId": "TCAR:ST:JOFFR", "stopName": "Joffre-Mutualité", "name": "Quai direction Georges Braque / Technopôle", "status": "IN_SERVICE" },
-        { "id": "1CMR5", "type": "ELEVATOR", "stopId": "TCAR:ST:JOFFR", "stopName": "Joffre-Mutualité", "name": "Quai direction Boulingrin", "status": "OUT_OF_SERVICE", "cause": "FAILURE", "description": "Autres stations" },
+        { "id": "1CMR5", "type": "ELEVATOR", "stopId": "TCAR:ST:JOFFR", "stopName": "Joffre-Mutualité", "platformIds": ["TCAR:JOFFR1"], "name": "Quai direction Boulingrin", "status": "OUT_OF_SERVICE", "cause": "FAILURE", "description": "Autres stations" },
     ]))
     .unwrap();
     let stop_area_refs = refs(&["ASTUCE:StopArea:TCARxSTxJOFFR", "ASTUCE:StopArea:TCARxSTxEUROP"]);
@@ -115,7 +115,7 @@ fn reads_tcar_equipments_and_drops_the_outage_details_once_outdated() {
     assert_eq!(
         serde_json::to_value(&published[0].1).unwrap(),
         json!([
-            { "id": "1CMR5", "type": "ELEVATOR", "status": "OUT_OF_SERVICE", "name": "Quai direction Boulingrin", "description": "Autres stations", "cause": "FAILURE" },
+            { "id": "1CMR5", "type": "ELEVATOR", "status": "OUT_OF_SERVICE", "name": "Quai direction Boulingrin", "description": "Autres stations", "cause": "FAILURE", "stopPointRefs": ["ASTUCE:StopPoint:TCARxJOFFR1"] },
             { "id": "1CMR6", "type": "ELEVATOR", "status": "IN_SERVICE", "name": "Quai direction Georges Braque / Technopôle" },
         ])
     );
@@ -124,7 +124,7 @@ fn reads_tcar_equipments_and_drops_the_outage_details_once_outdated() {
     assert_eq!(
         serde_json::to_value(&published[0].1).unwrap(),
         json!([
-            { "id": "1CMR5", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai direction Boulingrin" },
+            { "id": "1CMR5", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai direction Boulingrin", "stopPointRefs": ["ASTUCE:StopPoint:TCARxJOFFR1"] },
             { "id": "1CMR6", "type": "ELEVATOR", "status": "UNKNOWN", "name": "Quai direction Georges Braque / Technopôle" },
         ])
     );

@@ -114,6 +114,8 @@ pub struct Equipment {
     cause: Option<OutageCause>,
     #[serde(skip_serializing_if = "Option::is_none")]
     expected_return_at: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    stop_point_refs: Vec<String>,
 }
 
 type EquipmentsByArea = HashMap<String, Vec<Equipment>>;
@@ -170,6 +172,8 @@ pub struct TcarEquipment {
     #[serde(rename = "type")]
     kind: EquipmentType,
     stop_id: String,
+    #[serde(default)]
+    platform_ids: Vec<String>,
     name: String,
     status: EquipmentStatus,
     cause: Option<OutageCause>,
@@ -243,6 +247,7 @@ pub fn sncf_equipments(equipments: Vec<SncfEquipment>, stations: Vec<SncfStation
                 description: None,
                 cause: None,
                 expected_return_at: None,
+                stop_point_refs: Vec::new(),
             });
         }
     }
@@ -273,6 +278,7 @@ pub fn idfm_equipments(lifts: Vec<IdfmLift>) -> EquipmentsByArea {
             description,
             cause: None,
             expected_return_at: None,
+            stop_point_refs: Vec::new(),
         });
     }
     by_area
@@ -312,6 +318,7 @@ pub fn star_equipments(equipments: Vec<StarEquipment>, statuses: Vec<StarStatus>
             description: None,
             cause: None,
             expected_return_at: None,
+            stop_point_refs: Vec::new(),
         });
     }
     by_area
@@ -328,6 +335,11 @@ pub fn tcar_equipments(equipments: Vec<TcarEquipment>) -> EquipmentsByArea {
             description: equipment.description,
             cause: equipment.cause,
             expected_return_at: None,
+            stop_point_refs: equipment
+                .platform_ids
+                .iter()
+                .map(|id| format!("ASTUCE:StopPoint:{}", ref_part(id)))
+                .collect(),
         });
     }
     by_area
@@ -383,6 +395,7 @@ pub fn tcl_equipments(outages: Vec<TclOutage>) -> EquipmentsByArea {
             description: cleaned(outage.consequence.as_deref()).filter(|consequence| consequence != "."),
             cause: outage.cause.as_deref().and_then(tcl_cause),
             expected_return_at: outage.fin_indispo.as_deref().and_then(paris_time),
+            stop_point_refs: Vec::new(),
         });
     }
     by_area
