@@ -10,5 +10,9 @@ export async function findStopEquipments(ref: string): Promise<StopEquipment[] |
 	if (stop === undefined) return undefined;
 
 	const rawEquipments = await redis.get(stopEquipmentsKey(stop.stopArea.ref));
-	return rawEquipments === null ? [] : equipmentsSchema.assert(JSON.parse(rawEquipments));
+	if (rawEquipments === null) return [];
+
+	const equipments = equipmentsSchema.assert(JSON.parse(rawEquipments));
+	if (stop.stopPointRef === undefined) return equipments;
+	return equipments.filter(({ stopPointRefs }) => stopPointRefs?.some((ref) => stop.stopRefs.has(ref)) ?? true);
 }

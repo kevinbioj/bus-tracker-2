@@ -14,6 +14,7 @@ export const stopEquipmentSchema = type({
 	"description?": "string",
 	"cause?": type.enumerated(...stopEquipmentCauses),
 	"expectedReturnAt?": "string.date.iso",
+	"stopPointRefs?": "string[]",
 });
 
 export type StopEquipment = typeof stopEquipmentSchema.infer;
